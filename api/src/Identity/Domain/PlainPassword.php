@@ -19,9 +19,10 @@ final readonly class PlainPassword
 
     public static function fromString(#[\SensitiveParameter] string $value): self
     {
+        // At least 10 characters; at most 4096 characters and 4096 bytes (the limit of the password hasher).
         $length = mb_strlen($value);
 
-        if ($length < self::MIN_LENGTH || $length > self::MAX_LENGTH) {
+        if ($length < self::MIN_LENGTH || $length > self::MAX_LENGTH || \strlen($value) > self::MAX_LENGTH) {
             throw new InvalidPassword();
         }
 

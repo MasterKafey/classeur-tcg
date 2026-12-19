@@ -34,10 +34,21 @@ final class PlainPasswordTest extends TestCase
         PlainPassword::fromString(str_repeat('a', 4097));
     }
 
-    public function test_length_counts_characters_not_bytes(): void
+    public function test_minimum_length_counts_characters_not_bytes(): void
     {
         self::assertSame(str_repeat('é', 10), PlainPassword::fromString(str_repeat('é', 10))->toString());
-        self::assertSame(4096, mb_strlen(PlainPassword::fromString(str_repeat('é', 4096))->toString()));
+    }
+
+    public function test_maximum_length_is_also_capped_at_4096_bytes_the_hasher_limit(): void
+    {
+        self::assertSame(4096, \strlen(PlainPassword::fromString(str_repeat('é', 2048))->toString()));
+    }
+
+    public function test_2049_two_byte_characters_exceed_the_byte_limit(): void
+    {
+        $this->expectException(InvalidPassword::class);
+
+        PlainPassword::fromString(str_repeat('é', 2049));
     }
 
     public function test_five_multibyte_characters_are_too_short(): void
