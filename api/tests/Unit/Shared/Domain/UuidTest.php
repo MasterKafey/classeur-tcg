@@ -1,0 +1,107 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Tests\Unit\Shared\Domain;
+
+use App\Shared\Domain\Clock;
+use App\Shared\Domain\Uuid;
+use App\Tests\Shared\FrozenClock;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\TestCase;
+
+final class SampleId extends Uuid
+{
+}
+
+final class OtherId extends Uuid
+{
+}
+
+final class UuidTest extends TestCase
+{
+    private const FORMAT = '/^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/';
+
+    public function test_generated_ids_are_version_7_and_sortable(): void
+    {
+        $ids = [];
+        for ($i = 0; $i < 2000; ++$i) {
+            $ids[] = SampleId::generate()->toString();
+        }
+
+        foreach ($ids as $id) {
+            self::assertMatchesRegularExpression(self::FORMAT, $id);
+        }
+        $sorted = $ids;
+        sort($sorted, SORT_STRING);
+        self::assertSame($sorted, $ids);
+        self::assertCount(2000, array_unique($ids));
+    }
+
+    public function test_generated_id_embeds_current_millisecond_timestamp(): void
+    {
+        $before = (int) floor(microtime(true) * 1000);
+        $id = SampleId::generate()->toString();
+        $after = (int) floor(microtime(true) * 1000);
+
+        $timestamp = (int) hexdec(str_replace('-', '', substr($id, 0, 13)));
+
+        self::assertGreaterThanOrEqual($before, $timestamp);
+        self::assertLessThanOrEqual($after, $timestamp);
+    }
+
+    public function test_from_string_accepts_a_valid_uuid_and_normalizes_case(): void
+    {
+        $id = SampleId::fromString('018F3C2A-1B2C-7D3E-8F4A-5B6C7D8E9F00');
+
+        self::assertSame('018f3c2a-1b2c-7d3e-8f4a-5b6c7d8e9f00', $id->toString());
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function garbage(): iterable
+    {
+        yield 'word' => ['nope'];
+        yield 'empty' => [''];
+        yield 'too short' => ['018f3c2a-1b2c-7d3e-8f4a-5b6c7d8e9f0'];
+        yield 'too long' => ['018f3c2a-1b2c-7d3e-8f4a-5b6c7d8e9f000'];
+        yield 'non hex' => ['018f3c2a-1b2c-7d3e-8f4a-5b6c7d8e9fzz'];
+        yield 'trailing newline' => ["018f3c2a-1b2c-7d3e-8f4a-5b6c7d8e9f00\n"];
+        yield 'leading junk' => ['x018f3c2a-1b2c-7d3e-8f4a-5b6c7d8e9f00'];
+    }
+
+    #[DataProvider('garbage')]
+    public function test_from_string_rejects_garbage(string $value): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+
+        SampleId::fromString($value);
+    }
+
+    public function test_equality_compares_value(): void
+    {
+        $a = SampleId::fromString('018f3c2a-1b2c-7d3e-8f4a-5b6c7d8e9f00');
+
+        self::assertTrue($a->equals(SampleId::fromString('018F3C2A-1B2C-7D3E-8F4A-5B6C7D8E9F00')));
+        self::assertFalse($a->equals(SampleId::fromString('018f3c2a-1b2c-7d3e-8f4a-5b6c7d8e9f01')));
+    }
+
+    public function test_equality_requires_same_class(): void
+    {
+        $a = SampleId::fromString('018f3c2a-1b2c-7d3e-8f4a-5b6c7d8e9f00');
+        $b = OtherId::fromString('018f3c2a-1b2c-7d3e-8f4a-5b6c7d8e9f00');
+
+        self::assertFalse($a->equals($b));
+    }
+
+    public function test_frozen_clock_is_a_clock_and_advances(): void
+    {
+        $clock = new FrozenClock('2026-01-01 10:00:00');
+
+        self::assertInstanceOf(Clock::class, $clock);
+        self::assertSame('2026-01-01 10:00:00', $clock->now()->format('Y-m-d H:i:s'));
+        $clock->advance('+2 hours');
+        self::assertSame('2026-01-01 12:00:00', $clock->now()->format('Y-m-d H:i:s'));
+    }
+}
