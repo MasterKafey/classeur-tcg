@@ -18,6 +18,21 @@ services:
     # this creates a service per class whose id is the fully-qualified class name
     App\:
         resource: '../src/'
+        exclude:
+            - '../src/*/Domain/'
+
+    App\Shared\Application\CommandBus: '@App\Shared\Infrastructure\Messenger\MessengerCommandBus'
+    App\Shared\Application\QueryBus: '@App\Shared\Infrastructure\Messenger\MessengerQueryBus'
+    App\Shared\Application\EventPublisher: '@App\Shared\Infrastructure\Messenger\MessengerEventPublisher'
+    App\Shared\Domain\Clock: '@App\Shared\Infrastructure\SystemClock'
 
     # add more service definitions when explicit configuration is needed
     # please note that last definitions always *replace* previous ones
+
+when@test:
+    services:
+        # Public in tests only, so that wiring tests can fetch them from the container.
+        App\Shared\Application\CommandBus: { alias: 'App\Shared\Infrastructure\Messenger\MessengerCommandBus', public: true }
+        App\Shared\Application\QueryBus: { alias: 'App\Shared\Infrastructure\Messenger\MessengerQueryBus', public: true }
+        App\Shared\Application\EventPublisher: { alias: 'App\Shared\Infrastructure\Messenger\MessengerEventPublisher', public: true }
+        App\Shared\Domain\Clock: { alias: 'App\Shared\Infrastructure\SystemClock', public: true }

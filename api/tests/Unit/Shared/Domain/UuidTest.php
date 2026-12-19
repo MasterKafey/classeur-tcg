@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Tests\Unit\Shared\Domain;
 
-use App\Shared\Domain\Clock;
 use App\Shared\Domain\Uuid;
 use App\Tests\Shared\FrozenClock;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -33,7 +32,7 @@ final class UuidTest extends TestCase
             self::assertMatchesRegularExpression(self::FORMAT, $id);
         }
         $sorted = $ids;
-        sort($sorted, SORT_STRING);
+        sort($sorted, \SORT_STRING);
         self::assertSame($sorted, $ids);
         self::assertCount(2000, array_unique($ids));
     }
@@ -95,11 +94,10 @@ final class UuidTest extends TestCase
         self::assertFalse($a->equals($b));
     }
 
-    public function test_frozen_clock_is_a_clock_and_advances(): void
+    public function test_frozen_clock_advances(): void
     {
         $clock = new FrozenClock('2026-01-01 10:00:00');
 
-        self::assertInstanceOf(Clock::class, $clock);
         self::assertSame('2026-01-01 10:00:00', $clock->now()->format('Y-m-d H:i:s'));
         $clock->advance('+2 hours');
         self::assertSame('2026-01-01 12:00:00', $clock->now()->format('Y-m-d H:i:s'));

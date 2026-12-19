@@ -1,10 +1,10 @@
 .DEFAULT_GOAL := help
 PHP := docker compose exec php
 
-.PHONY: help up down sh test logs
+.PHONY: help up down sh test logs qa phpstan cs cs-fix deptrac infection
 
 help: ## Liste les commandes
-	@grep -E '^[a-z]+:.*##' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "%-8s %s\n", $$1, $$2}'
+	@grep -E '^[a-z-]+:.*##' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "%-8s %s\n", $$1, $$2}'
 
 up: ## DÃ©marre l'environnement
 	docker compose up --build --wait
@@ -15,8 +15,25 @@ down: ## ArrÃªte l'environnement
 sh: ## Shell dans le conteneur php
 	$(PHP) bash
 
-test: ## Lance PHPUnit
+test: ## Lance PHPUnit (suites unit, integration, functional)
 	$(PHP) bin/phpunit
+
+phpstan: ## Analyse statique (niveau max)
+	$(PHP) vendor/bin/phpstan analyse --memory-limit=1G
+
+cs: ## Vérifie le style (sans modifier)
+	$(PHP) vendor/bin/php-cs-fixer fix --dry-run --diff
+
+cs-fix: ## Corrige le style
+	$(PHP) vendor/bin/php-cs-fixer fix
+
+deptrac: ## Vérifie les frontières d'architecture
+	$(PHP) php -d error_reporting=24575 vendor/bin/deptrac analyse --no-progress
+
+infection: ## Tests de mutation (Domain et Application)
+	docker compose exec -e XDEBUG_MODE=coverage php php -d error_reporting=24575 vendor/bin/infection --threads=4 --no-progress
+
+qa: phpstan cs deptrac test infection ## Tout le contrôle qualité
 
 logs: ## Suit les journaux
 	docker compose logs -f

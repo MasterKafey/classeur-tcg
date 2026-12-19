@@ -1,0 +1,21 @@
+{
+    "$schema": "vendor/infection/infection/resources/schema.json",
+    "source": {
+        "directories": ["src"],
+        "excludes": ["Kernel.php", "Infrastructure", "Presentation"]
+    },
+    "logs": {
+        "text": "var/infection/infection.log"
+    },
+    "phpUnit": {
+        "customPath": "bin/infection-phpunit",
+        "configDir": "."
+    },
+    "testFramework": "phpunit",
+    "testFrameworkOptions": "--testsuite=unit",
+    "minMsi": 85,
+    "minCoveredMsi": 90,
+    "mutators": {
+        "@default": true
+    }
+}
