@@ -1,0 +1,36 @@
+import { describe, expect, it } from 'vitest';
+import fr from '../i18n/fr.json';
+
+/** Tous les `code` (problème ou violation) que l'API peut émettre : voir api/src (ProblemJsonExceptionListener, RequestBody, contrôleurs). */
+const API_CODES = [
+  'validation_failed',
+  'invalid_email',
+  'invalid_display_name',
+  'invalid_password',
+  'invalid_card_language',
+  'invalid_boolean',
+  'invalid_token',
+  'invalid_credentials',
+  'invalid_json',
+  'json_required',
+  'unauthenticated',
+  'email_not_confirmed',
+  'account_blocked',
+  'forbidden',
+  'not_found',
+  'method_not_allowed',
+  'bad_request',
+  'last_admin',
+  'cannot_block_self',
+  'too_many_requests',
+  'internal_error',
+  'network_error',
+  'unknown_error',
+];
+
+describe('libellés des codes d’erreur', () => {
+  it.each(API_CODES)('traduit %s', (code) => {
+    const label = (fr.errors as Record<string, string>)[code];
+    expect(label).toBeTruthy();
+  });
+});

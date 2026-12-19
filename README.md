@@ -55,7 +55,7 @@ Le `Makefile` sert sous Linux et en CI. Sous Windows, `make` est souvent absent 
 | `make deptrac` | `docker compose exec php php -d error_reporting=24575 vendor/bin/deptrac analyse --no-progress` |
 | `make infection` | `docker compose exec -e XDEBUG_MODE=coverage php php -d error_reporting=24575 vendor/bin/infection --threads=4 --no-progress` |
 | `make qa` | phpstan + cs + deptrac + test + infection |
-| `make openapi` | `docker compose exec -T php bin/console nelmio:apidoc:dump --format=json > web/src/api/openapi.json`, puis `cd web && npm run api:types` |
+| `make openapi` | `docker compose exec -T -e APP_ENV=test php bin/console nelmio:apidoc:dump --format=json > web/src/api/openapi.json`, puis `cd web && npm run api:types` |
 | `make e2e` | `cd web && npx playwright test` |
 
 ## Tests

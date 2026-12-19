@@ -1,27 +1,38 @@
-import { useState, type FormEvent } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { useEffect, useState, type FormEvent } from 'react';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { apiFetch } from '../../api/client';
 import { fieldError, generalError } from '../../api/errors';
 import { Field } from '../../components/Field';
+import { useGuarded } from '../../hooks/useGuarded';
 
 export function ResetPasswordPage() {
   const { t } = useTranslation();
   const [params] = useSearchParams();
-  const token = params.get('token') ?? '';
+  // Le jeton est gardé en mémoire puis retiré de l'adresse (historique, Referer).
+  const [token] = useState(() => params.get('token') ?? '');
+  const navigate = useNavigate();
+  const { pathname } = useLocation();
+  const { busy, run } = useGuarded();
+
+  useEffect(() => {
+    void navigate(pathname, { replace: true });
+  }, [navigate, pathname]);
   const [password, setPassword] = useState('');
   const [error, setError] = useState<unknown>(null);
   const [done, setDone] = useState(false);
 
   async function submit(event: FormEvent) {
     event.preventDefault();
-    setError(null);
-    try {
-      await apiFetch('/api/auth/password-reset/confirm', { method: 'POST', body: { token, password } });
-      setDone(true);
-    } catch (e) {
-      setError(e);
-    }
+    await run(async () => {
+      setError(null);
+      try {
+        await apiFetch('/api/auth/password-reset/confirm', { method: 'POST', body: { token, password } });
+        setDone(true);
+      } catch (e) {
+        setError(e);
+      }
+    });
   }
 
   if (done) {
@@ -59,7 +70,7 @@ export function ResetPasswordPage() {
           {general}
         </p>
       )}
-      <button className="btn primary wide" type="submit">
+      <button className="btn primary wide" type="submit" disabled={busy}>
         {t('auth.reset.submit')}
       </button>
       <p className="auth-links">

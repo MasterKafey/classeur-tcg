@@ -40,7 +40,7 @@ infection: ## Tests de mutation (Domain et Application)
 qa: phpstan cs deptrac test infection ## Tout le contrôle qualité
 
 openapi: ## Régénère web/src/api/openapi.json (dump de l'API) puis web/src/api/schema.d.ts
-	docker compose exec -T php bin/console nelmio:apidoc:dump --format=json > web/src/api/openapi.json
+	docker compose exec -T -e APP_ENV=test php bin/console nelmio:apidoc:dump --format=json > web/src/api/openapi.json
 	cd web && npm run api:types
 
 e2e: ## Parcours de bout en bout (Playwright, pile docker compose démarrée)

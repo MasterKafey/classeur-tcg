@@ -65,6 +65,10 @@ jobs:
         run: composer install --prefer-dist --no-progress --no-interaction
 
       - name: Check that the committed OpenAPI document matches the API
+        # Same environment as `make openapi` (APP_ENV=test); the dump needs no database.
+        env:
+          APP_ENV: test
+          DEFAULT_URI: http://localhost
         run: |
           bin/console nelmio:apidoc:dump --format=json > /tmp/openapi.json
           diff -u ../web/src/api/openapi.json /tmp/openapi.json

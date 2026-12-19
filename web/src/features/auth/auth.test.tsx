@@ -163,4 +163,41 @@ describe('Mot de passe oublié et réinitialisation', () => {
       password: 'un-autre-mot-de-passe',
     });
   });
+
+  it('un double clic n’appelle l’API qu’une fois', async () => {
+    const api = mockApi({ 'POST /api/auth/password-reset/confirm': reply.empty(204) });
+    renderRoute('/reinitialiser-mot-de-passe?token=tok');
+    const user = userEvent.setup();
+
+    await user.type(screen.getByLabelText('Nouveau mot de passe'), 'un-autre-mot-de-passe');
+    await user.dblClick(screen.getByRole('button', { name: 'Changer le mot de passe' }));
+
+    expect(await screen.findByText(/Ton mot de passe a été changé/)).toBeInTheDocument();
+    expect(api.called('POST /api/auth/password-reset/confirm')).toHaveLength(1);
+  });
+
+  it('retire le jeton de l’adresse mais l’envoie à l’API', async () => {
+    const api = mockApi({ 'POST /api/auth/password-reset/confirm': reply.empty(204) });
+    const { router } = renderRoute('/reinitialiser-mot-de-passe?token=secret');
+    const user = userEvent.setup();
+
+    await waitFor(() => expect(router.state.location.search).toBe(''));
+    await user.type(screen.getByLabelText('Nouveau mot de passe'), 'un-autre-mot-de-passe');
+    await user.click(screen.getByRole('button', { name: 'Changer le mot de passe' }));
+
+    await screen.findByText(/Ton mot de passe a été changé/);
+    expect(api.called('POST /api/auth/password-reset/confirm')[0].body).toMatchObject({ token: 'secret' });
+  });
+});
+
+describe('Jeton de confirmation retiré de l’adresse', () => {
+  it('confirme puis efface le jeton de l’URL', async () => {
+    const api = mockApi({ 'POST /api/auth/confirm-email': reply.empty(204) });
+    const { router } = renderRoute('/confirmer-email?token=secret');
+
+    await screen.findByText(/Ton adresse est confirmée/);
+    expect(router.state.location.search).toBe('');
+    expect(router.state.location.pathname).toBe('/confirmer-email');
+    expect(api.called('POST /api/auth/confirm-email')[0].body).toEqual({ token: 'secret' });
+  });
 });

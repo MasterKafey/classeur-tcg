@@ -107,6 +107,10 @@
     "cannot_block_self": "Tu ne peux pas bloquer ton propre compte.",
     "json_required": "Requête invalide (JSON attendu).",
     "invalid_json": "Requête invalide (JSON mal formé).",
+    "invalid_boolean": "Valeur invalide : un booléen est attendu.",
+    "bad_request": "Requête invalide.",
+    "method_not_allowed": "Action non autorisée.",
+    "internal_error": "Erreur du serveur. Réessaie plus tard.",
     "too_many_requests": "Trop de tentatives. Réessaie un peu plus tard."
   }
 }

@@ -6,6 +6,7 @@ import { apiFetch } from '../../api/client';
 import { errorText, fieldError, generalError } from '../../api/errors';
 import { CARD_LANGUAGES, type Me } from '../../api/types';
 import { Field } from '../../components/Field';
+import { useGuarded } from '../../hooks/useGuarded';
 import { ME_KEY, useSession } from '../auth/useSession';
 
 function ProfileForm({ me }: { me: Me }) {
@@ -15,18 +16,21 @@ function ProfileForm({ me }: { me: Me }) {
   const [cardLanguage, setCardLanguage] = useState<string>(me.cardLanguage);
   const [error, setError] = useState<unknown>(null);
   const [saved, setSaved] = useState(false);
+  const { busy, run } = useGuarded();
 
   async function submit(event: FormEvent) {
     event.preventDefault();
-    setError(null);
-    setSaved(false);
-    try {
-      const updated = await apiFetch<Me>('/api/me', { method: 'PATCH', body: { displayName, cardLanguage } });
-      queryClient.setQueryData(ME_KEY, updated);
-      setSaved(true);
-    } catch (e) {
-      setError(e);
-    }
+    await run(async () => {
+      setError(null);
+      setSaved(false);
+      try {
+        const updated = await apiFetch<Me>('/api/me', { method: 'PATCH', body: { displayName, cardLanguage } });
+        queryClient.setQueryData(ME_KEY, updated);
+        setSaved(true);
+      } catch (e) {
+        setError(e);
+      }
+    });
   }
 
   const general = generalError(t, error, ['displayName', 'cardLanguage']);
@@ -64,7 +68,7 @@ function ProfileForm({ me }: { me: Me }) {
           {t('account.profileSaved')}
         </p>
       )}
-      <button className="btn primary" type="submit">
+      <button className="btn primary" type="submit" disabled={busy}>
         {t('common.save')}
       </button>
     </form>
@@ -77,19 +81,22 @@ function PasswordForm() {
   const [newPassword, setNewPassword] = useState('');
   const [error, setError] = useState<unknown>(null);
   const [done, setDone] = useState(false);
+  const { busy, run } = useGuarded();
 
   async function submit(event: FormEvent) {
     event.preventDefault();
-    setError(null);
-    setDone(false);
-    try {
-      await apiFetch('/api/me/password', { method: 'POST', body: { currentPassword, newPassword } });
-      setDone(true);
-      setCurrentPassword('');
-      setNewPassword('');
-    } catch (e) {
-      setError(e);
-    }
+    await run(async () => {
+      setError(null);
+      setDone(false);
+      try {
+        await apiFetch('/api/me/password', { method: 'POST', body: { currentPassword, newPassword } });
+        setDone(true);
+        setCurrentPassword('');
+        setNewPassword('');
+      } catch (e) {
+        setError(e);
+      }
+    });
   }
 
   const general = generalError(t, error, ['newPassword']);
@@ -124,7 +131,7 @@ function PasswordForm() {
           {t('account.passwordChanged')}
         </p>
       )}
-      <button className="btn primary" type="submit">
+      <button className="btn primary" type="submit" disabled={busy}>
         {t('account.changePassword')}
       </button>
     </form>
@@ -134,20 +141,23 @@ function PasswordForm() {
 function ExportSection() {
   const { t } = useTranslation();
   const [error, setError] = useState<unknown>(null);
+  const { busy, run } = useGuarded();
 
   async function download() {
-    setError(null);
-    try {
-      const data = await apiFetch<unknown>('/api/me/export');
-      const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = 'classeur-mes-donnees.json';
-      link.click();
-      URL.revokeObjectURL(url);
-    } catch (e) {
-      setError(e);
-    }
+    await run(async () => {
+      setError(null);
+      try {
+        const data = await apiFetch<unknown>('/api/me/export');
+        const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = 'classeur-mes-donnees.json';
+        link.click();
+        URL.revokeObjectURL(url);
+      } catch (e) {
+        setError(e);
+      }
+    });
   }
 
   return (
@@ -160,7 +170,7 @@ function ExportSection() {
         </p>
       )}
       <div>
-        <button className="btn" type="button" onClick={() => void download()}>
+        <button className="btn" type="button" disabled={busy} onClick={() => void download()}>
           {t('account.export')}
         </button>
       </div>
@@ -175,18 +185,21 @@ function DeleteSection() {
   const [armed, setArmed] = useState(false);
   const [password, setPassword] = useState('');
   const [error, setError] = useState<unknown>(null);
+  const { busy, run } = useGuarded();
 
   async function confirmDelete(event: FormEvent) {
     event.preventDefault();
-    setError(null);
-    try {
-      await apiFetch('/api/me/delete', { method: 'POST', body: { currentPassword: password } });
-      void navigate('/connexion', { replace: true });
-      queryClient.clear();
-      queryClient.setQueryData(ME_KEY, null);
-    } catch (e) {
-      setError(e);
-    }
+    await run(async () => {
+      setError(null);
+      try {
+        await apiFetch('/api/me/delete', { method: 'POST', body: { currentPassword: password } });
+        void navigate('/connexion', { replace: true });
+        queryClient.clear();
+        queryClient.setQueryData(ME_KEY, null);
+      } catch (e) {
+        setError(e);
+      }
+    });
   }
 
   return (
@@ -216,7 +229,7 @@ function DeleteSection() {
             </p>
           )}
           <div className="row-actions">
-            <button className="btn danger armed" type="submit">
+            <button className="btn danger armed" type="submit" disabled={busy}>
               {t('account.deleteConfirm')}
             </button>
             <button

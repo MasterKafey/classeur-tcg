@@ -4,22 +4,26 @@ import { useTranslation } from 'react-i18next';
 import { apiFetch } from '../../api/client';
 import { errorText, fieldError } from '../../api/errors';
 import { Field } from '../../components/Field';
+import { useGuarded } from '../../hooks/useGuarded';
 
 export function ForgotPasswordPage() {
   const { t } = useTranslation();
   const [email, setEmail] = useState('');
   const [error, setError] = useState<unknown>(null);
   const [sent, setSent] = useState(false);
+  const { busy, run } = useGuarded();
 
   async function submit(event: FormEvent) {
     event.preventDefault();
-    setError(null);
-    try {
-      await apiFetch('/api/auth/password-reset/request', { method: 'POST', body: { email } });
-      setSent(true);
-    } catch (e) {
-      setError(e);
-    }
+    await run(async () => {
+      setError(null);
+      try {
+        await apiFetch('/api/auth/password-reset/request', { method: 'POST', body: { email } });
+        setSent(true);
+      } catch (e) {
+        setError(e);
+      }
+    });
   }
 
   return (
@@ -47,7 +51,7 @@ export function ForgotPasswordPage() {
           {t('auth.forgot.sent')}
         </p>
       )}
-      <button className="btn primary wide" type="submit">
+      <button className="btn primary wide" type="submit" disabled={busy}>
         {t('auth.forgot.submit')}
       </button>
       <p className="auth-links">
