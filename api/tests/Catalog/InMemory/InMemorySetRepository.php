@@ -1,0 +1,132 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Tests\Catalog\InMemory;
+
+use App\Catalog\Domain\Exception\SetNotFound;
+use App\Catalog\Domain\GameCode;
+use App\Catalog\Domain\Port\SetRepository;
+use App\Catalog\Domain\Set;
+use App\Catalog\Domain\SetId;
+use App\Catalog\Domain\SetStatus;
+use App\Catalog\Infrastructure\Persistence\Doctrine\SearchText;
+
+final class InMemorySetRepository implements SetRepository
+{
+    private const SHORT_QUERY_LIMIT = 25;
+
+    /** @var array<string, Set> */
+    private array $sets = [];
+
+    private readonly InMemorySetDemandStore $demands;
+
+    public function __construct(?InMemorySetDemandStore $demands = null)
+    {
+        $this->demands = $demands ?? new InMemorySetDemandStore();
+    }
+
+    #[\Override]
+    public function save(Set $set): void
+    {
+        $this->sets[$set->id()->toString()] = $set;
+    }
+
+    #[\Override]
+    public function get(SetId $id): Set
+    {
+        return $this->sets[$id->toString()] ?? throw new SetNotFound();
+    }
+
+    #[\Override]
+    public function findByCode(GameCode $game, string $code): ?Set
+    {
+        $code = mb_strtoupper(trim($code));
+        foreach ($this->sets as $set) {
+            if ($set->game()->equals($game) && $set->code() === $code) {
+                return $set;
+            }
+        }
+
+        return null;
+    }
+
+    #[\Override]
+    public function search(GameCode $game, string $q, int $limit): array
+    {
+        $q = mb_strtolower(trim($q));
+        $normalized = SearchText::normalize($q);
+        $inGame = array_values(array_filter($this->sets, static fn (Set $set): bool => $set->game()->equals($game)));
+
+        if (mb_strlen($q) < 2) {
+            usort($inGame, $this->newestFirst(...));
+
+            return \array_slice($inGame, 0, max(0, min($limit, self::SHORT_QUERY_LIMIT)));
+        }
+
+        $rank = static function (Set $set) use ($q, $normalized): ?int {
+            $code = mb_strtolower($set->code());
+            $name = SearchText::normalize($set->name());
+            if ($code === $q) {
+                return 0;
+            }
+            if ('' !== $normalized && str_starts_with($name, $normalized)) {
+                return 1;
+            }
+            if (str_starts_with($code, $q) || ('' !== $normalized && str_contains($name, $normalized))) {
+                return 2;
+            }
+
+            return null;
+        };
+
+        $ranked = [];
+        foreach ($inGame as $set) {
+            $position = $rank($set);
+            if (null !== $position) {
+                $ranked[] = [$position, $set];
+            }
+        }
+        usort($ranked, fn (array $a, array $b): int => $a[0] <=> $b[0] ?: $this->newestFirst($a[1], $b[1]));
+
+        return \array_slice(array_map(static fn (array $entry): Set => $entry[1], $ranked), 0, max(0, $limit));
+    }
+
+    #[\Override]
+    public function transitionToQueued(SetId $id, bool $force): bool
+    {
+        $set = $this->sets[$id->toString()] ?? null;
+
+        return null !== $set && $set->markQueued($force);
+    }
+
+    #[\Override]
+    public function trackedSetsToRefresh(\DateTimeImmutable $before): array
+    {
+        $tracked = array_filter($this->sets, fn (Set $set): bool => $set->enabledByAdmin() || $this->demands->hasDemand($set->id()->toString()));
+        $due = array_filter($tracked, static fn (Set $set): bool => SetStatus::Failed === $set->status()
+            || (SetStatus::Ready === $set->status() && null !== $set->contentSyncedAt() && $set->contentSyncedAt() < $before));
+        $due = array_values($due);
+        usort($due, static fn (Set $a, Set $b): int => $a->code() <=> $b->code());
+
+        return $due;
+    }
+
+    /**
+     * Release date descending, undated last, then code.
+     */
+    private function newestFirst(Set $a, Set $b): int
+    {
+        $left = $a->releaseDate();
+        $right = $b->releaseDate();
+        if (null === $left || null === $right) {
+            if ($left !== $right) {
+                return null === $left ? 1 : -1;
+            }
+        } elseif ($left != $right) {
+            return $right <=> $left;
+        }
+
+        return $a->code() <=> $b->code();
+    }
+}

@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<doctrine-mapping xmlns="http://doctrine-project.org/schemas/orm/doctrine-mapping"
+                  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                  xsi:schemaLocation="http://doctrine-project.org/schemas/orm/doctrine-mapping https://www.doctrine-project.org/schemas/orm/doctrine-mapping.xsd">
+    <!--
+        The printings are not an association: Card keeps them in a plain array, and they are never deleted.
+        DoctrineCardRepository loads them and inserts the new ones itself.
+    -->
+    <entity name="App\Catalog\Domain\Card" table="catalog_card">
+        <unique-constraints>
+            <unique-constraint name="uniq_catalog_card_set_number" columns="set_id,number"/>
+        </unique-constraints>
+
+        <id name="id" type="catalog_card_id">
+            <generator strategy="NONE"/>
+        </id>
+
+        <field name="setId" type="catalog_set_id"/>
+        <field name="number" type="string" length="16"/>
+        <field name="names" type="catalog_localized_names"/>
+        <field name="attributes" type="jsonb"/>
+        <field name="sourceCardId" type="string" length="64"/>
+        <field name="imageKey" type="string" length="64" nullable="true"/>
+    </entity>
+</doctrine-mapping>

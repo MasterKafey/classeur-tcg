@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<doctrine-mapping xmlns="http://doctrine-project.org/schemas/orm/doctrine-mapping"
+                  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                  xsi:schemaLocation="http://doctrine-project.org/schemas/orm/doctrine-mapping https://www.doctrine-project.org/schemas/orm/doctrine-mapping.xsd">
+    <entity name="App\Catalog\Domain\Printing" table="catalog_printing">
+        <unique-constraints>
+            <unique-constraint name="uniq_catalog_printing_card_rarity_finish" columns="card_id,rarity,finish"/>
+        </unique-constraints>
+
+        <id name="id" type="catalog_printing_id">
+            <generator strategy="NONE"/>
+        </id>
+
+        <field name="cardId" type="catalog_card_id"/>
+        <field name="rarity" type="catalog_rarity_code" length="48"/>
+        <field name="finish" type="string" length="16" enum-type="App\Catalog\Domain\Finish"/>
+    </entity>
+</doctrine-mapping>

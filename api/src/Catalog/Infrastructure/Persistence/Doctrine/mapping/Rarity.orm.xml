@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<doctrine-mapping xmlns="http://doctrine-project.org/schemas/orm/doctrine-mapping"
+                  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                  xsi:schemaLocation="http://doctrine-project.org/schemas/orm/doctrine-mapping https://www.doctrine-project.org/schemas/orm/doctrine-mapping.xsd">
+    <!-- Written and read with SQL by DoctrineRarityRepository: this mapping describes the table to the schema tool. -->
+    <entity name="App\Catalog\Domain\Rarity" table="catalog_rarity">
+        <id name="game" type="catalog_game_code" length="20"/>
+        <id name="code" type="catalog_rarity_code" length="48"/>
+
+        <field name="label" type="string" length="80"/>
+        <field name="shortLabel" type="string" length="16"/>
+        <field name="sortOrder" type="integer"/>
+        <field name="prestige" type="boolean"/>
+        <field name="quickAliases" type="text"/>
+        <field name="ebayKeyword" type="string" length="80"/>
+    </entity>
+</doctrine-mapping>

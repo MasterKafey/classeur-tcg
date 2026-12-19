@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<doctrine-mapping xmlns="http://doctrine-project.org/schemas/orm/doctrine-mapping"
+                  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                  xsi:schemaLocation="http://doctrine-project.org/schemas/orm/doctrine-mapping https://www.doctrine-project.org/schemas/orm/doctrine-mapping.xsd">
+    <entity name="App\Catalog\Domain\Set" table="catalog_set">
+        <unique-constraints>
+            <unique-constraint name="uniq_catalog_set_game_code" columns="game,code"/>
+        </unique-constraints>
+        <indexes>
+            <index name="idx_catalog_set_game_release" columns="game,release_date"/>
+            <index name="idx_catalog_set_status" columns="status"/>
+        </indexes>
+
+        <id name="id" type="catalog_set_id">
+            <generator strategy="NONE"/>
+        </id>
+
+        <field name="game" type="catalog_game_code" length="20"/>
+        <field name="code" type="string" length="12"/>
+        <field name="name" type="string" length="255"/>
+        <field name="releaseDate" type="date_immutable" nullable="true"/>
+        <field name="declaredCardCount" type="integer"/>
+        <field name="sourceRef" type="string" length="255"/>
+        <field name="status" type="string" length="16" enum-type="App\Catalog\Domain\SetStatus"/>
+        <field name="contentSyncedAt" type="datetimetz_immutable" nullable="true"/>
+        <field name="syncError" type="string" length="32" nullable="true" enum-type="App\Catalog\Domain\SyncError"/>
+        <field name="enabledByAdmin" type="boolean"/>
+    </entity>
+</doctrine-mapping>
