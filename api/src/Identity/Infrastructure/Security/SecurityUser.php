@@ -121,37 +121,35 @@ final class SecurityUser implements UserInterface, PasswordAuthenticatedUserInte
     }
 
     /**
-     * The password hash is not written to the session, only a fingerprint used to detect a change.
+     * The session keeps only what the firewall needs to reload and compare the account: its id, roles,
+     * status and a fingerprint of the password hash. Neither the hash nor personal data (e-mail, display
+     * name) are written to the session table; the user is refreshed from the database on each request.
      *
-     * @return array<string, mixed>
+     * @return array{id: string, roles: list<string>, status: string, passwordFingerprint: string}
      */
     public function __serialize(): array
     {
         return [
             'id' => $this->id,
-            'email' => $this->email,
-            'displayName' => $this->displayName,
-            'cardLanguage' => $this->cardLanguage,
             'roles' => $this->roles,
-            'createdAt' => $this->createdAt,
             'status' => $this->status,
             'passwordFingerprint' => $this->passwordFingerprint,
         ];
     }
 
     /**
-     * @param array{id: string, email: string, displayName: string, cardLanguage: string, roles: list<string>, createdAt: \DateTimeImmutable, status: string, passwordFingerprint: string} $data
+     * @param array{id: string, roles: list<string>, status: string, passwordFingerprint: string} $data
      */
     public function __unserialize(array $data): void
     {
         $this->id = $data['id'];
-        $this->email = $data['email'];
-        $this->displayName = $data['displayName'];
-        $this->cardLanguage = $data['cardLanguage'];
         $this->roles = $data['roles'];
-        $this->createdAt = $data['createdAt'];
         $this->status = $data['status'];
         $this->passwordFingerprint = $data['passwordFingerprint'];
+        $this->email = '';
+        $this->displayName = '';
+        $this->cardLanguage = '';
+        $this->createdAt = new \DateTimeImmutable('@0');
         $this->passwordHash = '';
     }
 }

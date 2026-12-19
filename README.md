@@ -15,6 +15,16 @@ docker compose up --wait      # construit si besoin et attend que tout soit sain
 
 Le service `worker` envoie les e-mails (confirmation, réinitialisation) de façon asynchrone vers Mailpit : il doit tourner pour recevoir les liens.
 
+Un e-mail dont les nouvelles tentatives sont épuisées reste dans la file Messenger `failed` (table `messenger_messages`) **avec son contenu : adresse du destinataire, nom affiché et lien contenant un jeton**. Ces données personnelles ne doivent pas y traîner : inspecte la file, rejoue ou purge-la.
+
+```bash
+docker compose exec php bin/console messenger:failed:show            # liste
+docker compose exec php bin/console messenger:failed:retry --force   # rejoue tout
+docker compose exec php bin/console messenger:failed:remove --all --force   # purge tout
+```
+
+Les jetons expirent de toute façon (48 h pour la confirmation, 1 h pour la réinitialisation) ; la suppression d'un compte ne retire pas ses e-mails en échec, purge la file si nécessaire.
+
 | Service | URL / port |
 | --- | --- |
 | Application (React) | http://localhost:5173 |

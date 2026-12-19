@@ -13,7 +13,8 @@ L'interface React (`web/`) et l'API Symfony (`api/`) sont servies sous la même 
 
 - L'identité est portée par une **session Symfony** stockée dans PostgreSQL (`PdoSessionHandler`, table `sessions`), référencée par le cookie `classeur_session` (30 jours, `HttpOnly`, `SameSite=Lax`, `Secure` automatique en HTTPS).
 - Un JWT stocké dans le navigateur serait lisible par tout script de la page (XSS) ou, dans un cookie, exposerait le même problème CSRF. Surtout, il ne peut pas être révoqué : or nous voulons que le blocage d'un compte ou un changement de mot de passe coupe les autres sessions. Avec une session serveur, `SecurityUser` (`EquatableInterface`) compare id, empreinte du hash du mot de passe et statut à chaque requête : si l'un change, la session tombe.
-- Le hash du mot de passe n'est pas écrit dans la session, seulement une empreinte `crc32c`.
+- La session ne contient que l'id du compte, ses rôles, son statut et une empreinte `crc32c` du hash du mot de passe : ni le hash, ni l'e-mail, ni le nom affiché ne sont écrits dans la table `sessions` ; le compte est rechargé depuis la base à chaque requête.
+- Les rôles font partie de la comparaison (`isEqualTo`) : **donner ou retirer le rôle administrateur déconnecte le compte visé** sur tous ses appareils ; il se reconnecte avec ses nouveaux droits. C'est voulu (un retrait de droits prend effet immédiatement) ; l'administrateur qui agit sur un autre compte reste connecté.
 - Le coût (une lecture en base par requête authentifiée) est négligeable pour un service à l'échelle d'une communauté de collectionneurs.
 
 ### CSRF : `SameSite=Lax` + JSON obligatoire
