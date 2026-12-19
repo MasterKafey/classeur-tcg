@@ -61,6 +61,9 @@ Toutes les contraintes globales du plan 1 s'appliquent : hexagonal vérifié par
   - Mise à jour au démarrage de chaque synchronisation à partir de `GameRules::rarities()`.
   - Une rareté inconnue de la source est créée à la volée : code `X-<slug du nom>` (ex. `X-mosaic-rare`), label = nom de la source, ordre 900, non prestigieuse.
 - **Extension suivie :** une extension est dite *suivie* s'il existe au moins une ligne `SetDemand` ou si `enabledByAdmin` est vrai.
+- **Hors périmètre :** la protection des noms corrigés et validés contre la synchronisation arrive avec les corrections (plan 6) ; les scans réels MAMO par rareté avec la reprise (plan 6) ; aucune correspondance Cardmarket ici (plan 4).
+- **Branche :** `plan-2-catalogue`, créée depuis `plan-1-socle-comptes` (la PR #1 n'est pas encore fusionnée) ; sa PR visera `main` une fois la #1 fusionnée.
+- **Compose :** `compose.yaml` transmet `CATALOG_SOURCE` aux services `php` et `worker` (défaut `ygoprodeck`) ; la CI e2e le fixe à `fixture`.
 
 ### Règles Yu-Gi-Oh
 
