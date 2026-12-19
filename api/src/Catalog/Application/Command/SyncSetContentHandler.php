@@ -15,6 +15,7 @@ use App\Catalog\Domain\Exception\InvalidSourceData;
 use App\Catalog\Domain\Finish;
 use App\Catalog\Domain\LocalizedNames;
 use App\Catalog\Domain\Port\CardRepository;
+use App\Catalog\Domain\Port\GameModule;
 use App\Catalog\Domain\Port\GameRules;
 use App\Catalog\Domain\Port\RarityRepository;
 use App\Catalog\Domain\Port\SetRepository;
@@ -37,8 +38,6 @@ use App\Shared\Domain\Clock;
  */
 final readonly class SyncSetContentHandler implements CommandHandler
 {
-    public const UNKNOWN_RARITY_ORDER = 900;
-
     public function __construct(
         private GameRegistry $games,
         private SetRepository $sets,
@@ -55,11 +54,29 @@ final readonly class SyncSetContentHandler implements CommandHandler
     {
         $set = $this->sets->get(Identifiers::setId($command->setId));
         $module = $this->games->get($set->game());
-        $rules = $module->rules();
 
         // Status writes stay outside the merge transaction, so that a failure is always recorded.
         $set->markSyncing();
         $this->sets->save($set);
+
+        try {
+            $this->synchronise($set, $module);
+        } catch (\Throwable $e) {
+            // Unexpected (a bug, the database...): never leave the set syncing, which nothing would retry.
+            // Written without the objects in memory, then rethrown so that Messenger retries the job.
+            $this->logger->error('Catalog set content synchronisation crashed', [
+                'set' => $set->id()->toString(),
+                'code' => $set->code(),
+            ], $e);
+            $this->sets->failIfSyncing($set->id(), SyncError::SourceUnavailable);
+
+            throw $e;
+        }
+    }
+
+    private function synchronise(Set $set, GameModule $module): void
+    {
+        $rules = $module->rules();
         $this->rarities->upsertAll($set->game(), $rules->rarities());
 
         try {
@@ -157,7 +174,7 @@ final readonly class SyncSetContentHandler implements CommandHandler
                     $printings[] = [$code, $finish];
                 }
                 if (!\in_array($code->toString(), $known, true)) {
-                    $unknown[$code->toString()] = $this->unknownRarity($set, $code, $labels[$code->toString()] ?? null);
+                    $unknown[$code->toString()] = Rarity::unknown($set->game(), $code, $labels[$code->toString()] ?? null);
                 }
             }
 
@@ -198,16 +215,6 @@ final readonly class SyncSetContentHandler implements CommandHandler
             }
             $this->cards->save($card);
         }
-    }
-
-    /**
-     * A rarity the source names but the rules do not know, created on the fly.
-     */
-    private function unknownRarity(Set $set, RarityCode $code, ?string $label): Rarity
-    {
-        $label ??= $code->toString();
-
-        return new Rarity($set->game(), $code, $label, $label, self::UNKNOWN_RARITY_ORDER, false, '', '');
     }
 
     private function fail(Set $set, SyncError $error): void

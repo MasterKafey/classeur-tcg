@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Catalog\Application\Query;
 
-use App\Catalog\Application\Command\SyncSetContentHandler;
 use App\Catalog\Application\Identifiers;
 use App\Catalog\Domain\Card;
 use App\Catalog\Domain\Port\CardRepository;
@@ -54,7 +53,7 @@ final readonly class GetSetHandler implements QueryHandler
     {
         $printings = $card->printings();
         $order = static fn (Printing $printing): array => [
-            $rarities[$printing->rarity()->toString()]->sortOrder ?? SyncSetContentHandler::UNKNOWN_RARITY_ORDER,
+            $rarities[$printing->rarity()->toString()]->sortOrder ?? Rarity::UNKNOWN_SORT_ORDER,
             $printing->rarity()->toString(),
             $printing->finish()->value,
         ];

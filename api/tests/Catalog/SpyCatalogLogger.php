@@ -21,6 +21,15 @@ final class SpyCatalogLogger implements CatalogLogger
         $this->entries[] = ['level' => 'warning', 'message' => $message, 'context' => $context];
     }
 
+    /** @var list<\Throwable|null> exceptions given to error(), in order */
+    public array $exceptions = [];
+
+    public function error(string $message, array $context = [], ?\Throwable $exception = null): void
+    {
+        $this->entries[] = ['level' => 'error', 'message' => $message, 'context' => $context];
+        $this->exceptions[] = $exception;
+    }
+
     /** @return list<array{level: string, message: string, context: array<string, scalar|null>}> */
     public function warnings(): array
     {

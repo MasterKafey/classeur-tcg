@@ -22,4 +22,9 @@ final readonly class PsrCatalogLogger implements CatalogLogger
     {
         $this->logger->warning($message, $context);
     }
+
+    public function error(string $message, array $context = [], ?\Throwable $exception = null): void
+    {
+        $this->logger->error($message, null === $exception ? $context : [...$context, 'exception' => $exception]);
+    }
 }

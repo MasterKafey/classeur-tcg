@@ -15,6 +15,7 @@ use App\Catalog\Domain\Exception\SetNotFound;
 use App\Catalog\Domain\Finish;
 use App\Catalog\Domain\GameCode;
 use App\Catalog\Domain\LocalizedNames;
+use App\Catalog\Domain\Port\RarityRepository;
 use App\Catalog\Domain\Port\SourceCard;
 use App\Catalog\Domain\Port\SourcePrinting;
 use App\Catalog\Domain\Rarity;
@@ -253,6 +254,107 @@ final class SyncSetContentHandlerTest extends TestCase
         self::assertSame(['X-mosaic-rare:normal'], self::printings($third));
         self::assertSame(['R:normal', 'X-mosaic-rare:normal'], self::printings($shiny));
         self::assertSame(['X-odd:normal'], self::printings($unlabelled));
+    }
+
+    public function test_unknown_rarities_with_long_source_names_fit_the_stored_bounds(): void
+    {
+        $set = $this->queuedSet('DT01', 'Duel Terminal 1');
+        $veryLong = 'Ultra Rare '.str_repeat('Very Long ', 9).'Edition';
+        $this->source->cards['Duel Terminal 1'] = [
+            $this->sourceCard('001', ['en' => 'Card'], ['Duel Terminal Normal Parallel Rare', $veryLong]),
+        ];
+
+        ($this->handler)(new SyncSetContent($set->id()->toString()));
+
+        $created = array_values(array_filter(
+            $this->rarities->ofGame(GameCode::fromString('yugioh')),
+            static fn (Rarity $rarity): bool => str_starts_with($rarity->code->toString(), 'X-'),
+        ));
+        self::assertCount(2, $created);
+        foreach ($created as $rarity) {
+            self::assertLessThanOrEqual(Rarity::LABEL_MAX_LENGTH, mb_strlen($rarity->label));
+            self::assertLessThanOrEqual(Rarity::SHORT_LABEL_MAX_LENGTH, mb_strlen($rarity->shortLabel));
+        }
+        $labels = array_map(static fn (Rarity $rarity): string => $rarity->label, $created);
+        self::assertContains('Duel Terminal Normal Parallel Rare', $labels);
+        self::assertContains(mb_substr($veryLong, 0, 80), $labels);
+        self::assertSame(SetStatus::Ready, $this->sets->get($set->id())->status());
+    }
+
+    public function test_an_unexpected_error_during_the_merge_marks_failed_then_is_rethrown(): void
+    {
+        $set = $this->queuedSet('LOB', 'LOB');
+        $this->source->cards['LOB'] = [$this->sourceCard('001', ['en' => 'Card'], ['Rare'])];
+        $crash = new \RuntimeException('value too long for type character varying(16)');
+        $this->cards->failOnSave = $crash;
+
+        try {
+            ($this->handler)(new SyncSetContent($set->id()->toString()));
+            self::fail('expected the error to be rethrown');
+        } catch (\RuntimeException $e) {
+            self::assertSame($crash, $e);
+        }
+
+        self::assertEquals([[$set->id()->toString(), SyncError::SourceUnavailable]], $this->sets->failedIfSyncing);
+        $stored = $this->sets->get($set->id());
+        self::assertSame(SetStatus::Failed, $stored->status());
+        self::assertSame(SyncError::SourceUnavailable, $stored->syncError());
+        self::assertSame([], $this->bus->dispatched);
+        self::assertSame([['level' => 'error', 'message' => 'Catalog set content synchronisation crashed', 'context' => ['set' => $set->id()->toString(), 'code' => 'LOB']]], $this->logger->entries);
+        self::assertSame([$crash], $this->logger->exceptions);
+    }
+
+    public function test_an_unexpected_error_while_refreshing_the_rarities_marks_failed(): void
+    {
+        $set = $this->queuedSet('LOB', 'LOB');
+        $crash = new \LogicException('database gone');
+        $rarities = new readonly class($crash) implements RarityRepository {
+            public function __construct(private \Throwable $crash)
+            {
+            }
+
+            public function upsertAll(GameCode $game, array $rarities): void
+            {
+                throw $this->crash;
+            }
+
+            public function ofGame(GameCode $game): array
+            {
+                return [];
+            }
+        };
+        $handler = new SyncSetContentHandler(
+            new TaggedGameRegistry([new FakeGameModule(rules: $this->rules, source: $this->source)]),
+            $this->sets, $this->cards, $rarities, $this->transaction, $this->bus, $this->clock, $this->logger,
+        );
+
+        try {
+            $handler(new SyncSetContent($set->id()->toString()));
+            self::fail('expected the error to be rethrown');
+        } catch (\LogicException $e) {
+            self::assertSame($crash, $e);
+        }
+
+        self::assertSame(SetStatus::Failed, $this->sets->get($set->id())->status());
+        self::assertSame([], $this->source->fetched);
+    }
+
+    public function test_an_error_saving_the_ready_status_marks_failed(): void
+    {
+        $set = $this->queuedSet('LOB', 'LOB');
+        $this->source->cards['LOB'] = [$this->sourceCard('001', ['en' => 'Card'], ['Rare'])];
+        $this->sets->failNextSaveOf = new \RuntimeException('connection lost');
+        $this->sets->failNextSaveStatus = SetStatus::Ready;
+
+        try {
+            ($this->handler)(new SyncSetContent($set->id()->toString()));
+            self::fail('expected the error to be rethrown');
+        } catch (\RuntimeException) {
+        }
+
+        self::assertSame(SetStatus::Failed, $this->sets->get($set->id())->status());
+        self::assertCount(1, $this->cards->ofSet($set->id()), 'the merged content stays');
+        self::assertSame([], $this->bus->dispatched);
     }
 
     public function test_source_unavailable_marks_failed_with_code_and_deletes_nothing(): void

@@ -10,8 +10,10 @@ use App\Catalog\Domain\Port\SetRepository;
 use App\Catalog\Domain\Set;
 use App\Catalog\Domain\SetId;
 use App\Catalog\Domain\SetStatus;
+use App\Catalog\Domain\SyncError;
 use App\Catalog\Infrastructure\Persistence\Doctrine\Entity\SetDemandRow;
 use Doctrine\DBAL\ArrayParameterType;
+use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\ParameterType;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\Persistence\ManagerRegistry;
@@ -137,6 +139,41 @@ final readonly class DoctrineSetRepository implements SetRepository
         }
 
         return true;
+    }
+
+    /**
+     * DBAL only: after an unexpected error the EntityManager may be closed (wrapInTransaction() closes it).
+     * A closed manager is reset, otherwise every later message of the same worker would fail too.
+     */
+    #[\Override]
+    public function failIfSyncing(SetId $id, SyncError $error): void
+    {
+        $connection = $this->registry->getConnection();
+        \assert($connection instanceof Connection);
+        $changed = $connection->fetchOne(
+            'UPDATE catalog_set SET status = :failed, sync_error = :error WHERE id = :id AND status = :syncing RETURNING id',
+            ['failed' => SetStatus::Failed->value, 'error' => $error->value, 'id' => $id->toString(), 'syncing' => SetStatus::Syncing->value],
+        );
+
+        $entityManager = $this->entityManager();
+        if (!$entityManager->isOpen()) {
+            $this->registry->resetManager();
+
+            return;
+        }
+        if (false === $changed) {
+            return;
+        }
+
+        $loaded = $entityManager->getUnitOfWork()->tryGetById($id->toString(), Set::class);
+        if ($loaded instanceof Set) {
+            $metadata = $entityManager->getClassMetadata(Set::class);
+            $unitOfWork = $entityManager->getUnitOfWork();
+            foreach (['status' => SetStatus::Failed, 'syncError' => $error] as $field => $value) {
+                $metadata->setFieldValue($loaded, $field, $value);
+                $unitOfWork->setOriginalEntityProperty(spl_object_id($loaded), $field, $value);
+            }
+        }
     }
 
     #[\Override]

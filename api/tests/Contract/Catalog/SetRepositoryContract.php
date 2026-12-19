@@ -261,6 +261,59 @@ trait SetRepositoryContract
         self::assertFalse($repository->transitionToQueued($syncing->id(), true));
     }
 
+    public function test_fail_if_syncing_moves_a_syncing_set_to_failed(): void
+    {
+        $repository = $this->setRepository();
+        $set = $this->saved('SYNC', 'Syncing set');
+        $set->markSyncing();
+        $repository->save($set);
+        $loaded = $repository->get($set->id());
+
+        $repository->failIfSyncing($set->id(), SyncError::SourceUnavailable);
+
+        $current = $repository->get($set->id());
+        self::assertSame(SetStatus::Failed, $current->status());
+        self::assertSame(SyncError::SourceUnavailable, $current->syncError());
+        // A later save of the already loaded set must not bring the syncing status back.
+        $loaded->updateListing('Renamed', null, 12, 'Renamed');
+        $repository->save($loaded);
+        $this->forgetLoadedSets();
+        $stored = $repository->get($set->id());
+        self::assertSame(SetStatus::Failed, $stored->status());
+        self::assertSame(SyncError::SourceUnavailable, $stored->syncError());
+        self::assertSame('Renamed', $stored->name());
+    }
+
+    public function test_fail_if_syncing_changes_nothing_in_any_other_status(): void
+    {
+        $repository = $this->setRepository();
+        $listed = $this->saved('LST', 'Listed set');
+        $queued = $this->saved('QUE', 'Queued set');
+        $repository->transitionToQueued($queued->id(), false);
+        $ready = $this->saved('RDY', 'Ready set');
+        $ready->markSyncing();
+        $ready->markReady(new \DateTimeImmutable('2026-03-01 10:00:00+00:00'));
+        $repository->save($ready);
+        $failed = $this->saved('FAI', 'Failed set');
+        $failed->markSyncing();
+        $failed->markFailed(SyncError::SourceEmpty);
+        $repository->save($failed);
+        $this->forgetLoadedSets();
+
+        foreach ([$listed, $queued, $ready, $failed] as $set) {
+            $repository->failIfSyncing($set->id(), SyncError::SourceUnavailable);
+        }
+        $repository->failIfSyncing(SetId::generate(), SyncError::SourceUnavailable);
+        $this->forgetLoadedSets();
+
+        self::assertSame(SetStatus::Listed, $repository->get($listed->id())->status());
+        self::assertSame(SetStatus::Queued, $repository->get($queued->id())->status());
+        self::assertSame(SetStatus::Ready, $repository->get($ready->id())->status());
+        self::assertNull($repository->get($ready->id())->syncError());
+        self::assertSame(SetStatus::Failed, $repository->get($failed->id())->status());
+        self::assertSame(SyncError::SourceEmpty, $repository->get($failed->id())->syncError());
+    }
+
     public function test_tracked_sets_to_refresh_includes_demanded_or_enabled_failed_or_stale_and_excludes_untracked(): void
     {
         $repository = $this->setRepository();

@@ -18,6 +18,9 @@ final class DetachedCardRepository implements CardRepository
 
     public int $saves = 0;
 
+    /** When set, thrown by every save(). */
+    public ?\Throwable $failOnSave = null;
+
     public function __construct()
     {
         $this->inner = new InMemoryCardRepository();
@@ -30,6 +33,9 @@ final class DetachedCardRepository implements CardRepository
 
     public function save(Card $card): void
     {
+        if (null !== $this->failOnSave) {
+            throw $this->failOnSave;
+        }
         ++$this->saves;
         $this->inner->save(clone $card);
     }

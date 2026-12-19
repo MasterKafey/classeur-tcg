@@ -8,6 +8,8 @@ use App\Catalog\Domain\GameCode;
 use App\Catalog\Domain\Port\SetRepository;
 use App\Catalog\Domain\Set;
 use App\Catalog\Domain\SetId;
+use App\Catalog\Domain\SetStatus;
+use App\Catalog\Domain\SyncError;
 use App\Tests\Catalog\InMemory\InMemorySetDemandStore;
 use App\Tests\Catalog\InMemory\InMemorySetRepository;
 
@@ -22,6 +24,14 @@ final class DetachedSetRepository implements SetRepository
     /** @var list<Set> */
     public array $saved = [];
 
+    /** @var list<array{string, SyncError}> */
+    public array $failedIfSyncing = [];
+
+    /** When set, thrown by the next save() whose set has this status (then cleared). */
+    public ?\Throwable $failNextSaveOf = null;
+
+    public ?SetStatus $failNextSaveStatus = null;
+
     public function __construct(?InMemorySetDemandStore $demands = null)
     {
         $this->inner = new InMemorySetRepository($demands);
@@ -35,6 +45,12 @@ final class DetachedSetRepository implements SetRepository
 
     public function save(Set $set): void
     {
+        if (null !== $this->failNextSaveOf && $set->status() === $this->failNextSaveStatus) {
+            $error = $this->failNextSaveOf;
+            $this->failNextSaveOf = null;
+
+            throw $error;
+        }
         $this->saved[] = clone $set;
         $this->inner->save(clone $set);
     }
@@ -59,6 +75,12 @@ final class DetachedSetRepository implements SetRepository
     public function transitionToQueued(SetId $id, bool $force): bool
     {
         return $this->inner->transitionToQueued($id, $force);
+    }
+
+    public function failIfSyncing(SetId $id, SyncError $error): void
+    {
+        $this->failedIfSyncing[] = [$id->toString(), $error];
+        $this->inner->failIfSyncing($id, $error);
     }
 
     public function trackedSetsToRefresh(\DateTimeImmutable $before): array

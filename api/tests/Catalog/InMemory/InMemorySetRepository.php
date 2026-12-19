@@ -10,6 +10,7 @@ use App\Catalog\Domain\Port\SetRepository;
 use App\Catalog\Domain\Set;
 use App\Catalog\Domain\SetId;
 use App\Catalog\Domain\SetStatus;
+use App\Catalog\Domain\SyncError;
 use App\Catalog\Infrastructure\Persistence\Doctrine\SearchText;
 
 final class InMemorySetRepository implements SetRepository
@@ -98,6 +99,15 @@ final class InMemorySetRepository implements SetRepository
         $set = $this->sets[$id->toString()] ?? null;
 
         return null !== $set && $set->markQueued($force);
+    }
+
+    #[\Override]
+    public function failIfSyncing(SetId $id, SyncError $error): void
+    {
+        $set = $this->sets[$id->toString()] ?? null;
+        if (null !== $set && SetStatus::Syncing === $set->status()) {
+            $set->markFailed($error);
+        }
     }
 
     #[\Override]

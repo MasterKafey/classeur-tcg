@@ -14,4 +14,7 @@ interface CatalogLogger
 
     /** @param array<string, scalar|null> $context */
     public function warning(string $message, array $context = []): void;
+
+    /** @param array<string, scalar|null> $context */
+    public function error(string $message, array $context = [], ?\Throwable $exception = null): void;
 }

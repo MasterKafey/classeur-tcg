@@ -8,6 +8,7 @@ use App\Catalog\Domain\Exception\SetNotFound;
 use App\Catalog\Domain\GameCode;
 use App\Catalog\Domain\Set;
 use App\Catalog\Domain\SetId;
+use App\Catalog\Domain\SyncError;
 
 interface SetRepository
 {
@@ -31,6 +32,12 @@ interface SetRepository
      * concurrent callers queue a single synchronisation.
      */
     public function transitionToQueued(SetId $id, bool $force): bool;
+
+    /**
+     * Atomic conditional move from syncing to failed, written without the unit of work: used after an
+     * unexpected error, when the objects in memory can no longer be trusted. No-op in any other status.
+     */
+    public function failIfSyncing(SetId $id, SyncError $error): void;
 
     /**
      * Followed sets (a demand exists or enabled by an admin) that are failed, or ready
