@@ -31,6 +31,7 @@ final class RegisterUserHandlerTest extends TestCase
     private SpyIdentityMailer $mailer;
     private SpyEventPublisher $events;
     private FrozenClock $clock;
+    private FakePasswordHasher $hasher;
     private RegisterUserHandler $handler;
 
     protected function setUp(): void
@@ -40,10 +41,11 @@ final class RegisterUserHandlerTest extends TestCase
         $this->mailer = new SpyIdentityMailer();
         $this->events = new SpyEventPublisher();
         $this->clock = new FrozenClock();
+        $this->hasher = new FakePasswordHasher();
         $this->handler = new RegisterUserHandler(
             $this->users,
             $this->tokens,
-            new FakePasswordHasher(),
+            $this->hasher,
             new SequentialTokenGenerator(),
             $this->mailer,
             $this->events,
@@ -106,6 +108,16 @@ final class RegisterUserHandlerTest extends TestCase
         self::assertSame([], $this->mailer->confirmations);
         self::assertCount(1, $this->tokens->all());
         self::assertSame([], $this->events->published);
+    }
+
+    public function test_register_hashes_the_password_even_for_an_existing_email(): void
+    {
+        ($this->handler)(new RegisterUser('jean@exemple.fr', 'Jean', 'motdepasse-long'));
+        self::assertSame(1, $this->hasher->hashCalls);
+
+        ($this->handler)(new RegisterUser('jean@exemple.fr', 'Jean', 'motdepasse-long'));
+
+        self::assertSame(2, $this->hasher->hashCalls);
     }
 
     public function test_register_rejects_invalid_email(): void

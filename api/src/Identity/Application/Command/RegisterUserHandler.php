@@ -44,6 +44,8 @@ final readonly class RegisterUserHandler implements CommandHandler
 
         $existing = $this->users->findByEmail($email);
         if (null !== $existing) {
+            // Same cost as the new-user branch, so response time does not reveal whether the email is known.
+            $this->passwordHasher->hash($password);
             $this->mailer->sendAlreadyRegistered($existing);
 
             return;

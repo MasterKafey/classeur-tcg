@@ -10,6 +10,7 @@ use App\Identity\Application\Command\RegisterUser;
 use App\Identity\Application\Command\RegisterUserHandler;
 use App\Identity\Domain\Email;
 use App\Identity\Domain\Event\EmailConfirmed;
+use App\Identity\Domain\Exception\AccountBlocked;
 use App\Identity\Domain\Exception\InvalidToken;
 use App\Identity\Domain\TokenPurpose;
 use App\Identity\Domain\UserStatus;
@@ -100,6 +101,26 @@ final class ConfirmEmailHandlerTest extends TestCase
         $user = $this->users->findByEmail(Email::fromString('jean@exemple.fr'));
         self::assertNotNull($user);
         self::assertSame(UserStatus::Active, $user->status());
+    }
+
+    public function test_confirm_email_of_blocked_user_fails_and_leaves_token_unconsumed(): void
+    {
+        $user = $this->users->findByEmail(Email::fromString('jean@exemple.fr'));
+        self::assertNotNull($user);
+        $user->block();
+
+        try {
+            ($this->handler)(new ConfirmEmail($this->token));
+            self::fail('expected exception');
+        } catch (AccountBlocked) {
+        }
+
+        self::assertSame(UserStatus::Blocked, $user->status());
+        self::assertNull($user->confirmedAt());
+        $stored = $this->tokens->all()[0];
+        self::assertNull($stored->consumedAt());
+        self::assertTrue($stored->isUsableAt($this->clock->now()));
+        self::assertSame([], $this->events->published);
     }
 
     public function test_confirm_unknown_token_fails(): void

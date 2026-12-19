@@ -25,14 +25,15 @@ final readonly class ConfirmEmailHandler implements CommandHandler
     public function __invoke(ConfirmEmail $command): void
     {
         $token = $this->tokens->findByHash(hash('sha256', $command->token));
-        if (null === $token || TokenPurpose::EmailConfirmation !== $token->purpose()) {
+        $now = $this->clock->now();
+        if (null === $token || TokenPurpose::EmailConfirmation !== $token->purpose() || !$token->isUsableAt($now)) {
             throw new InvalidToken();
         }
 
-        $now = $this->clock->now();
-        $token->consume($now);
+        // Fails for a blocked account before anything is consumed.
         $user = $this->users->get($token->userId());
         $user->confirmEmail($now);
+        $token->consume($now);
 
         $this->tokens->save($token);
         $this->users->save($user);
