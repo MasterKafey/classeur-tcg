@@ -148,18 +148,23 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Start the stack
-        run: docker compose up --build --wait
-
       - uses: actions/setup-node@v4
         with:
           node-version: 24
           cache: npm
           cache-dependency-path: web/package-lock.json
 
-      - name: Run Playwright
+      # Installed before the stack starts: the web container mounts a named volume on
+      # web/node_modules, and Docker would otherwise create that directory as root.
+      - name: Install Playwright
         working-directory: web
         run: |
           npm ci
           npx playwright install --with-deps chromium
-          npx playwright test
+
+      - name: Start the stack
+        run: docker compose up --build --wait
+
+      - name: Run Playwright
+        working-directory: web
+        run: npx playwright test
