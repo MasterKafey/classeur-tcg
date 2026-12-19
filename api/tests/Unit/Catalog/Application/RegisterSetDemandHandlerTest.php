@@ -16,6 +16,7 @@ use App\Catalog\Domain\SyncError;
 use App\Tests\Catalog\DetachedSetRepository;
 use App\Tests\Catalog\InMemory\InMemorySetDemandRepository;
 use App\Tests\Catalog\InMemory\InMemorySetDemandStore;
+use App\Tests\Shared\FrozenClock;
 use App\Tests\Shared\SpyAsyncCommandBus;
 use PHPUnit\Framework\TestCase;
 
@@ -35,7 +36,7 @@ final class RegisterSetDemandHandlerTest extends TestCase
         $this->sets = new DetachedSetRepository($store);
         $this->demands = new InMemorySetDemandRepository($store);
         $this->bus = new SpyAsyncCommandBus();
-        $this->handler = new RegisterSetDemandHandler($this->sets, $this->demands, $this->bus);
+        $this->handler = new RegisterSetDemandHandler($this->sets, $this->demands, $this->bus, new FrozenClock('2026-12-19 10:00:00+00:00'));
     }
 
     public function test_register_demand_on_listed_set_queues_one_sync(): void
@@ -47,6 +48,7 @@ final class RegisterSetDemandHandlerTest extends TestCase
 
         self::assertEquals([new SyncSetContent($set->id()->toString())], $this->bus->dispatched);
         self::assertSame(SetStatus::Queued, $this->sets->get($set->id())->status());
+        self::assertEquals(new \DateTimeImmutable('2026-12-19 10:00:00+00:00'), $this->sets->get($set->id())->statusChangedAt());
         self::assertSame([], $this->sets->saved, 'the status moves through the atomic transition only');
 
         $this->demands->remove(self::ALICE, $set->id());
@@ -58,8 +60,8 @@ final class RegisterSetDemandHandlerTest extends TestCase
     public function test_register_demand_on_failed_set_queues_a_sync(): void
     {
         $set = $this->set(static function (Set $set): void {
-            $set->markSyncing();
-            $set->markFailed(SyncError::SourceUnavailable);
+            $set->markSyncing(new \DateTimeImmutable('2026-01-01 00:00:00+00:00'));
+            $set->markFailed(SyncError::SourceUnavailable, new \DateTimeImmutable('2026-01-01 00:00:00+00:00'));
         });
 
         ($this->handler)(new RegisterSetDemand(self::ALICE, $set->id()->toString()));
@@ -71,7 +73,7 @@ final class RegisterSetDemandHandlerTest extends TestCase
     public function test_register_demand_on_ready_set_queues_nothing(): void
     {
         $set = $this->set(static function (Set $set): void {
-            $set->markSyncing();
+            $set->markSyncing(new \DateTimeImmutable('2026-01-01 00:00:00+00:00'));
             $set->markReady(new \DateTimeImmutable('2026-01-01'));
         });
 
@@ -84,7 +86,7 @@ final class RegisterSetDemandHandlerTest extends TestCase
 
     public function test_register_demand_on_syncing_set_queues_nothing(): void
     {
-        $set = $this->set(static fn (Set $set) => $set->markSyncing());
+        $set = $this->set(static fn (Set $set) => $set->markSyncing(new \DateTimeImmutable('2026-01-01 00:00:00+00:00')));
 
         ($this->handler)(new RegisterSetDemand(self::ALICE, $set->id()->toString()));
 
@@ -129,7 +131,7 @@ final class RegisterSetDemandHandlerTest extends TestCase
     /** @param (callable(Set): mixed)|null $prepare */
     private function set(?callable $prepare = null): Set
     {
-        $set = Set::list(SetId::generate(), GameCode::fromString('yugioh'), 'MAMO', 'Magnificent Mavens', null, 100, 'Magnificent Mavens');
+        $set = Set::list(SetId::generate(), GameCode::fromString('yugioh'), 'MAMO', 'Magnificent Mavens', null, 100, 'Magnificent Mavens', new \DateTimeImmutable('2026-01-01 00:00:00+00:00'));
         if (null !== $prepare) {
             $prepare($set);
         }

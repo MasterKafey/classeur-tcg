@@ -31,7 +31,7 @@ final readonly class SyncSetsCommand
         }
         \assert($result instanceof SyncSetListResult);
 
-        $io->writeln(\sprintf('%d créées, %d mises à jour', $result->created, $result->updated));
+        $io->writeln(\sprintf('%d créées, %d mises à jour, %d ignorées', $result->created, $result->updated, $result->skipped));
 
         return Command::SUCCESS;
     }

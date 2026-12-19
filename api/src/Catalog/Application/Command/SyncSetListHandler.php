@@ -12,17 +12,23 @@ use App\Catalog\Domain\Port\SourceSet;
 use App\Catalog\Domain\Set;
 use App\Catalog\Domain\SetId;
 use App\Shared\Application\CommandHandler;
+use App\Shared\Domain\Clock;
 
 /**
  * Creates the sets the source lists for the first time and updates the listing of the known ones.
- * Never deletes a set, never touches the content status.
+ * Never deletes a set, never touches the content status. An entry whose code cannot be stored is logged and
+ * skipped: one odd entry of the source must not stop the whole list.
  */
 final readonly class SyncSetListHandler implements CommandHandler
 {
+    /** The bounds of catalog_set.code, and of the set code in an image path. */
+    public const STORABLE_CODE = '/\A[A-Z0-9-]{1,12}\z/';
+
     public function __construct(
         private GameRegistry $games,
         private SetRepository $sets,
         private CatalogLogger $logger,
+        private Clock $clock,
     ) {
     }
 
@@ -31,12 +37,17 @@ final readonly class SyncSetListHandler implements CommandHandler
         $game = Identifiers::gameCode($command->game);
         $module = $this->games->get($game);
 
-        $created = $updated = $unchanged = 0;
+        $created = $updated = $unchanged = $skipped = 0;
         foreach (self::oneEntryPerCode($module->source()->listSets()) as $code => $entry) {
             $code = (string) $code; // a numeric code became an integer key
+            if (1 !== preg_match(self::STORABLE_CODE, $code)) {
+                $this->logger->warning('Catalog set code unfit for storage, set skipped', ['game' => $game->toString(), 'code' => $code]);
+                ++$skipped;
+                continue;
+            }
             $set = $this->sets->findByCode($game, $code);
             if (null === $set) {
-                $this->sets->save(Set::list(SetId::generate(), $game, $code, $entry->name, $entry->releaseDate, $entry->declaredCardCount, $entry->sourceRef));
+                $this->sets->save(Set::list(SetId::generate(), $game, $code, $entry->name, $entry->releaseDate, $entry->declaredCardCount, $entry->sourceRef, $this->clock->now()));
                 ++$created;
                 continue;
             }
@@ -56,9 +67,10 @@ final readonly class SyncSetListHandler implements CommandHandler
             'created' => $created,
             'updated' => $updated,
             'unchanged' => $unchanged,
+            'skipped' => $skipped,
         ]);
 
-        return new SyncSetListResult($created, $updated, $unchanged);
+        return new SyncSetListResult($created, $updated, $unchanged, $skipped);
     }
 
     /**

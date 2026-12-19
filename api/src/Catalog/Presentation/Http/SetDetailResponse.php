@@ -46,10 +46,10 @@ final readonly class SetDetailResponse
                         new OA\Property(property: 'rarity', required: ['code', 'label', 'shortLabel', 'prestige'], properties: [
                             new OA\Property(property: 'code', type: 'string', example: 'SR'),
                             new OA\Property(property: 'label', type: 'string', example: 'Super Rare'),
-                            new OA\Property(property: 'shortLabel', type: 'string', example: 'SR'),
+                            new OA\Property(property: 'shortLabel', type: 'string', example: 'Super'),
                             new OA\Property(property: 'prestige', type: 'boolean'),
                         ], type: 'object'),
-                        new OA\Property(property: 'finish', type: 'string', example: 'standard'),
+                        new OA\Property(property: 'finish', type: 'string', example: 'normal'),
                     ],
                     type: 'object',
                 )),

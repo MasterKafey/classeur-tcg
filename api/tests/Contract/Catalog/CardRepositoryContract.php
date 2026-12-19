@@ -136,4 +136,32 @@ trait CardRepositoryContract
         $this->expectException(\Throwable::class);
         $repository->save($this->newCard($setId, '001'));
     }
+
+    public function test_set_ids_with_missing_images_keeps_the_sets_with_a_card_without_image(): void
+    {
+        $repository = $this->cardRepository();
+        $complete = SetId::generate();
+        $partial = SetId::generate();
+        $bare = SetId::generate();
+        $empty = SetId::generate();
+
+        $withImage = $this->newCard($complete, '001');
+        $withImage->attachImage('yugioh/CMP/001.jpg');
+        $repository->save($withImage);
+        $partialWithImage = $this->newCard($partial, '001');
+        $partialWithImage->attachImage('yugioh/PRT/001.jpg');
+        $repository->save($partialWithImage);
+        $repository->save($this->newCard($partial, '002'));
+        $repository->save($this->newCard($partial, '003'));
+        $repository->save($this->newCard($bare, '001'));
+        $this->forgetLoadedCards();
+
+        $found = $repository->setIdsWithMissingImages([$bare, $complete, $empty, $partial, $bare]);
+
+        self::assertSame(
+            [$bare->toString(), $partial->toString()],
+            array_map(static fn (SetId $id): string => $id->toString(), $found),
+        );
+        self::assertSame([], $repository->setIdsWithMissingImages([]));
+    }
 }

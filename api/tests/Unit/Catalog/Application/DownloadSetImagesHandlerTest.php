@@ -137,7 +137,7 @@ final class DownloadSetImagesHandlerTest extends TestCase
 
     private function set(string $code): Set
     {
-        $set = Set::list(SetId::generate(), GameCode::fromString('yugioh'), $code, $code, null, 10, $code);
+        $set = Set::list(SetId::generate(), GameCode::fromString('yugioh'), $code, $code, null, 10, $code, new \DateTimeImmutable('2026-01-01 00:00:00+00:00'));
         $this->sets->seed($set);
 
         return $set;

@@ -107,52 +107,64 @@ final readonly class DoctrineSetRepository implements SetRepository
         return $this->loadInOrder($ids);
     }
 
+    #[\Override]
+    public function ofIds(array $ids): array
+    {
+        return $this->loadInOrder(array_values(array_unique(array_map(static fn (SetId $id): string => $id->toString(), $ids))));
+    }
+
     /**
      * One conditional UPDATE: of two concurrent callers, only one changes the row (same idea as consume() of
      * the verification tokens). A set already loaded in the entity manager gets the new status so that a later save()
      * cannot write its old status back.
      */
     #[\Override]
-    public function transitionToQueued(SetId $id, bool $force): bool
+    public function transitionToQueued(SetId $id, bool $force, \DateTimeImmutable $now): bool
     {
-        $entityManager = $this->entityManager();
-        $from = $force
-            ? [SetStatus::Listed->value, SetStatus::Failed->value, SetStatus::Ready->value]
-            : [SetStatus::Listed->value, SetStatus::Failed->value];
-
-        $changed = $entityManager->getConnection()->fetchOne(
-            'UPDATE catalog_set SET status = :queued WHERE id = :id AND status IN (:from) RETURNING id',
-            ['queued' => SetStatus::Queued->value, 'id' => $id->toString(), 'from' => $from],
-            ['from' => ArrayParameterType::STRING],
-        );
-        if (false === $changed) {
-            return false;
+        if ($force) {
+            return $this->queueWhere($id, $now, 'TRUE', []);
         }
 
-        $loaded = $entityManager->getUnitOfWork()->tryGetById($id->toString(), Set::class);
-        if ($loaded instanceof Set) {
-            // Not refresh(): the entity has readonly properties, which the ORM cannot hydrate twice.
-            $entityManager->getClassMetadata(Set::class)->setFieldValue($loaded, 'status', SetStatus::Queued);
-            // And the snapshot the ORM compares with: the field is no longer dirty, so a later save() does not
-            // write 'queued' again over a status a worker has set since.
-            $entityManager->getUnitOfWork()->setOriginalEntityProperty(spl_object_id($loaded), 'status', SetStatus::Queued);
-        }
-
-        return true;
+        return $this->queueWhere($id, $now, 'status IN (:from)', ['from' => [SetStatus::Listed->value, SetStatus::Failed->value]]);
     }
 
     /**
-     * DBAL only: after an unexpected error the EntityManager may be closed (wrapInTransaction() closes it).
-     * A closed manager is reset, otherwise every later message of the same worker would fail too.
+     * The same criteria as Set::isDueForRefresh(), checked by the UPDATE itself: since it also moves
+     * status_changed_at to now, a second caller finds the set no longer due.
      */
     #[\Override]
-    public function failIfSyncing(SetId $id, SyncError $error): void
+    public function requeueIfDue(SetId $id, \DateTimeImmutable $staleBefore, \DateTimeImmutable $stuckBefore, \DateTimeImmutable $now): bool
+    {
+        return $this->queueWhere(
+            $id,
+            $now,
+            '(status = :failed
+              OR (status = :ready AND content_synced_at < :stale_before)
+              OR (status IN (:in_progress) AND status_changed_at < :stuck_before))',
+            [
+                'failed' => SetStatus::Failed->value,
+                'ready' => SetStatus::Ready->value,
+                'stale_before' => $staleBefore,
+                'in_progress' => [SetStatus::Queued->value, SetStatus::Syncing->value],
+                'stuck_before' => $stuckBefore,
+            ],
+        );
+    }
+
+    /**
+     * DBAL only: after an unexpected error the EntityManager may be closed (UnitOfWork::commit() closes it when a
+     * flush fails). A closed manager is reset, otherwise every later message of the same worker would fail too.
+     */
+    #[\Override]
+    public function failIfSyncing(SetId $id, SyncError $error, \DateTimeImmutable $now): void
     {
         $connection = $this->registry->getConnection();
         \assert($connection instanceof Connection);
         $changed = $connection->fetchOne(
-            'UPDATE catalog_set SET status = :failed, sync_error = :error WHERE id = :id AND status = :syncing RETURNING id',
-            ['failed' => SetStatus::Failed->value, 'error' => $error->value, 'id' => $id->toString(), 'syncing' => SetStatus::Syncing->value],
+            'UPDATE catalog_set SET status = :failed, sync_error = :error, status_changed_at = :now
+             WHERE id = :id AND status = :syncing RETURNING id',
+            ['failed' => SetStatus::Failed->value, 'error' => $error->value, 'now' => $now, 'id' => $id->toString(), 'syncing' => SetStatus::Syncing->value],
+            ['now' => 'datetimetz_immutable'],
         );
 
         $entityManager = $this->entityManager();
@@ -165,33 +177,99 @@ final readonly class DoctrineSetRepository implements SetRepository
             return;
         }
 
-        $loaded = $entityManager->getUnitOfWork()->tryGetById($id->toString(), Set::class);
-        if ($loaded instanceof Set) {
-            $metadata = $entityManager->getClassMetadata(Set::class);
-            $unitOfWork = $entityManager->getUnitOfWork();
-            foreach (['status' => SetStatus::Failed, 'syncError' => $error] as $field => $value) {
-                $metadata->setFieldValue($loaded, $field, $value);
-                $unitOfWork->setOriginalEntityProperty(spl_object_id($loaded), $field, $value);
-            }
-        }
+        $this->updateLoaded($id, ['status' => SetStatus::Failed, 'syncError' => $error, 'statusChangedAt' => $now]);
     }
 
     #[\Override]
-    public function trackedSetsToRefresh(\DateTimeImmutable $before): array
+    public function trackedSetsToRefresh(\DateTimeImmutable $staleBefore, \DateTimeImmutable $stuckBefore): array
     {
         /** @var list<Set> $sets */
         $sets = $this->entityManager()->createQuery(
             'SELECT s FROM '.Set::class.' s
              WHERE (s.enabledByAdmin = true OR EXISTS (SELECT 1 FROM '.SetDemandRow::class.' d WHERE d.setId = s.id))
-               AND (s.status = :failed OR (s.status = :ready AND s.contentSyncedAt < :before))
+               AND (
+                   s.status = :failed
+                   OR (s.status = :ready AND s.contentSyncedAt < :before)
+                   OR (s.status IN (:inProgress) AND s.statusChangedAt < :stuckBefore)
+               )
              ORDER BY s.code ASC',
         )
             ->setParameter('failed', SetStatus::Failed)
             ->setParameter('ready', SetStatus::Ready)
-            ->setParameter('before', $before, 'datetimetz_immutable')
+            ->setParameter('before', $staleBefore, 'datetimetz_immutable')
+            ->setParameter('inProgress', [SetStatus::Queued->value, SetStatus::Syncing->value], ArrayParameterType::STRING)
+            ->setParameter('stuckBefore', $stuckBefore, 'datetimetz_immutable')
             ->getResult();
 
         return $sets;
+    }
+
+    #[\Override]
+    public function trackedReadySetIds(): array
+    {
+        /** @var list<string> $ids */
+        $ids = $this->entityManager()->getConnection()->fetchFirstColumn(
+            'SELECT s.id FROM catalog_set s
+             WHERE s.status = :ready
+               AND (s.enabled_by_admin OR EXISTS (SELECT 1 FROM catalog_set_demand d WHERE d.set_id = s.id))
+             ORDER BY s.code ASC',
+            ['ready' => SetStatus::Ready->value],
+        );
+
+        return array_map(SetId::fromString(...), $ids);
+    }
+
+    /**
+     * Moves the set to queued with one conditional UPDATE, when $condition holds.
+     *
+     * @param array<string, mixed> $parameters named in $condition; a list is bound as strings, a date as a timestamptz
+     */
+    private function queueWhere(SetId $id, \DateTimeImmutable $now, string $condition, array $parameters): bool
+    {
+        $types = ['now' => 'datetimetz_immutable'];
+        foreach ($parameters as $name => $value) {
+            if (\is_array($value)) {
+                $types[$name] = ArrayParameterType::STRING;
+            } elseif ($value instanceof \DateTimeImmutable) {
+                $types[$name] = 'datetimetz_immutable';
+            }
+        }
+
+        $changed = $this->entityManager()->getConnection()->fetchOne(
+            'UPDATE catalog_set SET status = :queued, status_changed_at = :now WHERE id = :id AND '.$condition.' RETURNING id',
+            ['queued' => SetStatus::Queued->value, 'now' => $now, 'id' => $id->toString()] + $parameters,
+            $types,
+        );
+        if (false === $changed) {
+            return false;
+        }
+
+        $this->updateLoaded($id, ['status' => SetStatus::Queued, 'statusChangedAt' => $now]);
+
+        return true;
+    }
+
+    /**
+     * Gives a set already loaded in the entity manager the values just written behind its back. Not refresh(): the
+     * entity has readonly properties, which the ORM cannot hydrate twice. The snapshot the ORM compares with gets them
+     * too: the fields are no longer dirty, so a later save() does not write them again over a status a worker has set since.
+     *
+     * @param array<string, mixed> $values field => value
+     */
+    private function updateLoaded(SetId $id, array $values): void
+    {
+        $entityManager = $this->entityManager();
+        $unitOfWork = $entityManager->getUnitOfWork();
+        $loaded = $unitOfWork->tryGetById($id->toString(), Set::class);
+        if (!$loaded instanceof Set) {
+            return;
+        }
+
+        $metadata = $entityManager->getClassMetadata(Set::class);
+        foreach ($values as $field => $value) {
+            $metadata->setFieldValue($loaded, $field, $value);
+            $unitOfWork->setOriginalEntityProperty(spl_object_id($loaded), $field, $value);
+        }
     }
 
     /**

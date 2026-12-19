@@ -168,6 +168,10 @@ final class YuGiOhRulesTest extends TestCase
         self::assertSame(['family' => 'trap', 'tags' => ['counter']], $rules->attributesFrom(['type' => 'Trap Card', 'race' => 'Counter']));
         self::assertSame(['family' => 'monster', 'tags' => ['synchro', 'tuner', 'effect']], $rules->attributesFrom(['type' => 'Synchro Tuner Effect Monster']));
         self::assertSame(['family' => 'monster', 'tags' => ['normal']], $rules->attributesFrom(['type' => 'Normal Monster']));
+        self::assertSame(['family' => 'monster', 'tags' => ['tuner', 'normal']], $rules->attributesFrom(['type' => 'Normal Tuner Monster']));
+        self::assertSame(['family' => 'monster', 'tags' => ['pendulum', 'normal']], $rules->attributesFrom(['type' => 'Pendulum Normal Monster']));
+        self::assertSame(['family' => 'monster', 'tags' => ['pendulum', 'effect']], $rules->attributesFrom(['type' => 'Pendulum Effect Monster']));
+        self::assertSame(['family' => 'monster', 'tags' => ['effect']], $rules->attributesFrom(['type' => 'Abnormal Monster']), 'a whole word only');
         self::assertSame(['family' => 'monster', 'tags' => ['pendulum', 'effect']], $rules->attributesFrom(['type' => 'Pendulum Effect Monster']));
         self::assertSame(['family' => 'monster', 'tags' => ['link', 'effect']], $rules->attributesFrom(['type' => 'Link Monster']));
     }

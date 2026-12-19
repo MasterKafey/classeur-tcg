@@ -94,32 +94,70 @@ final class InMemorySetRepository implements SetRepository
     }
 
     #[\Override]
-    public function transitionToQueued(SetId $id, bool $force): bool
+    public function ofIds(array $ids): array
     {
-        $set = $this->sets[$id->toString()] ?? null;
+        $found = [];
+        foreach ($ids as $id) {
+            $set = $this->sets[$id->toString()] ?? null;
+            if (null !== $set) {
+                $found[$id->toString()] = $set;
+            }
+        }
 
-        return null !== $set && $set->markQueued($force);
+        return array_values($found);
     }
 
     #[\Override]
-    public function failIfSyncing(SetId $id, SyncError $error): void
+    public function transitionToQueued(SetId $id, bool $force, \DateTimeImmutable $now): bool
+    {
+        $set = $this->sets[$id->toString()] ?? null;
+
+        return null !== $set && $set->markQueued($now, $force);
+    }
+
+    #[\Override]
+    public function requeueIfDue(SetId $id, \DateTimeImmutable $staleBefore, \DateTimeImmutable $stuckBefore, \DateTimeImmutable $now): bool
+    {
+        $set = $this->sets[$id->toString()] ?? null;
+
+        return null !== $set && $set->markQueuedIfDue($staleBefore, $stuckBefore, $now);
+    }
+
+    #[\Override]
+    public function failIfSyncing(SetId $id, SyncError $error, \DateTimeImmutable $now): void
     {
         $set = $this->sets[$id->toString()] ?? null;
         if (null !== $set && SetStatus::Syncing === $set->status()) {
-            $set->markFailed($error);
+            $set->markFailed($error, $now);
         }
     }
 
     #[\Override]
-    public function trackedSetsToRefresh(\DateTimeImmutable $before): array
+    public function trackedSetsToRefresh(\DateTimeImmutable $staleBefore, \DateTimeImmutable $stuckBefore): array
     {
-        $tracked = array_filter($this->sets, fn (Set $set): bool => $set->enabledByAdmin() || $this->demands->hasDemand($set->id()->toString()));
-        $due = array_filter($tracked, static fn (Set $set): bool => SetStatus::Failed === $set->status()
-            || (SetStatus::Ready === $set->status() && null !== $set->contentSyncedAt() && $set->contentSyncedAt() < $before));
-        $due = array_values($due);
+        $due = array_values(array_filter(
+            $this->tracked(),
+            static fn (Set $set): bool => $set->isDueForRefresh($staleBefore, $stuckBefore),
+        ));
         usort($due, static fn (Set $a, Set $b): int => $a->code() <=> $b->code());
 
         return $due;
+    }
+
+    #[\Override]
+    public function trackedReadySetIds(): array
+    {
+        $ready = array_filter($this->tracked(), static fn (Set $set): bool => SetStatus::Ready === $set->status());
+
+        return array_values(array_map(static fn (Set $set): SetId => $set->id(), $ready));
+    }
+
+    /**
+     * @return array<string, Set> the sets a demand exists for or an admin enabled
+     */
+    private function tracked(): array
+    {
+        return array_filter($this->sets, fn (Set $set): bool => $set->enabledByAdmin() || $this->demands->hasDemand($set->id()->toString()));
     }
 
     /**

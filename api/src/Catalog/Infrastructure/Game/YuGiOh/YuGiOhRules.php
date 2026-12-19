@@ -137,7 +137,8 @@ final class YuGiOhRules implements GameRules
                 $tags[] = $tag;
             }
         }
-        $tags[] = str_contains($type, 'Normal Monster') ? 'normal' : 'effect';
+        // "Normal Monster", "Normal Tuner Monster", "Pendulum Normal Monster"...: a whole word, never with Effect.
+        $tags[] = 1 === preg_match('/\bNormal\b/', $type) && 1 !== preg_match('/\bEffect\b/', $type) ? 'normal' : 'effect';
 
         return ['family' => 'monster', 'tags' => $tags];
     }

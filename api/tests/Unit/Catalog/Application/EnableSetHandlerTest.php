@@ -14,6 +14,7 @@ use App\Catalog\Domain\SetId;
 use App\Catalog\Domain\SetStatus;
 use App\Catalog\Domain\SyncError;
 use App\Tests\Catalog\DetachedSetRepository;
+use App\Tests\Shared\FrozenClock;
 use App\Tests\Shared\SpyAsyncCommandBus;
 use PHPUnit\Framework\TestCase;
 
@@ -27,7 +28,7 @@ final class EnableSetHandlerTest extends TestCase
     {
         $this->sets = new DetachedSetRepository();
         $this->bus = new SpyAsyncCommandBus();
-        $this->handler = new EnableSetHandler($this->sets, $this->bus);
+        $this->handler = new EnableSetHandler($this->sets, $this->bus, new FrozenClock('2026-12-19 10:00:00+00:00'));
     }
 
     public function test_enable_set_makes_it_tracked_and_queues_if_not_loaded(): void
@@ -39,6 +40,7 @@ final class EnableSetHandlerTest extends TestCase
         $stored = $this->sets->get($set->id());
         self::assertTrue($stored->enabledByAdmin());
         self::assertSame(SetStatus::Queued, $stored->status());
+        self::assertEquals(new \DateTimeImmutable('2026-12-19 10:00:00+00:00'), $stored->statusChangedAt());
         self::assertEquals([new SyncSetContent($set->id()->toString())], $this->bus->dispatched);
         self::assertCount(1, $this->sets->saved, 'the flag is saved before the status moves');
         self::assertSame(SetStatus::Listed, $this->sets->saved[0]->status());
@@ -47,8 +49,8 @@ final class EnableSetHandlerTest extends TestCase
     public function test_enable_a_failed_set_queues_it_again(): void
     {
         $set = $this->set(static function (Set $set): void {
-            $set->markSyncing();
-            $set->markFailed(SyncError::SourceEmpty);
+            $set->markSyncing(new \DateTimeImmutable('2026-01-01 00:00:00+00:00'));
+            $set->markFailed(SyncError::SourceEmpty, new \DateTimeImmutable('2026-01-01 00:00:00+00:00'));
         });
 
         ($this->handler)(new EnableSet($set->id()->toString(), true));
@@ -60,7 +62,7 @@ final class EnableSetHandlerTest extends TestCase
     public function test_enable_a_ready_set_queues_nothing(): void
     {
         $set = $this->set(static function (Set $set): void {
-            $set->markSyncing();
+            $set->markSyncing(new \DateTimeImmutable('2026-01-01 00:00:00+00:00'));
             $set->markReady(new \DateTimeImmutable('2026-01-01'));
         });
 
@@ -99,7 +101,7 @@ final class EnableSetHandlerTest extends TestCase
     /** @param (callable(Set): mixed)|null $prepare */
     private function set(?callable $prepare = null): Set
     {
-        $set = Set::list(SetId::generate(), GameCode::fromString('yugioh'), 'MAMO', 'Magnificent Mavens', null, 100, 'Magnificent Mavens');
+        $set = Set::list(SetId::generate(), GameCode::fromString('yugioh'), 'MAMO', 'Magnificent Mavens', null, 100, 'Magnificent Mavens', new \DateTimeImmutable('2026-01-01 00:00:00+00:00'));
         if (null !== $prepare) {
             $prepare($set);
         }

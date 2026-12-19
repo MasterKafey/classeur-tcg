@@ -19,6 +19,8 @@ final class Set
 
     private bool $enabledByAdmin = false;
 
+    private \DateTimeImmutable $statusChangedAt;
+
     private function __construct(
         private readonly SetId $id,
         private readonly GameCode $game,
@@ -27,7 +29,9 @@ final class Set
         private ?\DateTimeImmutable $releaseDate,
         private int $declaredCardCount,
         private string $sourceRef,
+        \DateTimeImmutable $listedAt,
     ) {
+        $this->statusChangedAt = $listedAt;
     }
 
     public static function list(
@@ -38,8 +42,9 @@ final class Set
         ?\DateTimeImmutable $releaseDate,
         int $declaredCardCount,
         string $sourceRef,
+        \DateTimeImmutable $listedAt,
     ): self {
-        return new self($id, $game, mb_strtoupper(trim($code)), $name, $releaseDate, $declaredCardCount, $sourceRef);
+        return new self($id, $game, mb_strtoupper(trim($code)), $name, $releaseDate, $declaredCardCount, $sourceRef, $listedAt);
     }
 
     public function updateListing(string $name, ?\DateTimeImmutable $releaseDate, int $declaredCardCount, string $sourceRef): void
@@ -52,19 +57,45 @@ final class Set
 
     /**
      * Queues the content synchronisation; the repository does the same atomically.
-     * Allowed from listed or failed, and from ready too when forced. Returns whether it changed.
+     * Allowed from listed or failed. Forced (an administrator), from any status: a set stuck in queued or syncing
+     * must be recoverable, and a duplicate run is harmless (merges are serialised per set). Returns whether it changed.
      */
-    public function markQueued(bool $force = false): bool
+    public function markQueued(\DateTimeImmutable $now, bool $force = false): bool
     {
-        $allowed = [SetStatus::Listed, SetStatus::Failed];
-        if ($force) {
-            $allowed[] = SetStatus::Ready;
-        }
-        if (!\in_array($this->status, $allowed, true)) {
+        if (!$force && !\in_array($this->status, [SetStatus::Listed, SetStatus::Failed], true)) {
             return false;
         }
 
-        $this->status = SetStatus::Queued;
+        $this->changeStatus(SetStatus::Queued, $now);
+
+        return true;
+    }
+
+    /**
+     * Whether the daily refresh must queue this set again: failed; ready with a content synchronised before
+     * $staleBefore; or queued or syncing since before $stuckBefore (its job was lost or crashed before starting).
+     */
+    public function isDueForRefresh(\DateTimeImmutable $staleBefore, \DateTimeImmutable $stuckBefore): bool
+    {
+        return match ($this->status) {
+            SetStatus::Failed => true,
+            SetStatus::Ready => null !== $this->contentSyncedAt && $this->contentSyncedAt < $staleBefore,
+            SetStatus::Queued, SetStatus::Syncing => $this->statusChangedAt < $stuckBefore,
+            SetStatus::Listed => false,
+        };
+    }
+
+    /**
+     * Queues the set when it is due for a refresh (see isDueForRefresh()); the repository does the same atomically.
+     * Returns whether it changed.
+     */
+    public function markQueuedIfDue(\DateTimeImmutable $staleBefore, \DateTimeImmutable $stuckBefore, \DateTimeImmutable $now): bool
+    {
+        if (!$this->isDueForRefresh($staleBefore, $stuckBefore)) {
+            return false;
+        }
+
+        $this->changeStatus(SetStatus::Queued, $now);
 
         return true;
     }
@@ -72,9 +103,9 @@ final class Set
     /**
      * Allowed from any state: a redelivered or forced job may start again.
      */
-    public function markSyncing(): void
+    public function markSyncing(\DateTimeImmutable $now): void
     {
-        $this->status = SetStatus::Syncing;
+        $this->changeStatus(SetStatus::Syncing, $now);
     }
 
     /**
@@ -83,7 +114,7 @@ final class Set
     public function markReady(\DateTimeImmutable $now): void
     {
         $this->assertSyncing();
-        $this->status = SetStatus::Ready;
+        $this->changeStatus(SetStatus::Ready, $now);
         $this->contentSyncedAt = $now;
         $this->syncError = null;
     }
@@ -91,10 +122,10 @@ final class Set
     /**
      * @throws InvalidSetTransition unless syncing
      */
-    public function markFailed(SyncError $error): void
+    public function markFailed(SyncError $error, \DateTimeImmutable $now): void
     {
         $this->assertSyncing();
-        $this->status = SetStatus::Failed;
+        $this->changeStatus(SetStatus::Failed, $now);
         $this->syncError = $error;
     }
 
@@ -148,6 +179,14 @@ final class Set
         return $this->contentSyncedAt;
     }
 
+    /**
+     * When the status last changed (or when the set was listed): tells a set stuck in queued or syncing.
+     */
+    public function statusChangedAt(): \DateTimeImmutable
+    {
+        return $this->statusChangedAt;
+    }
+
     public function syncError(): ?SyncError
     {
         return $this->syncError;
@@ -156,6 +195,12 @@ final class Set
     public function enabledByAdmin(): bool
     {
         return $this->enabledByAdmin;
+    }
+
+    private function changeStatus(SetStatus $status, \DateTimeImmutable $now): void
+    {
+        $this->status = $status;
+        $this->statusChangedAt = $now;
     }
 
     private function assertSyncing(): void

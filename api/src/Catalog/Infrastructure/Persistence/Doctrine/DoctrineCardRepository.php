@@ -76,6 +76,24 @@ final readonly class DoctrineCardRepository implements CardRepository
         return $cards;
     }
 
+    #[\Override]
+    public function setIdsWithMissingImages(array $setIds): array
+    {
+        $wanted = array_values(array_unique(array_map(static fn (SetId $id): string => $id->toString(), $setIds)));
+        if ([] === $wanted) {
+            return [];
+        }
+
+        /** @var list<string> $missing */
+        $missing = $this->entityManager()->getConnection()->fetchFirstColumn(
+            'SELECT DISTINCT set_id FROM catalog_card WHERE set_id IN (:sets) AND image_key IS NULL',
+            ['sets' => $wanted],
+            ['sets' => ArrayParameterType::STRING],
+        );
+
+        return array_values(array_map(SetId::fromString(...), array_filter($wanted, static fn (string $id): bool => \in_array($id, $missing, true))));
+    }
+
     private function entityManager(): EntityManagerInterface
     {
         $entityManager = $this->registry->getManagerForClass(Card::class);

@@ -36,8 +36,8 @@ final class SyncSetContentCrashTest extends KernelTestCase
     {
         $container = self::getContainer();
         $sets = $container->get(SetRepository::class);
-        $set = Set::list(SetId::generate(), GameCode::fromString('yugioh'), 'CRASH', 'Crash set', null, 1, 'Crash set');
-        $set->markQueued();
+        $set = Set::list(SetId::generate(), GameCode::fromString('yugioh'), 'CRASH', 'Crash set', null, 1, 'Crash set', new \DateTimeImmutable('2026-01-01 00:00:00+00:00'));
+        $set->markQueued(new \DateTimeImmutable('2026-01-01 00:00:00+00:00'));
         $sets->save($set);
 
         $source = new FakeCatalogSource();

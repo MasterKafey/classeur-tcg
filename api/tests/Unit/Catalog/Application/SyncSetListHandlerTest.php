@@ -18,6 +18,7 @@ use App\Tests\Catalog\DetachedSetRepository;
 use App\Tests\Catalog\FakeCatalogSource;
 use App\Tests\Catalog\FakeGameModule;
 use App\Tests\Catalog\SpyCatalogLogger;
+use App\Tests\Shared\FrozenClock;
 use PHPUnit\Framework\TestCase;
 
 final class SyncSetListHandlerTest extends TestCase
@@ -38,17 +39,17 @@ final class SyncSetListHandlerTest extends TestCase
             new FakeGameModule(source: $this->source),
             new FakeGameModule('magic', 'Magic', source: $this->otherSource),
         ]);
-        $this->handler = new SyncSetListHandler($registry, $this->sets, $this->logger);
+        $this->handler = new SyncSetListHandler($registry, $this->sets, $this->logger, new FrozenClock('2026-12-19 04:00:00+00:00'));
     }
 
     public function test_sync_set_list_creates_new_sets_updates_existing_and_never_deletes(): void
     {
         $game = GameCode::fromString('yugioh');
-        $existing = Set::list(SetId::generate(), $game, 'MAMO', 'Old name', null, 10, 'Old ref');
-        $existing->markSyncing();
+        $existing = Set::list(SetId::generate(), $game, 'MAMO', 'Old name', null, 10, 'Old ref', new \DateTimeImmutable('2026-01-01 00:00:00+00:00'));
+        $existing->markSyncing(new \DateTimeImmutable('2026-01-01 00:00:00+00:00'));
         $existing->markReady(new \DateTimeImmutable('2026-01-01'));
-        $unchanged = Set::list(SetId::generate(), $game, 'LOB', 'Legend of Blue Eyes', new \DateTimeImmutable('2002-03-08'), 126, 'Legend of Blue Eyes');
-        $absent = Set::list(SetId::generate(), $game, 'GONE', 'No longer listed', null, 5, 'Gone');
+        $unchanged = Set::list(SetId::generate(), $game, 'LOB', 'Legend of Blue Eyes', new \DateTimeImmutable('2002-03-08'), 126, 'Legend of Blue Eyes', new \DateTimeImmutable('2026-01-01 00:00:00+00:00'));
+        $absent = Set::list(SetId::generate(), $game, 'GONE', 'No longer listed', null, 5, 'Gone', new \DateTimeImmutable('2026-01-01 00:00:00+00:00'));
         $this->sets->seed($existing);
         $this->sets->seed($unchanged);
         $this->sets->seed($absent);
@@ -73,6 +74,7 @@ final class SyncSetListHandlerTest extends TestCase
         $sdk = $this->sets->findByCode($game, 'SDK');
         self::assertNotNull($sdk);
         self::assertSame('SDK', $sdk->code());
+        self::assertEquals(new \DateTimeImmutable('2026-12-19 04:00:00+00:00'), $sdk->statusChangedAt());
         self::assertSame('Starter Deck: Kaiba', $sdk->name());
         self::assertNull($sdk->releaseDate());
         self::assertSame(50, $sdk->declaredCardCount());
@@ -86,7 +88,7 @@ final class SyncSetListHandlerTest extends TestCase
         self::assertSame([], $this->otherSource->fetched);
         self::assertCount(1, $this->logger->entries);
         self::assertSame('info', $this->logger->entries[0]['level']);
-        self::assertSame(['game' => 'yugioh', 'created' => 1, 'updated' => 1, 'unchanged' => 1], $this->logger->entries[0]['context']);
+        self::assertSame(['game' => 'yugioh', 'created' => 1, 'updated' => 1, 'unchanged' => 1, 'skipped' => 0], $this->logger->entries[0]['context']);
     }
 
     public function test_each_listing_field_alone_counts_as_an_update(): void
@@ -94,7 +96,7 @@ final class SyncSetListHandlerTest extends TestCase
         $game = GameCode::fromString('yugioh');
         $date = new \DateTimeImmutable('2020-01-01');
         foreach (['NAME', 'DATE', 'COUNT', 'REF'] as $code) {
-            $this->sets->seed(Set::list(SetId::generate(), $game, $code, 'n', $date, 1, 'r'));
+            $this->sets->seed(Set::list(SetId::generate(), $game, $code, 'n', $date, 1, 'r', new \DateTimeImmutable('2026-01-01 00:00:00+00:00')));
         }
         $this->source->sets = [
             new SourceSet('NAME', 'changed', $date, 1, 'r'),
@@ -111,8 +113,8 @@ final class SyncSetListHandlerTest extends TestCase
     public function test_a_date_appearing_or_disappearing_counts_as_an_update(): void
     {
         $game = GameCode::fromString('yugioh');
-        $this->sets->seed(Set::list(SetId::generate(), $game, 'NODATE', 'n', null, 1, 'r'));
-        $this->sets->seed(Set::list(SetId::generate(), $game, 'DATED', 'n', new \DateTimeImmutable('2020-01-01'), 1, 'r'));
+        $this->sets->seed(Set::list(SetId::generate(), $game, 'NODATE', 'n', null, 1, 'r', new \DateTimeImmutable('2026-01-01 00:00:00+00:00')));
+        $this->sets->seed(Set::list(SetId::generate(), $game, 'DATED', 'n', new \DateTimeImmutable('2020-01-01'), 1, 'r', new \DateTimeImmutable('2026-01-01 00:00:00+00:00')));
         $this->source->sets = [
             new SourceSet('NODATE', 'n', new \DateTimeImmutable('2020-01-01'), 1, 'r'),
             new SourceSet('DATED', 'n', null, 1, 'r'),
@@ -156,15 +158,40 @@ final class SyncSetListHandlerTest extends TestCase
         $this->source->sets = [
             new SourceSet(' lob ', 'Lower', null, 5, 'b'),
             new SourceSet('LOB', 'Upper', null, 9, 'a'),
-            new SourceSet('abé', 'Accented', null, 1, 'x'),
-            new SourceSet('ABÉ', 'Accented upper', null, 2, 'y'),
+            new SourceSet('sdk-2', 'Lower with hyphen', null, 1, 'x'),
+            new SourceSet('SDK-2', 'Upper with hyphen', null, 2, 'y'),
         ];
 
         $result = ($this->handler)(new SyncSetList('yugioh'));
 
         self::assertEquals(new SyncSetListResult(created: 2, updated: 0, unchanged: 0), $result);
         self::assertSame('Upper', $this->sets->findByCode(GameCode::fromString('yugioh'), 'LOB')?->name());
-        self::assertSame('Accented upper', $this->sets->findByCode(GameCode::fromString('yugioh'), 'ABÉ')?->name());
+        self::assertSame('Upper with hyphen', $this->sets->findByCode(GameCode::fromString('yugioh'), 'SDK-2')?->name());
+    }
+
+    public function test_a_code_unfit_for_storage_is_skipped_and_logged_without_stopping_the_list(): void
+    {
+        $this->source->sets = [
+            new SourceSet('ABCDEFGHIJKLM', 'Thirteen characters', null, 1, 'a'),
+            new SourceSet('ABCDEFGHIJKL', 'Twelve characters', null, 1, 'b'),
+            new SourceSet('ABÉ', 'Accented', null, 1, 'c'),
+            new SourceSet('A.B', 'Dotted', null, 1, 'd'),
+            new SourceSet('  ', 'Blank', null, 1, 'e'),
+            new SourceSet('MAMO', 'Magnificent Mavens', null, 100, 'f'),
+        ];
+
+        $result = ($this->handler)(new SyncSetList('yugioh'));
+
+        self::assertEquals(new SyncSetListResult(created: 2, updated: 0, unchanged: 0, skipped: 4), $result);
+        self::assertNotNull($this->sets->findByCode(GameCode::fromString('yugioh'), 'ABCDEFGHIJKL'));
+        self::assertNotNull($this->sets->findByCode(GameCode::fromString('yugioh'), 'MAMO'));
+        self::assertCount(2, $this->sets->saved);
+        self::assertSame(
+            ['ABCDEFGHIJKLM', 'ABÉ', 'A.B', ''],
+            array_map(static fn (array $entry): mixed => $entry['context']['code'], $this->logger->warnings()),
+        );
+        self::assertSame('Catalog set code unfit for storage, set skipped', $this->logger->warnings()[0]['message']);
+        self::assertSame(['game' => 'yugioh', 'created' => 2, 'updated' => 0, 'unchanged' => 0, 'skipped' => 4], $this->logger->entries[4]['context']);
     }
 
     public function test_a_numeric_set_code_is_kept_as_a_string(): void

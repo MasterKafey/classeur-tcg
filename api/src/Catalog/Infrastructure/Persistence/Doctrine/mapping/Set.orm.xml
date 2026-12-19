@@ -25,5 +25,6 @@
         <field name="contentSyncedAt" type="datetimetz_immutable" nullable="true"/>
         <field name="syncError" type="string" length="32" nullable="true" enum-type="App\Catalog\Domain\SyncError"/>
         <field name="enabledByAdmin" type="boolean"/>
+        <field name="statusChangedAt" type="datetimetz_immutable"/>
     </entity>
 </doctrine-mapping>

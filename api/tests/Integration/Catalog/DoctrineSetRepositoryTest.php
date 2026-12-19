@@ -36,11 +36,11 @@ final class DoctrineSetRepositoryTest extends KernelTestCase
     public function test_a_later_save_does_not_write_queued_over_a_status_changed_behind_the_entity_manager(): void
     {
         $repository = $this->setRepository();
-        $set = Set::list(SetId::generate(), GameCode::fromString('yugioh'), 'MAMO', 'Magnificent Mavens', null, 10, 'Magnificent Mavens');
+        $set = Set::list(SetId::generate(), GameCode::fromString('yugioh'), 'MAMO', 'Magnificent Mavens', null, 10, 'Magnificent Mavens', new \DateTimeImmutable('2026-01-01 00:00:00+00:00'));
         $repository->save($set);
         $loaded = $repository->get($set->id());
 
-        self::assertTrue($repository->transitionToQueued($set->id(), false));
+        self::assertTrue($repository->transitionToQueued($set->id(), false, new \DateTimeImmutable('2026-03-01 08:00:00+00:00')));
 
         // A worker moves the row on while this entity manager still holds the set.
         $connection = self::getContainer()->get('doctrine')->getConnection();

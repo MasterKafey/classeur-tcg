@@ -13,6 +13,8 @@ final readonly class SyncSetListResult
         public int $created,
         public int $updated,
         public int $unchanged,
+        /** Entries whose code cannot be stored (see SyncSetListHandler::STORABLE_CODE), logged and left out. */
+        public int $skipped = 0,
     ) {
     }
 }

@@ -44,4 +44,9 @@ final class DetachedCardRepository implements CardRepository
     {
         return array_map(static fn (Card $card): Card => clone $card, $this->inner->ofSet($setId));
     }
+
+    public function setIdsWithMissingImages(array $setIds): array
+    {
+        return $this->inner->setIdsWithMissingImages($setIds);
+    }
 }

@@ -16,7 +16,9 @@ use App\Shared\Application\CommandHandler;
 
 /**
  * Downloads the image of every card of a set that has none stored yet, into "<game>/<CODE>/<number>.jpg".
- * A failed image is logged and the others go on: the next run tries it again.
+ * A failed image is logged and the others go on. Nothing retries it right away: RefreshTrackedSets queues this job
+ * again every day for each followed ready set that still has a card without image (which also covers a job lost
+ * or ended in the failed transport, e.g. when the storage throws).
  */
 final readonly class DownloadSetImagesHandler implements CommandHandler
 {

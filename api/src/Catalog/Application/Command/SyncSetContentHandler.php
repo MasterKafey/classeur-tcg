@@ -38,6 +38,12 @@ use App\Shared\Domain\Clock;
  */
 final readonly class SyncSetContentHandler implements CommandHandler
 {
+    /**
+     * The bounds of catalog_card.number, with the characters of an image file name. A card outside them is logged
+     * and skipped, the rest of the set goes on (a number longer than an image file name is kept, without image).
+     */
+    private const STORABLE_NUMBER = '/\A[A-Za-z0-9-]{1,16}\z/';
+
     public function __construct(
         private GameRegistry $games,
         private SetRepository $sets,
@@ -56,7 +62,7 @@ final readonly class SyncSetContentHandler implements CommandHandler
         $module = $this->games->get($set->game());
 
         // Status writes stay outside the merge transaction, so that a failure is always recorded.
-        $set->markSyncing();
+        $set->markSyncing($this->clock->now());
         $this->sets->save($set);
 
         try {
@@ -68,7 +74,7 @@ final readonly class SyncSetContentHandler implements CommandHandler
                 'set' => $set->id()->toString(),
                 'code' => $set->code(),
             ], $e);
-            $this->sets->failIfSyncing($set->id(), SyncError::SourceUnavailable);
+            $this->sets->failIfSyncing($set->id(), SyncError::SourceUnavailable, $this->clock->now());
 
             throw $e;
         }
@@ -80,7 +86,7 @@ final readonly class SyncSetContentHandler implements CommandHandler
         $this->rarities->upsertAll($set->game(), $rules->rarities());
 
         try {
-            $sourceCards = $module->source()->fetchSet($set->sourceRef(), $set->code());
+            $sourceCards = $this->storable($set, $module->source()->fetchSet($set->sourceRef(), $set->code()));
             if ([] === $sourceCards) {
                 $this->fail($set, SyncError::SourceEmpty);
 
@@ -217,9 +223,32 @@ final readonly class SyncSetContentHandler implements CommandHandler
         }
     }
 
+    /**
+     * @param list<SourceCard> $sourceCards
+     *
+     * @return list<SourceCard> the cards whose number can be stored
+     */
+    private function storable(Set $set, array $sourceCards): array
+    {
+        $kept = [];
+        foreach ($sourceCards as $sourceCard) {
+            if (1 === preg_match(self::STORABLE_NUMBER, $sourceCard->number)) {
+                $kept[] = $sourceCard;
+                continue;
+            }
+            $this->logger->warning('Catalog card number unfit for storage, card skipped', [
+                'set' => $set->id()->toString(),
+                'code' => $set->code(),
+                'number' => $sourceCard->number,
+            ]);
+        }
+
+        return $kept;
+    }
+
     private function fail(Set $set, SyncError $error): void
     {
-        $set->markFailed($error);
+        $set->markFailed($error, $this->clock->now());
         $this->sets->save($set);
         $this->logger->warning('Catalog set content synchronisation failed', [
             'set' => $set->id()->toString(),

@@ -27,23 +27,47 @@ interface SetRepository
     public function search(GameCode $game, string $q, int $limit): array;
 
     /**
-     * Atomic conditional move to queued: from listed or failed (and ready too when $force).
-     * Returns true only for the caller that actually changed the status, so that
-     * concurrent callers queue a single synchronisation.
+     * The known sets among $ids, in the order of $ids, each once; unknown ids are ignored. One query.
+     *
+     * @param list<SetId> $ids
+     *
+     * @return list<Set>
      */
-    public function transitionToQueued(SetId $id, bool $force): bool;
+    public function ofIds(array $ids): array;
+
+    /**
+     * Atomic conditional move to queued: from listed or failed; from any status when $force (an administrator:
+     * a set stuck in queued or syncing can be recovered, and a duplicate run is harmless since merges are
+     * serialised per set). Records $now as the status change. Returns true only for the caller that actually
+     * changed the status, so that concurrent callers queue a single synchronisation.
+     */
+    public function transitionToQueued(SetId $id, bool $force, \DateTimeImmutable $now): bool;
+
+    /**
+     * Atomic conditional move to queued of a set due for a refresh (Set::isDueForRefresh()): failed; ready with
+     * a content synchronised before $staleBefore; queued or syncing since before $stuckBefore. Records $now, so
+     * that of two concurrent callers only one wins.
+     */
+    public function requeueIfDue(SetId $id, \DateTimeImmutable $staleBefore, \DateTimeImmutable $stuckBefore, \DateTimeImmutable $now): bool;
 
     /**
      * Atomic conditional move from syncing to failed, written without the unit of work: used after an
      * unexpected error, when the objects in memory can no longer be trusted. No-op in any other status.
      */
-    public function failIfSyncing(SetId $id, SyncError $error): void;
+    public function failIfSyncing(SetId $id, SyncError $error, \DateTimeImmutable $now): void;
 
     /**
-     * Followed sets (a demand exists or enabled by an admin) that are failed, or ready
-     * with a content synchronised before $before.
+     * Followed sets (a demand exists or enabled by an admin) due for a refresh: failed, ready with a content
+     * synchronised before $staleBefore, or queued or syncing since before $stuckBefore.
      *
      * @return list<Set>
      */
-    public function trackedSetsToRefresh(\DateTimeImmutable $before): array;
+    public function trackedSetsToRefresh(\DateTimeImmutable $staleBefore, \DateTimeImmutable $stuckBefore): array;
+
+    /**
+     * Ids of the followed sets (a demand exists or enabled by an admin) whose content is ready.
+     *
+     * @return list<SetId>
+     */
+    public function trackedReadySetIds(): array;
 }

@@ -40,8 +40,8 @@ final class GetSetHandlerTest extends TestCase
 
     public function test_detail_lists_cards_in_natural_order_with_printings_by_rarity_order(): void
     {
-        $set = Set::list(SetId::generate(), GameCode::fromString('yugioh'), 'MAMO', 'Magnificent Mavens', new \DateTimeImmutable('2022-11-17'), 100, 'ref');
-        $set->markSyncing();
+        $set = Set::list(SetId::generate(), GameCode::fromString('yugioh'), 'MAMO', 'Magnificent Mavens', new \DateTimeImmutable('2022-11-17'), 100, 'ref', new \DateTimeImmutable('2026-01-01 00:00:00+00:00'));
+        $set->markSyncing(new \DateTimeImmutable('2026-01-01 00:00:00+00:00'));
         $set->markReady(new \DateTimeImmutable('2026-01-01'));
         $this->sets->save($set);
         foreach (['A10', 'A2', '010', '002', '1000', '001'] as $number) {
@@ -82,7 +82,7 @@ final class GetSetHandlerTest extends TestCase
 
     public function test_printings_of_the_same_rarity_order_are_sorted_by_code_then_finish(): void
     {
-        $set = Set::list(SetId::generate(), GameCode::fromString('yugioh'), 'LOB', 'LOB', null, 1, 'ref');
+        $set = Set::list(SetId::generate(), GameCode::fromString('yugioh'), 'LOB', 'LOB', null, 1, 'ref', new \DateTimeImmutable('2026-01-01 00:00:00+00:00'));
         $this->sets->save($set);
         $card = Card::create(CardId::generate(), $set->id(), '001', LocalizedNames::fromArray(['en' => 'Card']), [], '1');
         $card->addPrinting(RarityCode::fromString('X-b'), Finish::Normal);

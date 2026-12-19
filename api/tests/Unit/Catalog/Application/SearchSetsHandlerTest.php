@@ -30,11 +30,11 @@ final class SearchSetsHandlerTest extends TestCase
     public function test_search_returns_summaries_best_match_first(): void
     {
         $game = GameCode::fromString('yugioh');
-        $mamo = Set::list(SetId::generate(), $game, 'MAMO', 'Magnificent Mavens', new \DateTimeImmutable('2022-11-17'), 100, 'ref');
-        $mamo->markQueued();
+        $mamo = Set::list(SetId::generate(), $game, 'MAMO', 'Magnificent Mavens', new \DateTimeImmutable('2022-11-17'), 100, 'ref', new \DateTimeImmutable('2026-01-01 00:00:00+00:00'));
+        $mamo->markQueued(new \DateTimeImmutable('2026-01-01 00:00:00+00:00'));
         $this->sets->save($mamo);
-        $this->sets->save(Set::list(SetId::generate(), $game, 'MAZE', 'Maze of Memories', null, 60, 'ref'));
-        $this->sets->save(Set::list(SetId::generate(), $game, 'LOB', 'Legend of Blue Eyes', null, 126, 'ref'));
+        $this->sets->save(Set::list(SetId::generate(), $game, 'MAZE', 'Maze of Memories', null, 60, 'ref', new \DateTimeImmutable('2026-01-01 00:00:00+00:00')));
+        $this->sets->save(Set::list(SetId::generate(), $game, 'LOB', 'Legend of Blue Eyes', null, 126, 'ref', new \DateTimeImmutable('2026-01-01 00:00:00+00:00')));
 
         $result = ($this->handler)(new SearchSets('yugioh', 'mamo'));
 
@@ -46,7 +46,7 @@ final class SearchSetsHandlerTest extends TestCase
     {
         $game = GameCode::fromString('yugioh');
         for ($i = 0; $i < 30; ++$i) {
-            $this->sets->save(Set::list(SetId::generate(), $game, 'S'.$i, 'Set '.$i, null, 1, 'ref'));
+            $this->sets->save(Set::list(SetId::generate(), $game, 'S'.$i, 'Set '.$i, null, 1, 'ref', new \DateTimeImmutable('2026-01-01 00:00:00+00:00')));
         }
 
         self::assertCount(25, ($this->handler)(new SearchSets('yugioh', '')));

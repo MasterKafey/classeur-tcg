@@ -27,6 +27,11 @@ final class DetachedSetRepository implements SetRepository
     /** @var list<array{string, SyncError}> */
     public array $failedIfSyncing = [];
 
+    /** @var list<list<SetId>> */
+    public array $ofIdsCalls = [];
+
+    public int $gets = 0;
+
     /** When set, thrown by the next save() whose set has this status (then cleared). */
     public ?\Throwable $failNextSaveOf = null;
 
@@ -57,6 +62,8 @@ final class DetachedSetRepository implements SetRepository
 
     public function get(SetId $id): Set
     {
+        ++$this->gets;
+
         return clone $this->inner->get($id);
     }
 
@@ -72,19 +79,36 @@ final class DetachedSetRepository implements SetRepository
         return array_map(static fn (Set $set): Set => clone $set, $this->inner->search($game, $q, $limit));
     }
 
-    public function transitionToQueued(SetId $id, bool $force): bool
+    public function ofIds(array $ids): array
     {
-        return $this->inner->transitionToQueued($id, $force);
+        $this->ofIdsCalls[] = $ids;
+
+        return array_map(static fn (Set $set): Set => clone $set, $this->inner->ofIds($ids));
     }
 
-    public function failIfSyncing(SetId $id, SyncError $error): void
+    public function transitionToQueued(SetId $id, bool $force, \DateTimeImmutable $now): bool
+    {
+        return $this->inner->transitionToQueued($id, $force, $now);
+    }
+
+    public function requeueIfDue(SetId $id, \DateTimeImmutable $staleBefore, \DateTimeImmutable $stuckBefore, \DateTimeImmutable $now): bool
+    {
+        return $this->inner->requeueIfDue($id, $staleBefore, $stuckBefore, $now);
+    }
+
+    public function failIfSyncing(SetId $id, SyncError $error, \DateTimeImmutable $now): void
     {
         $this->failedIfSyncing[] = [$id->toString(), $error];
-        $this->inner->failIfSyncing($id, $error);
+        $this->inner->failIfSyncing($id, $error, $now);
     }
 
-    public function trackedSetsToRefresh(\DateTimeImmutable $before): array
+    public function trackedSetsToRefresh(\DateTimeImmutable $staleBefore, \DateTimeImmutable $stuckBefore): array
     {
-        return array_map(static fn (Set $set): Set => clone $set, $this->inner->trackedSetsToRefresh($before));
+        return array_map(static fn (Set $set): Set => clone $set, $this->inner->trackedSetsToRefresh($staleBefore, $stuckBefore));
+    }
+
+    public function trackedReadySetIds(): array
+    {
+        return $this->inner->trackedReadySetIds();
     }
 }

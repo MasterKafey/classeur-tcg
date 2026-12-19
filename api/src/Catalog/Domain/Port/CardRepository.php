@@ -15,4 +15,13 @@ interface CardRepository
      * @return list<Card> with their printings
      */
     public function ofSet(SetId $setId): array;
+
+    /**
+     * Among $setIds, those with at least one card without a stored image, in the order of $setIds, each once.
+     *
+     * @param list<SetId> $setIds
+     *
+     * @return list<SetId>
+     */
+    public function setIdsWithMissingImages(array $setIds): array;
 }

@@ -34,4 +34,20 @@ final class InMemoryCardRepository implements CardRepository
 
         return $cards;
     }
+
+    #[\Override]
+    public function setIdsWithMissingImages(array $setIds): array
+    {
+        $found = [];
+        foreach ($setIds as $setId) {
+            foreach ($this->cards as $card) {
+                if ($card->setId()->equals($setId) && null === $card->imageKey()) {
+                    $found[$setId->toString()] = $setId;
+                    break;
+                }
+            }
+        }
+
+        return array_values($found);
+    }
 }

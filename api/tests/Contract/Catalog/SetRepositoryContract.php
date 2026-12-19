@@ -42,6 +42,7 @@ trait SetRepositoryContract
             null === $releaseDate ? null : new \DateTimeImmutable($releaseDate),
             10,
             $name,
+            new \DateTimeImmutable('2026-01-01 00:00:00+00:00'),
         );
     }
 
@@ -83,15 +84,42 @@ trait SetRepositoryContract
         self::assertNull($loaded->contentSyncedAt());
         self::assertNull($loaded->syncError());
         self::assertTrue($loaded->enabledByAdmin());
+        self::assertEquals(new \DateTimeImmutable('2026-01-01 00:00:00+00:00'), $loaded->statusChangedAt());
+    }
+
+    public function test_status_changed_at_is_persisted(): void
+    {
+        $repository = $this->setRepository();
+        $set = $this->saved('MAMO', 'Magnificent Mavens');
+        $set->markSyncing(new \DateTimeImmutable('2026-03-01 09:30:00+00:00'));
+        $repository->save($set);
+        $this->forgetLoadedSets();
+
+        self::assertEquals(new \DateTimeImmutable('2026-03-01 09:30:00+00:00'), $repository->get($set->id())->statusChangedAt());
+    }
+
+    public function test_of_ids_loads_the_known_sets_in_the_given_order(): void
+    {
+        $repository = $this->setRepository();
+        $a = $this->saved('AAA', 'First');
+        $b = $this->saved('BBB', 'Second');
+        $c = $this->saved('CCC', 'Third');
+        $this->forgetLoadedSets();
+
+        $found = $repository->ofIds([$c->id(), SetId::generate(), $a->id(), $c->id()]);
+
+        self::assertSame(['CCC', 'AAA'], $this->codes($found));
+        self::assertNotContains($b->code(), $this->codes($found));
+        self::assertSame([], $repository->ofIds([]));
     }
 
     public function test_sync_outcome_is_persisted(): void
     {
         $repository = $this->setRepository();
         $set = $this->saved('MAMO', 'Magnificent Mavens');
-        $set->markQueued();
-        $set->markSyncing();
-        $set->markFailed(SyncError::SourceUnavailable);
+        $set->markQueued(new \DateTimeImmutable('2026-01-01 00:00:00+00:00'));
+        $set->markSyncing(new \DateTimeImmutable('2026-01-01 00:00:00+00:00'));
+        $set->markFailed(SyncError::SourceUnavailable, new \DateTimeImmutable('2026-01-01 00:00:00+00:00'));
         $repository->save($set);
         $this->forgetLoadedSets();
 
@@ -99,7 +127,7 @@ trait SetRepositoryContract
         self::assertSame(SetStatus::Failed, $failed->status());
         self::assertSame(SyncError::SourceUnavailable, $failed->syncError());
 
-        $failed->markSyncing();
+        $failed->markSyncing(new \DateTimeImmutable('2026-01-01 00:00:00+00:00'));
         $failed->markReady(new \DateTimeImmutable('2026-03-01 10:00:00+00:00'));
         $repository->save($failed);
         $this->forgetLoadedSets();
@@ -202,12 +230,14 @@ trait SetRepositoryContract
     {
         $repository = $this->setRepository();
         $set = $this->saved('MAMO', 'Magnificent Mavens');
+        $at = new \DateTimeImmutable('2026-03-01 08:00:00+00:00');
 
-        self::assertTrue($repository->transitionToQueued($set->id(), false));
-        self::assertFalse($repository->transitionToQueued($set->id(), false));
-        self::assertFalse($repository->transitionToQueued($set->id(), true), 'a queued set is not queued again, even forced');
+        self::assertTrue($repository->transitionToQueued($set->id(), false, $at));
+        self::assertFalse($repository->transitionToQueued($set->id(), false, new \DateTimeImmutable('2026-03-01 09:00:00+00:00')));
         $this->forgetLoadedSets();
-        self::assertSame(SetStatus::Queued, $repository->get($set->id())->status());
+        $queued = $repository->get($set->id());
+        self::assertSame(SetStatus::Queued, $queued->status());
+        self::assertEquals($at, $queued->statusChangedAt());
     }
 
     public function test_transition_to_queued_keeps_a_loaded_set_consistent(): void
@@ -215,65 +245,158 @@ trait SetRepositoryContract
         $repository = $this->setRepository();
         $set = $this->saved('MAMO', 'Magnificent Mavens');
         $loaded = $repository->get($set->id());
+        $at = new \DateTimeImmutable('2026-03-01 08:00:00+00:00');
 
-        self::assertTrue($repository->transitionToQueued($set->id(), false));
+        self::assertTrue($repository->transitionToQueued($set->id(), false, $at));
 
         self::assertSame(SetStatus::Queued, $repository->get($set->id())->status());
+        self::assertEquals($at, $repository->get($set->id())->statusChangedAt());
         // A later save of the already loaded set must not overwrite the queued status.
         $loaded->updateListing('Renamed', null, 12, 'Renamed');
         $repository->save($loaded);
         $this->forgetLoadedSets();
         self::assertSame(SetStatus::Queued, $repository->get($set->id())->status());
+        self::assertEquals($at, $repository->get($set->id())->statusChangedAt());
         self::assertSame('Renamed', $repository->get($set->id())->name());
     }
 
     public function test_transition_to_unknown_set_is_refused(): void
     {
-        self::assertFalse($this->setRepository()->transitionToQueued(SetId::generate(), true));
+        self::assertFalse($this->setRepository()->transitionToQueued(SetId::generate(), true, new \DateTimeImmutable('2026-03-01 08:00:00+00:00')));
     }
 
-    public function test_transition_from_failed_is_allowed_and_from_ready_only_when_forced(): void
+    public function test_transition_from_failed_is_allowed_and_from_ready_queued_or_syncing_only_when_forced(): void
     {
         $repository = $this->setRepository();
+        $at = new \DateTimeImmutable('2026-03-02 08:00:00+00:00');
 
         $failed = $this->saved('FAIL', 'Failed set');
-        $failed->markQueued();
-        $failed->markSyncing();
-        $failed->markFailed(SyncError::SourceEmpty);
+        $failed->markQueued(new \DateTimeImmutable('2026-01-01 00:00:00+00:00'));
+        $failed->markSyncing(new \DateTimeImmutable('2026-01-01 00:00:00+00:00'));
+        $failed->markFailed(SyncError::SourceEmpty, new \DateTimeImmutable('2026-01-01 00:00:00+00:00'));
         $repository->save($failed);
 
         $ready = $this->saved('RDY', 'Ready set');
-        $ready->markQueued();
-        $ready->markSyncing();
+        $ready->markQueued(new \DateTimeImmutable('2026-01-01 00:00:00+00:00'));
+        $ready->markSyncing(new \DateTimeImmutable('2026-01-01 00:00:00+00:00'));
         $ready->markReady(new \DateTimeImmutable('2026-03-01 10:00:00+00:00'));
         $repository->save($ready);
 
         $syncing = $this->saved('SYNC', 'Syncing set');
-        $syncing->markSyncing();
+        $syncing->markSyncing(new \DateTimeImmutable('2026-01-01 00:00:00+00:00'));
         $repository->save($syncing);
+
+        $queued = $this->saved('QUE', 'Queued set');
+        $repository->transitionToQueued($queued->id(), false, new \DateTimeImmutable('2026-01-01 00:00:00+00:00'));
         $this->forgetLoadedSets();
 
-        self::assertTrue($repository->transitionToQueued($failed->id(), false));
-        self::assertFalse($repository->transitionToQueued($ready->id(), false));
+        self::assertTrue($repository->transitionToQueued($failed->id(), false, $at));
+        self::assertFalse($repository->transitionToQueued($ready->id(), false, $at));
+        self::assertFalse($repository->transitionToQueued($syncing->id(), false, $at));
+        self::assertFalse($repository->transitionToQueued($queued->id(), false, $at));
         self::assertSame(SetStatus::Ready, $repository->get($ready->id())->status());
-        self::assertTrue($repository->transitionToQueued($ready->id(), true));
-        self::assertSame(SetStatus::Queued, $repository->get($ready->id())->status());
-        self::assertFalse($repository->transitionToQueued($syncing->id(), true));
+        self::assertSame(SetStatus::Syncing, $repository->get($syncing->id())->status());
+
+        // Forced (an administrator): from any status, so that a set stuck in queued or syncing can be recovered.
+        self::assertTrue($repository->transitionToQueued($ready->id(), true, $at));
+        self::assertTrue($repository->transitionToQueued($syncing->id(), true, $at));
+        self::assertTrue($repository->transitionToQueued($queued->id(), true, $at));
+        $this->forgetLoadedSets();
+        foreach ([$ready, $syncing, $queued] as $set) {
+            self::assertSame(SetStatus::Queued, $repository->get($set->id())->status());
+            self::assertEquals($at, $repository->get($set->id())->statusChangedAt());
+        }
+    }
+
+    public function test_requeue_if_due_moves_due_sets_once_and_leaves_the_others(): void
+    {
+        $repository = $this->setRepository();
+        $staleBefore = new \DateTimeImmutable('2026-03-10 00:00:00+00:00');
+        $stuckBefore = new \DateTimeImmutable('2026-03-17 01:00:00+00:00');
+        $old = new \DateTimeImmutable('2026-03-17 00:59:59+00:00');
+        $recent = new \DateTimeImmutable('2026-03-17 01:00:00+00:00');
+        $now = new \DateTimeImmutable('2026-03-17 04:30:00+00:00');
+
+        $listed = $this->saved('LST', 'Listed');
+        $failed = $this->saved('FAI', 'Failed');
+        $failed->markSyncing($recent);
+        $failed->markFailed(SyncError::SourceEmpty, $recent);
+        $staleReady = $this->saved('STALE', 'Stale ready');
+        $staleReady->markSyncing($old);
+        $staleReady->markReady(new \DateTimeImmutable('2026-03-09 23:59:59+00:00'));
+        $freshReady = $this->saved('FRESH', 'Fresh ready');
+        $freshReady->markSyncing($old);
+        $freshReady->markReady($staleBefore);
+        $stuckQueued = $this->saved('SQUE', 'Stuck queued');
+        $stuckQueued->markQueued($old);
+        $recentQueued = $this->saved('RQUE', 'Recent queued');
+        $recentQueued->markQueued($recent);
+        $stuckSyncing = $this->saved('SSYN', 'Stuck syncing');
+        $stuckSyncing->markSyncing($old);
+        $recentSyncing = $this->saved('RSYN', 'Recent syncing');
+        $recentSyncing->markSyncing($recent);
+        foreach ([$failed, $staleReady, $freshReady, $stuckQueued, $recentQueued, $stuckSyncing, $recentSyncing] as $set) {
+            $repository->save($set);
+        }
+        $this->forgetLoadedSets();
+
+        foreach ([$failed, $staleReady, $stuckQueued, $stuckSyncing] as $set) {
+            self::assertTrue($repository->requeueIfDue($set->id(), $staleBefore, $stuckBefore, $now), $set->code());
+            self::assertFalse($repository->requeueIfDue($set->id(), $staleBefore, $stuckBefore, $now), $set->code().' twice');
+        }
+        foreach ([$listed, $freshReady, $recentQueued, $recentSyncing] as $set) {
+            self::assertFalse($repository->requeueIfDue($set->id(), $staleBefore, $stuckBefore, $now), $set->code());
+        }
+        self::assertFalse($repository->requeueIfDue(SetId::generate(), $staleBefore, $stuckBefore, $now));
+        $this->forgetLoadedSets();
+
+        foreach ([$failed, $staleReady, $stuckQueued, $stuckSyncing] as $set) {
+            self::assertSame(SetStatus::Queued, $repository->get($set->id())->status(), $set->code());
+            self::assertEquals($now, $repository->get($set->id())->statusChangedAt(), $set->code());
+        }
+        self::assertSame(SetStatus::Listed, $repository->get($listed->id())->status());
+        self::assertSame(SetStatus::Ready, $repository->get($freshReady->id())->status());
+        self::assertSame(SetStatus::Queued, $repository->get($recentQueued->id())->status());
+        self::assertEquals($recent, $repository->get($recentQueued->id())->statusChangedAt());
+        self::assertSame(SetStatus::Syncing, $repository->get($recentSyncing->id())->status());
+    }
+
+    public function test_requeue_if_due_keeps_a_loaded_set_consistent(): void
+    {
+        $repository = $this->setRepository();
+        $set = $this->saved('SSYN', 'Stuck syncing');
+        $set->markSyncing(new \DateTimeImmutable('2026-03-16 00:00:00+00:00'));
+        $repository->save($set);
+        $loaded = $repository->get($set->id());
+        $now = new \DateTimeImmutable('2026-03-17 04:30:00+00:00');
+
+        self::assertTrue($repository->requeueIfDue($set->id(), new \DateTimeImmutable('2026-03-10 00:00:00+00:00'), new \DateTimeImmutable('2026-03-17 01:30:00+00:00'), $now));
+
+        self::assertSame(SetStatus::Queued, $repository->get($set->id())->status());
+        $loaded->updateListing('Renamed', null, 12, 'Renamed');
+        $repository->save($loaded);
+        $this->forgetLoadedSets();
+        $stored = $repository->get($set->id());
+        self::assertSame(SetStatus::Queued, $stored->status());
+        self::assertEquals($now, $stored->statusChangedAt());
+        self::assertSame('Renamed', $stored->name());
     }
 
     public function test_fail_if_syncing_moves_a_syncing_set_to_failed(): void
     {
         $repository = $this->setRepository();
         $set = $this->saved('SYNC', 'Syncing set');
-        $set->markSyncing();
+        $set->markSyncing(new \DateTimeImmutable('2026-01-01 00:00:00+00:00'));
         $repository->save($set);
         $loaded = $repository->get($set->id());
+        $at = new \DateTimeImmutable('2026-03-01 08:00:00+00:00');
 
-        $repository->failIfSyncing($set->id(), SyncError::SourceUnavailable);
+        $repository->failIfSyncing($set->id(), SyncError::SourceUnavailable, $at);
 
         $current = $repository->get($set->id());
         self::assertSame(SetStatus::Failed, $current->status());
         self::assertSame(SyncError::SourceUnavailable, $current->syncError());
+        self::assertEquals($at, $current->statusChangedAt());
         // A later save of the already loaded set must not bring the syncing status back.
         $loaded->updateListing('Renamed', null, 12, 'Renamed');
         $repository->save($loaded);
@@ -281,6 +404,7 @@ trait SetRepositoryContract
         $stored = $repository->get($set->id());
         self::assertSame(SetStatus::Failed, $stored->status());
         self::assertSame(SyncError::SourceUnavailable, $stored->syncError());
+        self::assertEquals($at, $stored->statusChangedAt());
         self::assertSame('Renamed', $stored->name());
     }
 
@@ -289,46 +413,55 @@ trait SetRepositoryContract
         $repository = $this->setRepository();
         $listed = $this->saved('LST', 'Listed set');
         $queued = $this->saved('QUE', 'Queued set');
-        $repository->transitionToQueued($queued->id(), false);
+        $repository->transitionToQueued($queued->id(), false, new \DateTimeImmutable('2026-01-01 00:00:00+00:00'));
         $ready = $this->saved('RDY', 'Ready set');
-        $ready->markSyncing();
+        $ready->markSyncing(new \DateTimeImmutable('2026-01-01 00:00:00+00:00'));
         $ready->markReady(new \DateTimeImmutable('2026-03-01 10:00:00+00:00'));
         $repository->save($ready);
         $failed = $this->saved('FAI', 'Failed set');
-        $failed->markSyncing();
-        $failed->markFailed(SyncError::SourceEmpty);
+        $failed->markSyncing(new \DateTimeImmutable('2026-01-01 00:00:00+00:00'));
+        $failed->markFailed(SyncError::SourceEmpty, new \DateTimeImmutable('2026-01-01 00:00:00+00:00'));
         $repository->save($failed);
         $this->forgetLoadedSets();
 
+        $at = new \DateTimeImmutable('2026-04-01 00:00:00+00:00');
         foreach ([$listed, $queued, $ready, $failed] as $set) {
-            $repository->failIfSyncing($set->id(), SyncError::SourceUnavailable);
+            $repository->failIfSyncing($set->id(), SyncError::SourceUnavailable, $at);
         }
-        $repository->failIfSyncing(SetId::generate(), SyncError::SourceUnavailable);
+        $repository->failIfSyncing(SetId::generate(), SyncError::SourceUnavailable, $at);
         $this->forgetLoadedSets();
 
         self::assertSame(SetStatus::Listed, $repository->get($listed->id())->status());
         self::assertSame(SetStatus::Queued, $repository->get($queued->id())->status());
         self::assertSame(SetStatus::Ready, $repository->get($ready->id())->status());
         self::assertNull($repository->get($ready->id())->syncError());
+        self::assertEquals(new \DateTimeImmutable('2026-03-01 10:00:00+00:00'), $repository->get($ready->id())->statusChangedAt());
         self::assertSame(SetStatus::Failed, $repository->get($failed->id())->status());
         self::assertSame(SyncError::SourceEmpty, $repository->get($failed->id())->syncError());
     }
 
-    public function test_tracked_sets_to_refresh_includes_demanded_or_enabled_failed_or_stale_and_excludes_untracked(): void
+    public function test_tracked_sets_to_refresh_includes_demanded_or_enabled_failed_stale_or_stuck_and_excludes_untracked(): void
     {
         $repository = $this->setRepository();
         $before = new \DateTimeImmutable('2026-03-10 00:00:00+00:00');
+        $stuckBefore = new \DateTimeImmutable('2026-03-17 01:00:00+00:00');
         $stale = new \DateTimeImmutable('2026-03-01 00:00:00+00:00');
         $fresh = new \DateTimeImmutable('2026-03-15 00:00:00+00:00');
+        $old = new \DateTimeImmutable('2026-03-17 00:59:59+00:00');
+        $recent = new \DateTimeImmutable('2026-03-17 01:00:00+00:00');
 
-        $make = function (string $code, string $state, ?\DateTimeImmutable $syncedAt = null) use ($repository): Set {
+        $make = function (string $code, string $state, ?\DateTimeImmutable $at = null) use ($repository): Set {
             $set = $this->newSet($code, 'Set '.$code);
             if ('failed' === $state) {
-                $set->markSyncing();
-                $set->markFailed(SyncError::SourceUnavailable);
+                $set->markSyncing(new \DateTimeImmutable('2026-01-01 00:00:00+00:00'));
+                $set->markFailed(SyncError::SourceUnavailable, new \DateTimeImmutable('2026-01-01 00:00:00+00:00'));
             } elseif ('ready' === $state) {
-                $set->markSyncing();
-                $set->markReady($syncedAt ?? new \DateTimeImmutable());
+                $set->markSyncing(new \DateTimeImmutable('2026-01-01 00:00:00+00:00'));
+                $set->markReady($at ?? new \DateTimeImmutable());
+            } elseif ('queued' === $state) {
+                $set->markQueued($at ?? new \DateTimeImmutable());
+            } elseif ('syncing' === $state) {
+                $set->markSyncing($at ?? new \DateTimeImmutable());
             }
             $repository->save($set);
 
@@ -345,19 +478,61 @@ trait SetRepositoryContract
         $repository->save($enabledStale);
         $demandedFresh = $make('DFRESH', 'ready', $fresh);
         $demandedListed = $make('DLIST', 'listed');
+        $demandedStuckQueued = $make('DSQUE', 'queued', $old);
+        $demandedRecentQueued = $make('DRQUE', 'queued', $recent);
+        $enabledStuckSyncing = $make('ESSYN', 'syncing', $old);
+        $enabledStuckSyncing->enable(true);
+        $repository->save($enabledStuckSyncing);
+        $demandedRecentSyncing = $make('DRSYN', 'syncing', $recent);
         $untrackedFailed = $make('UFAIL', 'failed');
         $untrackedStale = $make('USTALE', 'ready', $stale);
+        $untrackedStuck = $make('USQUE', 'queued', $old);
 
-        foreach ([$demandedFailed, $demandedStale, $demandedFresh, $demandedListed] as $set) {
+        foreach ([$demandedFailed, $demandedStale, $demandedFresh, $demandedListed, $demandedStuckQueued, $demandedRecentQueued, $demandedRecentSyncing] as $set) {
             $this->demandRepository()->add('0199aaaa-bbbb-7ccc-8ddd-eeeeffff0001', $set->id());
         }
         $this->forgetLoadedSets();
 
-        $codes = $this->codes($repository->trackedSetsToRefresh($before));
+        $codes = $this->codes($repository->trackedSetsToRefresh($before, $stuckBefore));
         sort($codes);
 
-        self::assertSame(['DFAIL', 'DSTALE', 'EFAIL', 'ESTALE'], $codes);
+        self::assertSame(['DFAIL', 'DSQUE', 'DSTALE', 'EFAIL', 'ESSYN', 'ESTALE'], $codes);
         self::assertNotContains($untrackedFailed->code(), $codes);
         self::assertNotContains($untrackedStale->code(), $codes);
+        self::assertNotContains($untrackedStuck->code(), $codes);
+    }
+
+    public function test_tracked_ready_set_ids_lists_only_followed_ready_sets(): void
+    {
+        $repository = $this->setRepository();
+        $make = function (string $code, bool $ready) use ($repository): Set {
+            $set = $this->newSet($code, 'Set '.$code);
+            if ($ready) {
+                $set->markSyncing(new \DateTimeImmutable('2026-01-01 00:00:00+00:00'));
+                $set->markReady(new \DateTimeImmutable('2026-01-01 00:00:00+00:00'));
+            }
+            $repository->save($set);
+
+            return $set;
+        };
+        $demandedReady = $make('DRDY', true);
+        $enabledReady = $make('ERDY', true);
+        $enabledReady->enable(true);
+        $repository->save($enabledReady);
+        $demandedListed = $make('DLST', false);
+        $untrackedReady = $make('URDY', true);
+        foreach ([$demandedReady, $demandedListed] as $set) {
+            $this->demandRepository()->add('0199aaaa-bbbb-7ccc-8ddd-eeeeffff0001', $set->id());
+            $this->demandRepository()->add('0199aaaa-bbbb-7ccc-8ddd-eeeeffff0002', $set->id());
+        }
+        $this->forgetLoadedSets();
+
+        $ids = array_map(static fn (SetId $id): string => $id->toString(), $repository->trackedReadySetIds());
+        sort($ids);
+        $expected = [$demandedReady->id()->toString(), $enabledReady->id()->toString()];
+        sort($expected);
+
+        self::assertSame($expected, $ids);
+        self::assertNotContains($untrackedReady->id()->toString(), $ids);
     }
 }

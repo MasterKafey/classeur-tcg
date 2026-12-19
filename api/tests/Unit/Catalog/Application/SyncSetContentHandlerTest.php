@@ -395,6 +395,52 @@ final class SyncSetContentHandlerTest extends TestCase
         self::assertSame('invalid_source_data', $this->logger->entries[0]['context']['error']);
     }
 
+    public function test_a_card_number_unfit_for_storage_is_skipped_and_logged_and_the_others_are_kept(): void
+    {
+        $set = $this->queuedSet('LOB', 'LOB');
+        $this->source->cards['LOB'] = [
+            $this->sourceCard('001', ['en' => 'Kept'], ['Common']),
+            $this->sourceCard('ABCDEFGHIJKLMNOPQ', ['en' => 'Seventeen characters'], ['Common']),
+            $this->sourceCard('ABCDEFGHIJKLMNOP', ['en' => 'Sixteen characters'], ['Common']),
+            $this->sourceCard('00/1', ['en' => 'Slash'], ['Common']),
+            $this->sourceCard('', ['en' => 'Empty'], ['Common']),
+        ];
+
+        ($this->handler)(new SyncSetContent($set->id()->toString()));
+
+        self::assertSame(['001', 'ABCDEFGHIJKLMNOP'], array_map(static fn (Card $card): string => $card->number(), $this->cards->ofSet($set->id())));
+        self::assertSame(SetStatus::Ready, $this->sets->get($set->id())->status());
+        self::assertSame(
+            [
+                ['level' => 'warning', 'message' => 'Catalog card number unfit for storage, card skipped', 'context' => ['set' => $set->id()->toString(), 'code' => 'LOB', 'number' => 'ABCDEFGHIJKLMNOPQ']],
+                ['level' => 'warning', 'message' => 'Catalog card number unfit for storage, card skipped', 'context' => ['set' => $set->id()->toString(), 'code' => 'LOB', 'number' => '00/1']],
+                ['level' => 'warning', 'message' => 'Catalog card number unfit for storage, card skipped', 'context' => ['set' => $set->id()->toString(), 'code' => 'LOB', 'number' => '']],
+            ],
+            $this->logger->warnings(),
+        );
+    }
+
+    public function test_a_set_whose_every_card_number_is_unfit_is_source_empty(): void
+    {
+        $set = $this->queuedSet('LOB', 'LOB');
+        $this->source->cards['LOB'] = [$this->sourceCard('ABCDEFGHIJKLMNOPQ', ['en' => 'Too long'], ['Common'])];
+
+        ($this->handler)(new SyncSetContent($set->id()->toString()));
+
+        self::assertSame(SyncError::SourceEmpty, $this->sets->get($set->id())->syncError());
+        self::assertSame(0, $this->cards->saves);
+    }
+
+    public function test_status_changes_are_dated_by_the_clock(): void
+    {
+        $set = $this->queuedSet('LOB', 'LOB');
+
+        ($this->handler)(new SyncSetContent($set->id()->toString()));
+
+        self::assertEquals($this->clock->now(), $this->sets->saved[0]->statusChangedAt(), 'syncing');
+        self::assertEquals($this->clock->now(), $this->sets->get($set->id())->statusChangedAt(), 'failed');
+    }
+
     public function test_empty_set_marks_failed_source_empty(): void
     {
         $set = $this->queuedSet('LOB', 'LOB');
@@ -456,12 +502,12 @@ final class SyncSetContentHandlerTest extends TestCase
 
     private function queuedSet(string $code, string $sourceRef, bool $ready = false): Set
     {
-        $set = Set::list(SetId::generate(), GameCode::fromString('yugioh'), $code, $code.' name', null, 10, $sourceRef);
+        $set = Set::list(SetId::generate(), GameCode::fromString('yugioh'), $code, $code.' name', null, 10, $sourceRef, new \DateTimeImmutable('2026-01-01 00:00:00+00:00'));
         if ($ready) {
-            $set->markSyncing();
+            $set->markSyncing(new \DateTimeImmutable('2026-01-01 00:00:00+00:00'));
             $set->markReady(new \DateTimeImmutable('2026-01-01'));
         } else {
-            $set->markQueued();
+            $set->markQueued(new \DateTimeImmutable('2026-01-01 00:00:00+00:00'));
         }
         $this->sets->seed($set);
 
