@@ -7,11 +7,13 @@ namespace App\Identity\Presentation\Http;
 use App\Identity\Application\Command\ChangePassword;
 use App\Identity\Application\Command\DeleteAccount;
 use App\Identity\Application\Command\UpdateProfile;
+use App\Identity\Domain\Exception\InvalidPassword;
 use App\Identity\Infrastructure\Security\SecurityUser;
 use App\Identity\Infrastructure\Security\SecurityUserProvider;
 use App\Shared\Application\CommandBus;
 use App\Shared\Application\PersonalData\ExportPersonalData;
 use App\Shared\Application\QueryBus;
+use App\Shared\Presentation\Http\Problem;
 use App\Shared\Presentation\Http\ProblemDoc;
 use App\Shared\Presentation\Http\RequestBody;
 use Nelmio\ApiDocBundle\Attribute\Model;
@@ -69,12 +71,17 @@ final readonly class AccountController
     #[OA\Response(response: 204, description: 'Password changed.')]
     #[ProblemDoc(401, 'Not signed in (unauthenticated) or wrong current password (invalid_credentials).')]
     #[ProblemDoc(429, 'Too many password checks (too_many_requests).')]
-    #[ProblemDoc(422, 'New password too short or too long (invalid_password).')]
+    #[ProblemDoc(422, 'New password too short or too long (violation on newPassword: invalid_password).')]
     public function changePassword(Request $request, #[CurrentUser] SecurityUser $user): Response
     {
         $this->limitPasswordChecks($request, $user);
         $body = RequestBody::fromRequest($request);
-        $this->commands->dispatch(new ChangePassword($user->id(), $body->string('currentPassword'), $body->string('newPassword')));
+        try {
+            $this->commands->dispatch(new ChangePassword($user->id(), $body->string('currentPassword'), $body->string('newPassword')));
+        } catch (InvalidPassword) {
+            // Reported on the field of this request ("password" on registration and reset).
+            return Problem::violation('newPassword', 'invalid_password');
+        }
 
         // The stored hash changed, so this session would be signed out on its next request like the others:
         // sign the current device in again with the fresh account (the session id is renewed).

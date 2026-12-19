@@ -137,7 +137,7 @@ final class AccountTest extends ApiTestCase
         $this->postJson('/api/me/password', ['currentPassword' => self::PASSWORD, 'newPassword' => 'court']);
 
         $this->assertProblem(422, 'validation_failed');
-        self::assertSame(['field' => 'password', 'code' => 'invalid_password'], $this->firstViolation());
+        self::assertSame(['field' => 'newPassword', 'code' => 'invalid_password'], $this->firstViolation());
     }
 
     public function test_the_export_is_a_download_without_the_password_hash(): void
