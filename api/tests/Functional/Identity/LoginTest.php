@@ -6,7 +6,10 @@ namespace App\Tests\Functional\Identity;
 
 use App\Identity\Domain\Email;
 use App\Identity\Domain\Port\UserRepository;
+use App\Identity\Infrastructure\Security\EqualizeUnknownUserTimingListener;
 use App\Tests\Functional\ApiTestCase;
+use Symfony\Component\Security\Http\Event\CheckPassportEvent;
+use Symfony\Component\Security\Http\EventListener\CheckCredentialsListener;
 
 final class LoginTest extends ApiTestCase
 {
@@ -121,6 +124,49 @@ final class LoginTest extends ApiTestCase
 
         $this->client->request('GET', '/api/me');
         self::assertResponseStatusCodeSame(401);
+    }
+
+    public function test_the_timing_listener_runs_before_the_credentials_check_on_the_firewall_dispatcher(): void
+    {
+        $dispatcher = static::getContainer()->get('security.event_dispatcher.main');
+
+        $listeners = $dispatcher->getListeners(CheckPassportEvent::class);
+        $timing = null;
+        $credentials = null;
+        foreach ($listeners as $position => $listener) {
+            $object = \is_array($listener) ? $listener[0] : null;
+            if ($object instanceof EqualizeUnknownUserTimingListener) {
+                $timing = $position;
+            }
+            if ($object instanceof CheckCredentialsListener) {
+                $credentials = $position;
+            }
+        }
+
+        self::assertNotNull($timing);
+        self::assertNotNull($credentials);
+        self::assertLessThan($credentials, $timing);
+    }
+
+    public function test_a_revoked_admin_loses_the_admin_role_on_the_next_request(): void
+    {
+        $this->registerAndConfirm('admin@exemple.fr');
+        $users = static::getContainer()->get(UserRepository::class);
+        $user = $users->findByEmail(Email::fromString('admin@exemple.fr'));
+        self::assertNotNull($user);
+        $user->grantAdmin();
+        $users->save($user);
+
+        $this->login('admin@exemple.fr');
+        self::assertSame(['ROLE_USER', 'ROLE_ADMIN'], $this->responseJson()['roles']);
+
+        $user = $users->findByEmail(Email::fromString('admin@exemple.fr'));
+        self::assertNotNull($user);
+        $user->revokeAdmin();
+        $users->save($user);
+
+        $this->client->request('GET', '/api/me');
+        $this->assertProblem(401, 'unauthenticated');
     }
 
     public function test_the_session_cookie_is_http_only_and_same_site_lax(): void

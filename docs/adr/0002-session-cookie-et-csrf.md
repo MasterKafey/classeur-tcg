@@ -34,4 +34,4 @@ Conséquences :
 
 - Erreurs en `application/problem+json` avec un `code` stable, traduit par l'interface.
 - Limites : connexion 5 échecs / 15 min (e-mail + IP), inscription 5 / h / IP, renvoi de confirmation et réinitialisation 3 / h / e-mail et 10 / h / IP ; dépassement → 429 `too_many_requests`.
-- Anti-énumération : l'inscription et le renvoi de confirmation répondent toujours 202 ; le statut du compte (non confirmé, bloqué) n'est révélé qu'après vérification du mot de passe.
+- Anti-énumération : l'inscription et le renvoi de confirmation répondent toujours 202 ; le statut du compte (non confirmé, bloqué) n'est révélé qu'après vérification du mot de passe. Un e-mail inconnu ou mal formé coûte le même temps de hachage qu'un mauvais mot de passe (`EqualizeUnknownUserTimingListener`). Le limiteur de connexion de Symfony normalise l'identifiant (trim, minuscules, NFKD) : les variantes d'un même e-mail partagent le même compteur.

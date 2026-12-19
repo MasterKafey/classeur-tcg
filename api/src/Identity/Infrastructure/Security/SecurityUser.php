@@ -103,8 +103,21 @@ final class SecurityUser implements UserInterface, PasswordAuthenticatedUserInte
     {
         return $user instanceof self
             && $this->id === $user->id
+            && self::sorted($this->roles) === self::sorted($user->roles)
             && $this->passwordFingerprint === $user->passwordFingerprint
             && $this->status === $user->status;
+    }
+
+    /**
+     * @param list<string> $roles
+     *
+     * @return list<string>
+     */
+    private static function sorted(array $roles): array
+    {
+        sort($roles);
+
+        return $roles;
     }
 
     /**
