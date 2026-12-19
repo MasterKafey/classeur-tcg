@@ -16,6 +16,13 @@ final class InMemoryCardRepository implements CardRepository
     #[\Override]
     public function save(Card $card): void
     {
+        // Same rule as the unique index (set_id, number) of the database.
+        foreach ($this->cards as $stored) {
+            if ($stored->setId()->equals($card->setId()) && $stored->number() === $card->number() && !$stored->id()->equals($card->id())) {
+                throw new \LogicException('A card with this number already exists in the set.');
+            }
+        }
+
         $this->cards[$card->id()->toString()] = $card;
     }
 

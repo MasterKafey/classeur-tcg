@@ -131,6 +131,9 @@ final readonly class DoctrineSetRepository implements SetRepository
         if ($loaded instanceof Set) {
             // Not refresh(): the entity has readonly properties, which the ORM cannot hydrate twice.
             $entityManager->getClassMetadata(Set::class)->setFieldValue($loaded, 'status', SetStatus::Queued);
+            // And the snapshot the ORM compares with: the field is no longer dirty, so a later save() does not
+            // write 'queued' again over a status a worker has set since.
+            $entityManager->getUnitOfWork()->setOriginalEntityProperty(spl_object_id($loaded), 'status', SetStatus::Queued);
         }
 
         return true;

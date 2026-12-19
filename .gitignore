@@ -8,7 +8,7 @@ web/dist/
 **/.env.local
 **/.env.local.php
 **/.env.test.local
-**/storage/
+/api/var/storage/
 .phpunit.cache/
 .idea/
 .vscode/

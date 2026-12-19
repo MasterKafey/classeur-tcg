@@ -126,4 +126,14 @@ trait CardRepositoryContract
 
         self::assertSame(['C/normal', 'SR/normal', 'UR/normal'], $this->printingKeys($repository->ofSet($setId)[0]->printings()));
     }
+
+    public function test_saving_a_new_card_with_an_existing_set_and_number_fails(): void
+    {
+        $repository = $this->cardRepository();
+        $setId = SetId::generate();
+        $repository->save($this->newCard($setId, '001'));
+
+        $this->expectException(\Throwable::class);
+        $repository->save($this->newCard($setId, '001'));
+    }
 }
