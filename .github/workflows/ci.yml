@@ -163,6 +163,9 @@ jobs:
           npx playwright install --with-deps chromium
 
       - name: Start the stack
+        # The catalog never reaches the real source in CI (synthetic fixture sets).
+        env:
+          CATALOG_SOURCE: fixture
         run: docker compose up --build --wait
 
       - name: Run Playwright

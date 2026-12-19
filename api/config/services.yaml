@@ -24,6 +24,9 @@ services:
         App\Shared\Application\QueryHandler:
             tags:
                 - { name: messenger.message_handler, bus: query.bus }
+        App\Shared\Application\EventHandler:
+            tags:
+                - { name: messenger.message_handler, bus: event.bus }
         # Each bounded context contributes its share of the personal data export.
         App\Shared\Application\PersonalData\PersonalDataContributor:
             tags: ['app.personal_data']

@@ -2,12 +2,21 @@
 messenger:
     default_bus: command.bus
     buses:
-        command.bus: ~
+        # The worker consumes command.bus and event.bus: these middlewares only act on messages consumed by a
+        # worker (they test the ConsumedByWorkerStamp): they re-open a connection lost during a long run and
+        # release it after each message. HTTP requests dispatching on these buses are unaffected.
+        command.bus:
+            middleware:
+                - doctrine_dbal_ping_connection
+                - doctrine_dbal_close_connection
         query.bus: ~
         event.bus:
             default_middleware:
                 enabled: true
                 allow_no_handlers: true
+            middleware:
+                - doctrine_dbal_ping_connection
+                - doctrine_dbal_close_connection
 
     failure_transport: failed
 
@@ -32,6 +41,8 @@ messenger:
 
     routing:
         Symfony\Component\Mailer\Messenger\SendEmailMessage: async
+        # Catalog withdraws the demands of a deleted account in the background (first subscriber of the event).
+        App\Identity\Domain\Event\UserDeleted: async
 
 when@test:
     messenger:

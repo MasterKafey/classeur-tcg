@@ -71,7 +71,7 @@ final readonly class YgoProDeckSource implements CatalogSource
         $sets = [];
         foreach ($chosen as $code => $entry) {
             $sets[] = new SourceSet(
-                $code,
+                (string) $code, // a numeric code became an integer array key
                 $this->rules->normalizeName($entry['name']),
                 self::date($entry['date']),
                 $entry['count'],

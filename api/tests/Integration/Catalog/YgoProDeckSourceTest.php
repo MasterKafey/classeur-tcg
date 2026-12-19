@@ -4,11 +4,9 @@ declare(strict_types=1);
 
 namespace App\Tests\Integration\Catalog;
 
-use App\Catalog\Application\Port\GameRegistry;
 use App\Catalog\Domain\Exception\CatalogSourceUnavailable;
 use App\Catalog\Domain\Exception\InvalidSourceData;
 use App\Catalog\Domain\Finish;
-use App\Catalog\Domain\GameCode;
 use App\Catalog\Domain\Port\SourceCard;
 use App\Catalog\Domain\Port\SourcePrinting;
 use App\Catalog\Domain\Port\SourceSet;
@@ -121,6 +119,17 @@ final class YgoProDeckSourceTest extends KernelTestCase
             self::assertSame('2002-06-01', $sets['SDK']->releaseDate?->format('Y-m-d'));
             self::assertSame('Tied A', $sets['TIE']->name);
         }
+    }
+
+    public function test_list_sets_keeps_a_numeric_set_code_as_a_string(): void
+    {
+        // PHP turns the array key "2013" into an integer: the real source lists such codes.
+        $sets = $this->source(static fn (): MockResponse => self::json([
+            ['set_name' => '2013 Collectible Tin', 'set_code' => '2013', 'num_of_cards' => 3],
+        ]))->listSets();
+
+        self::assertCount(1, $sets);
+        self::assertSame('2013', $sets[0]->code);
     }
 
     public function test_list_sets_skips_entries_without_code_and_decodes_names(): void
@@ -320,8 +329,8 @@ final class YgoProDeckSourceTest extends KernelTestCase
         $responses = $container->get(RecordingResponseFactory::class);
         $responses->queue(self::file('cardsets.json'));
 
-        $source = $container->get(GameRegistry::class)->get(GameCode::fromString('yugioh'))->source();
-        self::assertInstanceOf(YgoProDeckSource::class, $source, 'CATALOG_SOURCE defaults to ygoprodeck');
+        // The wired HTTP stack of the real source (the test env selects the fixture source, see phpunit.dist.xml).
+        $source = $container->get(YgoProDeckSource::class);
         $source->listSets();
 
         $requests = $responses->requests();
