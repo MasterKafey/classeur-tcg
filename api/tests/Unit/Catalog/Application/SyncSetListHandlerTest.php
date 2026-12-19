@@ -191,6 +191,7 @@ final class SyncSetListHandlerTest extends TestCase
             array_map(static fn (array $entry): mixed => $entry['context']['code'], $this->logger->warnings()),
         );
         self::assertSame('Catalog set code unfit for storage, set skipped', $this->logger->warnings()[0]['message']);
+        self::assertSame(['game' => 'yugioh', 'code' => 'ABÉ'], $this->logger->warnings()[1]['context']);
         self::assertSame(['game' => 'yugioh', 'created' => 2, 'updated' => 0, 'unchanged' => 0, 'skipped' => 4], $this->logger->entries[4]['context']);
     }
 
