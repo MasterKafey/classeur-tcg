@@ -165,7 +165,7 @@
                         }
                     },
                     "422": {
-                        "description": "New password too short or too long (invalid_password).",
+                        "description": "New password too short or too long (violation on newPassword: invalid_password).",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -422,7 +422,7 @@
                         }
                     },
                     "409": {
-                        "description": "At least one active administrator must remain (last_admin).",
+                        "description": "At least one active administrator must remain (last_admin), or the account to promote is pending or blocked (account_not_active).",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -801,7 +801,7 @@
                         }
                     },
                     "429": {
-                        "description": "Too many registrations from this address.",
+                        "description": "Too many registrations from this IP address or for this e-mail address (too_many_requests).",
                         "content": {
                             "application/problem+json": {
                                 "schema": {

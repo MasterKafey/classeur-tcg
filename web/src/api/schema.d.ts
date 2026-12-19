@@ -504,7 +504,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemResponse"];
                 };
             };
-            /** @description New password too short or too long (invalid_password). */
+            /** @description New password too short or too long (violation on newPassword: invalid_password). */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -714,7 +714,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemResponse"];
                 };
             };
-            /** @description At least one active administrator must remain (last_admin). */
+            /** @description At least one active administrator must remain (last_admin), or the account to promote is pending or blocked (account_not_active). */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -1023,7 +1023,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemResponse"];
                 };
             };
-            /** @description Too many registrations from this address. */
+            /** @description Too many registrations from this IP address or for this e-mail address (too_many_requests). */
             429: {
                 headers: {
                     [name: string]: unknown;

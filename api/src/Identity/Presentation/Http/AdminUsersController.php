@@ -68,7 +68,7 @@ final readonly class AdminUsersController
     #[OA\RequestBody(required: true, content: new OA\JsonContent(required: ['admin'], properties: [new OA\Property(property: 'admin', type: 'boolean')]))]
     #[OA\Response(response: 204, description: 'Role updated.')]
     #[ProblemDoc(404, 'Unknown account (not_found).')]
-    #[ProblemDoc(409, 'At least one active administrator must remain (last_admin).')]
+    #[ProblemDoc(409, 'At least one active administrator must remain (last_admin), or the account to promote is pending or blocked (account_not_active).')]
     #[ProblemDoc(422, 'The admin field must be a boolean (invalid_boolean).')]
     public function setAdmin(string $id, Request $request): Response
     {

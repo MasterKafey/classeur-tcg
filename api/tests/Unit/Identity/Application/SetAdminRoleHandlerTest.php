@@ -7,8 +7,14 @@ namespace App\Tests\Unit\Identity\Application;
 use App\Identity\Application\Command\SetAdminRole;
 use App\Identity\Application\Command\SetAdminRoleHandler;
 use App\Identity\Domain\AdminGuard;
+use App\Identity\Domain\CardLanguage;
+use App\Identity\Domain\DisplayName;
+use App\Identity\Domain\Email;
+use App\Identity\Domain\Exception\AccountNotActive;
 use App\Identity\Domain\Exception\LastAdmin;
 use App\Identity\Domain\Exception\UserNotFound;
+use App\Identity\Domain\HashedPassword;
+use App\Identity\Domain\User;
 use App\Identity\Domain\UserId;
 use App\Tests\Identity\InMemory\InMemoryUserRepository;
 use App\Tests\Identity\UserFactory;
@@ -37,6 +43,31 @@ final class SetAdminRoleHandlerTest extends TestCase
 
         self::assertTrue($this->users->get($user->id())->isAdmin());
         self::assertSame(['identity.admins'], $this->transaction->locks);
+    }
+
+    public function test_a_pending_or_blocked_account_cannot_be_promoted(): void
+    {
+        $pending = User::register(
+            UserId::generate(),
+            Email::fromString('attente@exemple.fr'),
+            DisplayName::fromString('Attente'),
+            HashedPassword::fromString('hash'),
+            CardLanguage::French,
+            new \DateTimeImmutable('2026-01-01 10:00:00+00:00'),
+        );
+        $blocked = UserFactory::active('bloque@exemple.fr');
+        $blocked->block();
+        $this->users->save($pending);
+        $this->users->save($blocked);
+
+        foreach ([$pending, $blocked] as $user) {
+            try {
+                ($this->handler)(new SetAdminRole($user->id()->toString(), true));
+                self::fail('expected AccountNotActive');
+            } catch (AccountNotActive) {
+            }
+            self::assertFalse($this->users->get($user->id())->isAdmin());
+        }
     }
 
     public function test_the_role_can_be_revoked_while_another_active_admin_remains(): void

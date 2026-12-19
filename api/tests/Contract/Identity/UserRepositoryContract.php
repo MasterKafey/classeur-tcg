@@ -182,8 +182,8 @@ trait UserRepositoryContract
         $blocked->confirmEmail($now);
         $blocked->grantAdmin();
         $blocked->block();
+        // A pending account cannot be promoted (AccountNotActive); it is only a member here.
         $pending = $this->newUser('c@exemple.fr');
-        $pending->grantAdmin();
         $member = $this->newUser('d@exemple.fr');
         $member->confirmEmail($now);
         foreach ([$active, $blocked, $pending, $member] as $user) {

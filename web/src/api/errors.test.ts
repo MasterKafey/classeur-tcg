@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import fr from '../i18n/fr.json';
 
-/** Tous les `code` (problème ou violation) que l'API peut émettre : voir api/src (ProblemJsonExceptionListener, RequestBody, contrôleurs). */
+/** Tous les `code` (problème ou violation) que l'API peut émettre : voir api/src (ProblemJsonExceptionListener, IdentityProblemMapper, RequestBody, contrôleurs). */
 const API_CODES = [
   'validation_failed',
   'invalid_email',
@@ -22,6 +22,7 @@ const API_CODES = [
   'bad_request',
   'last_admin',
   'cannot_block_self',
+  'account_not_active',
   'too_many_requests',
   'internal_error',
   'network_error',

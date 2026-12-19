@@ -12,6 +12,7 @@ use App\Identity\Domain\Event\PasswordChanged;
 use App\Identity\Domain\Event\UserDeleted;
 use App\Identity\Domain\Event\UserRegistered;
 use App\Identity\Domain\Exception\AccountBlocked;
+use App\Identity\Domain\Exception\AccountNotActive;
 use App\Identity\Domain\HashedPassword;
 use App\Identity\Domain\Role;
 use App\Identity\Domain\User;
@@ -136,6 +137,7 @@ final class UserTest extends TestCase
     public function test_grant_and_revoke_admin(): void
     {
         $user = $this->register();
+        $user->confirmEmail($this->now);
 
         $user->grantAdmin();
         $user->grantAdmin();
@@ -147,13 +149,50 @@ final class UserTest extends TestCase
         self::assertSame([Role::User], $user->roles());
     }
 
+    public function test_a_pending_account_cannot_become_admin(): void
+    {
+        $user = $this->register();
+
+        try {
+            $user->grantAdmin();
+            self::fail('expected AccountNotActive');
+        } catch (AccountNotActive) {
+        }
+
+        self::assertFalse($user->isAdmin());
+    }
+
+    public function test_a_blocked_account_cannot_become_admin(): void
+    {
+        $user = $this->register();
+        $user->confirmEmail($this->now);
+        $user->block();
+
+        $this->expectException(AccountNotActive::class);
+
+        $user->grantAdmin();
+    }
+
+    public function test_a_blocked_admin_keeps_the_role_and_can_lose_it(): void
+    {
+        $user = $this->register();
+        $user->confirmEmail($this->now);
+        $user->grantAdmin();
+        $user->block();
+
+        self::assertTrue($user->isAdmin());
+        $user->revokeAdmin();
+        self::assertFalse($user->isAdmin());
+    }
+
     public function test_is_active_admin_requires_admin_role_and_active_status(): void
     {
         $user = $this->register();
-        $user->grantAdmin();
-        self::assertFalse($user->isActiveAdmin(), 'pending');
+        self::assertFalse($user->isActiveAdmin(), 'pending member');
 
         $user->confirmEmail($this->now);
+        self::assertFalse($user->isActiveAdmin(), 'active member');
+        $user->grantAdmin();
         self::assertTrue($user->isActiveAdmin());
 
         $user->block();

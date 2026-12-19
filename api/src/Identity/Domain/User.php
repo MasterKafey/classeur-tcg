@@ -9,6 +9,7 @@ use App\Identity\Domain\Event\PasswordChanged;
 use App\Identity\Domain\Event\UserDeleted;
 use App\Identity\Domain\Event\UserRegistered;
 use App\Identity\Domain\Exception\AccountBlocked;
+use App\Identity\Domain\Exception\AccountNotActive;
 use App\Shared\Domain\AggregateRoot;
 
 final class User extends AggregateRoot
@@ -78,6 +79,10 @@ final class User extends AggregateRoot
 
     public function grantAdmin(): void
     {
+        if (UserStatus::Active !== $this->status) {
+            throw new AccountNotActive();
+        }
+
         $this->admin = true;
     }
 

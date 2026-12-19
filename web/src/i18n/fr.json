@@ -106,6 +106,7 @@
     "not_found": "Élément introuvable.",
     "last_admin": "Impossible : il doit rester au moins un administrateur actif.",
     "cannot_block_self": "Tu ne peux pas bloquer ton propre compte.",
+    "account_not_active": "Seul un compte actif (e-mail confirmé, non bloqué) peut devenir administrateur.",
     "json_required": "Requête invalide (JSON attendu).",
     "invalid_json": "Requête invalide (JSON mal formé).",
     "invalid_boolean": "Valeur invalide : un booléen est attendu.",

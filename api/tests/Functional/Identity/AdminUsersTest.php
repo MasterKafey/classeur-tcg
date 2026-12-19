@@ -124,6 +124,23 @@ final class AdminUsersTest extends ApiTestCase
         self::assertFalse($this->isAdmin('jean@exemple.fr'));
     }
 
+    public function test_a_pending_or_blocked_account_cannot_be_promoted(): void
+    {
+        $this->registerConfirmAndPromote('admin@exemple.fr');
+        $this->register('attente@exemple.fr');
+        $this->registerAndConfirm('bloque@exemple.fr');
+        $this->login('admin@exemple.fr');
+        $this->postJson('/api/admin/users/'.$this->idOf('bloque@exemple.fr').'/blocked', ['blocked' => true]);
+        self::assertResponseStatusCodeSame(204);
+
+        foreach (['attente@exemple.fr', 'bloque@exemple.fr'] as $email) {
+            $this->postJson('/api/admin/users/'.$this->idOf($email).'/admin', ['admin' => true]);
+
+            $this->assertProblem(409, 'account_not_active');
+            self::assertFalse($this->isAdmin($email));
+        }
+    }
+
     public function test_the_last_admin_cannot_lose_the_role(): void
     {
         $this->registerConfirmAndPromote('admin@exemple.fr');

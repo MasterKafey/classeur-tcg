@@ -6,6 +6,7 @@ namespace App\Identity\Presentation\Http;
 
 use App\Identity\Application\Exception\InvalidCredentials;
 use App\Identity\Domain\Exception\AccountBlocked;
+use App\Identity\Domain\Exception\AccountNotActive;
 use App\Identity\Domain\Exception\CannotBlockSelf;
 use App\Identity\Domain\Exception\InvalidCardLanguage;
 use App\Identity\Domain\Exception\InvalidDisplayName;
@@ -34,6 +35,7 @@ final readonly class IdentityProblemMapper implements ExceptionProblemMapper
             $error instanceof InvalidCredentials => Problem::response(401, 'invalid_credentials', 'Invalid credentials.'),
             $error instanceof UserNotFound => Problem::response(404, 'not_found', 'Not found.'),
             $error instanceof LastAdmin => Problem::response(409, 'last_admin', 'At least one active administrator must remain.'),
+            $error instanceof AccountNotActive => Problem::response(409, 'account_not_active', 'Only an active account can become an administrator.'),
             $error instanceof CannotBlockSelf => Problem::response(409, 'cannot_block_self', 'You cannot block your own account.'),
             $error instanceof AccountBlocked => Problem::response(403, 'account_blocked', 'This account is blocked.'),
             default => null,

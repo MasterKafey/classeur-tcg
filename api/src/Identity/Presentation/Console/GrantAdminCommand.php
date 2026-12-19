@@ -6,9 +6,9 @@ namespace App\Identity\Presentation\Console;
 
 use App\Identity\Application\Command\SetAdminRole;
 use App\Identity\Domain\Email;
+use App\Identity\Domain\Exception\AccountNotActive;
 use App\Identity\Domain\Exception\InvalidEmail;
 use App\Identity\Domain\Port\UserRepository;
-use App\Identity\Domain\UserStatus;
 use App\Shared\Application\CommandBus;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
@@ -54,13 +54,15 @@ final class GrantAdminCommand extends Command
             return Command::FAILURE;
         }
 
-        if (UserStatus::Active !== $user->status()) {
+        try {
+            // The rule lives in the domain (User::grantAdmin), shared with the HTTP administration.
+            $this->commands->dispatch(new SetAdminRole($user->id()->toString(), true));
+        } catch (AccountNotActive) {
             $output->writeln(\sprintf('<error>The account %s is not active (status: %s): only a confirmed, unblocked account can be promoted.</error>', $email->toString(), $user->status()->value));
 
             return Command::FAILURE;
         }
 
-        $this->commands->dispatch(new SetAdminRole($user->id()->toString(), true));
         $output->writeln(\sprintf('%s is now an administrator.', $email->toString()));
 
         return Command::SUCCESS;
