@@ -8,6 +8,8 @@ use App\Identity\Application\Exception\InvalidCredentials;
 use App\Identity\Domain\PlainPassword;
 use App\Identity\Domain\Port\PasswordHasher;
 use App\Identity\Domain\Port\UserRepository;
+use App\Identity\Domain\Port\VerificationTokenRepository;
+use App\Identity\Domain\TokenPurpose;
 use App\Identity\Domain\UserId;
 use App\Shared\Application\CommandHandler;
 use App\Shared\Application\EventPublisher;
@@ -18,6 +20,7 @@ final readonly class ChangePasswordHandler implements CommandHandler
     public function __construct(
         private UserRepository $users,
         private PasswordHasher $passwordHasher,
+        private VerificationTokenRepository $tokens,
         private EventPublisher $events,
         private Clock $clock,
     ) {
@@ -32,6 +35,8 @@ final readonly class ChangePasswordHandler implements CommandHandler
 
         $user->changePassword($this->passwordHasher->hash(PlainPassword::fromString($command->newPassword)), $this->clock->now());
         $this->users->save($user);
+        // A reset link requested before the change must not be able to undo it.
+        $this->tokens->removeForUser($user->id(), TokenPurpose::PasswordReset);
         $this->events->publish(...$user->pullEvents());
     }
 }
