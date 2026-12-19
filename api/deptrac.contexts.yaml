@@ -11,6 +11,19 @@ deptrac:
       collectors:
         - type: directory
           value: src/Shared/.*
+    - name: CatalogContract
+      collectors:
+        - type: directory
+          value: src/Catalog/(Application|Domain/Event|Domain/Exception)/.*
+    - name: CatalogInternals
+      collectors:
+        - type: bool
+          must:
+            - type: directory
+              value: src/Catalog/.*
+          must_not:
+            - type: directory
+              value: src/Catalog/(Application|Domain/Event|Domain/Exception)/.*
     - name: IdentityContract
       collectors:
         - type: directory
@@ -32,3 +45,11 @@ deptrac:
     IdentityInternals:
       - Shared
       - IdentityContract
+    CatalogContract:
+      - Shared
+      - IdentityContract
+      - CatalogInternals
+    CatalogInternals:
+      - Shared
+      - IdentityContract
+      - CatalogContract

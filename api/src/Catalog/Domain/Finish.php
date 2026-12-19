@@ -1,0 +1,11 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Catalog\Domain;
+
+enum Finish: string
+{
+    case Normal = 'normal';
+    case Foil = 'foil';
+}
