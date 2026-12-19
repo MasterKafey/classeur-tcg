@@ -1,7 +1,9 @@
 #!/bin/sh
 set -e
 
-if [ "$1" = 'frankenphp' ] || [ "$1" = 'php' ] || [ "$1" = 'bin/console' ]; then
+# SKIP_BOOTSTRAP=1: another container (the php service) owns composer install and migrations on the
+# shared bind mount; this one (e.g. the Messenger worker) starts only once it is healthy.
+if [ "${SKIP_BOOTSTRAP:-0}" != '1' ] && { [ "$1" = 'frankenphp' ] || [ "$1" = 'php' ] || [ "$1" = 'bin/console' ]; }; then
 	if [ -z "$(ls -A 'vendor/' 2>/dev/null)" ]; then
 		composer install --prefer-dist --no-progress --no-interaction
 	fi

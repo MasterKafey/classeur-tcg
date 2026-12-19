@@ -48,9 +48,13 @@ services:
       APP_SECRET: ${APP_SECRET:-dev_only_not_a_secret}
       MAILER_DSN: smtp://mailer:1025
       APP_WEB_URL: ${APP_WEB_URL:-http://localhost:5173}
+      # composer install et migrations sont faits par le service php (même bind mount en dev).
+      SKIP_BOOTSTRAP: "1"
     healthcheck:
       disable: true
     depends_on:
+      php:
+        condition: service_healthy
       database:
         condition: service_healthy
       mailer:
