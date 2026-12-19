@@ -7,6 +7,32 @@ const password = 'mot-de-passe-catalogue-1';
 
 test.skip(process.env.E2E_CATALOG_FIXTURE !== '1', 'La pile doit tourner avec CATALOG_SOURCE=fixture.');
 
+/**
+ * Ne plus suivre DEMO1, même si le parcours a échoué : un DEMO1 resté suivi dans la base de dev serait remis en file
+ * chaque jour une fois revenu à la source YGOPRODeck (code inconnu, donc téléchargement complet de cardinfo.php).
+ * Sans session (échec avant la connexion), il n'y a rien à nettoyer.
+ */
+async function unfollowDemo1(page: Page): Promise<void> {
+  const headers = { Accept: 'application/json' };
+  const search = await page.request.get('/api/catalog/games/yugioh/sets?q=DEMO1', { headers });
+  if (!search.ok()) {
+    return;
+  }
+  const demo1 = ((await search.json()) as { id: string; code: string }[]).find((set) => set.code === 'DEMO1');
+  if (!demo1) {
+    return;
+  }
+  // L'API exige Content-Type: application/json sur toute requête qui modifie, même sans corps.
+  const response = await page.request.delete(`/api/collection/followed-sets/${demo1.id}`, {
+    headers: { ...headers, 'Content-Type': 'application/json' },
+  });
+  expect(response.status()).toBe(204);
+}
+
+test.afterEach(async ({ page }) => {
+  await unfollowDemo1(page);
+});
+
 async function expectNoHorizontalScroll(page: Page): Promise<void> {
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(overflow).toBeLessThanOrEqual(0);

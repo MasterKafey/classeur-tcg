@@ -122,7 +122,7 @@ npx playwright test
 
 Les tests de bout en bout vident le pool des limiteurs (`cache.rate_limiter`) avant de démarrer et utilisent une adresse unique par exécution ; ils lisent les liens des e-mails dans l'API de Mailpit.
 
-Le parcours du catalogue (suivre `DEMO1`, attendre « Prête », voir ses 12 cartes) exige une pile démarrée avec `CATALOG_SOURCE=fixture` : le `globalSetup` lance alors `app:catalog:sync-sets yugioh`. Avec la source par défaut, ce parcours est ignoré et rien n'est demandé à YGOPRODeck. Le parcours crée des comptes `e2e-…@exemple.fr` et les extensions `DEMO1`/`DEMO2` dans la base de dev.
+Le parcours du catalogue (suivre `DEMO1`, attendre « Prête », voir ses 12 cartes) exige une pile démarrée avec `CATALOG_SOURCE=fixture` : le `globalSetup` lance alors `app:catalog:sync-sets yugioh`. Avec la source par défaut, ce parcours est ignoré et rien n'est demandé à YGOPRODeck. En local, lancer ce parcours uniquement avec la pile en mode fixture : il écrit dans la base de dev. Il y laisse les comptes `e2e-…@exemple.fr` (à supprimer à la main au besoin) et les extensions `DEMO1`/`DEMO2`. En fin de parcours, même en cas d'échec, il ne suit plus `DEMO1` : sinon, revenu à la source YGOPRODeck, `RefreshTrackedSets` la remettrait en file chaque jour pour rien.
 
 ## Types de l'API
 
