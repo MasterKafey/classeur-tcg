@@ -9,6 +9,11 @@ import { formatReleaseDate } from './format';
 import { SetStatusBadge } from './SetStatusBadge';
 
 /** Nom dans la langue des cartes de l'utilisateur, sinon en anglais (toujours présent). */
+/** Seules les images servies par notre API (chemin même origine) sont affichées, jamais une URL externe. */
+function isApiImage(url: string | null): url is string {
+  return url !== null && url.startsWith('/api/') && !url.startsWith('//');
+}
+
 function cardName(card: CatalogCard, language: string | undefined): string {
   return (language ? card.names[language] : undefined) ?? card.names.en ?? card.number;
 }
@@ -36,7 +41,7 @@ function CardTile({ game, card, language }: { game: string; card: CatalogCard; l
   const kind = useCardKind(game, card);
   return (
     <li className="card-tile">
-      {card.imageUrl ? (
+      {isApiImage(card.imageUrl) ? (
         <img className="card-tile__image" src={card.imageUrl} alt={name} loading="lazy" width={421} height={614} />
       ) : (
         <div className="card-tile__image card-tile__image--empty" data-testid="card-placeholder" aria-hidden="true" />

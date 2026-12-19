@@ -216,4 +216,23 @@ describe("Page d'une extension", () => {
     expect(within(tiles[0]).getByText('Commune')).not.toHaveClass('rarity--prestige');
     expect(within(tiles[2]).getByText('Ghost')).toHaveClass('rarity--prestige');
   });
+
+  it('set page shows the placeholder for an image url outside our API', async () => {
+    const external: SetDetail = {
+      ...DETAIL,
+      cards: [
+        card('001', { en: 'Remote' }, { imageUrl: 'https://images.ygoprodeck.com/images/cards/1.jpg' }),
+        card('002', { en: 'Protocol relative' }, { imageUrl: '//evil.example/2.jpg' }),
+      ],
+    };
+    mockApi({
+      'GET /api/me': reply.json(ME),
+      [`GET /api/catalog/sets/${DETAIL.id}`]: reply.json(external),
+    });
+    renderRoute(`/extensions/${DETAIL.id}`);
+
+    const grid = await screen.findByRole('list', { name: 'Cartes' });
+    expect(within(grid).queryByRole('img')).not.toBeInTheDocument();
+    expect(within(grid).getAllByTestId('card-placeholder')).toHaveLength(2);
+  });
 });
