@@ -43,6 +43,11 @@ doctrine:
                 is_bundle: false
                 dir: '%kernel.project_dir%/src/Catalog/Infrastructure/Persistence/Doctrine/mapping'
                 prefix: 'App\Catalog\Domain'
+            Collection:
+                type: xml
+                is_bundle: false
+                dir: '%kernel.project_dir%/src/Collection/Infrastructure/Persistence/Doctrine/mapping'
+                prefix: 'App\Collection\Domain'
             # Tables written with SQL only (demand, normalised names): described to the schema tool, never loaded.
             CatalogTables:
                 type: xml

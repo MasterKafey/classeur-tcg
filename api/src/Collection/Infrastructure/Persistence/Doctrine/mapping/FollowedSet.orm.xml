@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<doctrine-mapping xmlns="http://doctrine-project.org/schemas/orm/doctrine-mapping"
+                  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                  xsi:schemaLocation="http://doctrine-project.org/schemas/orm/doctrine-mapping https://www.doctrine-project.org/schemas/orm/doctrine-mapping.xsd">
+    <!-- Written and read with SQL only (DoctrineFollowedSetRepository): the mapping describes the table to the schema tool.
+         user_id and set_id have no foreign key: Identity and Catalog are other contexts. -->
+    <entity name="App\Collection\Domain\FollowedSet" table="collection_followed_set">
+        <id name="userId" type="guid"/>
+        <id name="setId" type="guid"/>
+
+        <field name="followedAt" type="datetimetz_immutable"/>
+    </entity>
+</doctrine-mapping>

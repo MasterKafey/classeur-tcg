@@ -437,6 +437,169 @@
                 }
             }
         },
+        "/api/collection/followed-sets": {
+            "get": {
+                "tags": [
+                    "Collection"
+                ],
+                "summary": "The sets the user follows",
+                "description": "Sorted by name, with the synchronisation status of each set.",
+                "operationId": "get_api_collection_followed_sets",
+                "responses": {
+                    "200": {
+                        "description": "The followed sets.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/FollowedSetResponse"
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Not signed in (unauthenticated).",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "post": {
+                "tags": [
+                    "Collection"
+                ],
+                "summary": "Follow a set",
+                "description": "Idempotent. Asks the catalogue to load the set when it is not loaded yet. At most 300 sets, 30 attempts per hour.",
+                "operationId": "post_api_collection_follow_set",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "setId"
+                                ],
+                                "properties": {
+                                    "setId": {
+                                        "type": "string",
+                                        "format": "uuid"
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "204": {
+                        "description": "The set is followed."
+                    },
+                    "404": {
+                        "description": "Unknown set (not_found).",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "The user follows 300 sets already (follow_limit_reached).",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Missing or malformed set id (violation on setId: invalid_set_id).",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many attempts (too_many_requests).",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Not signed in (unauthenticated).",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/collection/followed-sets/{setId}": {
+            "delete": {
+                "tags": [
+                    "Collection"
+                ],
+                "summary": "Stop following a set",
+                "description": "Idempotent. The content already loaded stays in the catalogue.",
+                "operationId": "delete_api_collection_unfollow_set",
+                "parameters": [
+                    {
+                        "name": "setId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "The set is not followed."
+                    },
+                    "404": {
+                        "description": "Malformed set id (not_found).",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Not signed in (unauthenticated).",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/api/me": {
             "get": {
                 "tags": [
@@ -1537,6 +1700,62 @@
                 },
                 "type": "object"
             },
+            "FollowedSetResponse": {
+                "required": [
+                    "id",
+                    "game",
+                    "code",
+                    "name",
+                    "releaseDate",
+                    "declaredCardCount",
+                    "status",
+                    "followedAt"
+                ],
+                "properties": {
+                    "id": {
+                        "type": "string",
+                        "format": "uuid",
+                        "example": "0197c4e0-5f3a-7b2c-9d1e-8a4b6c2d1e0f"
+                    },
+                    "game": {
+                        "type": "string",
+                        "example": "yugioh"
+                    },
+                    "code": {
+                        "type": "string",
+                        "example": "MAMO"
+                    },
+                    "name": {
+                        "type": "string",
+                        "example": "Mystic Armory"
+                    },
+                    "releaseDate": {
+                        "type": "string",
+                        "format": "date",
+                        "example": "2026-01-16",
+                        "nullable": true
+                    },
+                    "declaredCardCount": {
+                        "type": "integer"
+                    },
+                    "status": {
+                        "type": "string",
+                        "enum": [
+                            "listed",
+                            "queued",
+                            "syncing",
+                            "ready",
+                            "failed"
+                        ]
+                    },
+                    "followedAt": {
+                        "type": "string",
+                        "format": "date-time",
+                        "example": "2026-02-03T10:00:00+00:00"
+                    }
+                },
+                "type": "object"
+            },
             "MeResponse": {
                 "required": [
                     "id",
@@ -1744,6 +1963,9 @@
         },
         {
             "name": "Catalogue"
+        },
+        {
+            "name": "Collection"
         },
         {
             "name": "Account"

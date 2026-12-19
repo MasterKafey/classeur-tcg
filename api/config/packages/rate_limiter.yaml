@@ -26,3 +26,9 @@ framework:
             policy: sliding_window
             limit: 10
             interval: '1 hour'
+        # Follow attempts of a user (the catalogue may queue a synchronisation each time): 30 per hour,
+        # counted on every attempt.
+        follow_set:
+            policy: sliding_window
+            limit: 30
+            interval: '1 hour'

@@ -37,6 +37,19 @@ deptrac:
           must_not:
             - type: directory
               value: src/Identity/(Application|Domain/Event)/.*
+    - name: CollectionContract
+      collectors:
+        - type: directory
+          value: src/Collection/(Application|Domain/Event|Domain/Exception)/.*
+    - name: CollectionInternals
+      collectors:
+        - type: bool
+          must:
+            - type: directory
+              value: src/Collection/.*
+          must_not:
+            - type: directory
+              value: src/Collection/(Application|Domain/Event|Domain/Exception)/.*
   ruleset:
     Shared: ~
     IdentityContract:
@@ -53,3 +66,13 @@ deptrac:
       - Shared
       - IdentityContract
       - CatalogContract
+    CollectionContract:
+      - Shared
+      - IdentityContract
+      - CatalogContract
+      - CollectionInternals
+    CollectionInternals:
+      - Shared
+      - IdentityContract
+      - CatalogContract
+      - CollectionContract
