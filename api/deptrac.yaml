@@ -21,7 +21,7 @@ deptrac:
     - name: Vendor
       collectors:
         - type: classLike
-          value: '^(Symfony|Doctrine|Psr)\\'
+          value: '^(Symfony|Doctrine|Psr|JsonMachine)\\'
   ruleset:
     # Domain depends on nothing but itself (own context and Shared\Domain), never on the framework.
     Domain: ~

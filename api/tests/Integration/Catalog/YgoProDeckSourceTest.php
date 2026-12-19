@@ -158,6 +158,7 @@ final class YgoProDeckSourceTest extends KernelTestCase
         self::assertSame(['en' => "Magician's Rod", 'fr' => 'Baguette du Magicien'], $cards['010']->names);
         self::assertSame(['C'], self::rarities($cards['010']));
         self::assertSame(['X-mosaic-rare'], self::rarities($cards['050']), 'unknown rarity kept, "New" ignored');
+        self::assertSame(['en' => 'Pot of Duality', 'fr' => 'Pot de la Dualité'], $cards['050']->names);
         self::assertSame('Mosaic Rare', $cards['050']->printings[0]->sourceLabel);
         self::assertSame(['family' => 'spell', 'tags' => ['normal']], $cards['050']->attributes);
         self::assertSame([], $cards['100']->printings, 'no rarity kept: the sync applies the default one');
@@ -190,6 +191,59 @@ final class YgoProDeckSourceTest extends KernelTestCase
             static fn (array $r): bool => !isset($r['query']['cardset']),
         );
         self::assertSame([], $fullDownloads, 'the full database is cached');
+    }
+
+    public function test_full_database_is_parsed_as_a_stream_with_bounded_memory(): void
+    {
+        $count = 3000;
+        $description = str_repeat('Synthetic rules text. ', 360); // ~8 KB per card, ~24 MB in all
+        $bodyBytes = 0;
+        $chunks = [];
+        $chunks[] = '{"data":[';
+        for ($i = 1; $i <= $count; ++$i) {
+            $chunks[] = (1 === $i ? '' : ',').json_encode([
+                'id' => $i,
+                'name' => 'Synthetic Card '.$i,
+                'type' => 'Effect Monster',
+                'race' => 'Warrior',
+                'desc' => $description,
+                'card_sets' => [['set_name' => 'Other', 'set_code' => 7 === $i ? 'BIG-EN007' : 'OTH-EN'.$i, 'set_rarity' => 'Common', 'set_price' => '1.00']],
+                'card_images' => [['id' => $i, 'image_url' => 'https://images.example.invalid/'.$i.'.jpg']],
+                'card_prices' => [['cardmarket_price' => '0.10', 'tcgplayer_price' => '0.12']],
+            ], \JSON_THROW_ON_ERROR);
+        }
+        $chunks[] = ']}';
+        foreach ($chunks as $chunk) {
+            $bodyBytes += \strlen($chunk);
+        }
+        $source = $this->source(static function (string $path, array $query) use ($chunks): MockResponse {
+            if (isset($query['cardset']) || isset($query['language'])) {
+                return self::noCard();
+            }
+
+            return new MockResponse($chunks);
+        });
+
+        memory_reset_peak_usage();
+        $before = memory_get_usage();
+        $cards = $source->fetchSet('Big Synthetic Set', 'BIG');
+        $growth = memory_get_peak_usage() - $before;
+
+        self::assertCount(1, $cards);
+        self::assertSame('007', $cards[0]->number);
+        // The body chunks exist before the measure starts (MockResponse shares them), so the growth is what the source
+        // adds: buffering the body (one string + decoded arrays) would add more than the body size itself.
+        self::assertLessThan(8 * 1024 * 1024, $growth, \sprintf('%.1f MB added while reading a %.1f MB body: it must be streamed', $growth / 1048576, $bodyBytes / 1048576));
+    }
+
+    public function test_malformed_full_database_raises_invalid_source_data(): void
+    {
+        $source = $this->source(static fn (string $path, array $query): MockResponse => isset($query['cardset'])
+            ? self::noCard()
+            : new MockResponse('{"data": [{"id": 1, "name": "Cut'));
+
+        $this->expectException(InvalidSourceData::class);
+        $source->fetchSet('Legendary 5D&apos;s Decks', 'L5DD');
     }
 
     public function test_missing_localized_names_do_not_fail_the_set(): void

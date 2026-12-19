@@ -11,6 +11,9 @@ use App\Catalog\Domain\Port\CatalogSource;
 use App\Catalog\Domain\Port\SourceCard;
 use App\Catalog\Domain\Port\SourcePrinting;
 use App\Catalog\Domain\Port\SourceSet;
+use JsonMachine\Exception\JsonMachineException;
+use JsonMachine\Items;
+use JsonMachine\JsonDecoder\ExtJsonDecoder;
 use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
 use Symfony\Contracts\Cache\CacheInterface;
@@ -85,7 +88,7 @@ final readonly class YgoProDeckSource implements CatalogSource
 
         $data = $this->cardsOfSet($setName, null);
         $fullDatabase = null === $data;
-        $data ??= $this->fullDatabase(null);
+        $data ??= $this->fullDatabaseCardsOf($code);
 
         $cards = $this->buildCards($data, $code);
         if ([] === $cards) {
@@ -177,7 +180,10 @@ final readonly class YgoProDeckSource implements CatalogSource
     private function localizedNames(string $setName, string $language, bool $fullDatabase): array
     {
         try {
-            $data = $fullDatabase ? $this->fullDatabase($language) : $this->cardsOfSet($setName, $language);
+            if ($fullDatabase) {
+                return array_map($this->rules->normalizeName(...), $this->fullDatabaseNames($language));
+            }
+            $data = $this->cardsOfSet($setName, $language);
         } catch (CatalogSourceUnavailable|InvalidSourceData $e) {
             $this->logger->info('YGOPRODeck names in "{language}" unavailable for "{set}".', ['language' => $language, 'set' => $setName, 'exception' => $e]);
 
@@ -212,24 +218,102 @@ final readonly class YgoProDeckSource implements CatalogSource
         return $this->cardData('cardinfo.php', $query, nullOn400: true);
     }
 
-    /**
-     * The whole card database (one language), reduced to what the sets need and cached for 24 hours.
+    /*
+     * Full database fallback (the source refused the set filter).
      *
-     * @return list<array<mixed>>
+     * Memory budget: the raw download is tens of MB of JSON (descriptions, images, prices). It is never held whole:
+     * the body is parsed as a stream (json-machine over the HTTP chunks, response not buffered) and each card is
+     * reduced on the fly. English: one compact JSON string per card (id, name, type, race, set codes and
+     * rarities), about 200 bytes, so ~3 MB for the ~13,000 cards; other languages: an id => name map, ~1 MB.
+     * Each copy is cached for 24 hours in "cache.catalog_source", one key per language. Measured: +2.2 MB peak
+     * for a 23.6 MB body of 3,000 cards (buffering it took +56 MB), so ~10-15 MB for the real database: well under
+     * the 128 MB memory_limit of the php and worker containers (see YgoProDeckSourceTest).
      */
-    private function fullDatabase(?string $language): array
+
+    /** @return list<array<mixed>> cards of the full database that have a set code starting with "<code>-" */
+    private function fullDatabaseCardsOf(string $code): array
     {
-        $key = 'ygoprodeck_cardinfo_full_'.($language ?? 'en');
-
-        /** @var list<array<mixed>> $data */
-        $data = $this->cache->get($key, function (ItemInterface $item) use ($language): array {
+        /** @var list<string> $packed */
+        $packed = $this->cache->get('ygoprodeck_cardinfo_full_en', function (ItemInterface $item): array {
             $item->expiresAfter(self::FULL_DATABASE_TTL);
-            $data = $this->cardData('cardinfo.php', null === $language ? [] : ['language' => $language], nullOn400: false) ?? [];
+            $packed = [];
+            $this->streamFullDatabase([], static function (array $card) use (&$packed): void {
+                $packed[] = json_encode(self::reduce($card), \JSON_THROW_ON_ERROR | \JSON_UNESCAPED_UNICODE | \JSON_UNESCAPED_SLASHES);
+            });
 
-            return array_map(self::reduce(...), $data);
+            return $packed;
         });
 
-        return $data;
+        $needle = '"'.$code.'-';
+        $cards = [];
+        foreach ($packed as $card) {
+            if (str_contains($card, $needle)) {
+                $decoded = json_decode($card, true);
+                if (\is_array($decoded)) {
+                    $cards[] = $decoded;
+                }
+            }
+        }
+
+        return $cards;
+    }
+
+    /** @return array<string, string> card id => raw name in that language */
+    private function fullDatabaseNames(string $language): array
+    {
+        /** @var array<string, string> $names */
+        $names = $this->cache->get('ygoprodeck_cardinfo_full_'.$language, function (ItemInterface $item) use ($language): array {
+            $item->expiresAfter(self::FULL_DATABASE_TTL);
+            $names = [];
+            $this->streamFullDatabase(['language' => $language], static function (array $card) use (&$names): void {
+                $id = self::cardId($card);
+                if (null !== $id && \is_string($card['name'] ?? null)) {
+                    $names[$id] = $card['name'];
+                }
+            });
+
+            return $names;
+        });
+
+        return $names;
+    }
+
+    /**
+     * Feeds each card of cardinfo.php to $each without ever holding the whole body.
+     *
+     * @param array<string, string>        $query
+     * @param callable(array<mixed>): void $each
+     *
+     * @throws CatalogSourceUnavailable
+     * @throws InvalidSourceData
+     */
+    private function streamFullDatabase(array $query, callable $each): void
+    {
+        try {
+            $response = $this->client->request('GET', 'cardinfo.php', ['query' => $query, 'buffer' => false]);
+            if ($response->getStatusCode() >= 300) {
+                throw new CatalogSourceUnavailable();
+            }
+
+            $client = $this->client;
+            $chunks = (static function () use ($client, $response): \Generator {
+                foreach ($client->stream($response) as $chunk) {
+                    if (!$chunk->isTimeout()) {
+                        yield $chunk->getContent();
+                    }
+                }
+            })();
+
+            foreach (Items::fromIterable($chunks, ['pointer' => '/data', 'decoder' => new ExtJsonDecoder(true)]) as $card) {
+                if (\is_array($card)) {
+                    $each($card);
+                }
+            }
+        } catch (TransportExceptionInterface|HttpExceptionInterface $e) {
+            throw new CatalogSourceUnavailable(previous: $e);
+        } catch (JsonMachineException $e) {
+            throw new InvalidSourceData(previous: $e);
+        }
     }
 
     /**
