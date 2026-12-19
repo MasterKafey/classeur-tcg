@@ -87,7 +87,7 @@ final class CsrfAndErrorsTest extends ApiTestCase
         $components = $doc['components'] ?? null;
         self::assertIsArray($paths);
         self::assertIsArray($components);
-        foreach (['/api/auth/register', '/api/auth/confirm-email', '/api/auth/resend-confirmation', '/api/auth/login', '/api/auth/logout', '/api/me'] as $path) {
+        foreach (['/api/auth/register', '/api/auth/confirm-email', '/api/auth/resend-confirmation', '/api/auth/login', '/api/auth/logout', '/api/auth/password-reset/request', '/api/auth/password-reset/confirm', '/api/me'] as $path) {
             self::assertArrayHasKey($path, $paths);
         }
         self::assertIsArray($components['schemas'] ?? null);
