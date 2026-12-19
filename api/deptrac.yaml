@@ -30,7 +30,6 @@ deptrac:
     Infrastructure:
       - Domain
       - Application
-      - Presentation
       - Vendor
     Presentation:
       - Domain

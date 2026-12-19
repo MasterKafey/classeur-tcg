@@ -4,18 +4,9 @@ declare(strict_types=1);
 
 namespace App\Shared\Presentation\Http;
 
-use App\Identity\Application\Exception\InvalidCredentials;
-use App\Identity\Domain\Exception\AccountBlocked;
-use App\Identity\Domain\Exception\CannotBlockSelf;
-use App\Identity\Domain\Exception\InvalidCardLanguage;
-use App\Identity\Domain\Exception\InvalidDisplayName;
-use App\Identity\Domain\Exception\InvalidEmail;
-use App\Identity\Domain\Exception\InvalidPassword;
-use App\Identity\Domain\Exception\InvalidToken;
-use App\Identity\Domain\Exception\LastAdmin;
-use App\Identity\Domain\Exception\UserNotFound;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
+use Symfony\Component\DependencyInjection\Attribute\AutowireIterator;
 use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Response;
@@ -28,13 +19,19 @@ use Symfony\Component\Security\Core\Exception\AuthenticationException;
 
 /**
  * Turns every exception raised under /api into an application/problem+json response.
+ * Context exceptions are translated by the tagged ExceptionProblemMapper of their context.
  * Unexpected errors never leak their message outside of debug mode.
  */
 #[AsEventListener(event: KernelEvents::EXCEPTION)]
 final readonly class ProblemJsonExceptionListener
 {
+    /**
+     * @param iterable<ExceptionProblemMapper> $mappers one per bounded context
+     */
     public function __construct(
         private LoggerInterface $logger,
+        #[AutowireIterator(ExceptionProblemMapper::TAG)]
+        private iterable $mappers,
         #[Autowire('%kernel.debug%')]
         private bool $debug,
     ) {
@@ -51,28 +48,20 @@ final readonly class ProblemJsonExceptionListener
 
     private function respond(\Throwable $error): JsonResponse
     {
+        foreach ($this->mappers as $mapper) {
+            $response = $mapper->toProblem($error);
+            if (null !== $response) {
+                return $response;
+            }
+        }
+
         return match (true) {
-            $error instanceof InvalidEmail => self::violation('email', 'invalid_email'),
-            $error instanceof InvalidDisplayName => self::violation('displayName', 'invalid_display_name'),
-            $error instanceof InvalidPassword => self::violation('password', 'invalid_password'),
-            $error instanceof InvalidCardLanguage => self::violation('cardLanguage', 'invalid_card_language'),
-            $error instanceof InvalidToken => Problem::response(400, 'invalid_token', 'The token is invalid or expired.'),
-            $error instanceof InvalidCredentials => Problem::response(401, 'invalid_credentials', 'Invalid credentials.'),
-            $error instanceof UserNotFound => Problem::response(404, 'not_found', 'Not found.'),
-            $error instanceof LastAdmin => Problem::response(409, 'last_admin', 'At least one active administrator must remain.'),
-            $error instanceof CannotBlockSelf => Problem::response(409, 'cannot_block_self', 'You cannot block your own account.'),
-            $error instanceof AccountBlocked => Problem::response(403, 'account_blocked', 'This account is blocked.'),
             $error instanceof AccessDeniedException => Problem::response(403, 'forbidden', 'Access denied.'),
             $error instanceof AuthenticationException => Problem::response(401, 'unauthenticated', 'Authentication required.'),
             $error instanceof RateLimitExceededException => self::tooManyRequests($error->getRetryAfter()->getTimestamp() - time()),
             $error instanceof HttpExceptionInterface => $this->http($error),
             default => $this->unexpected($error),
         };
-    }
-
-    private static function violation(string $field, string $code): JsonResponse
-    {
-        return Problem::response(422, 'validation_failed', 'The request is invalid.', [['field' => $field, 'code' => $code]]);
     }
 
     private static function tooManyRequests(int $retryAfter): JsonResponse

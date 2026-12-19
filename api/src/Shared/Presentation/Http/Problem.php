@@ -15,6 +15,14 @@ final class Problem
     public const CONTENT_TYPE = 'application/problem+json';
 
     /**
+     * 422 validation_failed with a single violation.
+     */
+    public static function violation(string $field, string $code): JsonResponse
+    {
+        return self::response(422, 'validation_failed', 'The request is invalid.', [['field' => $field, 'code' => $code]]);
+    }
+
+    /**
      * @param list<array{field: string, code: string}> $violations
      * @param array<string, string>                    $headers
      */

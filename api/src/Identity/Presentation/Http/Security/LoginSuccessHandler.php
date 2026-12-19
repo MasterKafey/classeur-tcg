@@ -2,9 +2,10 @@
 
 declare(strict_types=1);
 
-namespace App\Identity\Infrastructure\Security;
+namespace App\Identity\Presentation\Http\Security;
 
 use App\Identity\Application\Command\RecordLogin;
+use App\Identity\Infrastructure\Security\SecurityUser;
 use App\Identity\Presentation\Http\MeResponse;
 use App\Shared\Application\CommandBus;
 use Symfony\Component\HttpFoundation\JsonResponse;

@@ -25,7 +25,9 @@ Le code de `api/src` est organisé par **contextes** (`Identity`, puis `Catalog`
 - Un contexte n'accède à un autre que par sa couche `Application` (requêtes) ou ses événements d'intégration.
 - Identifiants UUID v7 générés dans le domaine ; horloge injectée via le port `Shared\Domain\Clock`.
 
-Ces règles seront vérifiées automatiquement par Deptrac en intégration continue.
+Ces règles sont vérifiées automatiquement par Deptrac en intégration continue : `api/deptrac.yaml` pour les couches, `api/deptrac.contexts.yaml` pour les contextes (`Shared` ne dépend d'aucun contexte ; un contexte n'atteint un autre que par sa couche `Application` ou ses événements `Domain/Event`).
+
+Les exceptions d'un contexte sont traduites en `problem+json` par un `ExceptionProblemMapper` de sa couche `Presentation` (par exemple `IdentityProblemMapper`), que l'écouteur partagé collecte par étiquette : `Shared` ne connaît aucune exception de contexte. Les gestionnaires de sécurité qui produisent des réponses HTTP (succès/échec de connexion, point d'entrée, accès refusé) vivent dans `Presentation/Http/Security` ; l'`Infrastructure` ne dépend pas de la `Presentation`.
 
 ## Conséquences
 

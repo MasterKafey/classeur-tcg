@@ -33,6 +33,7 @@ cs-fix: ## Corrige le style
 
 deptrac: ## Vérifie les frontières d'architecture
 	$(PHP) php -d error_reporting=24575 vendor/bin/deptrac analyse --no-progress
+	$(PHP) php -d error_reporting=24575 vendor/bin/deptrac analyse --no-progress -c deptrac.contexts.yaml
 
 infection: ## Tests de mutation (Domain et Application)
 	docker compose exec -e XDEBUG_MODE=coverage php php -d error_reporting=24575 vendor/bin/infection --threads=4 --no-progress

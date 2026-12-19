@@ -2,8 +2,10 @@
 
 declare(strict_types=1);
 
-namespace App\Identity\Infrastructure\Security;
+namespace App\Identity\Presentation\Http\Security;
 
+use App\Identity\Infrastructure\Security\AccountBlockedException;
+use App\Identity\Infrastructure\Security\AccountNotConfirmedException;
 use App\Shared\Presentation\Http\Problem;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;

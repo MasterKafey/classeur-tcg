@@ -16,14 +16,14 @@ security:
             provider: app_users
             user_checker: App\Identity\Infrastructure\Security\UserChecker
             user_checker_on_refresh: true
-            entry_point: App\Identity\Infrastructure\Security\ApiAuthenticationEntryPoint
-            access_denied_handler: App\Identity\Infrastructure\Security\ApiAccessDeniedHandler
+            entry_point: App\Identity\Presentation\Http\Security\ApiAuthenticationEntryPoint
+            access_denied_handler: App\Identity\Presentation\Http\Security\ApiAccessDeniedHandler
             json_login:
                 check_path: api_auth_login
                 username_path: email
                 password_path: password
-                success_handler: App\Identity\Infrastructure\Security\LoginSuccessHandler
-                failure_handler: App\Identity\Infrastructure\Security\LoginFailureHandler
+                success_handler: App\Identity\Presentation\Http\Security\LoginSuccessHandler
+                failure_handler: App\Identity\Presentation\Http\Security\LoginFailureHandler
             # 5 failed attempts per 15 minutes, counted per e-mail + IP (and globally per IP).
             login_throttling:
                 max_attempts: 5

@@ -82,8 +82,12 @@ jobs:
 
       # error_reporting=24575 is E_ALL without E_DEPRECATED and E_USER_DEPRECATED:
       # Deptrac and Infection emit PHP 8.5 deprecations from their dependencies.
+      # Layers (deptrac.yaml) then bounded contexts (deptrac.contexts.yaml).
+      # "-c" is required: deptrac 2.0 analyse ignores the "--config-file=" form.
       - name: Deptrac
-        run: php -d error_reporting=24575 vendor/bin/deptrac analyse --no-progress
+        run: |
+          php -d error_reporting=24575 vendor/bin/deptrac analyse --no-progress
+          php -d error_reporting=24575 vendor/bin/deptrac analyse --no-progress -c deptrac.contexts.yaml
 
       - name: Create the test database
         run: |
