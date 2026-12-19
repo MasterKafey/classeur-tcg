@@ -8,8 +8,8 @@ use App\Collection\Application\Command\FollowSet;
 use App\Collection\Application\Command\UnfollowSet;
 use App\Collection\Application\Query\FollowedSetView;
 use App\Collection\Application\Query\ListFollowedSets;
-use App\Identity\Infrastructure\Security\SecurityUser;
 use App\Shared\Application\CommandBus;
+use App\Shared\Application\CurrentUser;
 use App\Shared\Application\QueryBus;
 use App\Shared\Presentation\Http\Problem;
 use App\Shared\Presentation\Http\ProblemDoc;
@@ -21,7 +21,6 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
 use Symfony\Component\Routing\Attribute\Route;
-use Symfony\Component\Security\Http\Attribute\CurrentUser;
 
 #[OA\Tag(name: 'Collection')]
 #[ProblemDoc(401, 'Not signed in (unauthenticated).')]
@@ -32,6 +31,7 @@ final readonly class FollowedSetsController
     public function __construct(
         private CommandBus $commands,
         private QueryBus $queries,
+        private CurrentUser $currentUser,
         private RateLimiterFactoryInterface $followSetLimiter,
     ) {
     }
@@ -39,10 +39,10 @@ final readonly class FollowedSetsController
     #[Route('/api/collection/followed-sets', name: 'api_collection_followed_sets', methods: ['GET'])]
     #[OA\Get(summary: 'The sets the user follows', description: 'Sorted by name, with the synchronisation status of each set.')]
     #[OA\Response(response: 200, description: 'The followed sets.', content: new OA\JsonContent(type: 'array', items: new OA\Items(ref: new Model(type: FollowedSetResponse::class))))]
-    public function list(#[CurrentUser] SecurityUser $user): JsonResponse
+    public function list(): JsonResponse
     {
         /** @var list<FollowedSetView> $views */
-        $views = $this->queries->ask(new ListFollowedSets($user->id()));
+        $views = $this->queries->ask(new ListFollowedSets($this->currentUser->id()));
 
         return new JsonResponse(array_map(FollowedSetResponse::fromView(...), $views));
     }
@@ -57,17 +57,17 @@ final readonly class FollowedSetsController
     #[ProblemDoc(409, 'The user follows 300 sets already (follow_limit_reached).')]
     #[ProblemDoc(422, 'Missing or malformed set id (violation on setId: invalid_set_id).')]
     #[ProblemDoc(429, 'Too many attempts (too_many_requests).')]
-    public function follow(Request $request, #[CurrentUser] SecurityUser $user): Response
+    public function follow(Request $request): Response
     {
         // Counted on every attempt, valid or not.
-        $this->followSetLimiter->create($user->id())->consume()->ensureAccepted();
+        $this->followSetLimiter->create($this->currentUser->id())->consume()->ensureAccepted();
 
         $setId = RequestBody::fromRequest($request)->string('setId');
         if (!$this->isUuid($setId)) {
             return Problem::violation('setId', 'invalid_set_id');
         }
 
-        $this->commands->dispatch(new FollowSet($user->id(), $setId));
+        $this->commands->dispatch(new FollowSet($this->currentUser->id(), $setId));
 
         return new Response(status: Response::HTTP_NO_CONTENT);
     }
@@ -77,13 +77,13 @@ final readonly class FollowedSetsController
     #[OA\Parameter(name: 'setId', in: 'path', required: true, schema: new OA\Schema(type: 'string', format: 'uuid'))]
     #[OA\Response(response: 204, description: 'The set is not followed.')]
     #[ProblemDoc(404, 'Malformed set id (not_found).')]
-    public function unfollow(string $setId, #[CurrentUser] SecurityUser $user): Response
+    public function unfollow(string $setId): Response
     {
         if (!$this->isUuid($setId)) {
             return Problem::response(404, 'not_found', 'Not found.');
         }
 
-        $this->commands->dispatch(new UnfollowSet($user->id(), $setId));
+        $this->commands->dispatch(new UnfollowSet($this->currentUser->id(), $setId));
 
         return new Response(status: Response::HTTP_NO_CONTENT);
     }

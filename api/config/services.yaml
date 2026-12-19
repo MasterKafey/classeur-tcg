@@ -50,6 +50,7 @@ services:
     App\Shared\Application\EventPublisher: '@App\Shared\Infrastructure\Messenger\MessengerEventPublisher'
     App\Shared\Domain\Clock: '@App\Shared\Infrastructure\SystemClock'
     App\Shared\Application\TransactionalSession: '@App\Shared\Infrastructure\Persistence\DoctrineTransactionalSession'
+    App\Shared\Application\CurrentUser: '@App\Identity\Infrastructure\Security\SecurityCurrentUser'
 
     # Application services cannot carry framework attributes: the tagged contributors are wired here.
     App\Shared\Application\PersonalData\ExportPersonalDataHandler:
