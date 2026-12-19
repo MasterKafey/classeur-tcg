@@ -37,6 +37,14 @@ final class PlainPasswordTest extends TestCase
     public function test_length_counts_characters_not_bytes(): void
     {
         self::assertSame(str_repeat('é', 10), PlainPassword::fromString(str_repeat('é', 10))->toString());
+        self::assertSame(4096, mb_strlen(PlainPassword::fromString(str_repeat('é', 4096))->toString()));
+    }
+
+    public function test_five_multibyte_characters_are_too_short(): void
+    {
+        $this->expectException(InvalidPassword::class);
+
+        PlainPassword::fromString(str_repeat('é', 5));
     }
 
     public function test_it_is_not_trimmed(): void
