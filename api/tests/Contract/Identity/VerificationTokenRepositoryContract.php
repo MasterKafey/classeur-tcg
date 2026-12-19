@@ -87,6 +87,21 @@ trait VerificationTokenRepositoryContract
         self::assertNotNull($repository->findByHash('h3'));
     }
 
+    public function test_remove_for_user_can_spare_one_token(): void
+    {
+        $repository = $this->tokenRepository();
+        $user = UserId::generate();
+        $kept = $this->issue($user, TokenPurpose::PasswordReset, 'h1');
+        $repository->save($kept);
+        $repository->save($this->issue($user, TokenPurpose::PasswordReset, 'h2'));
+
+        $repository->removeForUser($user, TokenPurpose::PasswordReset, $kept->id());
+        $this->forgetLoadedTokens();
+
+        self::assertNotNull($repository->findByHash('h1'));
+        self::assertNull($repository->findByHash('h2'));
+    }
+
     public function test_remove_for_user_with_purpose_keeps_the_other_purposes(): void
     {
         $repository = $this->tokenRepository();

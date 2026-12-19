@@ -6,6 +6,7 @@ namespace App\Tests\Functional\Identity;
 
 use App\Tests\Functional\ApiTestCase;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Symfony\Component\Yaml\Yaml;
 
 /**
  * Only an explicit list of routes is public: anything else under /api needs a session, including
@@ -32,9 +33,53 @@ final class AccessControlTest extends ApiTestCase
     {
         $this->client->request($method, $path, server: ['CONTENT_TYPE' => 'application/json']);
 
-        // access_control runs before routing: an anonymous visitor gets 401 whether the route exists or not,
-        // so nothing under /api (other than the listed routes) is reachable or even discoverable without a session.
+        // Symfony resolves the route before the firewall's access control runs, so a path that matches no route
+        // answers 404 (not_found) to everybody. The 404 only says nothing is served there: that the path would
+        // not be public if a route existed is asserted on the access_control rule itself, below.
+        $this->assertProblem(404, 'not_found');
+    }
+
+    public function test_an_existing_route_outside_the_public_list_needs_a_session(): void
+    {
+        $this->client->request('GET', '/api/me');
+
         $this->assertProblem(401, 'unauthenticated');
+    }
+
+    /**
+     * @return iterable<string, array{string, bool}>
+     */
+    public static function publicRules(): iterable
+    {
+        foreach (['register', 'confirm-email', 'resend-confirmation', 'login', 'logout', 'password-reset/request', 'password-reset/confirm'] as $route) {
+            yield 'auth/'.$route => ['/api/auth/'.$route, true];
+        }
+        yield 'health' => ['/api/health', true];
+        yield 'doc.json' => ['/api/doc.json', true];
+        yield 'unknown auth path' => ['/api/auth/anything', false];
+        yield 'password-reset other' => ['/api/auth/password-reset/other', false];
+        yield 'login prefix' => ['/api/auth/login-extra', false];
+        yield 'login suffix' => ['/api/auth/login/', false];
+        yield 'health suffix' => ['/api/health/details', false];
+        yield 'doc ui' => ['/api/doc', false];
+        yield 'doc look-alike' => ['/api/doc.json.bak', false];
+        yield 'doc unescaped dot' => ['/api/docxjson', false];
+        yield 'me' => ['/api/me', false];
+    }
+
+    #[DataProvider('publicRules')]
+    public function test_the_public_access_rule_matches_only_the_listed_routes(string $path, bool $public): void
+    {
+        /** @var array{security: array{access_control: list<array{path: string, roles: string}>}} $config */
+        $config = Yaml::parseFile(__DIR__.'/../../../config/packages/security.yaml');
+        $rules = $config['security']['access_control'];
+        $rule = $rules[0];
+        self::assertSame('PUBLIC_ACCESS', $rule['roles']);
+
+        self::assertSame($public, 1 === preg_match('#'.$rule['path'].'#', $path));
+        // The catch-all rule that follows demands a session for everything else under /api.
+        self::assertSame('IS_AUTHENTICATED_FULLY', $rules[1]['roles']);
+        self::assertSame('^/api', $rules[1]['path']);
     }
 
     public function test_the_documentation_json_stays_public(): void

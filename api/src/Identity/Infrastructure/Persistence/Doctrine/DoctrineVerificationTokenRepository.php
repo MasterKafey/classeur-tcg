@@ -8,6 +8,7 @@ use App\Identity\Domain\Port\VerificationTokenRepository;
 use App\Identity\Domain\TokenPurpose;
 use App\Identity\Domain\UserId;
 use App\Identity\Domain\VerificationToken;
+use App\Identity\Domain\VerificationTokenId;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\Persistence\ManagerRegistry;
 
@@ -29,7 +30,7 @@ final readonly class DoctrineVerificationTokenRepository implements Verification
         return $this->entityManager()->getRepository(VerificationToken::class)->findOneBy(['hash' => $hash]);
     }
 
-    public function removeForUser(UserId $userId, ?TokenPurpose $purpose = null): void
+    public function removeForUser(UserId $userId, ?TokenPurpose $purpose = null, ?VerificationTokenId $except = null): void
     {
         $entityManager = $this->entityManager();
         $criteria = ['userId' => $userId];
@@ -38,6 +39,10 @@ final readonly class DoctrineVerificationTokenRepository implements Verification
         }
 
         foreach ($entityManager->getRepository(VerificationToken::class)->findBy($criteria) as $token) {
+            if (null !== $except && $token->id()->equals($except)) {
+                continue;
+            }
+
             $entityManager->remove($token);
         }
         $entityManager->flush();

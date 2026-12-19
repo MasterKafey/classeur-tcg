@@ -8,6 +8,7 @@ use App\Identity\Domain\Port\VerificationTokenRepository;
 use App\Identity\Domain\TokenPurpose;
 use App\Identity\Domain\UserId;
 use App\Identity\Domain\VerificationToken;
+use App\Identity\Domain\VerificationTokenId;
 
 final class InMemoryVerificationTokenRepository implements VerificationTokenRepository
 {
@@ -30,9 +31,13 @@ final class InMemoryVerificationTokenRepository implements VerificationTokenRepo
         return null;
     }
 
-    public function removeForUser(UserId $userId, ?TokenPurpose $purpose = null): void
+    public function removeForUser(UserId $userId, ?TokenPurpose $purpose = null, ?VerificationTokenId $except = null): void
     {
         foreach ($this->tokens as $key => $token) {
+            if (null !== $except && $token->id()->equals($except)) {
+                continue;
+            }
+
             if ($token->userId()->equals($userId) && (null === $purpose || $token->purpose() === $purpose)) {
                 unset($this->tokens[$key]);
             }

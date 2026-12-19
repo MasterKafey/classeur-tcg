@@ -17,6 +17,13 @@ final class PasswordResetTest extends ApiTestCase
         $this->postJson('/api/auth/password-reset/request', ['email' => $email]);
     }
 
+    private function resetToken(): string
+    {
+        self::assertSame(1, preg_match('/reinitialiser-mot-de-passe\?token=([A-Za-z0-9_%.-]+)/', (string) $this->lastEmail(1)->getHtmlBody(), $matches));
+
+        return urldecode($matches[1]);
+    }
+
     public function test_a_reset_request_for_a_known_email_sends_a_reset_link(): void
     {
         $this->registerAndConfirm('jean@exemple.fr');
@@ -24,8 +31,8 @@ final class PasswordResetTest extends ApiTestCase
         $this->requestReset('jean@exemple.fr');
 
         self::assertResponseStatusCodeSame(202);
-        self::assertQueuedEmailCount(1);
-        self::assertStringContainsString('/reinitialiser-mot-de-passe?token=', (string) $this->lastEmail()->getHtmlBody());
+        self::assertQueuedEmailCount(2);
+        self::assertStringContainsString('/reinitialiser-mot-de-passe?token=', (string) $this->lastEmail(1)->getHtmlBody());
     }
 
     public function test_an_unknown_email_gets_the_same_answer_and_nothing_is_sent(): void
@@ -49,14 +56,16 @@ final class PasswordResetTest extends ApiTestCase
         $this->requestReset('jean@exemple.fr');
 
         self::assertResponseStatusCodeSame(202);
-        self::assertQueuedEmailCount(0);
+        // Only the registration e-mail was sent.
+        self::assertQueuedEmailCount(1);
     }
 
     public function test_a_malformed_email_is_a_validation_error(): void
     {
         $this->requestReset('pas-un-email');
 
-        $this->assertProblem(422, 'invalid_email');
+        $this->assertProblem(422, 'validation_failed');
+        self::assertSame(['field' => 'email', 'code' => 'invalid_email'], $this->firstViolation());
     }
 
     public function test_the_fourth_request_for_the_same_email_in_an_hour_is_throttled(): void
@@ -87,7 +96,7 @@ final class PasswordResetTest extends ApiTestCase
     {
         $this->registerAndConfirm('jean@exemple.fr');
         $this->requestReset('jean@exemple.fr');
-        $token = $this->confirmationToken();
+        $token = $this->resetToken();
 
         $this->postJson('/api/auth/password-reset/confirm', ['token' => $token, 'password' => self::NEW_PASSWORD]);
         self::assertResponseStatusCodeSame(204);
@@ -105,7 +114,7 @@ final class PasswordResetTest extends ApiTestCase
         $this->login('jean@exemple.fr');
         self::assertResponseStatusCodeSame(200);
         $this->requestReset('jean@exemple.fr');
-        $token = $this->confirmationToken();
+        $token = $this->resetToken();
 
         $this->postJson('/api/auth/password-reset/confirm', ['token' => $token, 'password' => self::NEW_PASSWORD]);
         self::assertResponseStatusCodeSame(204);
@@ -118,7 +127,7 @@ final class PasswordResetTest extends ApiTestCase
     {
         $this->register('jean@exemple.fr');
         $this->requestReset('jean@exemple.fr');
-        $token = $this->confirmationToken();
+        $token = $this->resetToken();
 
         $this->postJson('/api/auth/password-reset/confirm', ['token' => $token, 'password' => self::NEW_PASSWORD]);
         self::assertResponseStatusCodeSame(204);
@@ -131,7 +140,7 @@ final class PasswordResetTest extends ApiTestCase
     {
         $this->registerAndConfirm('jean@exemple.fr');
         $this->requestReset('jean@exemple.fr');
-        $token = $this->confirmationToken();
+        $token = $this->resetToken();
         $this->postJson('/api/auth/password-reset/confirm', ['token' => $token, 'password' => self::NEW_PASSWORD]);
         self::assertResponseStatusCodeSame(204);
 
@@ -151,10 +160,11 @@ final class PasswordResetTest extends ApiTestCase
     {
         $this->registerAndConfirm('jean@exemple.fr');
         $this->requestReset('jean@exemple.fr');
-        $token = $this->confirmationToken();
+        $token = $this->resetToken();
 
         $this->postJson('/api/auth/password-reset/confirm', ['token' => $token, 'password' => 'court']);
-        $this->assertProblem(422, 'invalid_password');
+        $this->assertProblem(422, 'validation_failed');
+        self::assertSame(['field' => 'password', 'code' => 'invalid_password'], $this->firstViolation());
 
         $this->postJson('/api/auth/password-reset/confirm', ['token' => $token, 'password' => self::NEW_PASSWORD]);
         self::assertResponseStatusCodeSame(204);

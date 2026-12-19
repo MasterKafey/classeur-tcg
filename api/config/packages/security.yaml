@@ -32,8 +32,8 @@ security:
                 path: api_auth_logout
 
     access_control:
-        # Public: authentication endpoints (register, confirm, login, logout, password reset...), health, documentation.
-        - { path: ^/api/(auth/|health$|doc), roles: PUBLIC_ACCESS }
+        # Public routes, listed explicitly and anchored: anything else under /api (even under /api/auth/) needs a session.
+        - { path: '^/api/(auth/(register|confirm-email|resend-confirmation|login|logout|password-reset/(request|confirm))|health|doc\.json)$', roles: PUBLIC_ACCESS }
         # Everything else under /api needs a session.
         - { path: ^/api, roles: IS_AUTHENTICATED_FULLY }
 

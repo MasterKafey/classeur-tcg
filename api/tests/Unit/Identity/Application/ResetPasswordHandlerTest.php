@@ -67,7 +67,7 @@ final class ResetPasswordHandlerTest extends TestCase
     {
         ($this->request)(new RequestPasswordReset('jean@exemple.fr'));
 
-        return $this->mailer->passwordResets[array_key_last($this->mailer->passwordResets)]['token'];
+        return array_last($this->mailer->passwordResets)['token'] ?? self::fail('no reset e-mail sent');
     }
 
     private function user(): User
@@ -115,6 +115,7 @@ final class ResetPasswordHandlerTest extends TestCase
     public function test_a_reset_of_an_active_account_publishes_only_password_changed(): void
     {
         $this->user()->confirmEmail($this->clock->now());
+        $this->user()->pullEvents();
         $token = $this->requestToken();
 
         ($this->handler)(new ResetPassword($token, self::NEW_PASSWORD));
@@ -192,6 +193,7 @@ final class ResetPasswordHandlerTest extends TestCase
 
         $this->assertRejected('inconnu');
         $this->assertRejected(hash('sha256', $token));
+        self::assertTrue($this->hasher->verify($this->user()->passwordHash(), 'motdepasse-long'));
     }
 
     public function test_a_weak_password_is_rejected_and_the_token_stays_usable(): void
@@ -237,5 +239,6 @@ final class ResetPasswordHandlerTest extends TestCase
         ));
 
         $this->assertRejected('orphan');
+        self::assertSame([], $this->events->published);
     }
 }
