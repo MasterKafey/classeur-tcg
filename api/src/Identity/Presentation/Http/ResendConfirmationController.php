@@ -6,7 +6,7 @@ namespace App\Identity\Presentation\Http;
 
 use App\Identity\Application\Command\ResendConfirmation;
 use App\Identity\Domain\Email;
-use App\Shared\Application\CommandBus;
+use App\Shared\Application\AsyncCommandBus;
 use App\Shared\Presentation\Http\ProblemDoc;
 use App\Shared\Presentation\Http\RequestBody;
 use Nelmio\ApiDocBundle\Attribute\Model;
@@ -20,7 +20,7 @@ use Symfony\Component\Routing\Attribute\Route;
 final readonly class ResendConfirmationController
 {
     public function __construct(
-        private CommandBus $commands,
+        private AsyncCommandBus $commands,
         private RateLimiterFactoryInterface $passwordResetEmailLimiter,
         private RateLimiterFactoryInterface $passwordResetIpLimiter,
     ) {
@@ -37,10 +37,12 @@ final readonly class ResendConfirmationController
         // Normalizing first: a malformed address is rejected (422) before it consumes any limit.
         $email = Email::fromString(RequestBody::fromRequest($request)->string('email'))->toString();
 
-        $this->passwordResetIpLimiter->create($request->getClientIp())->consume()->ensureAccepted();
-        $this->passwordResetEmailLimiter->create($email)->consume()->ensureAccepted();
+        $this->passwordResetIpLimiter->create('confirm:'.$request->getClientIp())->consume()->ensureAccepted();
+        $this->passwordResetEmailLimiter->create('confirm:'.$email)->consume()->ensureAccepted();
 
-        $this->commands->dispatch(new ResendConfirmation($email));
+        // Queued, not handled here: the lookup, the writes and the e-mail run in a worker, so the answer
+        // takes the same time whether or not an account is waiting for confirmation.
+        $this->commands->dispatchAsync(new ResendConfirmation($email));
 
         return new Response(status: Response::HTTP_ACCEPTED);
     }

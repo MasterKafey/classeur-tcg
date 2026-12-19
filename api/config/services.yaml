@@ -7,6 +7,8 @@
 # Put parameters here that don't need to change on each machine where the app is deployed
 # https://symfony.com/doc/current/best_practices.html#use-parameters-for-application-configuration
 parameters:
+    # Transport that carries the commands queued with AsyncCommandBus (a worker consumes it).
+    app.async_command_transport: async
 
 services:
     # default configuration for services in *this* file
@@ -31,6 +33,7 @@ services:
             - '../src/*/Domain/'
 
     App\Shared\Application\CommandBus: '@App\Shared\Infrastructure\Messenger\MessengerCommandBus'
+    App\Shared\Application\AsyncCommandBus: '@App\Shared\Infrastructure\Messenger\MessengerAsyncCommandBus'
     App\Shared\Application\QueryBus: '@App\Shared\Infrastructure\Messenger\MessengerQueryBus'
     App\Shared\Application\EventPublisher: '@App\Shared\Infrastructure\Messenger\MessengerEventPublisher'
     App\Shared\Domain\Clock: '@App\Shared\Infrastructure\SystemClock'
@@ -52,9 +55,14 @@ services:
     # please note that last definitions always *replace* previous ones
 
 when@test:
+    parameters:
+        # Queued commands run inline in tests, so functional tests see their effect (e-mails) in the same request.
+        app.async_command_transport: sync
+
     services:
         # Public in tests only, so that wiring tests can fetch them from the container.
         App\Shared\Application\CommandBus: { alias: 'App\Shared\Infrastructure\Messenger\MessengerCommandBus', public: true }
+        App\Shared\Application\AsyncCommandBus: { alias: 'App\Shared\Infrastructure\Messenger\MessengerAsyncCommandBus', public: true }
         App\Shared\Application\QueryBus: { alias: 'App\Shared\Infrastructure\Messenger\MessengerQueryBus', public: true }
         App\Shared\Application\EventPublisher: { alias: 'App\Shared\Infrastructure\Messenger\MessengerEventPublisher', public: true }
         App\Shared\Domain\Clock: { alias: 'App\Shared\Infrastructure\SystemClock', public: true }

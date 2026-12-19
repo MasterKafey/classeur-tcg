@@ -30,22 +30,18 @@ final readonly class RequestPasswordResetHandler implements CommandHandler
     public function __invoke(RequestPasswordReset $command): void
     {
         $user = $this->users->findByEmail(Email::fromString($command->email));
-
-        // Generated and hashed for every request, known address or not, so the work done does not reveal
-        // whether an account exists.
-        $token = $this->tokenGenerator->generate();
-        $hash = hash('sha256', $token);
-
         if (null === $user || UserStatus::Blocked === $user->status()) {
             return;
         }
+
+        $token = $this->tokenGenerator->generate();
 
         $this->tokens->removeForUser($user->id(), TokenPurpose::PasswordReset);
         $this->tokens->save(VerificationToken::issue(
             VerificationTokenId::generate(),
             $user->id(),
             TokenPurpose::PasswordReset,
-            $hash,
+            hash('sha256', $token),
             $this->clock->now(),
         ));
 

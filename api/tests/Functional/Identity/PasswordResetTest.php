@@ -4,9 +4,13 @@ declare(strict_types=1);
 
 namespace App\Tests\Functional\Identity;
 
+use App\Identity\Application\Command\RequestPasswordReset;
 use App\Identity\Domain\Email;
 use App\Identity\Domain\Port\UserRepository;
+use App\Shared\Application\AsyncCommandBus;
 use App\Tests\Functional\ApiTestCase;
+use App\Tests\Shared\SpyAsyncCommandBus;
+use Doctrine\DBAL\Connection;
 
 final class PasswordResetTest extends ApiTestCase
 {
@@ -33,6 +37,26 @@ final class PasswordResetTest extends ApiTestCase
         self::assertResponseStatusCodeSame(202);
         self::assertQueuedEmailCount(2);
         self::assertStringContainsString('/reinitialiser-mot-de-passe?token=', (string) $this->lastEmail(1)->getHtmlBody());
+    }
+
+    public function test_the_request_only_queues_a_command_for_known_and_unknown_emails_alike(): void
+    {
+        $this->registerAndConfirm('jean@exemple.fr');
+        $spy = new SpyAsyncCommandBus();
+        static::getContainer()->set(AsyncCommandBus::class, $spy);
+        $connection = static::getContainer()->get(Connection::class);
+        $tokensBefore = $connection->fetchOne('SELECT COUNT(*) FROM identity_verification_token');
+
+        foreach (['jean@exemple.fr', 'inconnu@exemple.fr'] as $email) {
+            $this->client->disableReboot();
+            $this->requestReset($email);
+            self::assertResponseStatusCodeSame(202);
+        }
+
+        self::assertEquals([new RequestPasswordReset('jean@exemple.fr'), new RequestPasswordReset('inconnu@exemple.fr')], $spy->dispatched);
+        self::assertSame($tokensBefore, $connection->fetchOne('SELECT COUNT(*) FROM identity_verification_token'));
+        // Registration only: nothing was looked up or sent while answering.
+        self::assertQueuedEmailCount(1);
     }
 
     public function test_an_unknown_email_gets_the_same_answer_and_nothing_is_sent(): void

@@ -42,4 +42,46 @@ final class RateLimitTest extends ApiTestCase
 
         $this->assertProblem(429, 'too_many_requests');
     }
+
+    public function test_exhausting_resend_confirmation_does_not_block_password_reset(): void
+    {
+        for ($attempt = 1; $attempt <= 3; ++$attempt) {
+            $this->postJson('/api/auth/resend-confirmation', ['email' => 'jean@exemple.fr']);
+            self::assertResponseStatusCodeSame(202);
+        }
+        $this->postJson('/api/auth/resend-confirmation', ['email' => 'jean@exemple.fr']);
+        $this->assertProblem(429, 'too_many_requests');
+
+        $this->postJson('/api/auth/password-reset/request', ['email' => 'jean@exemple.fr']);
+
+        self::assertResponseStatusCodeSame(202);
+    }
+
+    public function test_exhausting_password_reset_does_not_block_resend_confirmation(): void
+    {
+        for ($attempt = 1; $attempt <= 3; ++$attempt) {
+            $this->postJson('/api/auth/password-reset/request', ['email' => 'jean@exemple.fr']);
+            self::assertResponseStatusCodeSame(202);
+        }
+        $this->postJson('/api/auth/password-reset/request', ['email' => 'jean@exemple.fr']);
+        $this->assertProblem(429, 'too_many_requests');
+
+        $this->postJson('/api/auth/resend-confirmation', ['email' => 'jean@exemple.fr']);
+
+        self::assertResponseStatusCodeSame(202);
+    }
+
+    public function test_the_ip_budgets_of_resend_confirmation_and_password_reset_are_separate(): void
+    {
+        for ($attempt = 1; $attempt <= 10; ++$attempt) {
+            $this->postJson('/api/auth/resend-confirmation', ['email' => \sprintf('jean%d@exemple.fr', $attempt)]);
+            self::assertResponseStatusCodeSame(202);
+        }
+        $this->postJson('/api/auth/resend-confirmation', ['email' => 'jean11@exemple.fr']);
+        $this->assertProblem(429, 'too_many_requests');
+
+        $this->postJson('/api/auth/password-reset/request', ['email' => 'autre@exemple.fr']);
+
+        self::assertResponseStatusCodeSame(202);
+    }
 }

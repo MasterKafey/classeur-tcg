@@ -7,6 +7,7 @@ namespace App\Identity\Presentation\Http;
 use App\Identity\Application\Command\RequestPasswordReset;
 use App\Identity\Application\Command\ResetPassword;
 use App\Identity\Domain\Email;
+use App\Shared\Application\AsyncCommandBus;
 use App\Shared\Application\CommandBus;
 use App\Shared\Presentation\Http\ProblemDoc;
 use App\Shared\Presentation\Http\RequestBody;
@@ -22,6 +23,7 @@ final readonly class PasswordResetController
 {
     public function __construct(
         private CommandBus $commands,
+        private AsyncCommandBus $asyncCommands,
         private RateLimiterFactoryInterface $passwordResetEmailLimiter,
         private RateLimiterFactoryInterface $passwordResetIpLimiter,
     ) {
@@ -38,10 +40,12 @@ final readonly class PasswordResetController
         // Normalizing first: a malformed address is rejected (422) before it consumes any limit.
         $email = Email::fromString(RequestBody::fromRequest($request)->string('email'))->toString();
 
-        $this->passwordResetIpLimiter->create($request->getClientIp())->consume()->ensureAccepted();
-        $this->passwordResetEmailLimiter->create($email)->consume()->ensureAccepted();
+        $this->passwordResetIpLimiter->create('reset:'.$request->getClientIp())->consume()->ensureAccepted();
+        $this->passwordResetEmailLimiter->create('reset:'.$email)->consume()->ensureAccepted();
 
-        $this->commands->dispatch(new RequestPasswordReset($email));
+        // Queued, not handled here: the lookup, the writes and the e-mail run in a worker, so the answer
+        // takes the same time whether or not an account exists.
+        $this->asyncCommands->dispatchAsync(new RequestPasswordReset($email));
 
         return new Response(status: Response::HTTP_ACCEPTED);
     }

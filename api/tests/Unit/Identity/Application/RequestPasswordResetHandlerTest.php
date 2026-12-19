@@ -110,16 +110,6 @@ final class RequestPasswordResetHandlerTest extends TestCase
         self::assertCount(1, $this->tokens->all());
     }
 
-    public function test_the_token_work_is_done_for_known_and_unknown_emails_alike(): void
-    {
-        // token-1 was used at registration; each request must consume exactly one more.
-        ($this->handler)(new RequestPasswordReset('inconnu@exemple.fr'));
-        self::assertSame('token-3', $this->generator->generate());
-
-        ($this->handler)(new RequestPasswordReset('jean@exemple.fr'));
-        self::assertSame('token-4', $this->mailer->passwordResets[0]['token']);
-    }
-
     public function test_a_previous_reset_token_is_removed_even_when_expired(): void
     {
         $user = $this->users->findByEmail(Email::fromString('jean@exemple.fr'));
