@@ -1,10 +1,15 @@
 # yaml-language-server: $schema=../schema.json
 framework:
     rate_limiter:
-        # Sign-ups: 5 per hour and per IP address.
+        # Sign-ups: 5 per hour and per IP address...
         registration:
             policy: sliding_window
             limit: 5
+            interval: '1 hour'
+        # ...and 3 per hour and per (normalized) address, whatever the IP: each attempt may send an e-mail.
+        registration_email:
+            policy: sliding_window
+            limit: 3
             interval: '1 hour'
         # Current-password checks of an open session (change password, delete account): 5 per 15 minutes,
         # per user and IP address, counted on every attempt so that a hijacked session cannot guess the password.

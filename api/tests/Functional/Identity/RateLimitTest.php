@@ -31,6 +31,29 @@ final class RateLimitTest extends ApiTestCase
         $this->assertProblem(429, 'too_many_requests');
     }
 
+    public function test_registration_is_limited_per_email_across_ips(): void
+    {
+        for ($attempt = 1; $attempt <= 3; ++$attempt) {
+            $this->client->setServerParameter('REMOTE_ADDR', \sprintf('203.0.113.%d', $attempt));
+            $this->register('jean@exemple.fr');
+        }
+
+        // Another IP, the same address written differently: still the same budget.
+        $this->client->setServerParameter('REMOTE_ADDR', '203.0.113.50');
+        $this->postJson('/api/auth/register', ['email' => '  Jean@Exemple.FR ', 'displayName' => 'Jean', 'password' => self::PASSWORD]);
+
+        $this->assertProblem(429, 'too_many_requests');
+    }
+
+    public function test_exhausting_registration_for_one_email_does_not_block_another(): void
+    {
+        for ($attempt = 1; $attempt <= 3; ++$attempt) {
+            $this->register('jean@exemple.fr');
+        }
+
+        $this->register('autre@exemple.fr');
+    }
+
     public function test_resend_confirmation_is_limited_per_email(): void
     {
         for ($attempt = 1; $attempt <= 3; ++$attempt) {
