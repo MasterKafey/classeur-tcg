@@ -4,7 +4,7 @@ Date : 2026-12-19 · Statut : approuvé par l'auteur le 2026-12-19
 
 ## 1. Intention
 
-Le « Classeur » est aujourd'hui un site local (Python stdlib + JS vanilla + PostgreSQL dans Docker, dossier `site/`) où son auteur tient sa collection Yu-Gi-Oh (MAMO, LC06, LCKC, L5DD), avec cotes Cardmarket.
+Le « Classeur » est aujourd'hui un site local (Python stdlib + JS vanilla + PostgreSQL dans Docker, dossier `site/`) où son auteur tient sa collection Yu-Gi-Oh, avec cotes Cardmarket.
 
 On le reconstruit pour deux raisons, qui pèsent autant l'une que l'autre :
 
@@ -68,7 +68,7 @@ L'auteur a choisi **A**.
 
 ### 5.1 Dépôt
 
-Monorepo git `classeur/` (*choix de Claude :* placé dans `C:\Users\maste\yu gi oh\classeur\`, à côté de l'ancien `site/`) :
+Monorepo git `classeur/` (*choix de Claude :* placé dans un dossier `classeur/` à côté de l'ancien `site/`) :
 
 ```
 classeur/
@@ -180,7 +180,7 @@ Le dépôt GitHub sera public. En conséquence : aucune image de carte n'est ver
   - recrée la collection de l'auteur (son compte, créé par inscription normale) en langue française, avec un mouvement « reprise » par possession ;
   - reprend l'historique des cotes ;
   - affiche un rapport (lignes reprises, lignes non rapprochées) et n'efface jamais rien dans l'ancienne base.
-- État relevé le 2026-12-19 : 1 compte, 296 possessions (703 exemplaires), 4 extensions (MAMO, LC06, LCKC, L5DD), identifiants d'extension Cardmarket déjà fixés pour LC06/LCKC/L5DD (à reprendre comme correspondances manuelles), 1 jour d'historique de cotes.
+- L'ancienne base contient peu de données (quelques extensions Yu-Gi-Oh, un compte) ; certaines extensions ont déjà un identifiant Cardmarket fixé à la main (à reprendre comme correspondances manuelles) et un court historique de cotes existe.
 - Critère de réussite : le total d'exemplaires et la valeur par extension sont identiques entre l'ancien et le nouveau site le jour de la bascule.
 
 ## 9. Laissé au constructeur
