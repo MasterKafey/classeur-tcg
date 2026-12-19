@@ -41,9 +41,10 @@ final class SyncSetContentCrashTest extends KernelTestCase
         $sets->save($set);
 
         $source = new FakeCatalogSource();
-        // catalog_card.number is VARCHAR(16): the insert fails inside the merge transaction.
+        // catalog_card.source_card_id is VARCHAR(64): the insert fails inside the merge transaction. (Not the number:
+        // a number that cannot be stored is now skipped before the merge.)
         $source->cards['Crash set'] = [
-            new SourceCard('1', str_repeat('9', 17), ['en' => 'Too long a number'], [], [new SourcePrinting(RarityCode::fromString('R'), Finish::Normal)]),
+            new SourceCard(str_repeat('9', 65), '001', ['en' => 'Too long a source id'], [], [new SourcePrinting(RarityCode::fromString('R'), Finish::Normal)]),
         ];
         $logger = new SpyCatalogLogger();
         $handler = new SyncSetContentHandler(
