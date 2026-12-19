@@ -119,7 +119,7 @@ function PasswordForm() {
         autoComplete="new-password"
         value={newPassword}
         onChange={(e) => setNewPassword(e.target.value)}
-        error={fieldError(t, error, 'newPassword') ?? fieldError(t, error, 'password')}
+        error={fieldError(t, error, 'newPassword')}
       />
       {general && (
         <p className="form-err" role="alert">
@@ -151,7 +151,7 @@ function ExportSection() {
         const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
         const link = document.createElement('a');
         link.href = url;
-        link.download = 'classeur-mes-donnees.json';
+        link.download = 'classeur-export.json';
         link.click();
         URL.revokeObjectURL(url);
       } catch (e) {
