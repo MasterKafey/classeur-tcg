@@ -14,12 +14,23 @@ services:
         autowire: true      # Automatically injects dependencies in your services.
         autoconfigure: true # Automatically registers your services as commands, event subscribers, etc.
 
+    # Handlers are registered on their bus through marker interfaces (Application stays framework-free).
+    _instanceof:
+        App\Shared\Application\CommandHandler:
+            tags:
+                - { name: messenger.message_handler, bus: command.bus }
+        App\Shared\Application\QueryHandler:
+            tags:
+                - { name: messenger.message_handler, bus: query.bus }
+
     # makes classes in src/ available to be used as services
     # this creates a service per class whose id is the fully-qualified class name
     App\:
         resource: '../src/'
         exclude:
             - '../src/*/Domain/'
+            # TODO(Task 7): remove once the Identity adapters (repositories, hasher, mailer...) are wired.
+            - '../src/Identity/Application/'
 
     App\Shared\Application\CommandBus: '@App\Shared\Infrastructure\Messenger\MessengerCommandBus'
     App\Shared\Application\QueryBus: '@App\Shared\Infrastructure\Messenger\MessengerQueryBus'
