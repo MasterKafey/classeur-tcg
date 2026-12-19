@@ -46,7 +46,9 @@ final class UuidTest extends TestCase
         $timestamp = (int) hexdec(str_replace('-', '', substr($id, 0, 13)));
 
         self::assertGreaterThanOrEqual($before, $timestamp);
-        self::assertLessThanOrEqual($after, $timestamp);
+        // Monotonicity may borrow a few milliseconds ahead of the clock when the counter of a
+        // previous burst was exhausted, hence the tolerance on the upper bound.
+        self::assertLessThanOrEqual($after + 2, $timestamp);
     }
 
     public function test_from_string_accepts_a_valid_uuid_and_normalizes_case(): void

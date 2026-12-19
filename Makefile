@@ -21,19 +21,19 @@ test: ## Lance PHPUnit (suites unit, integration, functional)
 phpstan: ## Analyse statique (niveau max)
 	$(PHP) vendor/bin/phpstan analyse --memory-limit=1G
 
-cs: ## Vérifie le style (sans modifier)
+cs: ## VÃ©rifie le style (sans modifier)
 	$(PHP) vendor/bin/php-cs-fixer fix --dry-run --diff
 
 cs-fix: ## Corrige le style
 	$(PHP) vendor/bin/php-cs-fixer fix
 
-deptrac: ## Vérifie les frontières d'architecture
+deptrac: ## VÃ©rifie les frontiÃ¨res d'architecture
 	$(PHP) php -d error_reporting=24575 vendor/bin/deptrac analyse --no-progress
 
 infection: ## Tests de mutation (Domain et Application)
 	docker compose exec -e XDEBUG_MODE=coverage php php -d error_reporting=24575 vendor/bin/infection --threads=4 --no-progress
 
-qa: phpstan cs deptrac test infection ## Tout le contrôle qualité
+qa: phpstan cs deptrac test infection ## Tout le contrÃ´le qualitÃ©
 
 logs: ## Suit les journaux
 	docker compose logs -f
