@@ -1,0 +1,1136 @@
+{
+    "openapi": "3.0.0",
+    "info": {
+        "title": "Classeur API",
+        "description": "API of the Classeur trading card collection manager. Errors are application/problem+json.",
+        "version": "0.1.0"
+    },
+    "paths": {
+        "/api/me": {
+            "get": {
+                "tags": [
+                    "Authentication"
+                ],
+                "summary": "Profile of the signed-in user",
+                "operationId": "get_api_me",
+                "responses": {
+                    "200": {
+                        "description": "The signed-in user.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/MeResponse"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Not signed in (unauthenticated).",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "patch": {
+                "tags": [
+                    "Account"
+                ],
+                "summary": "Update the profile",
+                "description": "Absent fields are left untouched.",
+                "operationId": "patch_api_me_update",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "properties": {
+                                    "displayName": {
+                                        "type": "string",
+                                        "example": "Jeanne",
+                                        "maxLength": 40,
+                                        "minLength": 2
+                                    },
+                                    "cardLanguage": {
+                                        "type": "string",
+                                        "enum": [
+                                            "fr",
+                                            "en",
+                                            "de",
+                                            "it",
+                                            "es",
+                                            "pt"
+                                        ]
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "The updated profile.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/MeResponse"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Not signed in (unauthenticated).",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Invalid field (violations: invalid_display_name, invalid_card_language).",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/me/password": {
+            "post": {
+                "tags": [
+                    "Account"
+                ],
+                "summary": "Change the password",
+                "description": "Ends every other session of the account; the current session stays signed in.",
+                "operationId": "post_api_me_password",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "currentPassword",
+                                    "newPassword"
+                                ],
+                                "properties": {
+                                    "currentPassword": {
+                                        "type": "string",
+                                        "format": "password"
+                                    },
+                                    "newPassword": {
+                                        "type": "string",
+                                        "format": "password",
+                                        "maxLength": 4096,
+                                        "minLength": 10
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "204": {
+                        "description": "Password changed."
+                    },
+                    "401": {
+                        "description": "Not signed in (unauthenticated) or wrong current password (invalid_credentials).",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many password checks (too_many_requests).",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "New password too short or too long (invalid_password).",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/me/export": {
+            "get": {
+                "tags": [
+                    "Account"
+                ],
+                "summary": "Download all the personal data of the account (JSON file)",
+                "operationId": "get_api_me_export",
+                "responses": {
+                    "200": {
+                        "description": "The export, one entry per bounded context (identity, ...).",
+                        "headers": {
+                            "Content-Disposition": {
+                                "description": "attachment; filename=\"classeur-export.json\"",
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object"
+                                },
+                                "example": {
+                                    "identity": {
+                                        "email": "jean@exemple.fr"
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Not signed in (unauthenticated).",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/me/delete": {
+            "post": {
+                "tags": [
+                    "Account"
+                ],
+                "summary": "Delete the account and all its data",
+                "description": "Irreversible. The session is ended.",
+                "operationId": "post_api_me_delete",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "currentPassword"
+                                ],
+                                "properties": {
+                                    "currentPassword": {
+                                        "type": "string",
+                                        "format": "password"
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "204": {
+                        "description": "Account deleted."
+                    },
+                    "401": {
+                        "description": "Not signed in (unauthenticated) or wrong password (invalid_credentials).",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many password checks (too_many_requests).",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "The last active administrator cannot delete their account (last_admin).",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/admin/users": {
+            "get": {
+                "tags": [
+                    "Administration"
+                ],
+                "summary": "List the accounts (20 per page), optionally filtered by a fragment of e-mail or display name",
+                "operationId": "get_api_admin_users",
+                "parameters": [
+                    {
+                        "name": "q",
+                        "in": "query",
+                        "description": "Fragment of e-mail or display name.",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "page",
+                        "in": "query",
+                        "description": "1-based page number.",
+                        "schema": {
+                            "type": "integer",
+                            "default": 1,
+                            "minimum": 1
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "One page of accounts.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "required": [
+                                        "items",
+                                        "total",
+                                        "page",
+                                        "perPage"
+                                    ],
+                                    "properties": {
+                                        "items": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/UserView"
+                                            }
+                                        },
+                                        "total": {
+                                            "type": "integer"
+                                        },
+                                        "page": {
+                                            "type": "integer"
+                                        },
+                                        "perPage": {
+                                            "type": "integer",
+                                            "example": 20
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Not signed in (unauthenticated).",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Administrators only (forbidden).",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/admin/users/{id}/admin": {
+            "post": {
+                "tags": [
+                    "Administration"
+                ],
+                "summary": "Grant or revoke the administrator role",
+                "operationId": "post_api_admin_users_admin",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "admin"
+                                ],
+                                "properties": {
+                                    "admin": {
+                                        "type": "boolean"
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "204": {
+                        "description": "Role updated."
+                    },
+                    "404": {
+                        "description": "Unknown account (not_found).",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "At least one active administrator must remain (last_admin).",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "The admin field must be a boolean (invalid_boolean).",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Not signed in (unauthenticated).",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Administrators only (forbidden).",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/admin/users/{id}/blocked": {
+            "post": {
+                "tags": [
+                    "Administration"
+                ],
+                "summary": "Block or unblock an account",
+                "description": "A blocked account loses its sessions and cannot sign in.",
+                "operationId": "post_api_admin_users_blocked",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "blocked"
+                                ],
+                                "properties": {
+                                    "blocked": {
+                                        "type": "boolean"
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "204": {
+                        "description": "Status updated."
+                    },
+                    "404": {
+                        "description": "Unknown account (not_found).",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "An administrator cannot block themselves (cannot_block_self) nor the last active administrator (last_admin).",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "The blocked field must be a boolean (invalid_boolean).",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Not signed in (unauthenticated).",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Administrators only (forbidden).",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/auth/confirm-email": {
+            "post": {
+                "tags": [
+                    "Authentication"
+                ],
+                "summary": "Confirm an e-mail address with the token received by e-mail",
+                "operationId": "post_api_auth_confirm_email",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ConfirmEmailRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "204": {
+                        "description": "E-mail confirmed."
+                    },
+                    "400": {
+                        "description": "Invalid, expired or already used token (invalid_token).",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The account is blocked (account_blocked).",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/auth/login": {
+            "post": {
+                "tags": [
+                    "Authentication"
+                ],
+                "summary": "Sign in (opens a session cookie)",
+                "operationId": "post_api_auth_login",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/LoginRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Signed in.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/MeResponse"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Wrong e-mail or password (invalid_credentials).",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Account not confirmed (email_not_confirmed) or blocked (account_blocked).",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many attempts (too_many_requests).",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/auth/logout": {
+            "post": {
+                "tags": [
+                    "Authentication"
+                ],
+                "summary": "Sign out (ends the session)",
+                "operationId": "post_api_auth_logout",
+                "responses": {
+                    "204": {
+                        "description": "Signed out."
+                    }
+                }
+            }
+        },
+        "/api/auth/password-reset/request": {
+            "post": {
+                "tags": [
+                    "Authentication"
+                ],
+                "summary": "Ask for a password reset e-mail",
+                "description": "Always answers 202 for a well-formed address, whether or not an account can be reset.",
+                "operationId": "post_api_auth_password_reset_request",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/EmailRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "202": {
+                        "description": "Accepted."
+                    },
+                    "422": {
+                        "description": "Malformed e-mail address (invalid_email).",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this address or from this IP.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/auth/password-reset/confirm": {
+            "post": {
+                "tags": [
+                    "Authentication"
+                ],
+                "summary": "Choose a new password with the token received by e-mail",
+                "description": "Also confirms a pending e-mail address and ends the other sessions of the account.",
+                "operationId": "post_api_auth_password_reset_confirm",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ResetPasswordRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "204": {
+                        "description": "Password changed."
+                    },
+                    "400": {
+                        "description": "Invalid, expired or already used token (invalid_token).",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Password too short or too long (invalid_password).",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/auth/register": {
+            "post": {
+                "tags": [
+                    "Authentication"
+                ],
+                "summary": "Create an account",
+                "description": "Always answers 202 for a valid request, whether or not the e-mail is already registered.",
+                "operationId": "post_api_auth_register",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/RegisterRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "202": {
+                        "description": "Accepted: a confirmation e-mail is on its way."
+                    },
+                    "422": {
+                        "description": "Invalid field (violations).",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many registrations from this address.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/auth/resend-confirmation": {
+            "post": {
+                "tags": [
+                    "Authentication"
+                ],
+                "summary": "Send the confirmation e-mail again",
+                "description": "Always answers 202 for a well-formed address, whether or not an account is waiting for confirmation.",
+                "operationId": "post_api_auth_resend_confirmation",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/EmailRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "202": {
+                        "description": "Accepted."
+                    },
+                    "422": {
+                        "description": "Malformed e-mail address (invalid_email).",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this address or from this IP.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/health": {
+            "get": {
+                "operationId": "get_api_health",
+                "responses": {
+                    "default": {
+                        "description": ""
+                    }
+                }
+            }
+        }
+    },
+    "components": {
+        "schemas": {
+            "MeResponse": {
+                "required": [
+                    "id",
+                    "email",
+                    "displayName",
+                    "cardLanguage",
+                    "roles",
+                    "createdAt"
+                ],
+                "properties": {
+                    "id": {
+                        "type": "string",
+                        "format": "uuid",
+                        "example": "0197c4e0-5f3a-7b2c-9d1e-8a4b6c2d1e0f"
+                    },
+                    "email": {
+                        "type": "string",
+                        "format": "email",
+                        "example": "jean@exemple.fr"
+                    },
+                    "displayName": {
+                        "type": "string",
+                        "example": "Jean"
+                    },
+                    "cardLanguage": {
+                        "type": "string",
+                        "example": "fr",
+                        "enum": [
+                            "fr",
+                            "en",
+                            "de",
+                            "it",
+                            "es",
+                            "pt"
+                        ]
+                    },
+                    "roles": {
+                        "type": "array",
+                        "items": {
+                            "type": "string",
+                            "example": "ROLE_USER"
+                        }
+                    },
+                    "createdAt": {
+                        "type": "string",
+                        "format": "date-time"
+                    }
+                },
+                "type": "object"
+            },
+            "Violation": {
+                "required": [
+                    "field",
+                    "code"
+                ],
+                "properties": {
+                    "field": {
+                        "type": "string",
+                        "example": "password"
+                    },
+                    "code": {
+                        "type": "string",
+                        "example": "invalid_password"
+                    }
+                },
+                "type": "object"
+            },
+            "ProblemResponse": {
+                "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "code"
+                ],
+                "properties": {
+                    "type": {
+                        "type": "string",
+                        "example": "urn:classeur:problem:invalid_token"
+                    },
+                    "title": {
+                        "type": "string"
+                    },
+                    "status": {
+                        "type": "integer"
+                    },
+                    "code": {
+                        "description": "Stable identifier translated by the web interface.",
+                        "type": "string",
+                        "example": "invalid_token"
+                    },
+                    "violations": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/Violation"
+                        },
+                        "default": []
+                    }
+                },
+                "type": "object"
+            },
+            "UserView": {
+                "required": [
+                    "id",
+                    "email",
+                    "displayName",
+                    "roles",
+                    "status",
+                    "createdAt"
+                ],
+                "properties": {
+                    "id": {
+                        "type": "string"
+                    },
+                    "email": {
+                        "type": "string"
+                    },
+                    "displayName": {
+                        "type": "string"
+                    },
+                    "roles": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    },
+                    "status": {
+                        "type": "string"
+                    },
+                    "createdAt": {
+                        "type": "string"
+                    },
+                    "lastLoginAt": {
+                        "type": "string",
+                        "nullable": true
+                    }
+                },
+                "type": "object"
+            },
+            "ConfirmEmailRequest": {
+                "required": [
+                    "token"
+                ],
+                "properties": {
+                    "token": {
+                        "description": "Token received in the confirmation e-mail.",
+                        "type": "string"
+                    }
+                },
+                "type": "object"
+            },
+            "LoginRequest": {
+                "required": [
+                    "email",
+                    "password"
+                ],
+                "properties": {
+                    "email": {
+                        "type": "string",
+                        "format": "email",
+                        "example": "jean@exemple.fr"
+                    },
+                    "password": {
+                        "type": "string",
+                        "format": "password"
+                    }
+                },
+                "type": "object"
+            },
+            "EmailRequest": {
+                "required": [
+                    "email"
+                ],
+                "properties": {
+                    "email": {
+                        "type": "string",
+                        "format": "email",
+                        "example": "jean@exemple.fr"
+                    }
+                },
+                "type": "object"
+            },
+            "ResetPasswordRequest": {
+                "required": [
+                    "token",
+                    "password"
+                ],
+                "properties": {
+                    "token": {
+                        "description": "Token received in the password reset e-mail.",
+                        "type": "string"
+                    },
+                    "password": {
+                        "type": "string",
+                        "format": "password",
+                        "maxLength": 4096,
+                        "minLength": 10
+                    }
+                },
+                "type": "object"
+            },
+            "RegisterRequest": {
+                "required": [
+                    "email",
+                    "displayName",
+                    "password"
+                ],
+                "properties": {
+                    "email": {
+                        "type": "string",
+                        "format": "email",
+                        "example": "jean@exemple.fr"
+                    },
+                    "displayName": {
+                        "description": "2 to 40 characters.",
+                        "type": "string",
+                        "example": "Jean"
+                    },
+                    "password": {
+                        "description": "10 to 4096 characters.",
+                        "type": "string",
+                        "format": "password"
+                    },
+                    "cardLanguage": {
+                        "type": "string",
+                        "default": "fr",
+                        "enum": [
+                            "fr",
+                            "en",
+                            "de",
+                            "it",
+                            "es",
+                            "pt"
+                        ]
+                    }
+                },
+                "type": "object"
+            }
+        },
+        "securitySchemes": {
+            "SessionCookie": {
+                "type": "apiKey",
+                "name": "classeur_session",
+                "in": "cookie"
+            }
+        }
+    },
+    "security": [
+        {
+            "SessionCookie": []
+        }
+    ],
+    "tags": [
+        {
+            "name": "Account"
+        },
+        {
+            "name": "Administration"
+        },
+        {
+            "name": "Authentication"
+        }
+    ]
+}

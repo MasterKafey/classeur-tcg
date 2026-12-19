@@ -1,19 +1,52 @@
 import { createBrowserRouter, createMemoryRouter, type RouteObject } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { AppShell } from './AppShell';
+import { RequireAdmin } from './RequireAdmin';
+import { RequireAuth } from './RequireAuth';
+import { AccountPage } from '../features/account/AccountPage';
+import { AdminUsersPage } from '../features/admin/AdminUsersPage';
+import { AuthLayout } from '../features/auth/AuthLayout';
+import { ConfirmEmailPage } from '../features/auth/ConfirmEmailPage';
+import { ForgotPasswordPage } from '../features/auth/ForgotPasswordPage';
+import { LoginPage } from '../features/auth/LoginPage';
+import { RegisterPage } from '../features/auth/RegisterPage';
+import { ResetPasswordPage } from '../features/auth/ResetPasswordPage';
 
-function Page({ titleKey }: { titleKey: string }) {
+function HomePage() {
   const { t } = useTranslation();
-  return <h1>{t(titleKey)}</h1>;
+  return (
+    <>
+      <h1>{t('home.title')}</h1>
+      <p>{t('home.soon')}</p>
+    </>
+  );
 }
 
 export const routes: RouteObject[] = [
   {
-    element: <AppShell />,
+    element: <AuthLayout />,
     children: [
-      { path: '/', element: <Page titleKey="home.title" /> },
-      { path: '/connexion', element: <Page titleKey="auth.login.title" /> },
-      { path: '/inscription', element: <Page titleKey="auth.register.title" /> },
+      { path: '/connexion', element: <LoginPage /> },
+      { path: '/inscription', element: <RegisterPage /> },
+      { path: '/confirmer-email', element: <ConfirmEmailPage /> },
+      { path: '/mot-de-passe-oublie', element: <ForgotPasswordPage /> },
+      { path: '/reinitialiser-mot-de-passe', element: <ResetPasswordPage /> },
+    ],
+  },
+  {
+    element: <RequireAuth />,
+    children: [
+      {
+        element: <AppShell />,
+        children: [
+          { path: '/', element: <HomePage /> },
+          { path: '/compte', element: <AccountPage /> },
+          {
+            element: <RequireAdmin />,
+            children: [{ path: '/admin/comptes', element: <AdminUsersPage /> }],
+          },
+        ],
+      },
     ],
   },
 ];

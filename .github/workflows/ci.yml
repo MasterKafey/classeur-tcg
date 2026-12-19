@@ -64,6 +64,11 @@ jobs:
       - name: Install dependencies
         run: composer install --prefer-dist --no-progress --no-interaction
 
+      - name: Check that the committed OpenAPI document matches the API
+        run: |
+          bin/console nelmio:apidoc:dump --format=json > /tmp/openapi.json
+          diff -u ../web/src/api/openapi.json /tmp/openapi.json
+
       - name: PHPStan
         run: vendor/bin/phpstan analyse --memory-limit=1G --no-progress
 
@@ -119,18 +124,15 @@ jobs:
       - name: Build
         run: npm run build
 
-      # Enabled in Task 11, once the OpenAPI schema and the "schema" script exist:
-      # regenerate web/src/api/schema.d.ts and fail if it differs from the committed file.
+      # Regenerates web/src/api/schema.d.ts from the committed OpenAPI document (no running API needed).
       - name: Check that the API schema is up to date
-        if: ${{ false }}
         run: |
-          npm run schema
+          npm run api:types
           git diff --exit-code src/api/schema.d.ts
 
   e2e:
     name: End-to-end (Playwright)
-    # Enabled in Task 11: start the stack with docker compose, then run Playwright.
-    if: ${{ false }}
+    # Starts the whole stack (the worker sends the e-mails to Mailpit), then runs Playwright against it.
     needs: [api, web]
     runs-on: ubuntu-latest
     timeout-minutes: 20

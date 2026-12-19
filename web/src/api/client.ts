@@ -39,18 +39,26 @@ export async function apiFetch<T>(
   init: { method?: string; body?: unknown } = {},
 ): Promise<T> {
   const hasBody = init.body !== undefined;
-  const response = await fetch(path, {
-    method: init.method ?? 'GET',
-    credentials: 'include',
-    headers: hasBody ? { 'Content-Type': 'application/json' } : undefined,
-    body: hasBody ? JSON.stringify(init.body) : undefined,
-  });
+  const headers: Record<string, string> = { Accept: 'application/json' };
+  if (hasBody) {
+    headers['Content-Type'] = 'application/json';
+  }
+
+  let response: Response;
+  try {
+    response = await fetch(path, {
+      method: init.method ?? 'GET',
+      credentials: 'include',
+      headers,
+      body: hasBody ? JSON.stringify(init.body) : undefined,
+    });
+  } catch {
+    throw new ApiError(0, 'network_error');
+  }
 
   if (response.ok) {
-    if (response.status === 204) {
-      return undefined as T;
-    }
-    return (await response.json()) as T;
+    const text = await response.text();
+    return (text === '' ? undefined : JSON.parse(text)) as T;
   }
 
   const problem = await readProblem(response);

@@ -1,9 +1,112 @@
 {
-  "app": { "name": "Classeur" },
-  "auth": {
-    "login": { "title": "Connexion" },
-    "register": { "title": "Inscription" }
+  "app": { "name": "Classeur", "tagline": "Collection de cartes", "loading": "Chargement…" },
+  "common": {
+    "email": "Adresse e-mail",
+    "password": "Mot de passe",
+    "displayName": "Nom affiché",
+    "cardLanguage": "Langue des cartes",
+    "save": "Enregistrer",
+    "cancel": "Annuler",
+    "back_to_login": "Retour à la connexion",
+    "previous": "Précédent",
+    "next": "Suivant"
   },
-  "home": { "title": "Accueil" },
-  "errors": { "unknown_error": "Une erreur inattendue est survenue." }
+  "languages": { "fr": "Français", "en": "Anglais", "de": "Allemand", "it": "Italien", "es": "Espagnol", "pt": "Portugais" },
+  "nav": { "home": "Accueil", "account": "Mon compte", "admin": "Comptes", "logout": "Se déconnecter" },
+  "auth": {
+    "login": {
+      "title": "Connexion",
+      "submit": "Se connecter",
+      "forgot": "Mot de passe oublié ?",
+      "register": "Créer un compte",
+      "resend": "Renvoyer l'e-mail",
+      "resent": "E-mail renvoyé : vérifie ta boîte mail."
+    },
+    "register": {
+      "title": "Inscription",
+      "submit": "Créer mon compte",
+      "passwordHint": "10 caractères minimum",
+      "sent": "Vérifie ta boîte mail",
+      "sentText": "Si l'adresse peut être utilisée, un e-mail t'attend avec un lien pour confirmer ton compte.",
+      "haveAccount": "J'ai déjà un compte"
+    },
+    "confirm": {
+      "title": "Confirmation de l'e-mail",
+      "pending": "Confirmation en cours…",
+      "success": "Ton adresse est confirmée. Tu peux te connecter.",
+      "goLogin": "Aller à la connexion",
+      "resendTitle": "Recevoir un nouveau lien",
+      "resend": "Renvoyer l'e-mail",
+      "resent": "Si un compte en attente existe pour cette adresse, un nouvel e-mail vient d'être envoyé."
+    },
+    "forgot": {
+      "title": "Mot de passe oublié",
+      "text": "Indique ton adresse : si un compte existe, tu recevras un lien pour choisir un nouveau mot de passe.",
+      "submit": "Envoyer le lien",
+      "sent": "Si un compte existe pour cette adresse, un e-mail vient d'être envoyé."
+    },
+    "reset": {
+      "title": "Nouveau mot de passe",
+      "submit": "Changer le mot de passe",
+      "success": "Ton mot de passe a été changé. Tu peux te connecter.",
+      "newPassword": "Nouveau mot de passe"
+    }
+  },
+  "home": { "title": "Accueil", "soon": "Ton classeur arrive bientôt" },
+  "account": {
+    "title": "Mon compte",
+    "profile": "Profil",
+    "profileSaved": "Profil enregistré.",
+    "passwordTitle": "Changer le mot de passe",
+    "currentPassword": "Mot de passe actuel",
+    "newPassword": "Nouveau mot de passe",
+    "passwordChanged": "Mot de passe changé. Tes autres sessions ont été déconnectées.",
+    "changePassword": "Changer le mot de passe",
+    "exportTitle": "Mes données",
+    "exportText": "Télécharge toutes les données personnelles liées à ton compte.",
+    "export": "Exporter mes données",
+    "deleteTitle": "Supprimer mon compte",
+    "deleteText": "La suppression est définitive.",
+    "delete": "Supprimer mon compte",
+    "deleteConfirm": "Confirmer la suppression définitive",
+    "deletePassword": "Mot de passe, pour confirmer"
+  },
+  "admin": {
+    "title": "Comptes",
+    "search": "Rechercher (e-mail ou nom)",
+    "searchSubmit": "Rechercher",
+    "empty": "Aucun compte.",
+    "total": "{{count}} compte(s)",
+    "page": "Page {{page}}",
+    "col": { "email": "E-mail", "name": "Nom", "status": "Statut", "lastLogin": "Dernière connexion", "actions": "Actions" },
+    "never": "jamais",
+    "status": { "pending": "En attente", "active": "Actif", "blocked": "Bloqué" },
+    "role": "admin",
+    "grant": "Rendre admin",
+    "revoke": "Retirer admin",
+    "block": "Bloquer",
+    "unblock": "Débloquer",
+    "confirm": "Confirmer ?"
+  },
+  "errors": {
+    "unknown_error": "Une erreur inattendue est survenue.",
+    "network_error": "Impossible de joindre le serveur. Vérifie ta connexion.",
+    "validation_failed": "Certains champs sont invalides.",
+    "invalid_email": "Cette adresse e-mail n'est pas valide.",
+    "invalid_display_name": "Le nom affiché doit faire entre 2 et 40 caractères.",
+    "invalid_password": "Le mot de passe doit faire entre 10 et 4096 caractères.",
+    "invalid_card_language": "Cette langue de cartes n'est pas proposée.",
+    "invalid_token": "Ce lien est invalide ou expiré.",
+    "invalid_credentials": "Identifiants incorrects.",
+    "unauthenticated": "Tu dois être connecté pour faire cela.",
+    "email_not_confirmed": "Ton adresse e-mail n'est pas encore confirmée.",
+    "account_blocked": "Ce compte est bloqué.",
+    "forbidden": "Tu n'as pas le droit de faire cela.",
+    "not_found": "Élément introuvable.",
+    "last_admin": "Impossible : il doit rester au moins un administrateur actif.",
+    "cannot_block_self": "Tu ne peux pas bloquer ton propre compte.",
+    "json_required": "Requête invalide (JSON attendu).",
+    "invalid_json": "Requête invalide (JSON mal formé).",
+    "too_many_requests": "Trop de tentatives. Réessaie un peu plus tard."
+  }
 }

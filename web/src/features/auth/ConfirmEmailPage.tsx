@@ -1,0 +1,96 @@
+import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
+import { apiFetch } from '../../api/client';
+import { errorText } from '../../api/errors';
+import { Field } from '../../components/Field';
+
+type State = { kind: 'pending' } | { kind: 'success' } | { kind: 'error'; error: unknown };
+
+export function ConfirmEmailPage() {
+  const { t } = useTranslation();
+  const [params] = useSearchParams();
+  const token = params.get('token') ?? '';
+  const [state, setState] = useState<State>(token ? { kind: 'pending' } : { kind: 'error', error: null });
+  // Le jeton est à usage unique : un seul appel, même si React rejoue l'effet (StrictMode).
+  const sentFor = useRef<string | null>(null);
+
+  const [email, setEmail] = useState('');
+  const [resent, setResent] = useState(false);
+  const [resendError, setResendError] = useState<unknown>(null);
+
+  useEffect(() => {
+    if (!token || sentFor.current === token) {
+      return;
+    }
+    sentFor.current = token;
+    apiFetch('/api/auth/confirm-email', { method: 'POST', body: { token } }).then(
+      () => setState({ kind: 'success' }),
+      (error: unknown) => setState({ kind: 'error', error }),
+    );
+  }, [token]);
+
+  async function resend(event: FormEvent) {
+    event.preventDefault();
+    setResendError(null);
+    try {
+      await apiFetch('/api/auth/resend-confirmation', { method: 'POST', body: { email } });
+      setResent(true);
+    } catch (e) {
+      setResendError(e);
+    }
+  }
+
+  return (
+    <section className="card auth-card">
+      <h1>{t('auth.confirm.title')}</h1>
+      {state.kind === 'pending' && (
+        <p className="note" role="status">
+          {t('auth.confirm.pending')}
+        </p>
+      )}
+      {state.kind === 'success' && (
+        <>
+          <p className="form-ok" role="status">
+            {t('auth.confirm.success')}
+          </p>
+          <Link className="btn primary wide" to="/connexion">
+            {t('auth.confirm.goLogin')}
+          </Link>
+        </>
+      )}
+      {state.kind === 'error' && (
+        <>
+          <p className="form-err" role="alert">
+            {state.error ? errorText(t, state.error) : t('errors.invalid_token')}
+          </p>
+          <form className="stack" onSubmit={(e) => void resend(e)}>
+            <h2>{t('auth.confirm.resendTitle')}</h2>
+            <Field
+              label={t('common.email')}
+              type="email"
+              name="email"
+              autoComplete="email"
+              required
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+            />
+            {resendError != null && (
+              <p className="form-err" role="alert">
+                {errorText(t, resendError)}
+              </p>
+            )}
+            {resent && (
+              <p className="form-ok" role="status">
+                {t('auth.confirm.resent')}
+              </p>
+            )}
+            <button className="btn" type="submit">
+              {t('auth.confirm.resend')}
+            </button>
+          </form>
+        </>
+      )}
+    </section>
+  );
+}

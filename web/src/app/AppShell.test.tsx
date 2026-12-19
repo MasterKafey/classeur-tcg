@@ -1,15 +1,14 @@
-import { render, screen } from '@testing-library/react';
-import { RouterProvider } from 'react-router-dom';
-import { describe, expect, it, vi, afterEach } from 'vitest';
-import '../i18n';
-import { createTestRouter } from './router';
+import { screen } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { mockApi, renderRoute } from '../test-utils';
 import { apiFetch, ApiError } from '../api/client';
 
 afterEach(() => vi.unstubAllGlobals());
 
 describe('AppShell', () => {
   it('affiche le titre traduit sur /connexion', () => {
-    render(<RouterProvider router={createTestRouter(['/connexion'])} />);
+    mockApi({});
+    renderRoute('/connexion');
     expect(screen.getByRole('heading', { name: 'Connexion' })).toBeInTheDocument();
   });
 });
@@ -44,7 +43,7 @@ describe('apiFetch', () => {
     expect(init.headers['Content-Type']).toBe('application/json');
   });
 
-  it("utilise unknown_error hors problem+json, et résout undefined sur 204", async () => {
+  it('utilise unknown_error hors problem+json, et résout undefined sur 204', async () => {
     vi.stubGlobal(
       'fetch',
       vi
