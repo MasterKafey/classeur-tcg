@@ -34,20 +34,24 @@ async function readProblem(response: Response): Promise<Problem | null> {
   }
 }
 
+const SAFE_METHODS = ['GET', 'HEAD', 'OPTIONS'];
+
 export async function apiFetch<T>(
   path: string,
   init: { method?: string; body?: unknown } = {},
 ): Promise<T> {
+  const method = init.method ?? 'GET';
   const hasBody = init.body !== undefined;
   const headers: Record<string, string> = { Accept: 'application/json' };
-  if (hasBody) {
+  // L'API exige du JSON sur toute requête qui modifie (ADR 0002), même sans corps (DELETE).
+  if (hasBody || !SAFE_METHODS.includes(method)) {
     headers['Content-Type'] = 'application/json';
   }
 
   let response: Response;
   try {
     response = await fetch(path, {
-      method: init.method ?? 'GET',
+      method,
       credentials: 'include',
       headers,
       body: hasBody ? JSON.stringify(init.body) : undefined,

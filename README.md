@@ -2,7 +2,7 @@
 
 Site de gestion de collections de cartes multi-TCG : catalogue d'extensions et de versions, possessions par utilisateur, mouvements et cotes. Backend Symfony (architecture hexagonale) dans `api/`, frontend React/Vite/TypeScript dans `web/`.
 
-Ce premier plan livre le socle et les comptes : inscription avec confirmation par e-mail, connexion, mot de passe oublié, page de compte (profil, mot de passe, export et suppression), administration des comptes.
+Le premier plan livre le socle et les comptes : inscription avec confirmation par e-mail, connexion, mot de passe oublié, page de compte (profil, mot de passe, export et suppression), administration des comptes. Le deuxième ajoute le catalogue Yu-Gi-Oh! et les extensions suivies.
 
 ## Démarrage rapide
 
@@ -49,6 +49,38 @@ Le menu « Comptes » apparaît alors (`/admin/comptes`).
 
 Le cookie `classeur_session` est `Secure` en dev (l'API est servie en HTTPS derrière le proxy Vite). Sur `http://localhost`, Chrome et Firefox l'acceptent ; Safari non : utilise l'un de ces deux navigateurs en développement. Voir l'[ADR 0002](docs/adr/0002-session-cookie-et-csrf.md).
 
+## Catalogue
+
+Le catalogue (extensions, cartes, versions, images) est commun à tous les utilisateurs. La liste des extensions est synchronisée automatiquement ; le contenu d'une extension n'est chargé, en tâche de fond, que si quelqu'un la suit (page « Mes extensions », `/extensions`) ou si un administrateur l'active.
+
+La source est choisie par la variable `CATALOG_SOURCE`, transmise par `compose.yaml` aux services `php` et `worker` :
+
+| `CATALOG_SOURCE` | Source |
+| --- | --- |
+| `ygoprodeck` (défaut) | API publique de YGOPRODeck |
+| `fixture` | Jeu synthétique `api/fixtures/catalog/yugioh/` : `DEMO1` (12 cartes) et `DEMO2` (6 cartes), noms inventés, image placeholder. Pour la CI e2e et les démos, sans aucun appel réseau. |
+
+```bash
+CATALOG_SOURCE=fixture docker compose up -d --wait php worker   # bascule sur le jeu synthétique
+docker compose up -d --wait php worker                          # retour à la source par défaut
+```
+
+Synchronisation à la main :
+
+```bash
+docker compose exec php bin/console app:catalog:sync-sets yugioh        # liste des extensions d'un jeu (immédiat)
+docker compose exec php bin/console app:catalog:sync-set yugioh MAMO    # met en file le contenu d'une extension
+```
+
+Planification (Symfony Scheduler, fuseau Europe/Paris) :
+
+- 04:00 : liste des extensions de chaque jeu ;
+- 04:30 : nouvel essai des extensions suivies en erreur et rafraîchissement de celles chargées depuis plus de 7 jours.
+
+Le service `worker` consomme `async scheduler_catalog` : il traite la planification, la synchronisation du contenu et le téléchargement des images. Sans lui, une extension suivie reste « En préparation ».
+
+Les images sont téléchargées depuis la source puis servies par l'API (`/api/catalog/images/…`), jamais affichées depuis le serveur de la source. Elles sont stockées dans `api/var/storage/images`, ignoré par git : aucune image de carte n'est jamais commitée.
+
 ## Commandes
 
 Le `Makefile` sert sous Linux et en CI. Sous Windows, `make` est souvent absent : lance directement les commandes `docker compose` équivalentes.
@@ -89,6 +121,8 @@ npx playwright test
 ```
 
 Les tests de bout en bout vident le pool des limiteurs (`cache.rate_limiter`) avant de démarrer et utilisent une adresse unique par exécution ; ils lisent les liens des e-mails dans l'API de Mailpit.
+
+Le parcours du catalogue (suivre `DEMO1`, attendre « Prête », voir ses 12 cartes) exige une pile démarrée avec `CATALOG_SOURCE=fixture` : le `globalSetup` lance alors `app:catalog:sync-sets yugioh`. Avec la source par défaut, ce parcours est ignoré et rien n'est demandé à YGOPRODeck. Le parcours crée des comptes `e2e-…@exemple.fr` et les extensions `DEMO1`/`DEMO2` dans la base de dev.
 
 ## Types de l'API
 
