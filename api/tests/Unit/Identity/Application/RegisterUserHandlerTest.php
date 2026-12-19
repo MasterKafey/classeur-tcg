@@ -1,0 +1,147 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Tests\Unit\Identity\Application;
+
+use App\Identity\Application\Command\RegisterUser;
+use App\Identity\Application\Command\RegisterUserHandler;
+use App\Identity\Domain\CardLanguage;
+use App\Identity\Domain\Email;
+use App\Identity\Domain\Event\UserRegistered;
+use App\Identity\Domain\Exception\InvalidCardLanguage;
+use App\Identity\Domain\Exception\InvalidDisplayName;
+use App\Identity\Domain\Exception\InvalidEmail;
+use App\Identity\Domain\Exception\InvalidPassword;
+use App\Identity\Domain\TokenPurpose;
+use App\Identity\Domain\UserStatus;
+use App\Tests\Identity\InMemory\FakePasswordHasher;
+use App\Tests\Identity\InMemory\InMemoryUserRepository;
+use App\Tests\Identity\InMemory\InMemoryVerificationTokenRepository;
+use App\Tests\Identity\InMemory\SequentialTokenGenerator;
+use App\Tests\Identity\InMemory\SpyIdentityMailer;
+use App\Tests\Shared\FrozenClock;
+use App\Tests\Shared\SpyEventPublisher;
+use PHPUnit\Framework\TestCase;
+
+final class RegisterUserHandlerTest extends TestCase
+{
+    private InMemoryUserRepository $users;
+    private InMemoryVerificationTokenRepository $tokens;
+    private SpyIdentityMailer $mailer;
+    private SpyEventPublisher $events;
+    private FrozenClock $clock;
+    private RegisterUserHandler $handler;
+
+    protected function setUp(): void
+    {
+        $this->users = new InMemoryUserRepository();
+        $this->tokens = new InMemoryVerificationTokenRepository();
+        $this->mailer = new SpyIdentityMailer();
+        $this->events = new SpyEventPublisher();
+        $this->clock = new FrozenClock();
+        $this->handler = new RegisterUserHandler(
+            $this->users,
+            $this->tokens,
+            new FakePasswordHasher(),
+            new SequentialTokenGenerator(),
+            $this->mailer,
+            $this->events,
+            $this->clock,
+        );
+    }
+
+    public function test_register_creates_pending_user_and_sends_confirmation(): void
+    {
+        ($this->handler)(new RegisterUser(' Jean@Exemple.fr ', 'Jean', 'motdepasse-long', 'en'));
+
+        $user = $this->users->findByEmail(Email::fromString('jean@exemple.fr'));
+        self::assertNotNull($user);
+        self::assertSame(UserStatus::Pending, $user->status());
+        self::assertSame('Jean', $user->displayName()->toString());
+        self::assertSame(CardLanguage::English, $user->cardLanguage());
+        self::assertSame('hashed:motdepasse-long', $user->passwordHash()->toString());
+        self::assertEquals($this->clock->now(), $user->createdAt());
+
+        self::assertCount(1, $this->mailer->confirmations);
+        self::assertSame($user, $this->mailer->confirmations[0]['user']);
+        $sent = $this->mailer->confirmations[0]['token'];
+
+        $stored = $this->tokens->all();
+        self::assertCount(1, $stored);
+        self::assertSame(hash('sha256', $sent), $stored[0]->hash());
+        self::assertSame(TokenPurpose::EmailConfirmation, $stored[0]->purpose());
+        self::assertTrue($stored[0]->userId()->equals($user->id()));
+        self::assertEquals($this->clock->now()->modify('+48 hours'), $stored[0]->expiresAt());
+    }
+
+    public function test_register_defaults_to_french_cards(): void
+    {
+        ($this->handler)(new RegisterUser('a@exemple.fr', 'Alice', 'motdepasse-long'));
+
+        $user = $this->users->findByEmail(Email::fromString('a@exemple.fr'));
+        self::assertNotNull($user);
+        self::assertSame(CardLanguage::French, $user->cardLanguage());
+    }
+
+    public function test_register_publishes_domain_events(): void
+    {
+        ($this->handler)(new RegisterUser('a@exemple.fr', 'Alice', 'motdepasse-long'));
+
+        self::assertCount(1, $this->events->published);
+        self::assertInstanceOf(UserRegistered::class, $this->events->published[0]);
+    }
+
+    public function test_register_with_existing_email_sends_already_registered_and_creates_nothing(): void
+    {
+        ($this->handler)(new RegisterUser('jean@exemple.fr', 'Jean', 'motdepasse-long'));
+        $existing = $this->users->findByEmail(Email::fromString('jean@exemple.fr'));
+        $this->mailer->confirmations = [];
+        $this->events->published = [];
+
+        ($this->handler)(new RegisterUser(' JEAN@exemple.fr', 'Autre', 'autre-motdepasse'));
+
+        self::assertSame(1, $this->users->search('', 1, 10)['total']);
+        self::assertSame([$existing], $this->mailer->alreadyRegistered);
+        self::assertSame([], $this->mailer->confirmations);
+        self::assertCount(1, $this->tokens->all());
+        self::assertSame([], $this->events->published);
+    }
+
+    public function test_register_rejects_invalid_email(): void
+    {
+        $this->expectException(InvalidEmail::class);
+        ($this->handler)(new RegisterUser('pas-un-email', 'Jean', 'motdepasse-long'));
+    }
+
+    public function test_register_rejects_invalid_password(): void
+    {
+        $this->expectException(InvalidPassword::class);
+        ($this->handler)(new RegisterUser('a@exemple.fr', 'Jean', 'court'));
+    }
+
+    public function test_register_rejects_invalid_display_name(): void
+    {
+        $this->expectException(InvalidDisplayName::class);
+        ($this->handler)(new RegisterUser('a@exemple.fr', 'J', 'motdepasse-long'));
+    }
+
+    public function test_register_rejects_invalid_card_language(): void
+    {
+        $this->expectException(InvalidCardLanguage::class);
+        ($this->handler)(new RegisterUser('a@exemple.fr', 'Jean', 'motdepasse-long', 'xx'));
+    }
+
+    public function test_nothing_is_stored_when_input_is_invalid(): void
+    {
+        try {
+            ($this->handler)(new RegisterUser('a@exemple.fr', 'Jean', 'court'));
+            self::fail('expected exception');
+        } catch (InvalidPassword) {
+        }
+
+        self::assertSame(0, $this->users->search('', 1, 10)['total']);
+        self::assertSame([], $this->tokens->all());
+        self::assertSame([], $this->mailer->confirmations);
+    }
+}
