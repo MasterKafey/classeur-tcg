@@ -4,6 +4,137 @@
  */
 
 export interface paths {
+    "/api/admin/catalog/games/{game}/sync": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Queue the refresh of the list of sets of a game
+         * @description The source is called by a worker, never by the request.
+         */
+        post: operations["post_api_admin_catalog_game_sync"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/catalog/sets/{id}/sync": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Queue the synchronisation of a set, even a ready one */
+        post: operations["post_api_admin_catalog_set_sync"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/catalog/sets/{id}/enabled": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Enable or disable a set for everyone
+         * @description Enabling a set whose content is not loaded queues its synchronisation.
+         */
+        post: operations["post_api_admin_catalog_set_enabled"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/catalog/games": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the supported games */
+        get: operations["get_api_catalog_games"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/catalog/images/{game}/{setCode}/{file}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A card image (JPEG) */
+        get: operations["get_api_catalog_image"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/catalog/games/{game}/sets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Search the sets of a game
+         * @description At most 25 sets, best matches first. A query of fewer than 2 characters gives the most recent sets.
+         */
+        get: operations["get_api_catalog_game_sets"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/catalog/sets/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A set with its cards and their printings
+         * @description Cards are sorted by number (natural order).
+         */
+        get: operations["get_api_catalog_set"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/me": {
         parameters: {
             query?: never;
@@ -287,6 +418,92 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        Violation: {
+            /** @example password */
+            field: string;
+            /** @example invalid_password */
+            code: string;
+        };
+        ProblemResponse: {
+            /** @example urn:classeur:problem:invalid_token */
+            type: string;
+            title: string;
+            status: number;
+            /**
+             * @description Stable identifier translated by the web interface.
+             * @example invalid_token
+             */
+            code: string;
+            /** @default [] */
+            violations: components["schemas"]["Violation"][];
+        };
+        SetSummaryResponse: {
+            /**
+             * Format: uuid
+             * @example 0197c4e0-5f3a-7b2c-9d1e-8a4b6c2d1e0f
+             */
+            id: string;
+            /** @example yugioh */
+            game: string;
+            /** @example MAMO */
+            code: string;
+            /** @example Mystic Armory */
+            name: string;
+            /**
+             * Format: date
+             * @example 2026-01-16
+             */
+            releaseDate: string | null;
+            declaredCardCount: number;
+            /** @enum {string} */
+            status: "listed" | "queued" | "syncing" | "ready" | "failed";
+        };
+        SetDetailResponse: {
+            /**
+             * Format: uuid
+             * @example 0197c4e0-5f3a-7b2c-9d1e-8a4b6c2d1e0f
+             */
+            id: string;
+            /** @example yugioh */
+            game: string;
+            /** @example MAMO */
+            code: string;
+            name: string;
+            /** Format: date */
+            releaseDate: string | null;
+            declaredCardCount: number;
+            /** @enum {string} */
+            status: "listed" | "queued" | "syncing" | "ready" | "failed";
+            cards: {
+                /** Format: uuid */
+                id: string;
+                /** @example 001 */
+                number: string;
+                names: {
+                    [key: string]: string;
+                };
+                attributes: {
+                    [key: string]: unknown;
+                };
+                /** @example /api/catalog/images/yugioh/MAMO/001.jpg */
+                imageUrl: string | null;
+                printings: {
+                    /** Format: uuid */
+                    id: string;
+                    rarity: {
+                        /** @example SR */
+                        code: string;
+                        /** @example Super Rare */
+                        label: string;
+                        /** @example SR */
+                        shortLabel: string;
+                        prestige: boolean;
+                    };
+                    /** @example standard */
+                    finish: string;
+                }[];
+            }[];
+        };
         MeResponse: {
             /**
              * Format: uuid
@@ -308,25 +525,6 @@ export interface components {
             roles: string[];
             /** Format: date-time */
             createdAt: string;
-        };
-        Violation: {
-            /** @example password */
-            field: string;
-            /** @example invalid_password */
-            code: string;
-        };
-        ProblemResponse: {
-            /** @example urn:classeur:problem:invalid_token */
-            type: string;
-            title: string;
-            status: number;
-            /**
-             * @description Stable identifier translated by the web interface.
-             * @example invalid_token
-             */
-            code: string;
-            /** @default [] */
-            violations: components["schemas"]["Violation"][];
         };
         UserView: {
             id: string;
@@ -394,6 +592,321 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    post_api_admin_catalog_game_sync: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                game: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Refresh queued. */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not signed in (unauthenticated). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemResponse"];
+                };
+            };
+            /** @description Administrators only (forbidden). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemResponse"];
+                };
+            };
+            /** @description Unknown game (not_found). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemResponse"];
+                };
+            };
+        };
+    };
+    post_api_admin_catalog_set_sync: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Synchronisation queued. */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not signed in (unauthenticated). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemResponse"];
+                };
+            };
+            /** @description Administrators only (forbidden). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemResponse"];
+                };
+            };
+            /** @description Unknown set (not_found). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemResponse"];
+                };
+            };
+        };
+    };
+    post_api_admin_catalog_set_enabled: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    enabled: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description Set updated. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not signed in (unauthenticated). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemResponse"];
+                };
+            };
+            /** @description Administrators only (forbidden). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemResponse"];
+                };
+            };
+            /** @description Unknown set (not_found). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemResponse"];
+                };
+            };
+            /** @description The enabled field must be a boolean (invalid_boolean). */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemResponse"];
+                };
+            };
+        };
+    };
+    get_api_catalog_games: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The games. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @example yugioh */
+                        code: string;
+                        /** @example Yu-Gi-Oh! */
+                        name: string;
+                    }[];
+                };
+            };
+            /** @description Not signed in (unauthenticated). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemResponse"];
+                };
+            };
+        };
+    };
+    get_api_catalog_image: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                game: string;
+                setCode: string;
+                file: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The image. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/jpeg": string;
+                };
+            };
+            /** @description Not signed in (unauthenticated). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemResponse"];
+                };
+            };
+            /** @description Unknown or invalid image path (not_found). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemResponse"];
+                };
+            };
+        };
+    };
+    get_api_catalog_game_sets: {
+        parameters: {
+            query?: {
+                /** @description Set code or fragment of its name. */
+                q?: string;
+            };
+            header?: never;
+            path: {
+                game: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The matching sets. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SetSummaryResponse"][];
+                };
+            };
+            /** @description Not signed in (unauthenticated). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemResponse"];
+                };
+            };
+            /** @description Unknown game (not_found). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemResponse"];
+                };
+            };
+        };
+    };
+    get_api_catalog_set: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The set. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SetDetailResponse"];
+                };
+            };
+            /** @description Not signed in (unauthenticated). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemResponse"];
+                };
+            };
+            /** @description Unknown set (not_found). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemResponse"];
+                };
+            };
+        };
+    };
     get_api_me: {
         parameters: {
             query?: never;

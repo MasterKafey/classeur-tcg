@@ -15,4 +15,4 @@ nelmio_api_doc:
     areas:
         default:
             path_patterns:
-                - ^/api(?!/doc)
+                - ^/api(?!/doc)(?!/catalog/images/{path}$)

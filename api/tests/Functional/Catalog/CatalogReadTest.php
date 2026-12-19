@@ -1,0 +1,101 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Tests\Functional\Catalog;
+
+final class CatalogReadTest extends CatalogApiTestCase
+{
+    public function test_anonymous_gets_401_on_catalog_routes(): void
+    {
+        foreach (['/api/catalog/games', '/api/catalog/games/yugioh/sets', '/api/catalog/sets/0197c4e0-5f3a-7b2c-9d1e-8a4b6c2d1e0f', '/api/catalog/images/yugioh/DEMO1/001.jpg'] as $uri) {
+            $this->client->request('GET', $uri);
+            $this->assertProblem(401, 'unauthenticated');
+        }
+    }
+
+    public function test_list_games_returns_yugioh(): void
+    {
+        $this->loginAsMember();
+
+        $this->client->request('GET', '/api/catalog/games');
+
+        self::assertResponseStatusCodeSame(200);
+        self::assertContains(['code' => 'yugioh', 'name' => 'Yu-Gi-Oh!'], $this->responseList());
+    }
+
+    public function test_search_sets_ranks_and_limits_to_25(): void
+    {
+        $this->loadDemoSets();
+        $this->loginAsMember();
+
+        $this->client->request('GET', '/api/catalog/games/yugioh/sets');
+        self::assertResponseStatusCodeSame(200);
+        $all = $this->responseList();
+        self::assertLessThanOrEqual(25, \count($all));
+        $codes = array_column($all, 'code');
+        // Most recent first: DEMO2 (2026-06) before DEMO1 (2026-01).
+        self::assertLessThan(array_search('DEMO1', $codes, true), array_search('DEMO2', $codes, true));
+
+        $this->client->request('GET', '/api/catalog/games/yugioh/sets?q=%20demo1%20');
+        self::assertResponseStatusCodeSame(200);
+        $found = $this->responseList();
+        self::assertIsArray($found[0]);
+        self::assertSame('DEMO1', $found[0]['code']);
+        self::assertEqualsCanonicalizing(['id', 'game', 'code', 'name', 'releaseDate', 'declaredCardCount', 'status'], array_keys($found[0]));
+        self::assertSame('yugioh', $found[0]['game']);
+    }
+
+    public function test_unknown_game_is_404_not_found(): void
+    {
+        $this->loginAsMember();
+
+        foreach (['nope', 'Not A Game!'] as $game) {
+            $this->client->request('GET', '/api/catalog/games/'.rawurlencode($game).'/sets');
+            $this->assertProblem(404, 'not_found');
+        }
+    }
+
+    public function test_get_set_returns_cards_sorted_naturally_with_printings_and_image_urls(): void
+    {
+        $id = $this->loadDemoSets();
+        $this->loginAsMember();
+
+        $this->client->request('GET', '/api/catalog/sets/'.$id);
+
+        self::assertResponseStatusCodeSame(200);
+        $set = $this->responseJson();
+        self::assertSame('DEMO1', $set['code']);
+        self::assertIsArray($set['cards']);
+        $numbers = array_map(static fn (mixed $number): string => \is_string($number) ? $number : '', array_column($set['cards'], 'number'));
+        self::assertNotSame([], $numbers);
+        $sorted = $numbers;
+        natsort($sorted);
+        $sorted = array_values($sorted);
+        self::assertSame($sorted, $numbers);
+        self::assertSame('001', $numbers[0]);
+        self::assertSame(['009', '010'], \array_slice($numbers, 8, 2));
+
+        $card = $set['cards'][0];
+        self::assertIsArray($card);
+        self::assertEqualsCanonicalizing(['id', 'number', 'names', 'attributes', 'imageUrl', 'printings'], array_keys($card));
+        self::assertIsString($card['imageUrl']);
+        self::assertMatchesRegularExpression('#^/api/catalog/images/yugioh/DEMO1/[A-Za-z0-9-]{1,10}\.jpg$#', $card['imageUrl']);
+        self::assertIsArray($card['printings']);
+        self::assertNotSame([], $card['printings']);
+        self::assertIsArray($card['printings'][0]);
+        self::assertIsArray($card['printings'][0]['rarity']);
+        self::assertEqualsCanonicalizing(['code', 'label', 'shortLabel', 'prestige'], array_keys($card['printings'][0]['rarity']));
+        self::assertArrayHasKey('finish', $card['printings'][0]);
+    }
+
+    public function test_get_unknown_set_is_404_not_found(): void
+    {
+        $this->loginAsMember();
+
+        foreach (['0197c4e0-5f3a-7b2c-9d1e-8a4b6c2d1e0f', 'not-a-uuid'] as $id) {
+            $this->client->request('GET', '/api/catalog/sets/'.$id);
+            $this->assertProblem(404, 'not_found');
+        }
+    }
+}

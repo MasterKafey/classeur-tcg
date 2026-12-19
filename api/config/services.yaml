@@ -9,6 +9,8 @@
 parameters:
     # Transport that carries the commands queued with AsyncCommandBus (a worker consumes it).
     app.async_command_transport: async
+    # Card images are kept outside the public directory (git-ignored).
+    app.image_storage_root: '%kernel.project_dir%/var/storage/images'
 
 services:
     # default configuration for services in *this* file
@@ -65,7 +67,7 @@ services:
     App\Catalog\Application\Port\ImageStorage: '@App\Catalog\Infrastructure\Storage\LocalImageStorage'
     App\Catalog\Infrastructure\Storage\LocalImageStorage:
         arguments:
-            $root: '%kernel.project_dir%/var/storage/images'
+            $root: '%app.image_storage_root%'
     App\Catalog\Application\Port\ImageFetcher: '@App\Catalog\Infrastructure\Http\HttpImageFetcher'
     App\Catalog\Infrastructure\Http\HttpImageFetcher:
         arguments:
@@ -118,6 +120,8 @@ when@test:
     parameters:
         # Queued commands run inline in tests, so functional tests see their effect (e-mails) in the same request.
         app.async_command_transport: sync
+        # Tests never touch the real image storage.
+        app.image_storage_root: '%kernel.project_dir%/var/test-storage/images'
 
     services:
         # Public in tests only, so that wiring tests can fetch them from the container.
