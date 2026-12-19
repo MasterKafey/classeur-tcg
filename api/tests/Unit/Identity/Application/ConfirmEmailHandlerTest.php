@@ -13,12 +13,14 @@ use App\Identity\Domain\Event\EmailConfirmed;
 use App\Identity\Domain\Exception\AccountBlocked;
 use App\Identity\Domain\Exception\InvalidToken;
 use App\Identity\Domain\TokenPurpose;
+use App\Identity\Domain\UserId;
 use App\Identity\Domain\UserStatus;
 use App\Identity\Domain\VerificationToken;
 use App\Identity\Domain\VerificationTokenId;
 use App\Tests\Identity\InMemory\FakePasswordHasher;
 use App\Tests\Identity\InMemory\InMemoryUserRepository;
 use App\Tests\Identity\InMemory\InMemoryVerificationTokenRepository;
+use App\Tests\Identity\InMemory\LosingRaceTokenRepository;
 use App\Tests\Identity\InMemory\SequentialTokenGenerator;
 use App\Tests\Identity\InMemory\SpyIdentityMailer;
 use App\Tests\Shared\FrozenClock;
@@ -120,6 +122,36 @@ final class ConfirmEmailHandlerTest extends TestCase
         $stored = $this->tokens->all()[0];
         self::assertNull($stored->consumedAt());
         self::assertTrue($stored->isUsableAt($this->clock->now()));
+        self::assertSame([], $this->events->published);
+    }
+
+    public function test_a_token_whose_user_no_longer_exists_is_invalid(): void
+    {
+        $this->tokens->save(VerificationToken::issue(
+            VerificationTokenId::generate(),
+            UserId::generate(),
+            TokenPurpose::EmailConfirmation,
+            hash('sha256', 'orphan'),
+            $this->clock->now(),
+        ));
+
+        $this->expectException(InvalidToken::class);
+        ($this->handler)(new ConfirmEmail('orphan'));
+    }
+
+    public function test_losing_the_consumption_race_is_an_invalid_token_and_confirms_nothing(): void
+    {
+        $handler = new ConfirmEmailHandler($this->users, new LosingRaceTokenRepository($this->tokens), $this->events, $this->clock);
+
+        try {
+            $handler(new ConfirmEmail($this->token));
+            self::fail('expected InvalidToken');
+        } catch (InvalidToken) {
+        }
+
+        $user = $this->users->findByEmail(Email::fromString('jean@exemple.fr'));
+        self::assertNotNull($user);
+        self::assertSame(UserStatus::Pending, $user->status());
         self::assertSame([], $this->events->published);
     }
 

@@ -4,8 +4,11 @@ declare(strict_types=1);
 
 namespace App\Tests\Functional;
 
+use App\Identity\Domain\Email;
+use App\Identity\Domain\Port\UserRepository;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\BrowserKit\Cookie;
 use Symfony\Component\Mime\Email as MimeEmail;
 
 abstract class ApiTestCase extends WebTestCase
@@ -94,6 +97,58 @@ abstract class ApiTestCase extends WebTestCase
     protected function login(string $email, string $password = self::PASSWORD): void
     {
         $this->postJson('/api/auth/login', ['email' => $email, 'password' => $password]);
+    }
+
+    /**
+     * @param array<string, mixed> $body
+     *
+     * @return array<string, mixed>
+     */
+    protected function patchJson(string $uri, array $body): array
+    {
+        $this->client->request('PATCH', $uri, server: ['CONTENT_TYPE' => 'application/json'], content: json_encode($body, \JSON_THROW_ON_ERROR));
+
+        return $this->responseJson();
+    }
+
+    protected function currentUserId(): string
+    {
+        $this->client->request('GET', '/api/me');
+        self::assertResponseStatusCodeSame(200);
+        $id = $this->responseJson()['id'];
+        self::assertIsString($id);
+
+        return $id;
+    }
+
+    /**
+     * Registers, confirms and promotes an administrator (the console command does this in production).
+     */
+    protected function registerConfirmAndPromote(string $email): void
+    {
+        $this->registerAndConfirm($email);
+        $users = static::getContainer()->get(UserRepository::class);
+        $user = $users->findByEmail(Email::fromString($email));
+        self::assertNotNull($user);
+        $user->grantAdmin();
+        $users->save($user);
+    }
+
+    protected function sessionCookie(): Cookie
+    {
+        $cookie = $this->client->getCookieJar()->get('classeur_session');
+        self::assertNotNull($cookie);
+
+        return $cookie;
+    }
+
+    /**
+     * Makes the single test client act with another session (the browser keeps one cookie jar per "device").
+     */
+    protected function useSession(Cookie $cookie): void
+    {
+        $this->client->getCookieJar()->clear();
+        $this->client->getCookieJar()->set($cookie);
     }
 
     protected function assertProblem(int $status, string $code): void

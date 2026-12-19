@@ -25,6 +25,7 @@ use App\Identity\Domain\VerificationToken;
 use App\Identity\Domain\VerificationTokenId;
 use App\Tests\Identity\InMemory\FakePasswordHasher;
 use App\Tests\Identity\InMemory\InMemoryUserRepository;
+use App\Tests\Identity\InMemory\LosingRaceTokenRepository;
 use App\Tests\Identity\InMemory\InMemoryVerificationTokenRepository;
 use App\Tests\Identity\InMemory\SequentialTokenGenerator;
 use App\Tests\Identity\InMemory\SpyIdentityMailer;
@@ -225,6 +226,22 @@ final class ResetPasswordHandlerTest extends TestCase
         self::assertNotNull($stored);
         self::assertNull($stored->consumedAt());
         self::assertTrue($this->hasher->verify($this->user()->passwordHash(), 'motdepasse-long'));
+        self::assertSame([], $this->events->published);
+    }
+
+    public function test_losing_the_consumption_race_is_an_invalid_token_and_changes_nothing(): void
+    {
+        $token = $this->requestToken();
+        $handler = new ResetPasswordHandler($this->users, new LosingRaceTokenRepository($this->tokens), $this->hasher, $this->events, $this->clock);
+
+        try {
+            $handler(new ResetPassword($token, self::NEW_PASSWORD));
+            self::fail('expected InvalidToken');
+        } catch (InvalidToken) {
+        }
+
+        self::assertTrue($this->hasher->verify($this->user()->passwordHash(), 'motdepasse-long'));
+        self::assertSame(UserStatus::Pending, $this->user()->status());
         self::assertSame([], $this->events->published);
     }
 

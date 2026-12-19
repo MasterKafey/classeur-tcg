@@ -70,6 +70,41 @@ trait VerificationTokenRepositoryContract
         self::assertEquals(new \DateTimeImmutable('2026-01-01 10:30:00+00:00'), $loaded->consumedAt());
     }
 
+    public function test_consume_wins_once_and_persists_the_consumption(): void
+    {
+        $repository = $this->tokenRepository();
+        $token = $this->issue(UserId::generate(), TokenPurpose::PasswordReset, hash('sha256', 'abc'));
+        $repository->save($token);
+        $now = new \DateTimeImmutable('2026-01-01 10:30:00+00:00');
+
+        self::assertTrue($repository->consume($token, $now));
+        self::assertEquals($now, $token->consumedAt());
+        $this->forgetLoadedTokens();
+
+        $loaded = $repository->findByHash(hash('sha256', 'abc'));
+        self::assertNotNull($loaded);
+        self::assertEquals($now, $loaded->consumedAt());
+    }
+
+    public function test_consume_loses_when_the_token_was_already_consumed(): void
+    {
+        $repository = $this->tokenRepository();
+        $token = $this->issue(UserId::generate(), TokenPurpose::PasswordReset, hash('sha256', 'abc'));
+        $repository->save($token);
+        $first = new \DateTimeImmutable('2026-01-01 10:30:00+00:00');
+        self::assertTrue($repository->consume($token, $first));
+        $this->forgetLoadedTokens();
+
+        $rival = $repository->findByHash(hash('sha256', 'abc'));
+        self::assertNotNull($rival);
+
+        self::assertFalse($repository->consume($rival, new \DateTimeImmutable('2026-01-01 10:31:00+00:00')));
+        $this->forgetLoadedTokens();
+        $loaded = $repository->findByHash(hash('sha256', 'abc'));
+        self::assertNotNull($loaded);
+        self::assertEquals($first, $loaded->consumedAt());
+    }
+
     public function test_remove_for_user_without_purpose_removes_every_token_of_that_user_only(): void
     {
         $repository = $this->tokenRepository();
