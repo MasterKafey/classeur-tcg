@@ -11,3 +11,12 @@ Le code est écrit en anglais ; ce glossaire relie chaque terme français du doc
 | Mouvement | `Movement` |
 | Cote | `Price` |
 | Jeton | `VerificationToken` |
+| Jeu | `Game` |
+| Carte | `Card` |
+| Rareté | `Rarity` |
+| Finition | `Finish` |
+| SourceCatalogue | `CatalogSource` |
+| RèglesDuJeu | `GameRules` |
+| StockageImages | `ImageStorage` |
+| ExtensionSuivie | `FollowedSet` |
+| Demande de synchronisation | `SetDemand` |
