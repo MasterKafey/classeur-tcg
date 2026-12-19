@@ -1,0 +1,9 @@
+{
+  "app": { "name": "Classeur" },
+  "auth": {
+    "login": { "title": "Connexion" },
+    "register": { "title": "Inscription" }
+  },
+  "home": { "title": "Accueil" },
+  "errors": { "unknown_error": "Une erreur inattendue est survenue." }
+}

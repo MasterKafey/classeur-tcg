@@ -1,0 +1,29 @@
+/// <reference types="vitest/config" />
+import { defineConfig } from 'vite';
+import react from '@vitejs/plugin-react';
+import { Agent } from 'node:https';
+
+// Dans le conteneur, l'API est joignable via https://php (certificat auto-signé).
+const apiTarget = process.env.API_PROXY_TARGET ?? 'https://localhost:8453';
+
+export default defineConfig({
+  plugins: [react()],
+  server: {
+    port: 5173,
+    strictPort: true,
+    proxy: {
+      // Caddy ne sert que le nom « localhost » en TLS : on le présente (SNI + Host) tout en joignant le service php.
+      '/api': {
+        target: apiTarget,
+        secure: false,
+        headers: { Host: 'localhost' },
+        agent: new Agent({ servername: 'localhost', rejectUnauthorized: false }),
+      },
+    },
+  },
+  test: {
+    environment: 'jsdom',
+    globals: true,
+    setupFiles: ['./src/test-setup.ts'],
+  },
+});
