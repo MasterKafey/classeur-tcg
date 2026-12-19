@@ -37,8 +37,6 @@ services:
         resource: '../src/'
         exclude:
             - '../src/*/Domain/'
-            # wired in Task 3 (needs a CatalogSource)
-            - '../src/Catalog/Infrastructure/Game/YuGiOh/YuGiOhModule.php'
 
     App\Shared\Application\CommandBus: '@App\Shared\Infrastructure\Messenger\MessengerCommandBus'
     App\Shared\Application\AsyncCommandBus: '@App\Shared\Infrastructure\Messenger\MessengerAsyncCommandBus'
@@ -54,6 +52,28 @@ services:
     App\Catalog\Application\Port\GameRegistry: '@App\Catalog\Infrastructure\Game\TaggedGameRegistry'
     App\Catalog\Infrastructure\Game\TaggedGameRegistry:
         arguments: [!tagged_iterator app.game_module]
+
+    # Yu-Gi-Oh!: the source is chosen by CATALOG_SOURCE (ygoprodeck | fixture), see YuGiOhSourceSelector.
+    App\Catalog\Infrastructure\Game\YuGiOh\YuGiOhModule:
+        arguments:
+            $source: '@app.catalog.yugioh_source'
+    app.catalog.yugioh_source:
+        class: App\Catalog\Domain\Port\CatalogSource
+        factory: ['@App\Catalog\Infrastructure\Game\YuGiOh\YuGiOhSourceSelector', 'select']
+        arguments: ['%env(CATALOG_SOURCE)%']
+    App\Catalog\Infrastructure\Game\YuGiOh\YgoProDeckSource:
+        arguments:
+            $client: '@ygoprodeck.client'
+            $cache: '@cache.catalog_source'
+    App\Catalog\Infrastructure\Game\YuGiOh\FixtureYuGiOhSource:
+        arguments:
+            $directory: '%kernel.project_dir%/fixtures/catalog/yugioh'
+
+    # One delay per host for every HTTP client of the app (respect of the sources).
+    App\Catalog\Infrastructure\Http\ThrottledHttpClient:
+        decorates: http_client.transport
+        arguments: ['@.inner']
+    App\Catalog\Infrastructure\Http\Sleeper: '@App\Catalog\Infrastructure\Http\SystemSleeper'
 
     # Domain service (the Domain directory is not scanned).
     App\Identity\Domain\AdminGuard: ~
@@ -92,3 +112,6 @@ when@test:
         App\Identity\Domain\Port\PasswordHasher: { alias: 'App\Identity\Infrastructure\Security\SymfonyPasswordHasher', public: true }
         App\Identity\Domain\Port\TokenGenerator: { alias: 'App\Identity\Infrastructure\Security\RandomTokenGenerator', public: true }
         App\Identity\Domain\Port\IdentityMailer: { alias: 'App\Identity\Infrastructure\Mailer\SymfonyIdentityMailer', public: true }
+        App\Catalog\Application\Port\GameRegistry: { alias: 'App\Catalog\Infrastructure\Game\TaggedGameRegistry', public: true }
+        # Transport of every HTTP client in tests (framework.yaml): the tests queue responses and read the requests.
+        App\Tests\Shared\Http\RecordingResponseFactory: { public: true }

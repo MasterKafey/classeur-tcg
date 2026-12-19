@@ -1,0 +1,81 @@
+[
+    {
+        "id": "900101",
+        "number": "001",
+        "names": {
+            "en": "Clockwork Gull",
+            "fr": "Mouette Mécanique"
+        },
+        "type": "Normal Monster",
+        "race": "Winged Beast",
+        "rarities": [
+            "Common"
+        ]
+    },
+    {
+        "id": "900102",
+        "number": "002",
+        "names": {
+            "en": "Tidegear Diver",
+            "fr": "Plongeur Rouage-Marée"
+        },
+        "type": "Effect Monster",
+        "race": "Machine",
+        "rarities": [
+            "Common"
+        ]
+    },
+    {
+        "id": "900103",
+        "number": "003",
+        "names": {
+            "en": "Brass Leviathan",
+            "fr": "Léviathan de Laiton"
+        },
+        "type": "Xyz Monster",
+        "race": "Sea Serpent",
+        "rarities": [
+            "Ultra Rare"
+        ]
+    },
+    {
+        "id": "900104",
+        "number": "004",
+        "names": {
+            "en": "Spring-Coil Current",
+            "fr": "Courant Remonté"
+        },
+        "type": "Spell Card",
+        "race": "Normal",
+        "rarities": [
+            "Rare"
+        ]
+    },
+    {
+        "id": "900105",
+        "number": "005",
+        "names": {
+            "en": "Gearwork Reef",
+            "fr": "Récif d'Engrenages"
+        },
+        "type": "Spell Card",
+        "race": "Field",
+        "rarities": [
+            "Super Rare"
+        ]
+    },
+    {
+        "id": "900106",
+        "number": "006",
+        "names": {
+            "en": "Undertow Spring",
+            "fr": "Ressort du Ressac"
+        },
+        "type": "Trap Card",
+        "race": "Continuous",
+        "rarities": [
+            "Common",
+            "Secret Rare"
+        ]
+    }
+]

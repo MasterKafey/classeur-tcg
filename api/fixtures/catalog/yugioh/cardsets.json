@@ -1,0 +1,14 @@
+[
+    {
+        "code": "DEMO1",
+        "name": "Demo Set: Mistwardens",
+        "release_date": "2026-01-16",
+        "card_count": 12
+    },
+    {
+        "code": "DEMO2",
+        "name": "Demo Set: Clockwork Tides",
+        "release_date": "2026-06-12",
+        "card_count": 6
+    }
+]

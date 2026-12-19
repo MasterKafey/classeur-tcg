@@ -13,6 +13,7 @@ services:
       APP_SECRET: ${APP_SECRET:-dev_only_not_a_secret}
       MAILER_DSN: smtp://mailer:1025
       APP_WEB_URL: ${APP_WEB_URL:-http://localhost:5173}
+      CATALOG_SOURCE: ${CATALOG_SOURCE:-ygoprodeck}
     volumes:
       - caddy_data:/data
       - caddy_config:/config
@@ -48,6 +49,7 @@ services:
       APP_SECRET: ${APP_SECRET:-dev_only_not_a_secret}
       MAILER_DSN: smtp://mailer:1025
       APP_WEB_URL: ${APP_WEB_URL:-http://localhost:5173}
+      CATALOG_SOURCE: ${CATALOG_SOURCE:-ygoprodeck}
       # composer install et migrations sont faits par le service php (même bind mount en dev).
       SKIP_BOOTSTRAP: "1"
     healthcheck:
