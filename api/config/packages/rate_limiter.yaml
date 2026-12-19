@@ -1,0 +1,17 @@
+# yaml-language-server: $schema=../schema.json
+framework:
+    rate_limiter:
+        # Sign-ups: 5 per hour and per IP address.
+        registration:
+            policy: sliding_window
+            limit: 5
+            interval: '1 hour'
+        # Password reset and confirmation e-mails: 3 per hour and per address, 10 per hour and per IP.
+        password_reset_email:
+            policy: sliding_window
+            limit: 3
+            interval: '1 hour'
+        password_reset_ip:
+            policy: sliding_window
+            limit: 10
+            interval: '1 hour'

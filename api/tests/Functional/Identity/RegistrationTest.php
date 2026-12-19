@@ -23,8 +23,9 @@ final class RegistrationTest extends ApiTestCase
         $this->postJson('/api/auth/register', ['email' => 'jean@exemple.fr', 'displayName' => 'Autre', 'password' => self::PASSWORD]);
 
         self::assertResponseStatusCodeSame(202);
-        self::assertQueuedEmailCount(1);
-        self::assertStringContainsString('déjà', (string) self::getMailerMessage()?->getSubject());
+        // The queue accumulates across the requests of a test: confirmation e-mail, then the "already registered" one.
+        self::assertQueuedEmailCount(2);
+        self::assertStringContainsString('déjà', (string) $this->lastEmail(1)->getSubject());
     }
 
     public function test_a_nine_character_password_is_rejected_with_a_violation(): void
@@ -32,23 +33,23 @@ final class RegistrationTest extends ApiTestCase
         $this->postJson('/api/auth/register', ['email' => 'jean@exemple.fr', 'displayName' => 'Jean', 'password' => '123456789']);
 
         $this->assertProblem(422, 'validation_failed');
-        self::assertSame(['field' => 'password', 'code' => 'invalid_password'], $this->responseJson()['violations'][0]);
+        self::assertSame(['field' => 'password', 'code' => 'invalid_password'], $this->firstViolation());
         self::assertQueuedEmailCount(0);
     }
 
     public function test_each_invalid_field_is_reported_with_its_own_code(): void
     {
         $this->postJson('/api/auth/register', ['email' => 'pas-un-email', 'displayName' => 'Jean', 'password' => self::PASSWORD]);
-        self::assertSame(['field' => 'email', 'code' => 'invalid_email'], $this->responseJson()['violations'][0]);
+        self::assertSame(['field' => 'email', 'code' => 'invalid_email'], $this->firstViolation());
 
         $this->postJson('/api/auth/register', ['email' => 'jean@exemple.fr', 'displayName' => 'J', 'password' => self::PASSWORD]);
-        self::assertSame(['field' => 'displayName', 'code' => 'invalid_display_name'], $this->responseJson()['violations'][0]);
+        self::assertSame(['field' => 'displayName', 'code' => 'invalid_display_name'], $this->firstViolation());
 
         $this->postJson('/api/auth/register', ['email' => 'jean@exemple.fr', 'displayName' => 'Jean', 'password' => self::PASSWORD, 'cardLanguage' => 'jp']);
-        self::assertSame(['field' => 'cardLanguage', 'code' => 'invalid_card_language'], $this->responseJson()['violations'][0]);
+        self::assertSame(['field' => 'cardLanguage', 'code' => 'invalid_card_language'], $this->firstViolation());
 
         $this->postJson('/api/auth/register', ['email' => ['x'], 'displayName' => 'Jean', 'password' => self::PASSWORD]);
-        self::assertSame(['field' => 'email', 'code' => 'invalid_email'], $this->responseJson()['violations'][0]);
+        self::assertSame(['field' => 'email', 'code' => 'invalid_email'], $this->firstViolation());
     }
 
     public function test_registration_then_confirmation_link_then_login(): void
@@ -78,7 +79,8 @@ final class RegistrationTest extends ApiTestCase
         $this->register('jean@exemple.fr');
         $this->postJson('/api/auth/resend-confirmation', ['email' => 'jean@exemple.fr']);
         self::assertResponseStatusCodeSame(202);
-        self::assertQueuedEmailCount(1);
+        // Confirmation e-mail of the registration, then the new one.
+        self::assertQueuedEmailCount(2);
     }
 
     public function test_resend_confirmation_rejects_a_malformed_email(): void
@@ -86,6 +88,6 @@ final class RegistrationTest extends ApiTestCase
         $this->postJson('/api/auth/resend-confirmation', ['email' => 'nope']);
 
         $this->assertProblem(422, 'validation_failed');
-        self::assertSame(['field' => 'email', 'code' => 'invalid_email'], $this->responseJson()['violations'][0]);
+        self::assertSame(['field' => 'email', 'code' => 'invalid_email'], $this->firstViolation());
     }
 }

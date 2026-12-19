@@ -61,7 +61,7 @@ final class CsrfAndErrorsTest extends ApiTestCase
     public function test_unknown_routes_and_methods_are_problems(): void
     {
         $this->client->request('GET', '/api/nope');
-        $this->assertProblem(401, 'unauthenticated');
+        $this->assertProblem(404, 'not_found');
 
         $this->client->request('GET', '/api/auth/register');
         $this->assertProblem(405, 'method_not_allowed');
@@ -83,10 +83,16 @@ final class CsrfAndErrorsTest extends ApiTestCase
 
         self::assertResponseStatusCodeSame(200);
         $doc = $this->responseJson();
+        $paths = $doc['paths'] ?? null;
+        $components = $doc['components'] ?? null;
+        self::assertIsArray($paths);
+        self::assertIsArray($components);
         foreach (['/api/auth/register', '/api/auth/confirm-email', '/api/auth/resend-confirmation', '/api/auth/login', '/api/auth/logout', '/api/me'] as $path) {
-            self::assertArrayHasKey($path, $doc['paths']);
+            self::assertArrayHasKey($path, $paths);
         }
-        self::assertArrayHasKey('MeResponse', $doc['components']['schemas']);
-        self::assertArrayHasKey('Problem', $doc['components']['schemas']);
+        self::assertIsArray($components['schemas'] ?? null);
+        foreach (['MeResponse', 'ProblemResponse', 'Violation'] as $schema) {
+            self::assertArrayHasKey($schema, $components['schemas']);
+        }
     }
 }

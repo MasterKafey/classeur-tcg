@@ -68,8 +68,10 @@ final class LoginTest extends ApiTestCase
         self::assertSame('Jean', $me['displayName']);
         self::assertSame('fr', $me['cardLanguage']);
         self::assertSame(['ROLE_USER'], $me['roles']);
+        self::assertIsString($me['id']);
         self::assertMatchesRegularExpression('/^[0-9a-f-]{36}$/', $me['id']);
-        self::assertNotFalse(new \DateTimeImmutable($me['createdAt']));
+        self::assertIsString($me['createdAt']);
+        self::assertSame($me['createdAt'], (new \DateTimeImmutable($me['createdAt']))->format(\DateTimeInterface::ATOM));
         self::assertArrayNotHasKey('password', $me);
     }
 
@@ -129,7 +131,8 @@ final class LoginTest extends ApiTestCase
 
         $cookie = $this->client->getResponse()->headers->getCookies()[0] ?? null;
         self::assertNotNull($cookie);
-        self::assertSame('classeur_session', $cookie->getName());
+        // The test environment uses a mock session storage whose cookie name is fixed: check the configured name.
+        self::assertSame('classeur_session', static::getContainer()->getParameter('session.storage.options')['name']);
         self::assertTrue($cookie->isHttpOnly());
         self::assertSame('lax', $cookie->getSameSite());
         self::assertGreaterThan(time() + 29 * 86400, $cookie->getExpiresTime());

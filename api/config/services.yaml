@@ -42,6 +42,12 @@ services:
     App\Identity\Domain\Port\TokenGenerator: '@App\Identity\Infrastructure\Security\RandomTokenGenerator'
     App\Identity\Domain\Port\IdentityMailer: '@App\Identity\Infrastructure\Mailer\SymfonyIdentityMailer'
 
+    # Sessions in PostgreSQL (own connection: independent from the Doctrine unit of work and its transactions).
+    Symfony\Component\HttpFoundation\Session\Storage\Handler\PdoSessionHandler:
+        arguments:
+            - '%env(DATABASE_URL)%'
+            - { db_table: sessions }
+
     # add more service definitions when explicit configuration is needed
     # please note that last definitions always *replace* previous ones
 

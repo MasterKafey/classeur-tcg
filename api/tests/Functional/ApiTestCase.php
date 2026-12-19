@@ -6,6 +6,7 @@ namespace App\Tests\Functional;
 
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\Mime\Email as MimeEmail;
 
 abstract class ApiTestCase extends WebTestCase
 {
@@ -39,7 +40,35 @@ abstract class ApiTestCase extends WebTestCase
     {
         $content = (string) $this->client->getResponse()->getContent();
 
-        return '' === $content ? [] : json_decode($content, true, flags: \JSON_THROW_ON_ERROR);
+        if ('' === $content) {
+            return [];
+        }
+
+        $data = json_decode($content, true, flags: \JSON_THROW_ON_ERROR);
+        self::assertIsArray($data);
+
+        /** @var array<string, mixed> $data */
+        return $data;
+    }
+
+    /**
+     * @return array<mixed>
+     */
+    protected function firstViolation(): array
+    {
+        $violations = $this->responseJson()['violations'] ?? null;
+        self::assertIsArray($violations);
+        self::assertIsArray($violations[0] ?? null);
+
+        return $violations[0];
+    }
+
+    protected function lastEmail(int $index = 0): MimeEmail
+    {
+        $message = self::getMailerMessage($index);
+        self::assertInstanceOf(MimeEmail::class, $message);
+
+        return $message;
     }
 
     protected function register(string $email, string $displayName = 'Jean'): void
@@ -50,9 +79,7 @@ abstract class ApiTestCase extends WebTestCase
 
     protected function confirmationToken(): string
     {
-        $email = self::getMailerMessage();
-        self::assertNotNull($email);
-        self::assertSame(1, preg_match('/token=([A-Za-z0-9_%.-]+)/', (string) $email->getHtmlBody(), $matches));
+        self::assertSame(1, preg_match('/token=([A-Za-z0-9_%.-]+)/', (string) $this->lastEmail()->getHtmlBody(), $matches));
 
         return urldecode($matches[1]);
     }

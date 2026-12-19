@@ -1,0 +1,18 @@
+nelmio_api_doc:
+    documentation:
+        info:
+            title: Classeur API
+            description: API of the Classeur trading card collection manager. Errors are application/problem+json.
+            version: 0.1.0
+        components:
+            securitySchemes:
+                SessionCookie:
+                    type: apiKey
+                    in: cookie
+                    name: classeur_session
+        security:
+            - SessionCookie: []
+    areas:
+        default:
+            path_patterns:
+                - ^/api(?!/doc)
