@@ -10,6 +10,9 @@ use PHPUnit\Framework\TestCase;
 
 final class SecurityUserTest extends TestCase
 {
+    /**
+     * @param list<string> $roles
+     */
     private function user(string $status = 'active', array $roles = ['ROLE_USER'], string $hash = 'hash-1'): SecurityUser
     {
         return new SecurityUser(
