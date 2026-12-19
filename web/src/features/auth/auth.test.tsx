@@ -176,6 +176,16 @@ describe('Mot de passe oublié et réinitialisation', () => {
     expect(api.called('POST /api/auth/password-reset/confirm')).toHaveLength(1);
   });
 
+  it('sans jeton, affiche le lien invalide et renvoie vers « mot de passe oublié »', async () => {
+    const api = mockApi({});
+    renderRoute('/reinitialiser-mot-de-passe');
+
+    expect(await screen.findByText('Ce lien est invalide ou expiré.')).toBeInTheDocument();
+    expect(screen.queryByLabelText('Nouveau mot de passe')).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Recevoir un nouveau lien' })).toHaveAttribute('href', '/mot-de-passe-oublie');
+    expect(api.called('POST /api/auth/password-reset/confirm')).toHaveLength(0);
+  });
+
   it('retire le jeton de l’adresse mais l’envoie à l’API', async () => {
     const api = mockApi({ 'POST /api/auth/password-reset/confirm': reply.empty(204) });
     const { router } = renderRoute('/reinitialiser-mot-de-passe?token=secret');

@@ -41,7 +41,7 @@ final readonly class SymfonyIdentityMailer implements IdentityMailer
     public function sendAlreadyRegistered(User $user): void
     {
         $this->send($user, 'Tu as déjà un compte Classeur', 'identity/email/already_registered.html.twig', [
-            'resetUrl' => $this->webUrl.'/reinitialiser-mot-de-passe',
+            'resetUrl' => $this->webUrl.'/mot-de-passe-oublie',
         ]);
     }
 

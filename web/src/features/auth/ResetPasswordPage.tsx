@@ -49,6 +49,23 @@ export function ResetPasswordPage() {
     );
   }
 
+  if (token === '') {
+    return (
+      <section className="card auth-card">
+        <h1>{t('auth.reset.title')}</h1>
+        <p className="form-err" role="alert">
+          {t('errors.invalid_token')}
+        </p>
+        <Link className="btn primary wide" to="/mot-de-passe-oublie">
+          {t('auth.reset.newLink')}
+        </Link>
+        <p className="auth-links">
+          <Link to="/connexion">{t('common.back_to_login')}</Link>
+        </p>
+      </section>
+    );
+  }
+
   const general = generalError(t, error, ['password']);
 
   return (

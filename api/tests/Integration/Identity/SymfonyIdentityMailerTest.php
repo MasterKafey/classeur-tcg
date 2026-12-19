@@ -81,7 +81,8 @@ final class SymfonyIdentityMailerTest extends KernelTestCase
         $email = $this->lastEmail();
         self::assertEmailAddressContains($email, 'To', 'jean@exemple.fr');
         self::assertEmailHeaderSame($email, 'Subject', 'Tu as déjà un compte Classeur');
-        self::assertEmailHtmlBodyContains($email, 'http://localhost:5173/reinitialiser-mot-de-passe');
+        self::assertEmailHtmlBodyContains($email, 'http://localhost:5173/mot-de-passe-oublie');
+        self::assertEmailHtmlBodyNotContains($email, '/reinitialiser-mot-de-passe');
     }
 
     public function test_password_reset_email_contains_the_reset_link(): void
