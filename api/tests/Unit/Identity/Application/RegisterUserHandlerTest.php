@@ -7,17 +7,25 @@ namespace App\Tests\Unit\Identity\Application;
 use App\Identity\Application\Command\RegisterUser;
 use App\Identity\Application\Command\RegisterUserHandler;
 use App\Identity\Domain\CardLanguage;
+use App\Identity\Domain\DisplayName;
 use App\Identity\Domain\Email;
 use App\Identity\Domain\Event\UserRegistered;
+use App\Identity\Domain\Exception\EmailAlreadyUsed;
 use App\Identity\Domain\Exception\InvalidCardLanguage;
 use App\Identity\Domain\Exception\InvalidDisplayName;
 use App\Identity\Domain\Exception\InvalidEmail;
 use App\Identity\Domain\Exception\InvalidPassword;
+use App\Identity\Domain\Exception\UserNotFound;
+use App\Identity\Domain\HashedPassword;
+use App\Identity\Domain\Port\UserRepository;
 use App\Identity\Domain\TokenPurpose;
+use App\Identity\Domain\User;
+use App\Identity\Domain\UserId;
 use App\Identity\Domain\UserStatus;
 use App\Tests\Identity\InMemory\FakePasswordHasher;
 use App\Tests\Identity\InMemory\InMemoryUserRepository;
 use App\Tests\Identity\InMemory\InMemoryVerificationTokenRepository;
+use App\Tests\Identity\InMemory\RacingUserRepository;
 use App\Tests\Identity\InMemory\SequentialTokenGenerator;
 use App\Tests\Identity\InMemory\SpyIdentityMailer;
 use App\Tests\Shared\FrozenClock;
@@ -118,6 +126,82 @@ final class RegisterUserHandlerTest extends TestCase
         ($this->handler)(new RegisterUser('jean@exemple.fr', 'Jean', 'motdepasse-long'));
 
         self::assertSame(2, $this->hasher->hashCalls);
+    }
+
+    public function test_register_losing_a_race_on_the_email_falls_back_to_already_registered(): void
+    {
+        $competitor = User::register(
+            UserId::generate(),
+            Email::fromString('jean@exemple.fr'),
+            DisplayName::fromString('Concurrent'),
+            HashedPassword::fromString('hash'),
+            CardLanguage::French,
+            $this->clock->now(),
+        );
+        $handler = new RegisterUserHandler(
+            new RacingUserRepository($this->users, $competitor),
+            $this->tokens,
+            $this->hasher,
+            new SequentialTokenGenerator(),
+            $this->mailer,
+            $this->events,
+            $this->clock,
+        );
+
+        $handler(new RegisterUser('jean@exemple.fr', 'Jean', 'motdepasse-long'));
+
+        self::assertSame(1, $this->users->search('', 1, 10)['total']);
+        self::assertSame([$competitor], $this->mailer->alreadyRegistered);
+        self::assertSame([], $this->mailer->confirmations);
+        self::assertSame([], $this->tokens->all());
+        self::assertSame([], $this->events->published);
+    }
+
+    public function test_register_rethrows_the_conflict_when_the_competitor_has_vanished(): void
+    {
+        $users = new class implements UserRepository {
+            public function save(User $user): void
+            {
+                throw new EmailAlreadyUsed();
+            }
+
+            public function get(UserId $id): User
+            {
+                throw new UserNotFound();
+            }
+
+            public function findByEmail(Email $email): ?User
+            {
+                return null;
+            }
+
+            public function remove(User $user): void
+            {
+            }
+
+            public function countActiveAdmins(): int
+            {
+                return 0;
+            }
+
+            public function search(string $q, int $page, int $perPage): array
+            {
+                return ['items' => [], 'total' => 0];
+            }
+        };
+        $handler = new RegisterUserHandler(
+            $users,
+            $this->tokens,
+            $this->hasher,
+            new SequentialTokenGenerator(),
+            $this->mailer,
+            $this->events,
+            $this->clock,
+        );
+
+        $this->expectException(EmailAlreadyUsed::class);
+
+        $handler(new RegisterUser('jean@exemple.fr', 'Jean', 'motdepasse-long'));
     }
 
     public function test_register_rejects_invalid_email(): void

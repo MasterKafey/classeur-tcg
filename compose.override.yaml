@@ -15,6 +15,14 @@ services:
       - host.docker.internal:host-gateway
     tty: true
 
+  worker:
+    volumes:
+      - ./api:/app
+      - /app/var
+    environment:
+      APP_ENV: "${APP_ENV:-dev}"
+      XDEBUG_MODE: "off"
+
   web:
     image: node:24
     working_dir: /app

@@ -7,6 +7,7 @@ namespace App\Identity\Application\Command;
 use App\Identity\Domain\CardLanguage;
 use App\Identity\Domain\DisplayName;
 use App\Identity\Domain\Email;
+use App\Identity\Domain\Exception\EmailAlreadyUsed;
 use App\Identity\Domain\PlainPassword;
 use App\Identity\Domain\Port\IdentityMailer;
 use App\Identity\Domain\Port\PasswordHasher;
@@ -60,7 +61,16 @@ final readonly class RegisterUserHandler implements CommandHandler
             $cardLanguage,
             $now,
         );
-        $this->users->save($user);
+
+        try {
+            $this->users->save($user);
+        } catch (EmailAlreadyUsed $conflict) {
+            // A concurrent registration took the address after our lookup: same outcome as above.
+            $existing = $this->users->findByEmail($email) ?? throw $conflict;
+            $this->mailer->sendAlreadyRegistered($existing);
+
+            return;
+        }
 
         $token = $this->tokenGenerator->generate();
         $this->tokens->save(VerificationToken::issue(

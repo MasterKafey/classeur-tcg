@@ -96,6 +96,13 @@ final class UuidTest extends TestCase
         self::assertFalse($a->equals($b));
     }
 
+    public function test_it_is_stringable_so_that_the_orm_can_use_it_as_an_identifier(): void
+    {
+        $id = SampleId::fromString('018f3c2a-1b2c-7d3e-8f4a-5b6c7d8e9f00');
+
+        self::assertSame('018f3c2a-1b2c-7d3e-8f4a-5b6c7d8e9f00', (string) $id);
+    }
+
     public function test_frozen_clock_advances(): void
     {
         $clock = new FrozenClock('2026-01-01 10:00:00');

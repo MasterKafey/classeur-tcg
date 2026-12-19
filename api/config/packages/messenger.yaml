@@ -8,24 +8,34 @@ messenger:
             default_middleware:
                 enabled: true
                 allow_no_handlers: true
-    # Uncomment this (and the failed transport below) to send failed messages to this transport for later handling.
-    # failure_transport: failed
+
+    failure_transport: failed
 
     transports:
-        # https://symfony.com/doc/current/messenger.html#transport-configuration
-        # async: '%env(MESSENGER_TRANSPORT_DSN)%'
-        # failed:
-        #     dsn: 'doctrine://default?queue_name=failed'
-        #     sign: true
+        # Slow or fallible side effects (SMTP) run in a worker: bin/console messenger:consume async.
+        # Tables are created by a migration (auto_setup=0): no DDL at runtime, no surprise in production.
+        async:
+            dsn: '%env(MESSENGER_TRANSPORT_DSN)%'
+            options:
+                use_notify: false
+            retry_strategy:
+                max_retries: 3
+                delay: 1000
+                multiplier: 4
+        # Messages whose retries are exhausted; inspect with messenger:failed:show, replay with messenger:failed:retry.
+        failed:
+            dsn: '%env(MESSENGER_TRANSPORT_DSN)%'
+            options:
+                queue_name: failed
+                use_notify: false
         sync: 'sync://'
 
     routing:
-        # Route your messages to the transports
-        # 'App\Message\YourMessage': async
+        Symfony\Component\Mailer\Messenger\SendEmailMessage: async
 
-# when@test:
-#    messenger:
-#        transports:
-#            # replace with your transport name here (e.g., my_transport: 'in-memory://')
-#            # For more Messenger testing tools, see https://github.com/zenstruck/messenger-test
-#            async: 'in-memory://'
+when@test:
+    messenger:
+        transports:
+            # Nothing is delivered in tests: queued e-mails are asserted with MailerAssertionsTrait.
+            async: 'in-memory://'
+            failed: 'in-memory://'

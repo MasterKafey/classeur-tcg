@@ -1,0 +1,106 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Identity\Infrastructure\Persistence\Doctrine;
+
+use App\Identity\Domain\Email;
+use App\Identity\Domain\Exception\EmailAlreadyUsed;
+use App\Identity\Domain\Exception\UserNotFound;
+use App\Identity\Domain\Port\UserRepository;
+use App\Identity\Domain\User;
+use App\Identity\Domain\UserId;
+use App\Identity\Domain\UserStatus;
+use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
+use Doctrine\ORM\EntityManagerInterface;
+use Doctrine\Persistence\ManagerRegistry;
+
+final readonly class DoctrineUserRepository implements UserRepository
+{
+    private const EMAIL_UNIQUE_CONSTRAINT = 'uniq_identity_user_email';
+
+    /**
+     * The registry is injected rather than the EntityManager: a failed flush closes the
+     * EntityManager for good, so a fresh one must be read from the registry after a reset.
+     */
+    public function __construct(private ManagerRegistry $registry)
+    {
+    }
+
+    public function save(User $user): void
+    {
+        $entityManager = $this->entityManager();
+
+        try {
+            $entityManager->persist($user);
+            $entityManager->flush();
+        } catch (UniqueConstraintViolationException $exception) {
+            if (!str_contains($exception->getMessage(), self::EMAIL_UNIQUE_CONSTRAINT)) {
+                throw $exception;
+            }
+
+            // The failed flush closed the EntityManager: give the application a fresh one.
+            $this->registry->resetManager();
+
+            throw new EmailAlreadyUsed(previous: $exception);
+        }
+    }
+
+    public function get(UserId $id): User
+    {
+        return $this->entityManager()->find(User::class, $id) ?? throw new UserNotFound();
+    }
+
+    public function findByEmail(Email $email): ?User
+    {
+        return $this->entityManager()->getRepository(User::class)->findOneBy(['email' => $email]);
+    }
+
+    public function remove(User $user): void
+    {
+        $entityManager = $this->entityManager();
+        $managed = $entityManager->find(User::class, $user->id());
+        if (null === $managed) {
+            return;
+        }
+
+        $entityManager->remove($managed);
+        $entityManager->flush();
+    }
+
+    public function countActiveAdmins(): int
+    {
+        return (int) $this->entityManager()->createQuery(
+            'SELECT COUNT(u.id) FROM '.User::class.' u WHERE u.admin = true AND u.status = :status',
+        )->setParameter('status', UserStatus::Active)->getSingleScalarResult();
+    }
+
+    public function search(string $q, int $page, int $perPage): array
+    {
+        // "!" is the LIKE escape character, so that %, _ and ! typed by the user match literally.
+        $pattern = '%'.strtr(mb_strtolower(trim($q)), ['!' => '!!', '%' => '!%', '_' => '!_']).'%';
+        $entityManager = $this->entityManager();
+        $where = "WHERE LOWER(u.email) LIKE :pattern ESCAPE '!' OR LOWER(u.displayName) LIKE :pattern ESCAPE '!'";
+
+        $total = (int) $entityManager->createQuery('SELECT COUNT(u.id) FROM '.User::class.' u '.$where)
+            ->setParameter('pattern', $pattern)
+            ->getSingleScalarResult();
+
+        /** @var list<User> $items */
+        $items = $entityManager->createQuery('SELECT u FROM '.User::class.' u '.$where.' ORDER BY u.createdAt ASC, u.id ASC')
+            ->setParameter('pattern', $pattern)
+            ->setFirstResult(($page - 1) * $perPage)
+            ->setMaxResults($perPage)
+            ->getResult();
+
+        return ['items' => $items, 'total' => $total];
+    }
+
+    private function entityManager(): EntityManagerInterface
+    {
+        $entityManager = $this->registry->getManagerForClass(User::class);
+        \assert($entityManager instanceof EntityManagerInterface);
+
+        return $entityManager;
+    }
+}

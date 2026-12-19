@@ -29,13 +29,18 @@ services:
         resource: '../src/'
         exclude:
             - '../src/*/Domain/'
-            # TODO(Task 7): remove once the Identity adapters (repositories, hasher, mailer...) are wired.
-            - '../src/Identity/Application/'
 
     App\Shared\Application\CommandBus: '@App\Shared\Infrastructure\Messenger\MessengerCommandBus'
     App\Shared\Application\QueryBus: '@App\Shared\Infrastructure\Messenger\MessengerQueryBus'
     App\Shared\Application\EventPublisher: '@App\Shared\Infrastructure\Messenger\MessengerEventPublisher'
     App\Shared\Domain\Clock: '@App\Shared\Infrastructure\SystemClock'
+
+    # Identity ports -> adapters
+    App\Identity\Domain\Port\UserRepository: '@App\Identity\Infrastructure\Persistence\Doctrine\DoctrineUserRepository'
+    App\Identity\Domain\Port\VerificationTokenRepository: '@App\Identity\Infrastructure\Persistence\Doctrine\DoctrineVerificationTokenRepository'
+    App\Identity\Domain\Port\PasswordHasher: '@App\Identity\Infrastructure\Security\SymfonyPasswordHasher'
+    App\Identity\Domain\Port\TokenGenerator: '@App\Identity\Infrastructure\Security\RandomTokenGenerator'
+    App\Identity\Domain\Port\IdentityMailer: '@App\Identity\Infrastructure\Mailer\SymfonyIdentityMailer'
 
     # add more service definitions when explicit configuration is needed
     # please note that last definitions always *replace* previous ones
@@ -47,3 +52,8 @@ when@test:
         App\Shared\Application\QueryBus: { alias: 'App\Shared\Infrastructure\Messenger\MessengerQueryBus', public: true }
         App\Shared\Application\EventPublisher: { alias: 'App\Shared\Infrastructure\Messenger\MessengerEventPublisher', public: true }
         App\Shared\Domain\Clock: { alias: 'App\Shared\Infrastructure\SystemClock', public: true }
+        App\Identity\Domain\Port\UserRepository: { alias: 'App\Identity\Infrastructure\Persistence\Doctrine\DoctrineUserRepository', public: true }
+        App\Identity\Domain\Port\VerificationTokenRepository: { alias: 'App\Identity\Infrastructure\Persistence\Doctrine\DoctrineVerificationTokenRepository', public: true }
+        App\Identity\Domain\Port\PasswordHasher: { alias: 'App\Identity\Infrastructure\Security\SymfonyPasswordHasher', public: true }
+        App\Identity\Domain\Port\TokenGenerator: { alias: 'App\Identity\Infrastructure\Security\RandomTokenGenerator', public: true }
+        App\Identity\Domain\Port\IdentityMailer: { alias: 'App\Identity\Infrastructure\Mailer\SymfonyIdentityMailer', public: true }

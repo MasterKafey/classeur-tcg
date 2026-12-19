@@ -8,7 +8,7 @@ namespace App\Shared\Domain;
  * UUID value object. Generated identifiers are monotonic UUID v7: within one
  * process they are strictly increasing, even inside the same millisecond.
  */
-abstract class Uuid
+abstract class Uuid implements \Stringable
 {
     private const PATTERN = '/\A[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\z/';
     private const COUNTER_MAX = 0xFFF;
@@ -62,6 +62,11 @@ abstract class Uuid
     }
 
     public function toString(): string
+    {
+        return $this->value;
+    }
+
+    public function __toString(): string
     {
         return $this->value;
     }

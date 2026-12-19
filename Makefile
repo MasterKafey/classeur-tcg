@@ -1,7 +1,7 @@
 .DEFAULT_GOAL := help
 PHP := docker compose exec php
 
-.PHONY: help up down sh test logs qa phpstan cs cs-fix deptrac infection
+.PHONY: help up down sh test db-test logs qa phpstan cs cs-fix deptrac infection
 
 help: ## Liste les commandes
 	@grep -E '^[a-z-]+:.*##' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "%-8s %s\n", $$1, $$2}'
@@ -15,7 +15,11 @@ down: ## Arrête l'environnement
 sh: ## Shell dans le conteneur php
 	$(PHP) bash
 
-test: ## Lance PHPUnit (suites unit, integration, functional)
+db-test: ## Crée la base de test et applique les migrations (idempotent)
+	$(PHP) bin/console doctrine:database:create --if-not-exists --env=test --no-interaction
+	$(PHP) bin/console doctrine:migrations:migrate --env=test --no-interaction --allow-no-migration
+
+test: db-test ## Lance PHPUnit (suites unit, integration, functional)
 	$(PHP) bin/phpunit
 
 phpstan: ## Analyse statique (niveau max)
