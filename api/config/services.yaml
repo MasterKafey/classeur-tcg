@@ -63,6 +63,12 @@ services:
     App\Catalog\Infrastructure\Storage\LocalImageStorage:
         arguments:
             $root: '%kernel.project_dir%/var/storage/images'
+    App\Catalog\Application\Port\ImageFetcher: '@App\Catalog\Infrastructure\Http\HttpImageFetcher'
+    App\Catalog\Infrastructure\Http\HttpImageFetcher:
+        arguments:
+            # file:// URLs (placeholder of the fixture source) are read from this directory only.
+            $fixturesDirectory: '%kernel.project_dir%/fixtures'
+    App\Catalog\Application\Port\CatalogLogger: '@App\Catalog\Infrastructure\Logging\PsrCatalogLogger'
 
     # Yu-Gi-Oh!: the source is chosen by CATALOG_SOURCE (ygoprodeck | fixture), see YuGiOhSourceSelector.
     App\Catalog\Infrastructure\Game\YuGiOh\YuGiOhModule:

@@ -1,0 +1,401 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Tests\Unit\Catalog\Application;
+
+use App\Catalog\Application\Command\DownloadSetImages;
+use App\Catalog\Application\Command\SyncSetContent;
+use App\Catalog\Application\Command\SyncSetContentHandler;
+use App\Catalog\Domain\Card;
+use App\Catalog\Domain\CardId;
+use App\Catalog\Domain\Exception\CatalogSourceUnavailable;
+use App\Catalog\Domain\Exception\InvalidSourceData;
+use App\Catalog\Domain\Exception\SetNotFound;
+use App\Catalog\Domain\Finish;
+use App\Catalog\Domain\GameCode;
+use App\Catalog\Domain\LocalizedNames;
+use App\Catalog\Domain\Port\SourceCard;
+use App\Catalog\Domain\Port\SourcePrinting;
+use App\Catalog\Domain\Rarity;
+use App\Catalog\Domain\RarityCode;
+use App\Catalog\Domain\Set;
+use App\Catalog\Domain\SetId;
+use App\Catalog\Domain\SetStatus;
+use App\Catalog\Domain\SyncError;
+use App\Catalog\Infrastructure\Game\TaggedGameRegistry;
+use App\Catalog\Infrastructure\Game\YuGiOh\YuGiOhRules;
+use App\Tests\Catalog\DetachedCardRepository;
+use App\Tests\Catalog\DetachedSetRepository;
+use App\Tests\Catalog\FakeCatalogSource;
+use App\Tests\Catalog\FakeGameModule;
+use App\Tests\Catalog\InMemory\InMemoryRarityRepository;
+use App\Tests\Catalog\SpyCatalogLogger;
+use App\Tests\Shared\FrozenClock;
+use App\Tests\Shared\ImmediateTransactionalSession;
+use App\Tests\Shared\SpyAsyncCommandBus;
+use PHPUnit\Framework\TestCase;
+
+final class SyncSetContentHandlerTest extends TestCase
+{
+    private DetachedSetRepository $sets;
+    private DetachedCardRepository $cards;
+    private InMemoryRarityRepository $rarities;
+    private FakeCatalogSource $source;
+    private SpyAsyncCommandBus $bus;
+    private FrozenClock $clock;
+    private ImmediateTransactionalSession $transaction;
+    private SpyCatalogLogger $logger;
+    private YuGiOhRules $rules;
+    private SyncSetContentHandler $handler;
+
+    protected function setUp(): void
+    {
+        $this->sets = new DetachedSetRepository();
+        $this->cards = new DetachedCardRepository();
+        $this->rarities = new InMemoryRarityRepository();
+        $this->source = new FakeCatalogSource();
+        $this->bus = new SpyAsyncCommandBus();
+        $this->clock = new FrozenClock('2026-12-19 10:00:00');
+        $this->transaction = new ImmediateTransactionalSession();
+        $this->logger = new SpyCatalogLogger();
+        $this->rules = new YuGiOhRules();
+        $this->handler = new SyncSetContentHandler(
+            new TaggedGameRegistry([new FakeGameModule(rules: $this->rules, source: $this->source)]),
+            $this->sets,
+            $this->cards,
+            $this->rarities,
+            $this->transaction,
+            $this->bus,
+            $this->clock,
+            $this->logger,
+        );
+    }
+
+    public function test_sync_content_creates_cards_and_printings_then_ready_and_queues_images(): void
+    {
+        $set = $this->queuedSet('LOB', 'Legend of Blue Eyes White Dragon');
+        $this->source->cards['Legend of Blue Eyes White Dragon'] = [
+            $this->sourceCard('001', ['en' => 'Blue-Eyes White Dragon', 'fr' => 'Dragon Blanc aux Yeux Bleus'], ['Ultra Rare'], id: '89631139', attributes: ['family' => 'monster', 'tags' => ['normal']]),
+            $this->sourceCard('002', ['en' => 'Hitotsu-Me Giant'], ['Secret Rare', 'Common']),
+        ];
+
+        ($this->handler)(new SyncSetContent($set->id()->toString()));
+
+        self::assertSame([['Legend of Blue Eyes White Dragon', 'LOB']], $this->source->fetched);
+
+        $cards = $this->cards->ofSet($set->id());
+        self::assertCount(2, $cards);
+        [$first, $second] = $cards;
+        self::assertSame('001', $first->number());
+        self::assertTrue($first->setId()->equals($set->id()));
+        self::assertSame(['en' => 'Blue-Eyes White Dragon', 'fr' => 'Dragon Blanc aux Yeux Bleus'], $first->names()->toArray());
+        self::assertSame(['family' => 'monster', 'tags' => ['normal']], $first->attributes());
+        self::assertSame('89631139', $first->sourceCardId());
+        self::assertNull($first->imageKey());
+        self::assertSame(['UR:normal'], self::printings($first));
+        self::assertSame('002', $second->number());
+        self::assertSame(['C:normal', 'SCR:normal'], self::printings($second), 'sorted by rarity order');
+
+        $stored = $this->sets->get($set->id());
+        self::assertSame(SetStatus::Ready, $stored->status());
+        self::assertEquals($this->clock->now(), $stored->contentSyncedAt());
+        self::assertNull($stored->syncError());
+        self::assertSame([SetStatus::Syncing, SetStatus::Ready], self::statuses($this->sets->saved));
+        self::assertEquals([new DownloadSetImages($set->id()->toString())], $this->bus->dispatched);
+
+        self::assertEquals($this->rules->rarities(), $this->rarities->ofGame(GameCode::fromString('yugioh')));
+        self::assertSame(['catalog.set_content.'.$set->id()->toString()], $this->transaction->locks, 'the merge is one transaction, serialized per set');
+    }
+
+    public function test_resync_keeps_existing_printings_adds_new_ones_and_updates_names(): void
+    {
+        $set = $this->queuedSet('LOB', 'Legend of Blue Eyes White Dragon');
+        $existing = Card::create(CardId::generate(), $set->id(), '001', LocalizedNames::fromArray(['en' => 'Old name', 'de' => 'Alter Name']), ['family' => 'spell', 'tags' => []], '89631139');
+        $rare = $existing->addPrinting(RarityCode::fromString('R'), Finish::Normal);
+        $existing->attachImage('yugioh/LOB/001.jpg');
+        $kept = Card::create(CardId::generate(), $set->id(), '099', LocalizedNames::fromArray(['en' => 'Not in the source any more']), [], '1');
+        $kept->addPrinting(RarityCode::fromString('C'), Finish::Normal);
+        $this->cards->seed($existing);
+        $this->cards->seed($kept);
+        $this->source->cards['Legend of Blue Eyes White Dragon'] = [
+            $this->sourceCard('001', ['en' => 'Blue-Eyes White Dragon', 'fr' => 'Dragon Blanc aux Yeux Bleus'], ['Super Rare'], id: '89631139', attributes: ['family' => 'monster', 'tags' => ['normal']]),
+        ];
+
+        ($this->handler)(new SyncSetContent($set->id()->toString()));
+
+        $cards = $this->cards->ofSet($set->id());
+        self::assertCount(2, $cards, 'nothing is deleted');
+        [$card, $other] = $cards;
+        self::assertTrue($card->id()->equals($existing->id()), 'the same card is updated');
+        self::assertSame(['en' => 'Blue-Eyes White Dragon', 'fr' => 'Dragon Blanc aux Yeux Bleus'], $card->names()->toArray());
+        self::assertSame(['family' => 'monster', 'tags' => ['normal']], $card->attributes());
+        self::assertSame('yugioh/LOB/001.jpg', $card->imageKey(), 'the stored image is kept');
+        self::assertSame(['R:normal', 'SR:normal'], self::printings($card));
+        self::assertNotNull($rare);
+        self::assertTrue($card->printings()[0]->id()->equals($rare->id()), 'the existing printing keeps its identity');
+        self::assertSame('099', $other->number());
+        self::assertSame(['C:normal'], self::printings($other));
+        self::assertSame(SetStatus::Ready, $this->sets->get($set->id())->status());
+    }
+
+    public function test_resync_applies_mamo_rule_and_default_common(): void
+    {
+        $set = $this->queuedSet('MAMO', 'Magnificent Mavens');
+        $this->source->cards['Magnificent Mavens'] = [
+            $this->sourceCard('001', ['en' => 'Card 1'], ['Ultra Rare']),
+            $this->sourceCard('019', ['en' => 'Card 19'], ['Ultra Rare']),
+            $this->sourceCard('021', ['en' => 'Card 21'], ['Ultra Rare']),
+            $this->sourceCard('050', ['en' => 'Card 50'], []),
+        ];
+
+        ($this->handler)(new SyncSetContent($set->id()->toString()));
+
+        $printings = [];
+        foreach ($this->cards->ofSet($set->id()) as $card) {
+            $printings[$card->number()] = self::printings($card);
+        }
+        self::assertSame([
+            '001' => ['UR:normal', 'EA:normal'],
+            '019' => ['EA:normal'],
+            '021' => ['UR:normal'],
+            '050' => ['C:normal'],
+        ], $printings);
+    }
+
+    public function test_a_card_with_a_rarity_and_a_card_without_get_their_own_printings(): void
+    {
+        $set = $this->queuedSet('LOB', 'LOB');
+        $this->source->cards['LOB'] = [
+            $this->sourceCard('002', ['en' => 'Without'], []),
+            $this->sourceCard('001', ['en' => 'With'], ['Rare']),
+        ];
+
+        ($this->handler)(new SyncSetContent($set->id()->toString()));
+
+        [$with, $without] = $this->cards->ofSet($set->id());
+        self::assertSame(['R:normal'], self::printings($with));
+        self::assertSame(['C:normal'], self::printings($without));
+    }
+
+    public function test_numeric_numbers_are_kept_as_strings_on_a_resync(): void
+    {
+        $set = $this->queuedSet('SDK', 'SDK');
+        $this->source->cards['SDK'] = [$this->sourceCard('7', ['en' => 'Seven'], ['Rare']), $this->sourceCard('1000', ['en' => 'Thousand'], [])];
+
+        ($this->handler)(new SyncSetContent($set->id()->toString()));
+        $this->source->cards['SDK'] = [$this->sourceCard('7', ['en' => 'Seven again'], ['Super Rare'])];
+        ($this->handler)(new SyncSetContent($set->id()->toString()));
+
+        $cards = $this->cards->ofSet($set->id());
+        self::assertCount(2, $cards);
+        self::assertSame(['7', '1000'], array_map(static fn (Card $card): string => $card->number(), $cards));
+        self::assertSame('Seven again', $cards[0]->names()->get('en'));
+        self::assertSame(['R:normal', 'SR:normal'], self::printings($cards[0]));
+        self::assertSame(['C:normal'], self::printings($cards[1]));
+    }
+
+    public function test_the_finish_of_the_source_is_kept(): void
+    {
+        $set = $this->queuedSet('MAMO', 'Magnificent Mavens');
+        $this->source->cards['Magnificent Mavens'] = [
+            new SourceCard('1', '001', ['en' => 'Card 1'], [], [
+                new SourcePrinting(RarityCode::fromString('UR'), Finish::Foil, 'Ultra Rare'),
+                new SourcePrinting(RarityCode::fromString('UR'), Finish::Normal, 'Ultra Rare'),
+            ]),
+        ];
+
+        ($this->handler)(new SyncSetContent($set->id()->toString()));
+
+        [$card] = $this->cards->ofSet($set->id());
+        self::assertSame(['UR:foil', 'UR:normal', 'EA:normal'], self::printings($card), 'a rarity added by the set rules is normal');
+    }
+
+    public function test_the_same_number_twice_in_the_source_is_one_card(): void
+    {
+        $set = $this->queuedSet('LOB', 'LOB');
+        $this->source->cards['LOB'] = [
+            $this->sourceCard('001', ['en' => 'First'], ['Rare'], id: '10'),
+            $this->sourceCard('001', ['en' => 'Second'], ['Secret Rare', 'Rare'], id: '20'),
+        ];
+
+        ($this->handler)(new SyncSetContent($set->id()->toString()));
+
+        $cards = $this->cards->ofSet($set->id());
+        self::assertCount(1, $cards);
+        self::assertSame('First', $cards[0]->names()->get('en'));
+        self::assertSame('10', $cards[0]->sourceCardId());
+        self::assertSame(['R:normal', 'SCR:normal'], self::printings($cards[0]));
+    }
+
+    public function test_unknown_rarity_is_created_on_the_fly(): void
+    {
+        $set = $this->queuedSet('LOB', 'LOB');
+        $this->source->cards['LOB'] = [
+            $this->sourceCard('001', ['en' => 'Shiny'], ['Mosaic Rare', 'Rare']),
+            new SourceCard('2', '002', ['en' => 'Unlabelled'], [], [new SourcePrinting(RarityCode::fromString('X-odd'), Finish::Normal)]),
+            new SourceCard('3', '003', ['en' => 'Same rarity, no label'], [], [new SourcePrinting(RarityCode::fromString('X-mosaic-rare'), Finish::Normal)]),
+        ];
+
+        ($this->handler)(new SyncSetContent($set->id()->toString()));
+
+        $game = GameCode::fromString('yugioh');
+        $byCode = [];
+        foreach ($this->rarities->ofGame($game) as $rarity) {
+            $byCode[$rarity->code->toString()] = $rarity;
+        }
+        self::assertCount(\count($this->rules->rarities()) + 2, $byCode);
+        self::assertEquals(new Rarity($game, RarityCode::fromString('X-mosaic-rare'), 'Mosaic Rare', 'Mosaic Rare', 900, false, '', ''), $byCode['X-mosaic-rare']);
+        self::assertEquals(new Rarity($game, RarityCode::fromString('X-odd'), 'X-odd', 'X-odd', 900, false, '', ''), $byCode['X-odd']);
+        self::assertEquals(new Rarity($game, RarityCode::fromString('R'), 'Rare', 'Rare', 20, false, '^r$|^rare$', 'rare'), $byCode['R'], 'a known rarity keeps the values of the rules');
+
+        [$shiny, $unlabelled, $third] = $this->cards->ofSet($set->id());
+        self::assertSame(['X-mosaic-rare:normal'], self::printings($third));
+        self::assertSame(['R:normal', 'X-mosaic-rare:normal'], self::printings($shiny));
+        self::assertSame(['X-odd:normal'], self::printings($unlabelled));
+    }
+
+    public function test_source_unavailable_marks_failed_with_code_and_deletes_nothing(): void
+    {
+        $set = $this->queuedSet('LOB', 'LOB', ready: true);
+        $card = Card::create(CardId::generate(), $set->id(), '001', LocalizedNames::fromArray(['en' => 'Kept']), [], '1');
+        $card->addPrinting(RarityCode::fromString('R'), Finish::Normal);
+        $this->cards->seed($card);
+        $this->source->failure = new CatalogSourceUnavailable();
+
+        ($this->handler)(new SyncSetContent($set->id()->toString()));
+
+        $stored = $this->sets->get($set->id());
+        self::assertSame(SetStatus::Failed, $stored->status());
+        self::assertSame(SyncError::SourceUnavailable, $stored->syncError());
+        self::assertSame([SetStatus::Syncing, SetStatus::Failed], self::statuses($this->sets->saved));
+        $cards = $this->cards->ofSet($set->id());
+        self::assertCount(1, $cards);
+        self::assertSame('Kept', $cards[0]->names()->get('en'));
+        self::assertSame(['R:normal'], self::printings($cards[0]));
+        self::assertSame(0, $this->cards->saves);
+        self::assertSame([], $this->bus->dispatched);
+        self::assertSame([], $this->transaction->locks);
+        self::assertSame([['level' => 'warning', 'message' => 'Catalog set content synchronisation failed', 'context' => ['set' => $set->id()->toString(), 'code' => 'LOB', 'error' => 'source_unavailable']]], $this->logger->entries);
+    }
+
+    public function test_invalid_data_marks_failed_invalid_source_data(): void
+    {
+        $set = $this->queuedSet('LOB', 'LOB');
+        $this->source->failure = new InvalidSourceData();
+
+        ($this->handler)(new SyncSetContent($set->id()->toString()));
+
+        $stored = $this->sets->get($set->id());
+        self::assertSame(SetStatus::Failed, $stored->status());
+        self::assertSame(SyncError::InvalidSourceData, $stored->syncError());
+        self::assertSame([], $this->bus->dispatched);
+        self::assertSame('invalid_source_data', $this->logger->entries[0]['context']['error']);
+    }
+
+    public function test_empty_set_marks_failed_source_empty(): void
+    {
+        $set = $this->queuedSet('LOB', 'LOB');
+
+        ($this->handler)(new SyncSetContent($set->id()->toString()));
+
+        $stored = $this->sets->get($set->id());
+        self::assertSame(SetStatus::Failed, $stored->status());
+        self::assertSame(SyncError::SourceEmpty, $stored->syncError());
+        self::assertSame([], $this->bus->dispatched);
+        self::assertSame(0, $this->cards->saves);
+        self::assertSame('source_empty', $this->logger->entries[0]['context']['error']);
+    }
+
+    public function test_a_card_without_english_name_is_invalid_data_and_nothing_is_written(): void
+    {
+        $set = $this->queuedSet('LOB', 'LOB');
+        $this->source->cards['LOB'] = [
+            $this->sourceCard('001', ['en' => 'Fine'], ['Rare']),
+            $this->sourceCard('002', ['fr' => 'Sans anglais'], ['Rare']),
+        ];
+
+        ($this->handler)(new SyncSetContent($set->id()->toString()));
+
+        $stored = $this->sets->get($set->id());
+        self::assertSame(SetStatus::Failed, $stored->status());
+        self::assertSame(SyncError::InvalidSourceData, $stored->syncError());
+        self::assertSame(0, $this->cards->saves);
+        self::assertSame([], $this->bus->dispatched);
+    }
+
+    public function test_the_rarities_are_refreshed_even_when_the_source_fails(): void
+    {
+        $set = $this->queuedSet('LOB', 'LOB');
+        $this->source->failure = new CatalogSourceUnavailable();
+
+        ($this->handler)(new SyncSetContent($set->id()->toString()));
+
+        self::assertCount(\count($this->rules->rarities()), $this->rarities->ofGame(GameCode::fromString('yugioh')));
+    }
+
+    public function test_a_redelivered_job_on_a_ready_set_synchronises_again(): void
+    {
+        $set = $this->queuedSet('LOB', 'LOB', ready: true);
+        $this->source->cards['LOB'] = [$this->sourceCard('001', ['en' => 'Card'], ['Rare'])];
+
+        ($this->handler)(new SyncSetContent($set->id()->toString()));
+
+        self::assertSame(SetStatus::Ready, $this->sets->get($set->id())->status());
+        self::assertCount(1, $this->cards->ofSet($set->id()));
+    }
+
+    public function test_unknown_set_is_refused(): void
+    {
+        $this->expectException(SetNotFound::class);
+
+        ($this->handler)(new SyncSetContent(SetId::generate()->toString()));
+    }
+
+    private function queuedSet(string $code, string $sourceRef, bool $ready = false): Set
+    {
+        $set = Set::list(SetId::generate(), GameCode::fromString('yugioh'), $code, $code.' name', null, 10, $sourceRef);
+        if ($ready) {
+            $set->markSyncing();
+            $set->markReady(new \DateTimeImmutable('2026-01-01'));
+        } else {
+            $set->markQueued();
+        }
+        $this->sets->seed($set);
+
+        return $set;
+    }
+
+    /**
+     * @param array<string, string> $names
+     * @param list<string>          $rarities   source rarity names
+     * @param array<string, mixed>  $attributes
+     */
+    private function sourceCard(string $number, array $names, array $rarities, string $id = '1', array $attributes = []): SourceCard
+    {
+        $printings = [];
+        foreach ($rarities as $rarity) {
+            $code = $this->rules->rarityCodeFor($rarity);
+            self::assertNotNull($code);
+            $printings[] = new SourcePrinting($code, Finish::Normal, $rarity);
+        }
+
+        return new SourceCard($id, $number, $names, $attributes, $printings);
+    }
+
+    /** @return list<string> "<rarity>:<finish>" in stored order */
+    private static function printings(Card $card): array
+    {
+        return array_map(static fn ($p): string => $p->rarity()->toString().':'.$p->finish()->value, $card->printings());
+    }
+
+    /**
+     * @param list<Set> $sets
+     *
+     * @return list<SetStatus>
+     */
+    private static function statuses(array $sets): array
+    {
+        return array_map(static fn (Set $set): SetStatus => $set->status(), $sets);
+    }
+}
