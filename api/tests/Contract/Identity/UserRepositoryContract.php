@@ -42,6 +42,18 @@ trait UserRepositoryContract
         );
     }
 
+    public function test_get_fresh_returns_the_stored_user_or_fails(): void
+    {
+        $repository = $this->userRepository();
+        $user = $this->newUser();
+        $repository->save($user);
+
+        self::assertTrue($user->id()->equals($repository->getFresh($user->id())->id()));
+
+        $this->expectException(UserNotFound::class);
+        $repository->getFresh(UserId::generate());
+    }
+
     public function test_save_then_get_round_trips_every_field(): void
     {
         $repository = $this->userRepository();

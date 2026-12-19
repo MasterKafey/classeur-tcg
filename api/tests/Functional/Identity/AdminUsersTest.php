@@ -95,6 +95,19 @@ final class AdminUsersTest extends ApiTestCase
         }
     }
 
+    public function test_a_huge_page_number_is_clamped_instead_of_failing(): void
+    {
+        $this->registerConfirmAndPromote('admin@exemple.fr');
+        $this->login('admin@exemple.fr');
+
+        $this->client->request('GET', '/api/admin/users?page=99999999999999999999');
+
+        self::assertResponseStatusCodeSame(200);
+        $page = $this->responseJson();
+        self::assertSame(10000, $page['page']);
+        self::assertSame([], $page['items']);
+    }
+
     public function test_the_admin_role_can_be_granted_and_revoked(): void
     {
         $this->registerConfirmAndPromote('admin@exemple.fr');

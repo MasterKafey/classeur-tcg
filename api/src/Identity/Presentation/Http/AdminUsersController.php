@@ -29,6 +29,8 @@ final readonly class AdminUsersController
 {
     private const UUID = '[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}';
 
+    private const MAX_PAGE = 10000;
+
     public function __construct(
         private CommandBus $commands,
         private QueryBus $queries,
@@ -55,7 +57,8 @@ final readonly class AdminUsersController
 
         return new JsonResponse($this->queries->ask(new ListUsers(
             $request->query->getString('q'),
-            ctype_digit($page) ? max(1, (int) $page) : 1,
+            // Bounded: a huge offset would overflow the integer arithmetic of the pagination.
+            ctype_digit($page) ? min(self::MAX_PAGE, max(1, (int) $page)) : 1,
         )));
     }
 

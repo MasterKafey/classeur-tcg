@@ -20,6 +20,7 @@ use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\CurrentUser;
 
@@ -33,7 +34,13 @@ final readonly class AccountController
         private QueryBus $queries,
         private Security $security,
         private SecurityUserProvider $userProvider,
+        private RateLimiterFactoryInterface $currentPasswordLimiter,
     ) {
+    }
+
+    private function limitPasswordChecks(Request $request, SecurityUser $user): void
+    {
+        $this->currentPasswordLimiter->create($user->id().':'.$request->getClientIp())->consume()->ensureAccepted();
     }
 
     #[Route('/api/me', name: 'api_me_update', methods: ['PATCH'])]
@@ -61,9 +68,11 @@ final readonly class AccountController
     ]))]
     #[OA\Response(response: 204, description: 'Password changed.')]
     #[ProblemDoc(401, 'Not signed in (unauthenticated) or wrong current password (invalid_credentials).')]
+    #[ProblemDoc(429, 'Too many password checks (too_many_requests).')]
     #[ProblemDoc(422, 'New password too short or too long (invalid_password).')]
     public function changePassword(Request $request, #[CurrentUser] SecurityUser $user): Response
     {
+        $this->limitPasswordChecks($request, $user);
         $body = RequestBody::fromRequest($request);
         $this->commands->dispatch(new ChangePassword($user->id(), $body->string('currentPassword'), $body->string('newPassword')));
 
@@ -99,9 +108,11 @@ final readonly class AccountController
     ]))]
     #[OA\Response(response: 204, description: 'Account deleted.')]
     #[ProblemDoc(401, 'Not signed in (unauthenticated) or wrong password (invalid_credentials).')]
+    #[ProblemDoc(429, 'Too many password checks (too_many_requests).')]
     #[ProblemDoc(409, 'The last active administrator cannot delete their account (last_admin).')]
     public function delete(Request $request, #[CurrentUser] SecurityUser $user): Response
     {
+        $this->limitPasswordChecks($request, $user);
         $this->commands->dispatch(new DeleteAccount($user->id(), RequestBody::fromRequest($request)->string('currentPassword')));
 
         $this->security->logout(validateCsrfToken: false);

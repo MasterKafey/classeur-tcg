@@ -51,6 +51,19 @@ final readonly class DoctrineUserRepository implements UserRepository
         return $this->entityManager()->find(User::class, $id) ?? throw new UserNotFound();
     }
 
+    public function getFresh(UserId $id): User
+    {
+        $entityManager = $this->entityManager();
+        $cached = $entityManager->getUnitOfWork()->tryGetById($id, User::class);
+        if (false !== $cached) {
+            // find() would return this cached instance, and refresh() cannot rewrite the readonly fields of the
+            // entity: forget the instance so that the row is hydrated again.
+            $entityManager->detach($cached);
+        }
+
+        return $entityManager->find(User::class, $id) ?? throw new UserNotFound();
+    }
+
     public function findByEmail(Email $email): ?User
     {
         return $this->entityManager()->getRepository(User::class)->findOneBy(['email' => $email]);

@@ -28,6 +28,11 @@ final class RacingUserRepository implements UserRepository
         $this->inner->save($user);
     }
 
+    public function getFresh(UserId $id): User
+    {
+        return $this->inner->getFresh($id);
+    }
+
     public function get(UserId $id): User
     {
         return $this->inner->get($id);

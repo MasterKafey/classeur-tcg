@@ -6,6 +6,12 @@ framework:
             policy: sliding_window
             limit: 5
             interval: '1 hour'
+        # Current-password checks of an open session (change password, delete account): 5 per 15 minutes,
+        # per user and IP address, counted on every attempt so that a hijacked session cannot guess the password.
+        current_password:
+            policy: sliding_window
+            limit: 5
+            interval: '15 minutes'
         # Password reset and confirmation e-mails: 3 per hour and per address, 10 per hour and per IP.
         password_reset_email:
             policy: sliding_window

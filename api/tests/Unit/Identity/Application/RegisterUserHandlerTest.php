@@ -170,6 +170,11 @@ final class RegisterUserHandlerTest extends TestCase
                 throw new UserNotFound();
             }
 
+            public function getFresh(UserId $id): User
+            {
+                throw new UserNotFound();
+            }
+
             public function findByEmail(Email $email): ?User
             {
                 return null;

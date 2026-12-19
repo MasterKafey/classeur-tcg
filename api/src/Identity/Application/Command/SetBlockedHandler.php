@@ -22,9 +22,10 @@ final readonly class SetBlockedHandler implements CommandHandler
     public function __invoke(SetBlocked $command): void
     {
         $this->transaction->transactional(function () use ($command): void {
-            $user = $this->users->get(UserId::fromString($command->userId));
+            // Read again under the lock: instances loaded earlier in the request may be stale.
+            $user = $this->users->getFresh(UserId::fromString($command->userId));
             if ($command->blocked) {
-                $this->adminGuard->assertCanBlock($this->users->get(UserId::fromString($command->actorId)), $user);
+                $this->adminGuard->assertCanBlock($this->users->getFresh(UserId::fromString($command->actorId)), $user);
                 $user->block();
             } else {
                 $user->unblock();

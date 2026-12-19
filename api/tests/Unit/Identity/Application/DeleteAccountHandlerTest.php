@@ -89,6 +89,20 @@ final class DeleteAccountHandlerTest extends TestCase
         self::assertSame([], $this->events->published);
     }
 
+    public function test_the_password_is_checked_before_the_lock_is_taken(): void
+    {
+        $user = UserFactory::active();
+        $this->users->save($user);
+
+        try {
+            ($this->handler)(new DeleteAccount($user->id()->toString(), 'mauvais-mot-de-passe'));
+            self::fail('expected InvalidCredentials');
+        } catch (InvalidCredentials) {
+        }
+
+        self::assertSame([], $this->transaction->locks);
+    }
+
     public function test_the_last_active_admin_cannot_delete_their_account(): void
     {
         $admin = UserFactory::active(admin: true);

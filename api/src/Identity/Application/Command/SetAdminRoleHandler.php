@@ -27,7 +27,8 @@ final readonly class SetAdminRoleHandler implements CommandHandler
     public function __invoke(SetAdminRole $command): void
     {
         $this->transaction->transactional(function () use ($command): void {
-            $user = $this->users->get(UserId::fromString($command->userId));
+            // Read again under the lock: an instance loaded earlier in the request may be stale.
+            $user = $this->users->getFresh(UserId::fromString($command->userId));
             if ($command->admin) {
                 $user->grantAdmin();
             } else {

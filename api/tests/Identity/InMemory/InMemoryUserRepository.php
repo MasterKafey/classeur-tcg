@@ -32,6 +32,11 @@ final class InMemoryUserRepository implements UserRepository
         return $this->users[$id->toString()] ?? throw new UserNotFound();
     }
 
+    public function getFresh(UserId $id): User
+    {
+        return $this->get($id);
+    }
+
     public function findByEmail(Email $email): ?User
     {
         foreach ($this->users as $user) {

@@ -108,6 +108,27 @@ final class AccountTest extends ApiTestCase
         self::assertResponseStatusCodeSame(200);
     }
 
+    public function test_current_password_checks_are_limited_to_five_per_user_and_ip(): void
+    {
+        $this->registerAndConfirm('jean@exemple.fr');
+        $this->login('jean@exemple.fr');
+
+        for ($attempt = 1; $attempt <= 3; ++$attempt) {
+            $this->postJson('/api/me/password', ['currentPassword' => 'mauvais-mot-de-passe', 'newPassword' => 'un-autre-mot-de-passe']);
+            $this->assertProblem(401, 'invalid_credentials');
+        }
+        for ($attempt = 4; $attempt <= 5; ++$attempt) {
+            $this->postJson('/api/me/delete', ['currentPassword' => 'mauvais-mot-de-passe']);
+            $this->assertProblem(401, 'invalid_credentials');
+        }
+
+        // The bucket is shared by both routes and counts every attempt, even a correct one.
+        $this->postJson('/api/me/delete', ['currentPassword' => self::PASSWORD]);
+        $this->assertProblem(429, 'too_many_requests');
+        $this->postJson('/api/me/password', ['currentPassword' => self::PASSWORD, 'newPassword' => 'un-autre-mot-de-passe']);
+        $this->assertProblem(429, 'too_many_requests');
+    }
+
     public function test_a_weak_new_password_is_rejected(): void
     {
         $this->registerAndConfirm('jean@exemple.fr');

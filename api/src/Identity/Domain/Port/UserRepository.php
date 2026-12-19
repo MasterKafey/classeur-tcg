@@ -22,6 +22,14 @@ interface UserRepository
      */
     public function get(UserId $id): User;
 
+    /**
+     * Like get(), but the state is read again from the store, whatever an earlier read cached.
+     * Needed by check-then-act rules evaluated under a lock.
+     *
+     * @throws UserNotFound
+     */
+    public function getFresh(UserId $id): User;
+
     public function findByEmail(Email $email): ?User;
 
     public function remove(User $user): void;
