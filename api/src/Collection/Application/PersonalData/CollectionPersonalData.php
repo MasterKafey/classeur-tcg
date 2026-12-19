@@ -31,6 +31,8 @@ final readonly class CollectionPersonalData implements PersonalDataContributor
         $summaries = [] === $followed
             ? []
             : $this->queries->ask(new GetSetSummaries(array_map(static fn (FollowedSet $set): string => $set->setId(), $followed)));
+        // The same order as the list of followed sets: name (case-insensitive), then code.
+        usort($summaries, static fn (SetSummary $a, SetSummary $b): int => [mb_strtolower($a->name), $a->code] <=> [mb_strtolower($b->name), $b->code]);
 
         return [
             'followedSets' => array_map(

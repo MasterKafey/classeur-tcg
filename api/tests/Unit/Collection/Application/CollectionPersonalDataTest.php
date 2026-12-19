@@ -33,4 +33,28 @@ final class CollectionPersonalDataTest extends TestCase
         );
         self::assertSame(['followedSets' => []], $contributor->export('0190a000-0000-7000-8000-000000000003'));
     }
+
+    public function test_followed_sets_are_exported_by_name_then_code_like_the_list(): void
+    {
+        $followed = new InMemoryFollowedSetRepository();
+        foreach (['z', 'b', 'a', 'c'] as $id) {
+            $followed->add(new FollowedSet(self::ALICE, $id, new \DateTimeImmutable()));
+        }
+        $contributor = new CollectionPersonalData($followed, new StubSummariesQueryBus([
+            'z' => new SetSummary('z', 'yugioh', 'ZZZ', 'alpha', null, 10, 'ready'),
+            'b' => new SetSummary('b', 'yugioh', 'BBB', 'Beta', null, 10, 'ready'),
+            'a' => new SetSummary('a', 'yugioh', 'AAA', 'Alpha', null, 10, 'ready'),
+            'c' => new SetSummary('c', 'yugioh', 'CCC', 'beta', null, 10, 'ready'),
+        ]));
+
+        self::assertSame(
+            ['followedSets' => [
+                ['game' => 'yugioh', 'code' => 'AAA', 'name' => 'Alpha'],
+                ['game' => 'yugioh', 'code' => 'ZZZ', 'name' => 'alpha'],
+                ['game' => 'yugioh', 'code' => 'BBB', 'name' => 'Beta'],
+                ['game' => 'yugioh', 'code' => 'CCC', 'name' => 'beta'],
+            ]],
+            $contributor->export(self::ALICE),
+        );
+    }
 }

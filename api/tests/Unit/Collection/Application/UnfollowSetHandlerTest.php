@@ -10,6 +10,7 @@ use App\Collection\Application\Command\UnfollowSetHandler;
 use App\Collection\Domain\FollowedSet;
 use App\Tests\Collection\InMemory\InMemoryFollowedSetRepository;
 use App\Tests\Collection\RecordingCommandBus;
+use App\Tests\Shared\ImmediateTransactionalSession;
 use PHPUnit\Framework\TestCase;
 
 final class UnfollowSetHandlerTest extends TestCase
@@ -24,7 +25,8 @@ final class UnfollowSetHandlerTest extends TestCase
         $followed->add(new FollowedSet(self::ALICE, self::SET, new \DateTimeImmutable()));
         $followed->add(new FollowedSet(self::BOB, self::SET, new \DateTimeImmutable()));
         $commands = new RecordingCommandBus();
-        $handler = new UnfollowSetHandler($followed, $commands);
+        $transaction = new ImmediateTransactionalSession();
+        $handler = new UnfollowSetHandler($followed, $commands, $transaction);
 
         $handler(new UnfollowSet(self::ALICE, strtoupper(self::SET)));
         $handler(new UnfollowSet(self::ALICE, self::SET));
@@ -36,5 +38,29 @@ final class UnfollowSetHandlerTest extends TestCase
             $commands->dispatched,
             'withdrawn again even when nothing was followed: the demand may be left over',
         );
+        self::assertSame(
+            ['collection.follow.'.self::ALICE, 'collection.follow.'.self::ALICE],
+            $transaction->locks,
+            'one transaction each, under the same per-user lock as follow',
+        );
+    }
+
+    public function test_the_removal_is_rolled_back_with_the_transaction_when_the_withdrawal_fails(): void
+    {
+        $followed = new InMemoryFollowedSetRepository();
+        $followed->add(new FollowedSet(self::ALICE, self::SET, new \DateTimeImmutable()));
+        $commands = new RecordingCommandBus();
+        $commands->failWith = new \RuntimeException('database down');
+        $transaction = new ImmediateTransactionalSession();
+        $handler = new UnfollowSetHandler($followed, $commands, $transaction);
+
+        try {
+            $handler(new UnfollowSet(self::ALICE, self::SET));
+            self::fail('expected the failure to propagate');
+        } catch (\RuntimeException $e) {
+            self::assertSame('database down', $e->getMessage());
+        }
+
+        self::assertSame(['collection.follow.'.self::ALICE], $transaction->locks, 'both writes ran in the transaction');
     }
 }
