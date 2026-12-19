@@ -103,7 +103,8 @@
     "released": "Sortie le {{date}}",
     "back": "← Mes extensions",
     "cards": "Cartes",
-    "cardCount": "{{count}} carte(s)",
+    "cardCount_one": "{{count}} carte",
+    "cardCount_other": "{{count}} cartes",
     "noCards": "Le contenu de cette extension n'est pas encore chargé.",
     "status": {
       "listed": "Non chargée",

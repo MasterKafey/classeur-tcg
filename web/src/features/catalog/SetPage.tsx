@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
@@ -7,13 +8,32 @@ import type { CatalogCard, SetDetail } from '../../api/types';
 import { useSession } from '../auth/useSession';
 import { formatReleaseDate } from './format';
 import { SetStatusBadge } from './SetStatusBadge';
+import { isPending, POLL_INTERVAL_MS } from './useFollowedSets';
 
-/** Nom dans la langue des cartes de l'utilisateur, sinon en anglais (toujours présent). */
+/** Après l'ouverture de la page, durée pendant laquelle on attend encore les images manquantes d'une extension prête. */
+export const MISSING_IMAGES_POLL_WINDOW_MS = 2 * 60 * 1000;
+
 /** Seules les images servies par notre API (chemin même origine) sont affichées, jamais une URL externe. */
 function isApiImage(url: string | null): url is string {
   return url !== null && url.startsWith('/api/') && !url.startsWith('//');
 }
 
+/**
+ * Réinterrogée toutes les 5 s tant que l'extension est en file ou en synchronisation, puis, prête, tant qu'il
+ * manque des images (elles se téléchargent juste après), mais au plus deux minutes après l'ouverture de la page.
+ */
+function setPollInterval(data: SetDetail | undefined, openedAt: number): number | false {
+  if (!data) {
+    return false;
+  }
+  if (isPending(data.status)) {
+    return POLL_INTERVAL_MS;
+  }
+  const missingImages = data.status === 'ready' && data.cards.some((card) => card.imageUrl === null);
+  return missingImages && Date.now() - openedAt < MISSING_IMAGES_POLL_WINDOW_MS ? POLL_INTERVAL_MS : false;
+}
+
+/** Nom dans la langue des cartes de l'utilisateur, sinon en anglais (toujours présent). */
 function cardName(card: CatalogCard, language: string | undefined): string {
   return (language ? card.names[language] : undefined) ?? card.names.en ?? card.number;
 }
@@ -72,9 +92,11 @@ export function SetPage() {
   const { t } = useTranslation();
   const { setId = '' } = useParams();
   const { me } = useSession();
+  const [openedAt] = useState(() => Date.now());
   const set = useQuery({
     queryKey: ['catalog-set', setId],
     queryFn: () => apiFetch<SetDetail>(`/api/catalog/sets/${encodeURIComponent(setId)}`),
+    refetchInterval: (query) => setPollInterval(query.state.data, openedAt),
   });
 
   const data = set.data;

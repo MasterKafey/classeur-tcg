@@ -1677,7 +1677,7 @@
                                                     },
                                                     "shortLabel": {
                                                         "type": "string",
-                                                        "example": "SR"
+                                                        "example": "Super"
                                                     },
                                                     "prestige": {
                                                         "type": "boolean"
@@ -1687,7 +1687,7 @@
                                             },
                                             "finish": {
                                                 "type": "string",
-                                                "example": "standard"
+                                                "example": "normal"
                                             }
                                         },
                                         "type": "object"

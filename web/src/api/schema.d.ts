@@ -539,11 +539,11 @@ export interface components {
                         code: string;
                         /** @example Super Rare */
                         label: string;
-                        /** @example SR */
+                        /** @example Super */
                         shortLabel: string;
                         prestige: boolean;
                     };
-                    /** @example standard */
+                    /** @example normal */
                     finish: string;
                 }[];
             }[];

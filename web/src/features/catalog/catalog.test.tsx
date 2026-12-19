@@ -190,6 +190,7 @@ describe("Page d'une extension", () => {
 
     expect(await screen.findByRole('heading', { level: 1, name: /Brumes du Marais/ })).toBeInTheDocument();
     expect(screen.getByText('Prête')).toBeInTheDocument();
+    expect(screen.getByText('4 cartes')).toBeInTheDocument();
 
     const grid = screen.getByRole('list', { name: 'Cartes' });
     const tiles = within(grid).getAllByRole('listitem');
@@ -234,5 +235,85 @@ describe("Page d'une extension", () => {
     const grid = await screen.findByRole('list', { name: 'Cartes' });
     expect(within(grid).queryByRole('img')).not.toBeInTheDocument();
     expect(within(grid).getAllByTestId('card-placeholder')).toHaveLength(2);
+  });
+
+  it('card count uses the singular for one card', async () => {
+    mockApi({
+      'GET /api/me': reply.json(ME),
+      [`GET /api/catalog/sets/${DETAIL.id}`]: reply.json({ ...DETAIL, cards: [DETAIL.cards[0]] }),
+    });
+    renderRoute(`/extensions/${DETAIL.id}`);
+
+    expect(await screen.findByText('1 carte')).toBeInTheDocument();
+  });
+
+  it('set page polls every 5s while the set is queued or syncing and stops once ready with every image', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const steps: SetDetail[] = [
+      { ...DETAIL, status: 'queued', cards: [] },
+      { ...DETAIL, status: 'syncing', cards: [] },
+      { ...DETAIL, cards: [DETAIL.cards[0]] },
+    ];
+    let served = 0;
+    const api = mockApi({
+      'GET /api/me': reply.json(ME),
+      [`GET /api/catalog/sets/${DETAIL.id}`]: () => {
+        const step = steps[Math.min(served, steps.length - 1)];
+        served += 1;
+        return reply.json(step);
+      },
+    });
+    renderRoute(`/extensions/${DETAIL.id}`);
+    const polls = () => api.called(`GET /api/catalog/sets/${DETAIL.id}`).length;
+
+    expect(await screen.findByText('En préparation')).toBeInTheDocument();
+    expect(polls()).toBe(1);
+
+    await act(() => vi.advanceTimersByTimeAsync(5000));
+    expect(await screen.findByText('Synchronisation…')).toBeInTheDocument();
+    expect(polls()).toBe(2);
+
+    await act(() => vi.advanceTimersByTimeAsync(5000));
+    expect(await screen.findByText('Prête')).toBeInTheDocument();
+    expect(polls()).toBe(3);
+
+    await act(() => vi.advanceTimersByTimeAsync(15000));
+    expect(polls()).toBe(3);
+  });
+
+  it('set page keeps polling a ready set with missing images for two minutes at most', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const api = mockApi({
+      'GET /api/me': reply.json(ME),
+      [`GET /api/catalog/sets/${DETAIL.id}`]: reply.json(DETAIL),
+    });
+    renderRoute(`/extensions/${DETAIL.id}`);
+    const polls = () => api.called(`GET /api/catalog/sets/${DETAIL.id}`).length;
+
+    expect(await screen.findByText('Prête')).toBeInTheDocument();
+    expect(polls()).toBe(1);
+
+    await act(() => vi.advanceTimersByTimeAsync(5000));
+    expect(polls()).toBe(2);
+
+    await act(() => vi.advanceTimersByTimeAsync(120000));
+    const afterWindow = polls();
+    expect(afterWindow).toBeGreaterThan(20);
+
+    await act(() => vi.advanceTimersByTimeAsync(30000));
+    expect(polls()).toBe(afterWindow);
+  });
+
+  it('set page does not poll a ready set whose images are all there', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const api = mockApi({
+      'GET /api/me': reply.json(ME),
+      [`GET /api/catalog/sets/${DETAIL.id}`]: reply.json({ ...DETAIL, cards: [DETAIL.cards[0]] }),
+    });
+    renderRoute(`/extensions/${DETAIL.id}`);
+
+    expect(await screen.findByText('Prête')).toBeInTheDocument();
+    await act(() => vi.advanceTimersByTimeAsync(15000));
+    expect(api.called(`GET /api/catalog/sets/${DETAIL.id}`)).toHaveLength(1);
   });
 });
