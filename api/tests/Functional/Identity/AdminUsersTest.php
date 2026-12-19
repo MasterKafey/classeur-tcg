@@ -7,6 +7,7 @@ namespace App\Tests\Functional\Identity;
 use App\Identity\Domain\Email;
 use App\Identity\Domain\Port\UserRepository;
 use App\Tests\Functional\ApiTestCase;
+use App\Tests\Identity\UserFactory;
 
 final class AdminUsersTest extends ApiTestCase
 {
@@ -48,8 +49,10 @@ final class AdminUsersTest extends ApiTestCase
     public function test_the_list_is_paginated_and_searchable_without_secrets(): void
     {
         $this->registerConfirmAndPromote('admin@exemple.fr');
+        // Straight into the repository: the registration endpoint is rate limited (5 per hour and per IP).
+        $users = static::getContainer()->get(UserRepository::class);
         for ($i = 1; $i <= 21; ++$i) {
-            $this->register(\sprintf('membre%02d@autre.org', $i));
+            $users->save(UserFactory::active(\sprintf('membre%02d@autre.org', $i)));
         }
         $this->login('admin@exemple.fr');
 
@@ -63,7 +66,9 @@ final class AdminUsersTest extends ApiTestCase
         self::assertCount(20, $page['items']);
 
         $this->client->request('GET', '/api/admin/users?page=2');
-        self::assertCount(2, $this->responseJson()['items']);
+        $items = $this->responseJson()['items'];
+        self::assertIsArray($items);
+        self::assertCount(2, $items);
 
         $this->client->request('GET', '/api/admin/users?q=ADMIN@');
         $found = $this->responseJson();
@@ -123,7 +128,7 @@ final class AdminUsersTest extends ApiTestCase
         $this->login('admin@exemple.fr');
         $admin = $this->idOf('admin@exemple.fr');
 
-        $this->postJson('/api/admin/users/'.$admin.'/admin', []);
+        $this->postJson('/api/admin/users/'.$admin.'/admin');
         $this->assertProblem(422, 'validation_failed');
         self::assertSame(['field' => 'admin', 'code' => 'invalid_boolean'], $this->firstViolation());
 

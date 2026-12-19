@@ -34,6 +34,8 @@ security:
     access_control:
         # Public routes, listed explicitly and anchored: anything else under /api (even under /api/auth/) needs a session.
         - { path: '^/api/(auth/(register|confirm-email|resend-confirmation|login|logout|password-reset/(request|confirm))|health|doc\.json)$', roles: PUBLIC_ACCESS }
+        # Administration: administrators only (anonymous gets 401, a plain user 403).
+        - { path: ^/api/admin(/|$), roles: ROLE_ADMIN }
         # Everything else under /api needs a session.
         - { path: ^/api, roles: IS_AUTHENTICATED_FULLY }
 

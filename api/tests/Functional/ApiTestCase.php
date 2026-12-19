@@ -82,7 +82,7 @@ abstract class ApiTestCase extends WebTestCase
 
     protected function confirmationToken(): string
     {
-        self::assertSame(1, preg_match('/token=([A-Za-z0-9_%.-]+)/', (string) $this->lastEmail()->getHtmlBody(), $matches));
+        self::assertSame(1, preg_match('/token=([A-Za-z0-9_%.-]+)/', (string) $this->lastEmail(max(0, \count(self::getMailerMessages()) - 1))->getHtmlBody(), $matches));
 
         return urldecode($matches[1]);
     }
@@ -136,10 +136,14 @@ abstract class ApiTestCase extends WebTestCase
 
     protected function sessionCookie(): Cookie
     {
-        $cookie = $this->client->getCookieJar()->get('classeur_session');
-        self::assertNotNull($cookie);
+        foreach ($this->client->getCookieJar()->all() as $cookie) {
+            // The test environment stores sessions in a mock storage whose cookie has its own name.
+            if (\in_array($cookie->getName(), ['classeur_session', 'MOCKSESSID'], true)) {
+                return $cookie;
+            }
+        }
 
-        return $cookie;
+        self::fail('no session cookie');
     }
 
     /**

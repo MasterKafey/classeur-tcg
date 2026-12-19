@@ -31,6 +31,17 @@ final class InMemoryVerificationTokenRepository implements VerificationTokenRepo
         return null;
     }
 
+    public function consume(VerificationToken $token, \DateTimeImmutable $now): bool
+    {
+        if (null !== $token->consumedAt()) {
+            return false;
+        }
+
+        $token->consume($now);
+
+        return true;
+    }
+
     public function removeForUser(UserId $userId, ?TokenPurpose $purpose = null, ?VerificationTokenId $except = null): void
     {
         foreach ($this->tokens as $key => $token) {

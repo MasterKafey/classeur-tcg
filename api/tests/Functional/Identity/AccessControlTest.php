@@ -77,9 +77,13 @@ final class AccessControlTest extends ApiTestCase
         self::assertSame('PUBLIC_ACCESS', $rule['roles']);
 
         self::assertSame($public, 1 === preg_match('#'.$rule['path'].'#', $path));
+        // Administration is reserved to administrators.
+        self::assertSame('ROLE_ADMIN', $rules[1]['roles']);
+        self::assertSame(1, preg_match('#'.$rules[1]['path'].'#', '/api/admin/users'));
+        self::assertSame(0, preg_match('#'.$rules[1]['path'].'#', '/api/administrator'));
         // The catch-all rule that follows demands a session for everything else under /api.
-        self::assertSame('IS_AUTHENTICATED_FULLY', $rules[1]['roles']);
-        self::assertSame('^/api', $rules[1]['path']);
+        self::assertSame('IS_AUTHENTICATED_FULLY', $rules[2]['roles']);
+        self::assertSame('^/api', $rules[2]['path']);
     }
 
     public function test_the_documentation_json_stays_public(): void

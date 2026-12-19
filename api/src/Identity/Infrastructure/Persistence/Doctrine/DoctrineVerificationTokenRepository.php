@@ -30,6 +30,28 @@ final readonly class DoctrineVerificationTokenRepository implements Verification
         return $this->entityManager()->getRepository(VerificationToken::class)->findOneBy(['hash' => $hash]);
     }
 
+    public function consume(VerificationToken $token, \DateTimeImmutable $now): bool
+    {
+        $entityManager = $this->entityManager();
+
+        // One conditional UPDATE: of two concurrent requests holding the same token, only one affects a row.
+        $consumed = $entityManager->createQuery(
+            'UPDATE '.VerificationToken::class.' t SET t.consumedAt = :now WHERE t.id = :id AND t.consumedAt IS NULL',
+        )
+            ->setParameter('now', $now, 'datetimetz_immutable')
+            ->setParameter('id', $token->id(), 'identity_verification_token_id')
+            ->execute();
+
+        if (1 !== $consumed) {
+            return false;
+        }
+
+        // Brings the loaded entity in line with the row.
+        $token->consume($now);
+
+        return true;
+    }
+
     public function removeForUser(UserId $userId, ?TokenPurpose $purpose = null, ?VerificationTokenId $except = null): void
     {
         $entityManager = $this->entityManager();

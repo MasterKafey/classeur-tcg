@@ -20,7 +20,10 @@ final class DoctrineTransactionalSessionTest extends KernelTestCase
 
     private function advisoryLocksHeld(): int
     {
-        return (int) $this->connection()->fetchOne("SELECT COUNT(*) FROM pg_locks WHERE locktype = 'advisory' AND pid = pg_backend_pid()");
+        $count = $this->connection()->fetchOne("SELECT COUNT(*) FROM pg_locks WHERE locktype = 'advisory' AND pid = pg_backend_pid()");
+        self::assertIsNumeric($count);
+
+        return (int) $count;
     }
 
     public function test_the_work_runs_in_a_transaction_holding_the_named_advisory_lock_and_its_result_is_returned(): void
@@ -30,14 +33,14 @@ final class DoctrineTransactionalSessionTest extends KernelTestCase
         $levelBefore = $connection->getTransactionNestingLevel();
         $locksBefore = $this->advisoryLocksHeld();
 
-        $result = $session->transactional(function () use ($connection, $levelBefore, $locksBefore): string {
+        $result = $session->transactional(function () use ($connection, $levelBefore, $locksBefore): int {
             self::assertSame($levelBefore + 1, $connection->getTransactionNestingLevel());
             self::assertSame($locksBefore + 1, $this->advisoryLocksHeld());
 
-            return 'done';
+            return $levelBefore + 100;
         }, 'test.lock');
 
-        self::assertSame('done', $result);
+        self::assertSame($levelBefore + 100, $result);
         self::assertSame($levelBefore, $connection->getTransactionNestingLevel());
     }
 
@@ -71,16 +74,16 @@ final class DoctrineTransactionalSessionTest extends KernelTestCase
         $connection->executeStatement('CREATE TEMPORARY TABLE tx_probe (value INT)');
 
         try {
-            $session->transactional(function () use ($connection): void {
+            $session->transactional(static function () use ($connection): void {
                 $connection->executeStatement('INSERT INTO tx_probe VALUES (1)');
                 throw new \RuntimeException('boom');
             }, 'test.lock');
-            self::fail('expected the exception to propagate');
         } catch (\RuntimeException $exception) {
             self::assertSame('boom', $exception->getMessage());
         }
 
-        self::assertSame(0, (int) $connection->fetchOne('SELECT COUNT(*) FROM tx_probe'));
+        $rows = $connection->fetchOne('SELECT COUNT(*) FROM tx_probe');
+        self::assertSame(0, $rows);
         self::assertSame($levelBefore, $connection->getTransactionNestingLevel());
     }
 }

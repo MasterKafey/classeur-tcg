@@ -48,12 +48,15 @@ final readonly class ResetPasswordHandler implements CommandHandler
             throw new InvalidToken();
         }
 
+        // Single use, atomically, before anything changes: a concurrent request that consumed the token first wins.
+        if (!$this->tokens->consume($token, $now)) {
+            throw new InvalidToken();
+        }
+
         $user->changePassword($this->passwordHasher->hash($password), $now);
         // Resetting through the e-mail link proves ownership of the address.
         $user->confirmEmail($now);
-        $token->consume($now);
 
-        $this->tokens->save($token);
         $this->users->save($user);
         $this->tokens->removeForUser($user->id(), TokenPurpose::PasswordReset, except: $token->id());
         $this->events->publish(...$user->pullEvents());

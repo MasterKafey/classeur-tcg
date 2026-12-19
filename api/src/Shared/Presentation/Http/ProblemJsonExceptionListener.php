@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Shared\Presentation\Http;
 
+use App\Identity\Application\Exception\InvalidCredentials;
 use App\Identity\Domain\Exception\AccountBlocked;
 use App\Identity\Domain\Exception\CannotBlockSelf;
 use App\Identity\Domain\Exception\InvalidCardLanguage;
@@ -56,6 +57,7 @@ final readonly class ProblemJsonExceptionListener
             $error instanceof InvalidPassword => self::violation('password', 'invalid_password'),
             $error instanceof InvalidCardLanguage => self::violation('cardLanguage', 'invalid_card_language'),
             $error instanceof InvalidToken => Problem::response(400, 'invalid_token', 'The token is invalid or expired.'),
+            $error instanceof InvalidCredentials => Problem::response(401, 'invalid_credentials', 'Invalid credentials.'),
             $error instanceof UserNotFound => Problem::response(404, 'not_found', 'Not found.'),
             $error instanceof LastAdmin => Problem::response(409, 'last_admin', 'At least one active administrator must remain.'),
             $error instanceof CannotBlockSelf => Problem::response(409, 'cannot_block_self', 'You cannot block your own account.'),

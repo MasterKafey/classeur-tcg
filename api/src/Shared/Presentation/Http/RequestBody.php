@@ -31,6 +31,26 @@ final readonly class RequestBody
         return new self(\is_array($decoded) ? $decoded : []);
     }
 
+    /**
+     * Null when the field is absent or null; a wrongly typed value reads as the empty string, which the domain rejects.
+     */
+    public function optionalString(string $key): ?string
+    {
+        if (!isset($this->data[$key])) {
+            return null;
+        }
+
+        return \is_string($this->data[$key]) ? $this->data[$key] : '';
+    }
+
+    /**
+     * Null when the field is absent or is not a JSON boolean.
+     */
+    public function bool(string $key): ?bool
+    {
+        return isset($this->data[$key]) && \is_bool($this->data[$key]) ? $this->data[$key] : null;
+    }
+
     public function string(string $key, string $default = ''): string
     {
         if (!\array_key_exists($key, $this->data)) {

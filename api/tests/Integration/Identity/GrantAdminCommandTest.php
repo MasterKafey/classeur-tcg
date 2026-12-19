@@ -15,9 +15,9 @@ final class GrantAdminCommandTest extends KernelTestCase
 {
     private function tester(): CommandTester
     {
-        self::bootKernel();
+        $kernel = self::bootKernel();
 
-        return new CommandTester((new Application(self::$kernel))->find('app:user:grant-admin'));
+        return new CommandTester((new Application($kernel))->find('app:user:grant-admin'));
     }
 
     public function test_it_promotes_an_active_account(): void
