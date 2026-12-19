@@ -19,14 +19,17 @@ services:
     ports:
       - name: http
         target: 80
+        host_ip: 127.0.0.1
         published: ${HTTP_PORT:-8090}
         protocol: tcp
       - name: https
         target: 443
+        host_ip: 127.0.0.1
         published: ${HTTPS_PORT:-8453}
         protocol: tcp
       - name: http3
         target: 443
+        host_ip: 127.0.0.1
         published: ${HTTP3_PORT:-8453}
         protocol: udp
     depends_on:
@@ -57,7 +60,7 @@ services:
       MP_SMTP_AUTH_ACCEPT_ANY: 1
       MP_SMTP_AUTH_ALLOW_INSECURE: 1
     ports:
-      - "${MAILER_UI_PORT:-8035}:8025"
+      - "127.0.0.1:${MAILER_UI_PORT:-8035}:8025"
 
 volumes:
   caddy_data:
