@@ -6,6 +6,7 @@ namespace App\Tests\Unit\Catalog\Domain;
 
 use App\Catalog\Domain\Card;
 use App\Catalog\Domain\CardId;
+use App\Catalog\Domain\Exception\InvalidLocalizedNames;
 use App\Catalog\Domain\Finish;
 use App\Catalog\Domain\LocalizedNames;
 use App\Catalog\Domain\RarityCode;
@@ -83,5 +84,53 @@ final class CardTest extends TestCase
 
         self::assertSame(['family' => 'spell', 'tags' => ['quick-play']], $card->attributes());
         self::assertSame('yugioh/MAMO/001.jpg', $card->imageKey());
+    }
+
+    public function test_validate_name_returns_true_then_false_the_second_time(): void
+    {
+        $card = $this->card();
+
+        self::assertTrue($card->validateName('fr', 'Magicien Sombre'));
+        self::assertFalse($card->validateName('fr', 'Magicien Sombre'));
+
+        self::assertSame('Magicien Sombre', $card->names()->get('fr'));
+        self::assertSame(['fr' => 'Magicien Sombre'], $card->validatedNames());
+    }
+
+    public function test_validating_the_current_name_changes_nothing(): void
+    {
+        $card = Card::create(CardId::generate(), SetId::generate(), '001', LocalizedNames::fromArray(['en' => 'Dark Magician', 'fr' => 'Magicien Sombre']), [], '1');
+
+        self::assertFalse($card->validateName('fr', '  Magicien Sombre '));
+        self::assertSame([], $card->validatedNames());
+    }
+
+    public function test_validate_name_refuses_an_unknown_language_or_a_blank_name(): void
+    {
+        $card = $this->card();
+
+        foreach ([['xx', 'Nom'], ['fr', '  ']] as [$language, $name]) {
+            try {
+                $card->validateName($language, $name);
+                self::fail('expected InvalidLocalizedNames');
+            } catch (InvalidLocalizedNames) {
+            }
+        }
+        self::assertSame([], $card->validatedNames());
+    }
+
+    public function test_rename_keeps_the_validated_names_and_updates_the_others(): void
+    {
+        $card = $this->card();
+        $card->validateName('fr', 'Magicien Sombre');
+
+        $card->rename(LocalizedNames::fromArray(['en' => 'Dark Magician (new)', 'fr' => 'Magicien des Ténèbres', 'de' => 'Dunkler Magier']));
+
+        self::assertSame(['en' => 'Dark Magician (new)', 'fr' => 'Magicien Sombre', 'de' => 'Dunkler Magier'], $card->names()->toArray());
+
+        $card->rename(LocalizedNames::fromArray(['en' => 'Dark Magician']));
+
+        self::assertSame('Magicien Sombre', $card->names()->get('fr'), 'kept even when the source drops the language');
+        self::assertSame(['fr' => 'Magicien Sombre'], $card->validatedNames());
     }
 }

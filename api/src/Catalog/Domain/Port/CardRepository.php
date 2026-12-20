@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Catalog\Domain\Port;
 
 use App\Catalog\Domain\Card;
+use App\Catalog\Domain\CardId;
 use App\Catalog\Domain\PrintingDetails;
 use App\Catalog\Domain\PrintingId;
 use App\Catalog\Domain\SetId;
@@ -12,6 +13,11 @@ use App\Catalog\Domain\SetId;
 interface CardRepository
 {
     public function save(Card $card): void;
+
+    /**
+     * The card with its printings, or null when unknown.
+     */
+    public function find(CardId $id): ?Card;
 
     /**
      * @return list<Card> with their printings

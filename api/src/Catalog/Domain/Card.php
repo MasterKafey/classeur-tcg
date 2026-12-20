@@ -4,9 +4,19 @@ declare(strict_types=1);
 
 namespace App\Catalog\Domain;
 
+use App\Catalog\Domain\Exception\InvalidLocalizedNames;
+
 final class Card
 {
     private ?string $imageKey = null;
+
+    /**
+     * Names set by hand, by language: a synchronisation never replaces them. They are also in $names, which
+     * always holds the name to show, so that every reader honours them.
+     *
+     * @var array<string, string>
+     */
+    private array $validatedNames = [];
 
     /** @var list<Printing> */
     private array $printings = [];
@@ -38,9 +48,34 @@ final class Card
         return new self($id, $setId, $number, $names, $attributes, $sourceCardId);
     }
 
+    /**
+     * The names of the source (synchronisation): the validated languages keep their validated name.
+     */
     public function rename(LocalizedNames $names): void
     {
-        $this->names = $names;
+        $this->names = $names->overriddenBy($this->validatedNames);
+    }
+
+    /**
+     * Records $name as the name of the card in $language, kept across synchronisations.
+     * Returns false, without any change, when it already is the name of that language.
+     *
+     * @throws InvalidLocalizedNames for an unsupported language or a blank name
+     */
+    public function validateName(string $language, string $name): bool
+    {
+        $name = trim($name);
+        if ('' === $name || !LocalizedNames::supports($language)) {
+            throw new InvalidLocalizedNames();
+        }
+        if ($this->names->get($language) === $name) {
+            return false;
+        }
+
+        $this->validatedNames[$language] = $name;
+        $this->names = $this->names->with($language, $name);
+
+        return true;
     }
 
     /**
@@ -88,6 +123,14 @@ final class Card
     public function names(): LocalizedNames
     {
         return $this->names;
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public function validatedNames(): array
+    {
+        return $this->validatedNames;
     }
 
     /**
