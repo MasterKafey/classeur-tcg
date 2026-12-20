@@ -213,6 +213,18 @@ final class CardmarketPriceSourceTest extends TestCase
         self::assertSame([], glob($this->directory.'/*') ?: []);
     }
 
+    public function test_a_gzip_encoded_response_is_not_compared_with_its_compressed_length(): void
+    {
+        // The client inflates gzip bodies transparently, while content-length keeps the compressed size.
+        $this->queue(new MockResponse('{"createdAt": "2026-12-20T02:43:49+0100", "priceGuides": [{"idProduct": 42, "avg": 1.5}]}', [
+            'response_headers' => ['content-encoding' => 'gzip', 'content-length' => '40'],
+        ]));
+
+        $entries = self::entries($this->source()->priceGuide('yugioh', 3)->entries);
+
+        self::assertSame([42], array_map(static fn (GuideEntry $entry): int => $entry->productId, $entries));
+    }
+
     public function test_a_body_larger_than_100_mb_without_length_raises(): void
     {
         $chunk = str_repeat(' ', 1024 * 1024);

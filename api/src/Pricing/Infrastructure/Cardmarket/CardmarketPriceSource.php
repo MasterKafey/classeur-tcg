@@ -100,8 +100,13 @@ final readonly class CardmarketPriceSource implements PriceSource
                 $response->cancel();
                 throw new PriceSourceUnavailable(\sprintf('Cardmarket answered %d for "%s".', $status, $url));
             }
-            $length = $response->getHeaders(false)['content-length'][0] ?? null;
+            $headers = $response->getHeaders(false);
+            $length = $headers['content-length'][0] ?? null;
             $expected = null !== $length && ctype_digit($length) ? (int) $length : null;
+            // An encoded body (gzip...) is inflated by the client while content-length keeps the encoded size: it is
+            // then only a lower bound, and truncation is left to the JSON check.
+            $encoding = strtolower(trim($headers['content-encoding'][0] ?? 'identity'));
+            $exactLength = 'identity' === $encoding || '' === $encoding;
             if (null !== $expected && $expected > self::MAX_BYTES) {
                 $response->cancel();
                 throw new PriceSourceUnavailable(\sprintf('Cardmarket file "%s" is larger than %d bytes.', $url, self::MAX_BYTES));
@@ -126,7 +131,7 @@ final readonly class CardmarketPriceSource implements PriceSource
                     throw new PriceSourceUnavailable(\sprintf('Cannot write the Cardmarket file "%s".', $temporary));
                 }
             }
-            if (null !== $expected && $written !== $expected) {
+            if ($exactLength && null !== $expected && $written !== $expected) {
                 throw new PriceSourceUnavailable(\sprintf('Truncated Cardmarket file "%s": %d of %d bytes.', $url, $written, $expected));
             }
         } catch (ExceptionInterface $e) {
