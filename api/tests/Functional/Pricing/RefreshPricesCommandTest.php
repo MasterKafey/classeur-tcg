@@ -11,6 +11,7 @@ use Symfony\Bundle\FrameworkBundle\Console\Application;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Console\Tester\CommandTester;
 use Symfony\Component\Messenger\Envelope;
+use Symfony\Component\Messenger\Message\RedispatchMessage;
 use Symfony\Component\Messenger\Stamp\HandledStamp;
 use Symfony\Component\Scheduler\Generator\MessageContext;
 
@@ -46,7 +47,8 @@ final class RefreshPricesCommandTest extends KernelTestCase
         $recurring = array_values(self::getContainer()->get(PricingSchedule::class)->getSchedule()->getRecurringMessages());
         self::assertCount(1, $recurring);
         $messages = iterator_to_array($recurring[0]->getProvider()->getMessages(new MessageContext('pricing', 'id', $recurring[0]->getTrigger(), new \DateTimeImmutable())), false);
-        self::assertEquals([new RefreshPrices('yugioh')], $messages);
+        // The transport is %app.async_command_transport%: "sync" in tests, "async" elsewhere.
+        self::assertEquals([new RedispatchMessage(new RefreshPrices('yugioh'), 'sync')], $messages);
 
         // What the worker does with a message of scheduler_pricing: no bus stamp, so the routable bus picks the default bus.
         $envelope = self::getContainer()->get('messenger.routable_message_bus')->dispatch(new Envelope($messages[0]));
