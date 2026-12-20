@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { followDemo1UntilReady, registerAndLogin, unfollowDemo1 } from './catalog-helpers';
+import { expectNoHorizontalScrollAt375, followDemo1UntilReady, registerAndLogin, unfollowDemo1 } from './catalog-helpers';
 
 const run = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 const email = `e2e-collection-${run}@exemple.fr`;
@@ -32,6 +32,7 @@ test('ajout rapide « 001*2+002 » sur DEMO1, annulation, puis tableau de bord �
   const dialog = page.getByRole('dialog', { name: 'Ajout rapide' });
   await dialog.getByLabel('Cartes à ajouter').fill('001*2+002');
   await expect(dialog.getByText('3 exemplaires à ajouter')).toBeVisible();
+  await expectNoHorizontalScrollAt375(page);
   await dialog.getByRole('button', { name: 'Ajouter', exact: true }).click();
 
   const toasts = page.getByRole('status', { name: 'Notifications' });
@@ -46,6 +47,14 @@ test('ajout rapide « 001*2+002 » sur DEMO1, annulation, puis tableau de bord �
   await expect(tile('001').getByText('Manquante')).toBeVisible();
   await expect(tile('002').getByText('Manquante')).toBeVisible();
   await expect(grid.getByText(/^×\d+$/)).toHaveCount(0);
+
+  // Zoom d'une carte : pas de défilement horizontal à 375 px non plus
+  await tile('001').getByRole('button').first().click();
+  const zoom = page.getByRole('dialog');
+  await expect(zoom.getByRole('list', { name: 'Versions' })).toBeVisible();
+  await expectNoHorizontalScrollAt375(page);
+  await page.keyboard.press('Escape');
+  await expect(zoom).toHaveCount(0);
 
   // Tableau de bord : DEMO1 à 0 %
   await page.getByRole('link', { name: 'Accueil', exact: true }).click();

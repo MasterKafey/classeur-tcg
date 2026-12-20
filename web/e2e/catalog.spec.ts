@@ -1,5 +1,5 @@
-import { expect, test, type Page } from '@playwright/test';
-import { followDemo1UntilReady, registerAndLogin, unfollowDemo1 } from './catalog-helpers';
+import { expect, test } from '@playwright/test';
+import { expectNoHorizontalScroll, followDemo1UntilReady, registerAndLogin, unfollowDemo1 } from './catalog-helpers';
 
 const run = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 const email = `e2e-catalogue-${run}@exemple.fr`;
@@ -10,11 +10,6 @@ test.skip(process.env.E2E_CATALOG_FIXTURE !== '1', 'La pile doit tourner avec CA
 test.afterEach(async ({ page }) => {
   await unfollowDemo1(page);
 });
-
-async function expectNoHorizontalScroll(page: Page): Promise<void> {
-  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-  expect(overflow).toBeLessThanOrEqual(0);
-}
 
 test('suivre DEMO1, attendre « Prête » puis voir ses 12 cartes, sans défilement horizontal à 375 px', async ({ page }) => {
   test.setTimeout(120_000);

@@ -1,6 +1,25 @@
 import { expect, type Page } from '@playwright/test';
 import { CONFIRM_LINK, waitForLink } from './mailpit';
 
+/** La page ne défile pas horizontalement (largeur du document ≤ largeur visible). */
+export async function expectNoHorizontalScroll(page: Page): Promise<void> {
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  expect(overflow).toBeLessThanOrEqual(0);
+}
+
+/**
+ * Passe à 375 px de large le temps d'une vérification sans défilement horizontal, puis revient à la taille d'origine
+ * (le reste du parcours suppose la navigation de bureau).
+ */
+export async function expectNoHorizontalScrollAt375(page: Page): Promise<void> {
+  const original = page.viewportSize();
+  await page.setViewportSize({ width: 375, height: 800 });
+  await expectNoHorizontalScroll(page);
+  if (original) {
+    await page.setViewportSize(original);
+  }
+}
+
 /** Inscription, confirmation par Mailpit puis connexion ; s'arrête sur le tableau de bord (vide pour un compte neuf). */
 export async function registerAndLogin(page: Page, account: { email: string; displayName: string; password: string }): Promise<void> {
   await page.goto('/inscription');
