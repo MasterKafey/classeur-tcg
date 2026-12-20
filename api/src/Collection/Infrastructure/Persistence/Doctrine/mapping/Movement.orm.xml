@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<doctrine-mapping xmlns="http://doctrine-project.org/schemas/orm/doctrine-mapping"
+                  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                  xsi:schemaLocation="http://doctrine-project.org/schemas/orm/doctrine-mapping https://www.doctrine-project.org/schemas/orm/doctrine-mapping.xsd">
+    <!-- Written and read with SQL only (DoctrineBatchRepository), always with its batch: the mapping describes the
+         table to the schema tool. batch_id has no foreign key since the mapping holds no association;
+         the repository deletes movements with their batches. -->
+    <entity name="App\Collection\Domain\Movement" table="collection_movement">
+        <indexes>
+            <index name="idx_collection_movement_batch" columns="batch_id"/>
+            <index name="idx_collection_movement_user" columns="user_id"/>
+        </indexes>
+
+        <id name="id" type="collection_movement_id">
+            <generator strategy="NONE"/>
+        </id>
+
+        <field name="batchId" type="collection_batch_id"/>
+        <field name="userId" type="guid"/>
+        <field name="printingId" type="guid"/>
+        <field name="language" type="string" length="2" enum-type="App\Collection\Domain\Language"/>
+        <field name="requestedDelta" type="integer"/>
+        <field name="appliedDelta" type="integer"/>
+        <field name="at" type="datetimetz_immutable"/>
+    </entity>
+</doctrine-mapping>

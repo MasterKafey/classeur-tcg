@@ -1,0 +1,46 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Collection\Domain\Port;
+
+use App\Collection\Domain\Holding;
+use App\Collection\Domain\Language;
+use App\Collection\Domain\SetProgress;
+
+interface HoldingRepository
+{
+    /**
+     * The user's holdings for these printings and languages, locked until the end of the transaction.
+     * Holdings that do not exist yet are absent from the result.
+     *
+     * @param list<array{string, Language}> $keys printing identifier and language
+     *
+     * @return array<string, Holding> keyed by Holding::keyOf() ("printingId|language")
+     */
+    public function forUpdate(string $userId, array $keys): array;
+
+    /**
+     * Inserts new holdings and updates the quantity and date of existing ones (same identifier).
+     *
+     * @throws \LogicException when another holding already exists for the same user, printing and language
+     */
+    public function save(Holding ...$holdings): void;
+
+    /**
+     * @return list<Holding> the user's holdings of the set with a quantity above 0, by printing then language
+     */
+    public function ofSet(string $userId, string $setId): array;
+
+    /**
+     * @param list<string> $setIds
+     *
+     * @return array<string, SetProgress> keyed by set identifier, one entry per requested set (zeros when nothing is held)
+     */
+    public function progress(string $userId, array $setIds): array;
+
+    /**
+     * Idempotent.
+     */
+    public function deleteAllOf(string $userId): void;
+}

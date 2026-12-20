@@ -121,10 +121,8 @@ trait BatchRepositoryContract
         }
         $repository->add(Batch::open(self::BATCH_USER_B, BatchKind::Adjustment, null, null, new \DateTimeImmutable('2026-12-30 10:00:00+00:00')));
 
-        $ids = static fn (array $batches): array => array_map(static fn (Batch $batch): string => $batch->id()->toString(), $batches);
-
-        self::assertSame($ids([$newest, $middleLater, $middle]), $ids($repository->recent(self::BATCH_USER_A, 3)));
-        self::assertSame($ids([$newest, $middleLater, $middle, $oldest]), $ids($repository->recent(self::BATCH_USER_A, 50)));
+        self::assertSame($this->batchIds([$newest, $middleLater, $middle]), $this->batchIds($repository->recent(self::BATCH_USER_A, 3)));
+        self::assertSame($this->batchIds([$newest, $middleLater, $middle, $oldest]), $this->batchIds($repository->recent(self::BATCH_USER_A, 50)));
         self::assertCount(1, $repository->recent(self::BATCH_USER_A, 2)[1]->movements());
         self::assertSame([], $repository->recent('0199aaaa-bbbb-7ccc-8ddd-eeeeffff0009', 20));
     }
@@ -165,5 +163,15 @@ trait BatchRepositoryContract
         // The client request identifier is free again for the deleted user.
         $repository->add(Batch::open(self::BATCH_USER_A, BatchKind::QuickEntry, self::BATCH_SET, self::REQUEST_1, new \DateTimeImmutable()));
         self::assertNotNull($repository->byClientRequestId(self::BATCH_USER_A, self::REQUEST_1));
+    }
+
+    /**
+     * @param list<Batch> $batches
+     *
+     * @return list<string>
+     */
+    private function batchIds(array $batches): array
+    {
+        return array_map(static fn (Batch $batch): string => $batch->id()->toString(), $batches);
     }
 }

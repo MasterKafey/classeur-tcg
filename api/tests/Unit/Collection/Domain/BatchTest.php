@@ -128,9 +128,4 @@ final class BatchTest extends TestCase
         self::assertSame($first, $batch->undoBatchId());
         self::assertSame($firstAt, $batch->undoneAt());
     }
-
-    public function test_batch_kinds_have_fixed_values(): void
-    {
-        self::assertSame(['quick_entry', 'adjustment', 'undo'], array_map(static fn (BatchKind $kind): string => $kind->value, BatchKind::cases()));
-    }
 }

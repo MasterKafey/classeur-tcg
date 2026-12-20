@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<doctrine-mapping xmlns="http://doctrine-project.org/schemas/orm/doctrine-mapping"
+                  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                  xsi:schemaLocation="http://doctrine-project.org/schemas/orm/doctrine-mapping https://www.doctrine-project.org/schemas/orm/doctrine-mapping.xsd">
+    <!-- Written and read with SQL only (DoctrineBatchRepository): the mapping describes the table to the schema tool.
+         The movements live in collection_movement (Movement.orm.xml). A NULL client_request_id never conflicts. -->
+    <entity name="App\Collection\Domain\Batch" table="collection_batch">
+        <unique-constraints>
+            <unique-constraint name="uniq_collection_batch_user_request" columns="user_id,client_request_id"/>
+        </unique-constraints>
+        <indexes>
+            <index name="idx_collection_batch_user_created" columns="user_id,created_at"/>
+        </indexes>
+
+        <id name="id" type="collection_batch_id">
+            <generator strategy="NONE"/>
+        </id>
+
+        <field name="userId" type="guid"/>
+        <field name="kind" type="string" length="16" enum-type="App\Collection\Domain\BatchKind"/>
+        <field name="setId" type="guid" nullable="true"/>
+        <field name="clientRequestId" type="guid" nullable="true"/>
+        <field name="createdAt" type="datetimetz_immutable"/>
+        <field name="undoneAt" type="datetimetz_immutable" nullable="true"/>
+        <field name="undoBatchId" type="collection_batch_id" nullable="true"/>
+    </entity>
+</doctrine-mapping>

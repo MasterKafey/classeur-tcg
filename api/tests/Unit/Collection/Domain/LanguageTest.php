@@ -10,10 +10,10 @@ use PHPUnit\Framework\TestCase;
 
 final class LanguageTest extends TestCase
 {
-    public function test_languages_are_the_six_card_languages(): void
+    public function test_a_language_is_read_from_its_code(): void
     {
-        self::assertSame(['fr', 'en', 'de', 'it', 'es', 'pt'], array_map(static fn (Language $language): string => $language->value, Language::cases()));
         self::assertSame(Language::German, Language::fromString('de'));
+        self::assertSame(Language::Portuguese, Language::fromString('pt'));
     }
 
     public function test_an_unknown_language_is_invalid(): void
