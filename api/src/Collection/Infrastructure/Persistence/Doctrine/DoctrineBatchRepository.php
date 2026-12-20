@@ -8,6 +8,7 @@ use App\Collection\Domain\Batch;
 use App\Collection\Domain\BatchId;
 use App\Collection\Domain\BatchKind;
 use App\Collection\Domain\Exception\BatchNotFound;
+use App\Collection\Domain\Holding;
 use App\Collection\Domain\Language;
 use App\Collection\Domain\Movement;
 use App\Collection\Domain\MovementId;
@@ -100,6 +101,24 @@ final readonly class DoctrineBatchRepository implements BatchRepository
     public function allOf(string $userId): array
     {
         return $this->load('WHERE user_id = :user ORDER BY created_at, id', ['user' => strtolower($userId)]);
+    }
+
+    #[\Override]
+    public function importedKeys(string $userId): array
+    {
+        $rows = $this->connection()->fetchAllAssociative(
+            'SELECT DISTINCT m.printing_id, m.language
+             FROM collection_movement m JOIN collection_batch b ON b.id = m.batch_id
+             WHERE b.user_id = :user AND b.kind = :kind',
+            ['user' => strtolower($userId), 'kind' => BatchKind::Import->value],
+        );
+        $keys = [];
+        foreach ($rows as $row) {
+            \assert(\is_string($row['printing_id']) && \is_string($row['language']));
+            $keys[Holding::keyOf($row['printing_id'], Language::from($row['language']))] = true;
+        }
+
+        return $keys;
     }
 
     #[\Override]

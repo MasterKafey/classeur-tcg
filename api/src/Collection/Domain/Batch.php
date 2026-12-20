@@ -9,9 +9,9 @@ use App\Collection\Domain\Exception\BatchNotUndoable;
 use App\Collection\Domain\Exception\InvalidDelta;
 
 /**
- * The origin of a group of movements (a quick entry, an adjustment, an undo). The client request identifier
- * is chosen by the interface, unique per user, and makes a replayed request return the same batch.
- * Undoing a batch is recorded on it; an undo batch itself cannot be undone.
+ * The origin of a group of movements (a quick entry, an adjustment, an undo, an import). The client request
+ * identifier is chosen by the interface, unique per user, and makes a replayed request return the same batch.
+ * Undoing a batch is recorded on it; an undo batch and an import batch cannot be undone.
  */
 final class Batch
 {
@@ -55,12 +55,12 @@ final class Batch
     }
 
     /**
-     * @throws BatchNotUndoable   for an undo batch
+     * @throws BatchNotUndoable   for an undo or an import batch
      * @throws BatchAlreadyUndone when the batch was already undone
      */
     public function recordUndo(BatchId $undo, \DateTimeImmutable $at): void
     {
-        if (BatchKind::Undo === $this->kind) {
+        if (!$this->isUndoableKind()) {
             throw new BatchNotUndoable();
         }
         if (null !== $this->undoneAt) {
@@ -73,7 +73,12 @@ final class Batch
 
     public function canBeUndone(): bool
     {
-        return BatchKind::Undo !== $this->kind && null === $this->undoneAt;
+        return $this->isUndoableKind() && null === $this->undoneAt;
+    }
+
+    private function isUndoableKind(): bool
+    {
+        return BatchKind::Undo !== $this->kind && BatchKind::Import !== $this->kind;
     }
 
     public function id(): BatchId

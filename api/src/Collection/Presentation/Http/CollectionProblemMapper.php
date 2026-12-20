@@ -41,7 +41,7 @@ final readonly class CollectionProblemMapper implements ExceptionProblemMapper
             $error instanceof InvalidDelta => Problem::violation('delta', 'invalid_delta'),
             $error instanceof NothingToRemove => Problem::response(409, 'nothing_to_remove', 'There is no copy to remove.'),
             $error instanceof BatchAlreadyUndone => Problem::response(409, 'batch_already_undone', 'The batch was already undone.'),
-            $error instanceof BatchNotUndoable => Problem::response(409, 'batch_not_undoable', 'An undo batch cannot be undone.'),
+            $error instanceof BatchNotUndoable => Problem::response(409, 'batch_not_undoable', 'An undo or an import batch cannot be undone.'),
             $error instanceof BatchNotFound,
             $error instanceof PrintingNotFound => Problem::response(404, 'not_found', 'Not found.'),
             default => null,
