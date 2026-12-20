@@ -189,7 +189,7 @@
   "history": {
     "title": "Historique",
     "empty": "Rien pour l'instant.",
-    "kind": { "quick_entry": "Ajout rapide", "adjustment": "Ajustement", "undo": "Annulation" },
+    "kind": { "quick_entry": "Ajout rapide", "adjustment": "Ajustement", "undo": "Annulation", "import": "Reprise de l'ancien site" },
     "movement": "{{number}} {{rarity}} {{delta}}",
     "more_one": "+ {{count}} autre",
     "more_other": "+ {{count}} autres",
