@@ -59,6 +59,14 @@ export interface BinderSummary {
   duplicates: number;
 }
 
+/** Seules les images servies par notre API (chemin même origine) sont affichées, jamais une URL externe. */
+export function isApiImage(url: string | null): url is string {
+  return url !== null && url.startsWith('/api/') && !url.startsWith('//');
+}
+
+/** Clé d'un élément du classeur (carte, et version en vue par version). */
+export const itemKey = (item: Pick<BinderItem, 'card' | 'printing'>): string => `${item.card.id}:${item.printing?.id ?? ''}`;
+
 /** Code de rareté utilisable dans un nom de classe CSS (`fx-<CODE>`, `r-<CODE>`). */
 export function rarityClass(code: string): string {
   return code.replace(/[^A-Za-z0-9_-]/g, '');

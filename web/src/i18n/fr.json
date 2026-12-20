@@ -137,6 +137,18 @@
     "noMatch": "Aucune carte ne correspond à ces filtres.",
     "loadingHoldings": "Chargement de ta collection…"
   },
+  "zoom": {
+    "language": "Langue",
+    "previous": "Carte précédente",
+    "next": "Carte suivante",
+    "versions": "Versions",
+    "none": "Aucun exemplaire",
+    "add": "Ajouter un exemplaire ({{rarity}})",
+    "remove": "Retirer un exemplaire ({{rarity}})",
+    "added": "1 {{rarity}} ajoutée",
+    "removed": "1 {{rarity}} retirée",
+    "owned": "{{language}} ×{{count}}"
+  },
   "quickEntry": {
     "open": "Ajout rapide",
     "notReady": "Extension en préparation",

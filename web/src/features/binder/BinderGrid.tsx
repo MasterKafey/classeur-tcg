@@ -1,12 +1,7 @@
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { cardName, rarityClass, type BinderItem, type Grouping, type Printing } from './binderFilters';
+import { cardName, isApiImage, itemKey, rarityClass, type BinderItem, type Grouping, type Printing } from './binderFilters';
 import { RarityChip } from './RarityChip';
-
-/** Seules les images servies par notre API (chemin même origine) sont affichées, jamais une URL externe. */
-function isApiImage(url: string | null): url is string {
-  return url !== null && url.startsWith('/api/') && !url.startsWith('//');
-}
 
 interface BinderGridProps {
   items: BinderItem[];
@@ -25,7 +20,7 @@ export function BinderGrid({ items, group, quantities, language, onOpen, holding
   return (
     <ul className="binder-grid" aria-label={t('catalog.cards')}>
       {items.map((item, index) => (
-        <li key={`${item.card.id}:${item.printing?.id ?? ''}`} className="binder-item">
+        <li key={itemKey(item)} className="binder-item">
           <ItemBody
             item={item}
             versions={group === 'card' ? item.card.printings : item.printing ? [item.printing] : []}
@@ -100,7 +95,7 @@ function ItemBody({ item, versions, quantities, language, known, onOpen }: ItemB
   );
 
   return onOpen ? (
-    <button type="button" className="binder-item__open" onClick={onOpen}>
+    <button type="button" className="binder-item__open" data-item-key={itemKey(item)} onClick={onOpen}>
       {content}
     </button>
   ) : (

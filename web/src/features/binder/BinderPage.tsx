@@ -1,4 +1,4 @@
-import { useId, useMemo, useRef, useState, type RefObject } from 'react';
+import { useEffect, useId, useMemo, useRef, useState, type RefObject } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
@@ -11,15 +11,18 @@ import {
   buildItems,
   DEFAULT_PREFS,
   families,
+  itemKey,
   quantitiesByPrinting,
   readStoredPrefs,
   storePrefs,
   summarize,
+  type BinderItem,
   type BinderPrefs,
 } from './binderFilters';
 import { BinderGrid } from './BinderGrid';
 import { BinderHeader } from './BinderHeader';
 import { BinderToolbar } from './BinderToolbar';
+import { CardZoom } from './CardZoom';
 import { useHoldings } from './useHoldings';
 import { QuickEntryDialog } from './QuickEntryDialog';
 import './binder.css';
@@ -68,6 +71,8 @@ function Binder({ setId }: { setId: string }) {
   const holdings = useHoldings(setId);
   const [prefs, setPrefs] = useState<BinderPrefs>(() => ({ ...DEFAULT_PREFS, ...readStoredPrefs() }));
   const [quickEntryOpen, setQuickEntryOpen] = useState(false);
+  const [zoom, setZoom] = useState<{ item: BinderItem; index: number } | null>(null);
+  const focusAfterClose = useRef<string | null>(null);
   const notReadyId = useId();
 
   const data = set.data;
@@ -82,6 +87,15 @@ function Binder({ setId }: { setId: string }) {
   const quantities = useMemo(() => quantitiesByPrinting(owned), [owned]);
   const cardFamilies = useMemo(() => families(cards), [cards]);
 
+  // Fermé, le zoom rend le focus à la tuile de la carte affichée en dernier.
+  useEffect(() => {
+    const key = focusAfterClose.current;
+    if (zoom === null && key !== null) {
+      focusAfterClose.current = null;
+      document.querySelector<HTMLElement>(`[data-item-key="${CSS.escape(key)}"]`)?.focus();
+    }
+  }, [zoom]);
+
   function update(patch: Partial<BinderPrefs>) {
     const next = { ...prefs, ...patch };
     setPrefs(next);
@@ -94,6 +108,22 @@ function Binder({ setId }: { setId: string }) {
   const holdingsState = holdingsKnown ? 'ready' : holdings.isError ? 'unavailable' : 'loading';
   const ready = data?.status === 'ready' && cards.length > 0;
   const cardLanguage: CardLanguage = CARD_LANGUAGES.find((code) => code === language) ?? 'en';
+
+  /** Déplace le zoom dans les éléments filtrés (circulaire) ; si l'élément affiché a disparu des filtres, repart de sa place. */
+  function moveZoom(step: 1 | -1) {
+    const count = view.items.length;
+    if (!zoom || count === 0) {
+      return;
+    }
+    const found = view.items.findIndex((item) => itemKey(item) === itemKey(zoom.item));
+    const index =
+      found === -1
+        ? step > 0
+          ? Math.min(zoom.index, count - 1)
+          : (zoom.index - 1 + count) % count
+        : (found + step + count) % count;
+    setZoom({ item: view.items[index], index });
+  }
 
   return (
     <div className="binder">
@@ -150,9 +180,26 @@ function Binder({ setId }: { setId: string }) {
                 group={prefs.group}
                 quantities={quantities}
                 language={language}
+                onOpen={(item, index) => setZoom({ item, index })}
                 holdingsKnown={holdingsKnown}
               />
             </>
+          )}
+          {zoom && (
+            <CardZoom
+              card={zoom.item.card}
+              game={data.game}
+              setId={setId}
+              holdings={owned}
+              language={cardLanguage}
+              count={view.items.length}
+              onPrevious={() => moveZoom(-1)}
+              onNext={() => moveZoom(1)}
+              onClose={() => {
+                focusAfterClose.current = itemKey(zoom.item);
+                setZoom(null);
+              }}
+            />
           )}
           {quickEntryOpen && ready && (
             <QuickEntryDialog
