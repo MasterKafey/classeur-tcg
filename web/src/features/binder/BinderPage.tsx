@@ -1,10 +1,10 @@
-import { useMemo, useRef, useState, type RefObject } from 'react';
+import { useId, useMemo, useRef, useState, type RefObject } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { apiFetch } from '../../api/client';
 import { errorText } from '../../api/errors';
-import type { SetDetail } from '../../api/types';
+import { CARD_LANGUAGES, type CardLanguage, type SetDetail } from '../../api/types';
 import { useSession } from '../auth/useSession';
 import { isPending, POLL_INTERVAL_MS } from '../catalog/useFollowedSets';
 import {
@@ -21,6 +21,7 @@ import { BinderGrid } from './BinderGrid';
 import { BinderHeader } from './BinderHeader';
 import { BinderToolbar } from './BinderToolbar';
 import { useHoldings } from './useHoldings';
+import { QuickEntryDialog } from './QuickEntryDialog';
 import './binder.css';
 
 /** Une fois l'extension vue prête, durée pendant laquelle on attend encore ses images manquantes. */
@@ -66,6 +67,8 @@ function Binder({ setId }: { setId: string }) {
   const set = useBinderSet(setId);
   const holdings = useHoldings(setId);
   const [prefs, setPrefs] = useState<BinderPrefs>(() => ({ ...DEFAULT_PREFS, ...readStoredPrefs() }));
+  const [quickEntryOpen, setQuickEntryOpen] = useState(false);
+  const notReadyId = useId();
 
   const data = set.data;
   const cards = useMemo(() => data?.cards ?? [], [data]);
@@ -86,6 +89,11 @@ function Binder({ setId }: { setId: string }) {
   }
 
   const error = set.error ?? holdings.error;
+  // Tant que les possessions ne sont pas là (chargement ou échec), rien n'est affiché comme manquant ni compté à zéro.
+  const holdingsKnown = holdings.data !== undefined;
+  const holdingsState = holdingsKnown ? 'ready' : holdings.isError ? 'unavailable' : 'loading';
+  const ready = data?.status === 'ready' && cards.length > 0;
+  const cardLanguage: CardLanguage = CARD_LANGUAGES.find((code) => code === language) ?? 'en';
 
   return (
     <div className="binder">
@@ -104,6 +112,25 @@ function Binder({ setId }: { setId: string }) {
             summary={summary}
             rarities={view.rarities}
             onSelectRarity={(rarity) => update({ rarity, group: 'version', status: 'all' })}
+            holdings={holdingsState}
+            actions={
+              <>
+                <button
+                  type="button"
+                  className="btn primary"
+                  disabled={!ready}
+                  aria-describedby={ready ? undefined : notReadyId}
+                  onClick={() => setQuickEntryOpen(true)}
+                >
+                  {t('quickEntry.open')}
+                </button>
+                {!ready && (
+                  <span id={notReadyId} className="note">
+                    {t('quickEntry.notReady')}
+                  </span>
+                )}
+              </>
+            }
           />
           {cards.length === 0 ? (
             <p className="note">{t('catalog.noCards')}</p>
@@ -112,14 +139,28 @@ function Binder({ setId }: { setId: string }) {
               <BinderToolbar
                 game={data.game}
                 prefs={prefs}
-                statusCounts={view.statusCounts}
+                statusCounts={holdingsKnown ? view.statusCounts : null}
                 rarities={view.rarities}
                 families={cardFamilies}
                 onChange={update}
               />
               {view.items.length === 0 && <p className="note binder-empty">{t('binder.noMatch')}</p>}
-              <BinderGrid items={view.items} group={prefs.group} quantities={quantities} language={language} />
+              <BinderGrid
+                items={view.items}
+                group={prefs.group}
+                quantities={quantities}
+                language={language}
+                holdingsKnown={holdingsKnown}
+              />
             </>
+          )}
+          {quickEntryOpen && ready && (
+            <QuickEntryDialog
+              set={data}
+              rarities={view.rarities}
+              defaultLanguage={cardLanguage}
+              onClose={() => setQuickEntryOpen(false)}
+            />
           )}
         </>
       )}

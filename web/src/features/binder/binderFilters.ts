@@ -74,7 +74,7 @@ export function quantitiesByPrinting(holdings: Holding[]): Map<string, number> {
 }
 
 /** Nom dans la langue des cartes de l'utilisateur, sinon en anglais, sinon le numéro. */
-export function cardName(card: CatalogCard, language: string | undefined): string {
+export function cardName(card: Pick<CatalogCard, 'names' | 'number'>, language: string | undefined): string {
   return (language ? card.names[language] : undefined) ?? card.names.en ?? card.number;
 }
 

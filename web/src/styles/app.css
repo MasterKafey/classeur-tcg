@@ -79,3 +79,20 @@ table.users th, table.users td { text-align: left; padding: 8px; border-bottom: 
 .set-status--ready { background: color-mix(in srgb, var(--good) 16%, transparent); color: var(--good) }
 .set-status--failed { background: color-mix(in srgb, var(--bad) 16%, transparent); color: var(--bad) }
 .set-head__meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px }
+
+/* Fenêtre modale */
+.dialog-backdrop { position: fixed; inset: 0; z-index: 50; background: rgba(10, 12, 24, .5); display: grid; place-items: start center;
+  padding: max(24px, 6vh) 16px 24px; overflow-y: auto }
+.dialog { width: min(880px, 100%); display: grid; gap: 16px; outline: none }
+.dialog__head { display: flex; align-items: start; justify-content: space-between; gap: 12px }
+.dialog__head h2 { margin: 0 }
+
+/* Notifications : au-dessus des fenêtres, pour garder « Annuler » à portée */
+.toast-region { position: fixed; z-index: 60; left: 50%; bottom: 20px; transform: translateX(-50%); width: min(520px, calc(100vw - 32px));
+  display: grid; pointer-events: none }
+.toast { pointer-events: auto; display: flex; align-items: center; gap: 10px; padding: 10px 10px 10px 16px; border-radius: 12px;
+  background: var(--ink); color: var(--bg); box-shadow: 0 8px 24px rgba(10, 14, 30, .3) }
+.toast--error { background: var(--bad); color: #fff }
+.toast__message { flex: 1; min-width: 0; overflow-wrap: anywhere }
+.toast__action { color: inherit; border-color: currentColor; height: 32px; padding: 0 12px }
+.toast__close { background: none; border: 0; color: inherit; font-size: 20px; line-height: 1; width: 32px; height: 32px; border-radius: 8px; cursor: pointer }

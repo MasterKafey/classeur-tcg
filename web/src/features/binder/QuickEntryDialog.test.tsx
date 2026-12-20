@@ -53,7 +53,7 @@ async function openDialog() {
 }
 
 const addButton = (dialog: HTMLElement) => within(dialog).getByRole('button', { name: 'Ajouter' });
-const toast = () => screen.getByRole('status');
+const toast = () => screen.getByRole('status', { name: 'Notifications' });
 
 describe('Ajout rapide', () => {
   it('preview is requested 300 ms after the last keystroke', async () => {

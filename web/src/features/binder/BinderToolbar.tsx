@@ -13,7 +13,8 @@ import { RarityChip } from './RarityChip';
 interface BinderToolbarProps {
   game: string;
   prefs: BinderPrefs;
-  statusCounts: Record<StatusFilter, number>;
+  /** Compteurs des statuts et des raretés ; `null` tant que les possessions ne sont pas connues. */
+  statusCounts: Record<StatusFilter, number> | null;
   rarities: RarityCount[];
   families: string[];
   onChange(patch: Partial<BinderPrefs>): void;
@@ -34,7 +35,13 @@ export function BinderToolbar({ game, prefs, statusCounts, rarities, families, o
               aria-pressed={prefs.status === status}
               onClick={() => onChange({ status })}
             >
-              {t(`binder.status.${status}`)} <span className="binder-seg__n">{statusCounts[status]}</span>
+              {t(`binder.status.${status}`)}
+              {statusCounts && (
+                <>
+                  {' '}
+                  <span className="binder-seg__n">{statusCounts[status]}</span>
+                </>
+              )}
             </button>
           ))}
         </div>
@@ -65,10 +72,15 @@ export function BinderToolbar({ game, prefs, statusCounts, rarities, families, o
               onClick={() => onChange({ rarity: prefs.rarity === rarity.code ? null : rarity.code })}
             >
               <RarityChip rarity={rarity}>
-                {rarity.label}{' '}
-                <span className="binder-chips__n">
-                  {rarity.owned}/{rarity.available}
-                </span>
+                {rarity.label}
+                {statusCounts && (
+                  <>
+                    {' '}
+                    <span className="binder-chips__n">
+                      {rarity.owned}/{rarity.available}
+                    </span>
+                  </>
+                )}
               </RarityChip>
             </button>
           ))}

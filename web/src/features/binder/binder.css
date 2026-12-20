@@ -174,3 +174,26 @@ button.binder-item__open { cursor: pointer }
   .progress-ring > div { width: 74px; height: 74px }
   .progress-ring b { font-size: 20px }
 }
+
+/* Ajout rapide */
+.qe__body { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 20px }
+.qe__entry, .qe__side { display: grid; gap: 12px; align-content: start; min-width: 0 }
+.qe__text { height: auto; min-height: 96px; padding: 10px 12px; font-family: var(--f-mono); resize: vertical }
+.qe__preview { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px }
+.qe__rejected { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 6px; font-size: 13px; color: var(--bad) }
+.qe__token { font: 600 12px var(--f-mono); border: 1px dashed var(--bad); border-radius: 99px; padding: 1px 8px }
+.qe__msg { min-height: 1.5em }
+.qe__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px }
+.qe-syntax h3, .qe-history h3 { font-size: 15px }
+.qe-syntax ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 13px; color: var(--muted) }
+.qe-syntax code { font: 600 12px var(--f-mono); color: var(--ink); background: var(--panel-2); border: 1px solid var(--line); border-radius: 5px; padding: 0 4px }
+.qe-history__list { list-style: none; margin: 0; padding: 0; display: grid }
+.qe-batch { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--line); min-width: 0 }
+.qe-batch:last-child { border-bottom: 0 }
+.qe-batch__total { font: 700 14px var(--f-mono); min-width: 40px; font-variant-numeric: tabular-nums }
+.qe-batch__main { display: grid; flex: 1; min-width: 0; font-size: 13px }
+.qe-batch__title { font-weight: 600 }
+.qe-batch__moves { display: flex; flex-wrap: wrap; gap: 2px 8px; font: 12px var(--f-mono); color: var(--muted) }
+.qe-batch__undo { height: 30px; padding: 0 10px; font-size: 13px }
+.qe-batch--undone .qe-batch__total, .qe-batch--undone .qe-batch__main { opacity: .55; text-decoration: line-through }
+@media (max-width: 760px) { .qe__body { grid-template-columns: minmax(0, 1fr) } }

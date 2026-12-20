@@ -1,5 +1,6 @@
 import { Link, Outlet, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
+import { ToastProvider } from '../components/ToastProvider';
 import { useSession } from '../features/auth/useSession';
 
 export function AppShell() {
@@ -31,9 +32,11 @@ export function AppShell() {
           {t('nav.logout')}
         </button>
       </header>
-      <main>
-        <Outlet />
-      </main>
+      <ToastProvider>
+        <main>
+          <Outlet />
+        </main>
+      </ToastProvider>
     </div>
   );
 }

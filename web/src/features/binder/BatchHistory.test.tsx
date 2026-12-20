@@ -73,7 +73,7 @@ describe('Historique des lots', () => {
     await user.click(within(within(history).getAllByRole('listitem')[0]).getByRole('button', { name: 'Annuler' }));
 
     await waitFor(() => expect(api.called(undoUrl(batch(1).id))).toHaveLength(1));
-    expect(await within(screen.getByRole('status')).findByText('Opération annulée.')).toBeInTheDocument();
+    expect(await within(screen.getByRole('status', { name: 'Notifications' })).findByText('Opération annulée.')).toBeInTheDocument();
     await waitFor(() => expect(api.called(BATCHES_URL)).toHaveLength(2));
     await waitFor(() => expect(api.called(HOLDINGS_URL).length).toBeGreaterThan(holdingsBefore));
   });
@@ -85,7 +85,7 @@ describe('Historique des lots', () => {
     await user.click(within(within(history).getAllByRole('listitem')[0]).getByRole('button', { name: 'Annuler' }));
 
     expect(
-      await within(screen.getByRole('status')).findByText('Cette opération a déjà été annulée.'),
+      await within(screen.getByRole('status', { name: 'Notifications' })).findByText('Cette opération a déjà été annulée.'),
     ).toBeInTheDocument();
   });
 

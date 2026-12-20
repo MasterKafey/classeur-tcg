@@ -7,6 +7,7 @@
     "cardLanguage": "Langue des cartes",
     "save": "Enregistrer",
     "cancel": "Annuler",
+    "close": "Fermer",
     "back_to_login": "Retour à la connexion",
     "previous": "Précédent",
     "next": "Suivant"
@@ -133,10 +134,46 @@
     "search": "Rechercher une carte (numéro ou nom)",
     "quantity": "×{{count}}",
     "missing": "Manquante",
-    "noMatch": "Aucune carte ne correspond à ces filtres."
+    "noMatch": "Aucune carte ne correspond à ces filtres.",
+    "loadingHoldings": "Chargement de ta collection…"
   },
+  "quickEntry": {
+    "open": "Ajout rapide",
+    "notReady": "Extension en préparation",
+    "title": "Ajout rapide",
+    "text": "Cartes à ajouter",
+    "language": "Langue des exemplaires",
+    "preview": "Aperçu",
+    "line": "{{number}} {{rarity}} +{{quantity}}",
+    "toAdd_one": "{{count}} exemplaire à ajouter",
+    "toAdd_other": "{{count}} exemplaires à ajouter",
+    "fixRejected": "Corrige les éléments marqués « ? » avant d'ajouter.",
+    "add": "Ajouter",
+    "shortcut": "Ctrl/⌘+Entrée",
+    "added_one": "{{count}} exemplaire ajouté",
+    "added_other": "{{count}} exemplaires ajoutés",
+    "syntax": { "title": "Syntaxe", "one": "1 {{rarity}}", "copies": "3 exemplaires", "sameCard": "même carte" },
+    "reasons": {
+      "unknown_number": "Numéro inconnu dans cette extension",
+      "unknown_rarity": "Rareté inconnue",
+      "rarity_not_in_card": "Cette carte n'existe pas dans cette rareté",
+      "invalid_quantity": "Quantité invalide (de 1 à 999)"
+    }
+  },
+  "history": {
+    "title": "Historique",
+    "empty": "Rien pour l'instant.",
+    "kind": { "quick_entry": "Ajout rapide", "adjustment": "Ajustement", "undo": "Annulation" },
+    "movement": "{{number}} {{rarity}} {{delta}}",
+    "more_one": "+ {{count}} autre",
+    "more_other": "+ {{count}} autres",
+    "undone": "Annulé"
+  },
+  "collection": { "undo": "Annuler", "undone": "Opération annulée." },
+  "toast": { "region": "Notifications", "dismiss": "Fermer la notification" },
   "games": {
     "yugioh": {
+      "quickEntrySyntax": { "one": "{{number}}", "copies": "{{number}}*3", "sameCard": "+1{{hint}}" },
       "family": { "monster": "Monstre", "spell": "Magie", "trap": "Piège" },
       "tags": {
         "normal": "Normal",

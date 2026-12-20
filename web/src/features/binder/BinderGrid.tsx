@@ -15,10 +15,12 @@ interface BinderGridProps {
   language: string | undefined;
   /** Ouverture d'un élément (zoom de la carte) ; sans elle, les tuiles ne sont pas cliquables. */
   onOpen?: (item: BinderItem, index: number) => void;
+  /** Possessions connues ; sinon tuiles neutres, sans « Manquante » ni quantité. */
+  holdingsKnown?: boolean;
 }
 
 /** Grille du classeur : chaque élément a son emplacement, atténué s'il n'est pas possédé. */
-export function BinderGrid({ items, group, quantities, language, onOpen }: BinderGridProps) {
+export function BinderGrid({ items, group, quantities, language, onOpen, holdingsKnown = true }: BinderGridProps) {
   const { t } = useTranslation();
   return (
     <ul className="binder-grid" aria-label={t('catalog.cards')}>
@@ -29,6 +31,7 @@ export function BinderGrid({ items, group, quantities, language, onOpen }: Binde
             versions={group === 'card' ? item.card.printings : item.printing ? [item.printing] : []}
             quantities={quantities}
             language={language}
+            known={holdingsKnown}
             onOpen={onOpen ? () => onOpen(item, index) : undefined}
           />
         </li>
@@ -42,10 +45,11 @@ interface ItemBodyProps {
   versions: Printing[];
   quantities: Map<string, number>;
   language: string | undefined;
+  known: boolean;
   onOpen?: () => void;
 }
 
-function ItemBody({ item, versions, quantities, language, onOpen }: ItemBodyProps) {
+function ItemBody({ item, versions, quantities, language, known, onOpen }: ItemBodyProps) {
   const { t } = useTranslation();
   const { card, printing, quantity } = item;
   const name = cardName(card, language);
@@ -58,7 +62,7 @@ function ItemBody({ item, versions, quantities, language, onOpen }: ItemBodyProp
   if (image) {
     tileClasses.push('tile--real');
   }
-  if (!owned) {
+  if (known && !owned) {
     tileClasses.push('tile--missing');
   }
 
@@ -70,13 +74,14 @@ function ItemBody({ item, versions, quantities, language, onOpen }: ItemBodyProp
         ) : (
           <div className="tile__empty" data-testid="card-placeholder" aria-hidden="true" />
         )}
-        {owned ? (
-          <span className="tile__qty">{t('binder.quantity', { count: quantity })}</span>
-        ) : (
-          <span className="tile__missing">
-            <span>{t('binder.missing')}</span>
-          </span>
-        )}
+        {known &&
+          (owned ? (
+            <span className="tile__qty">{t('binder.quantity', { count: quantity })}</span>
+          ) : (
+            <span className="tile__missing">
+              <span>{t('binder.missing')}</span>
+            </span>
+          ))}
       </div>
       <div className="binder-item__meta">
         <span className="binder-item__number" data-testid="card-number">
@@ -86,7 +91,7 @@ function ItemBody({ item, versions, quantities, language, onOpen }: ItemBodyProp
         {versions.length > 0 && (
           <span className="binder-item__rarities">
             {versions.map((version) => (
-              <RarityChip key={version.id} rarity={version.rarity} off={(quantities.get(version.id) ?? 0) === 0} />
+              <RarityChip key={version.id} rarity={version.rarity} off={known && (quantities.get(version.id) ?? 0) === 0} />
             ))}
           </span>
         )}

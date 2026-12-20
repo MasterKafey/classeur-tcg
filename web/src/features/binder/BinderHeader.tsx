@@ -14,10 +14,12 @@ interface BinderHeaderProps {
   onSelectRarity(code: string): void;
   /** Actions de l'en-tête (bouton « Ajout rapide »). */
   actions?: ReactNode;
+  /** État des possessions : sans elles, ni anneau ni compteurs (qui seraient à zéro à tort). */
+  holdings?: 'ready' | 'loading' | 'unavailable';
 }
 
 /** En-tête du classeur : nom, code, statut, mini tableau de bord et barres de progression par rareté. */
-export function BinderHeader({ set, summary, rarities, onSelectRarity, actions }: BinderHeaderProps) {
+export function BinderHeader({ set, summary, rarities, onSelectRarity, actions, holdings = 'ready' }: BinderHeaderProps) {
   const { t } = useTranslation();
   const released = formatReleaseDate(set.releaseDate);
   return (
@@ -33,7 +35,12 @@ export function BinderHeader({ set, summary, rarities, onSelectRarity, actions }
         {released && <span className="note">{t('catalog.released', { date: released })}</span>}
         <span className="note">{t('catalog.cardCount', { count: set.cards.length })}</span>
       </div>
-      {set.cards.length > 0 && (
+      {set.cards.length > 0 && holdings === 'loading' && (
+        <p className="card note" role="status">
+          {t('binder.loadingHoldings')}
+        </p>
+      )}
+      {set.cards.length > 0 && holdings === 'ready' && (
         <div className="binder-dash card">
           <div className="binder-dash__main" role="group" aria-label={t('binder.progress')}>
             <ProgressRing value={summary.ownedCards} total={summary.cardCount} />

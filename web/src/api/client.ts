@@ -7,19 +7,23 @@ export class ApiError extends Error {
   readonly status: number;
   readonly code: string;
   readonly violations: Violation[];
+  /** Corps problem+json complet, pour les membres propres à une erreur (ex. `rejected` d'une saisie rapide). */
+  readonly problem: Readonly<Record<string, unknown>>;
 
-  constructor(status: number, code: string, violations: Violation[] = []) {
+  constructor(status: number, code: string, violations: Violation[] = [], problem: Record<string, unknown> = {}) {
     super(code);
     this.name = 'ApiError';
     this.status = status;
     this.code = code;
     this.violations = violations;
+    this.problem = problem;
   }
 }
 
 interface Problem {
   code?: string;
   violations?: Violation[];
+  [member: string]: unknown;
 }
 
 async function readProblem(response: Response): Promise<Problem | null> {
@@ -66,5 +70,5 @@ export async function apiFetch<T>(
   }
 
   const problem = await readProblem(response);
-  throw new ApiError(response.status, problem?.code ?? 'unknown_error', problem?.violations ?? []);
+  throw new ApiError(response.status, problem?.code ?? 'unknown_error', problem?.violations ?? [], problem ?? {});
 }
