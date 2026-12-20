@@ -134,6 +134,13 @@ services:
         arguments:
             $directory: '%kernel.project_dir%/tests/Fixtures/cardmarket'
 
+    # LegacyImport: the old database of site/, read only, reached only when LEGACY_DATABASE_URL is set (api/.env.local).
+    # No Doctrine connection is declared for it: the factory creates it on first use and fails clearly when unset.
+    App\LegacyImport\Application\Port\LegacySource: '@App\LegacyImport\Infrastructure\Dbal\DbalLegacySource'
+    App\LegacyImport\Infrastructure\Dbal\LegacyConnectionFactory:
+        arguments:
+            $url: '%env(LEGACY_DATABASE_URL)%'
+
     # Domain service (the Domain directory is not scanned).
     App\Identity\Domain\AdminGuard: ~
 

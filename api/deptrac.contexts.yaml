@@ -63,6 +63,19 @@ deptrac:
           must_not:
             - type: directory
               value: src/Pricing/(Application|Domain/Event|Domain/Exception)/.*
+    - name: LegacyImportContract
+      collectors:
+        - type: directory
+          value: src/LegacyImport/(Application|Domain/Event|Domain/Exception)/.*
+    - name: LegacyImportInternals
+      collectors:
+        - type: bool
+          must:
+            - type: directory
+              value: src/LegacyImport/.*
+          must_not:
+            - type: directory
+              value: src/LegacyImport/(Application|Domain/Event|Domain/Exception)/.*
   ruleset:
     Shared: ~
     IdentityContract:
@@ -101,3 +114,18 @@ deptrac:
       - IdentityContract
       - CatalogContract
       - PricingContract
+    # The one-shot import of the old site reads the other contexts' contracts; no context depends on it.
+    LegacyImportContract:
+      - Shared
+      - IdentityContract
+      - CatalogContract
+      - CollectionContract
+      - PricingContract
+      - LegacyImportInternals
+    LegacyImportInternals:
+      - Shared
+      - IdentityContract
+      - CatalogContract
+      - CollectionContract
+      - PricingContract
+      - LegacyImportContract

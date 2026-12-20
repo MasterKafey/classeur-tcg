@@ -34,6 +34,9 @@ services:
         host_ip: 127.0.0.1
         published: ${HTTP3_PORT:-8453}
         protocol: udp
+    # Ancienne base du site (reprise ponctuelle, LEGACY_DATABASE_URL) : joignable via le poste hôte.
+    extra_hosts:
+      - host.docker.internal:host-gateway
     depends_on:
       database:
         condition: service_healthy
@@ -56,6 +59,8 @@ services:
       SKIP_BOOTSTRAP: "1"
     healthcheck:
       disable: true
+    extra_hosts:
+      - host.docker.internal:host-gateway
     depends_on:
       php:
         condition: service_healthy
