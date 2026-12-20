@@ -8,7 +8,8 @@ import { dirname, resolve } from 'node:path';
  *
  * Le parcours du catalogue a besoin des extensions synthétiques (DEMO1, DEMO2) : la liste est synchronisée
  * seulement si la pile tourne avec CATALOG_SOURCE=fixture (CI e2e), jamais contre la vraie source. Sinon, en
- * local, le parcours du catalogue est ignoré (E2E_CATALOG_FIXTURE) ; en CI, l'exécution échoue.
+ * local, le parcours du catalogue est ignoré (E2E_CATALOG_FIXTURE) ; en CI, l'exécution échoue. De même, le parcours
+ * des cotes exige PRICE_SOURCE=fixture (E2E_PRICE_FIXTURE).
  */
 export default function globalSetup(): void {
   const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
@@ -17,10 +18,13 @@ export default function globalSetup(): void {
 
   binConsole('cache:pool:clear', 'cache.rate_limiter');
 
-  const source = execFileSync('docker', ['compose', 'exec', '-T', 'php', 'sh', '-c', 'echo "${CATALOG_SOURCE:-}"'], {
-    cwd: root,
-    encoding: 'utf8',
-  }).trim();
+  const phpEnv = (name: string) =>
+    execFileSync('docker', ['compose', 'exec', '-T', 'php', 'sh', '-c', `echo "\${${name}:-}"`], {
+      cwd: root,
+      encoding: 'utf8',
+    }).trim();
+
+  const source = phpEnv('CATALOG_SOURCE');
   if (source === 'fixture') {
     binConsole('app:catalog:sync-sets', 'yugioh');
     process.env.E2E_CATALOG_FIXTURE = '1';

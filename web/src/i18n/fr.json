@@ -55,6 +55,15 @@
     }
   },
   "home": { "title": "Accueil", "empty": "Ton classeur est vide.", "chooseSets": "Choisir des extensions" },
+  "value": {
+    "title": "Valeur de la collection",
+    "variation": "Variation depuis la cote précédente",
+    "source": "Cote Cardmarket du {{date}} · prix tendance × exemplaires",
+    "unpriced_one": "{{count}} exemplaire sans cote",
+    "unpriced_other": "{{count}} exemplaires sans cote",
+    "chart": "Valeur jour par jour",
+    "none": "Pas encore de cote. Elles arrivent chaque matin."
+  },
   "account": {
     "title": "Mon compte",
     "profile": "Profil",
