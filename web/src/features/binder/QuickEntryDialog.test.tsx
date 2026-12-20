@@ -75,6 +75,44 @@ describe('Ajout rapide', () => {
     expect(addButton(dialog)).toBeEnabled();
   });
 
+  it('Add and ctrl+enter are disabled while the preview is stale or loading', async () => {
+    let release: () => void = () => {};
+    const api = mockQuickEntry({
+      [PREVIEW_URL]: (body) =>
+        (body as { text: string }).text === '001'
+          ? fakePreview(body)
+          : new Promise((resolve) => {
+              release = () => resolve(fakePreview(body));
+            }),
+    });
+    const { dialog, field } = await openDialog();
+    vi.useFakeTimers();
+
+    fireEvent.change(field, { target: { value: '001' } });
+    await act(() => vi.advanceTimersByTimeAsync(300));
+    await act(() => vi.advanceTimersByTimeAsync(0));
+    expect(within(dialog).getByText('1 exemplaire à ajouter')).toBeInTheDocument();
+    expect(addButton(dialog)).toBeEnabled();
+
+    // Texte modifié : l'ancien aperçu reste affiché mais ne correspond plus au texte.
+    fireEvent.change(field, { target: { value: '001*2' } });
+    expect(within(dialog).getByText('1 exemplaire à ajouter')).toBeInTheDocument();
+    expect(addButton(dialog)).toBeDisabled();
+    fireEvent.keyDown(field, { key: 'Enter', ctrlKey: true });
+
+    // Aperçu demandé mais pas encore reçu.
+    await act(() => vi.advanceTimersByTimeAsync(300));
+    expect(api.called(PREVIEW_URL)).toHaveLength(2);
+    expect(addButton(dialog)).toBeDisabled();
+    fireEvent.keyDown(field, { key: 'Enter', ctrlKey: true });
+    expect(api.called(ENTRY_URL)).toHaveLength(0);
+
+    release();
+    await act(() => vi.advanceTimersByTimeAsync(0));
+    expect(within(dialog).getByText('2 exemplaires à ajouter')).toBeInTheDocument();
+    expect(addButton(dialog)).toBeEnabled();
+  });
+
   it('rejected tokens are shown with translated reason and disable Add', async () => {
     mockQuickEntry({
       [PREVIEW_URL]: reply.json(
