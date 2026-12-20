@@ -37,6 +37,9 @@ services:
         # Each game is a module (rules + source + rarities), see ADR 0003.
         App\Catalog\Domain\Port\GameModule:
             tags: ['app.game_module']
+        # Each game with prices is a pricing module (Cardmarket game + mapping strategy).
+        App\Pricing\Application\Port\PricingModule:
+            tags: ['app.pricing_module']
 
     # makes classes in src/ available to be used as services
     # this creates a service per class whose id is the fully-qualified class name
@@ -111,6 +114,11 @@ services:
     App\Pricing\Domain\Port\MarketProductRepository: '@App\Pricing\Infrastructure\Persistence\Doctrine\DbalMarketProductRepository'
     App\Pricing\Domain\Port\SetMarketLinkRepository: '@App\Pricing\Infrastructure\Persistence\Doctrine\DbalSetMarketLinkRepository'
     App\Pricing\Domain\Port\PricingStateRepository: '@App\Pricing\Infrastructure\Persistence\Doctrine\DbalPricingStateRepository'
+
+    App\Pricing\Application\Port\PricingModules: '@App\Pricing\Infrastructure\Game\ContainerPricingModules'
+    App\Pricing\Infrastructure\Game\ContainerPricingModules:
+        arguments: [!tagged_iterator app.pricing_module]
+    App\Pricing\Application\Port\PricingLogger: '@App\Pricing\Infrastructure\Logging\PsrPricingLogger'
 
     # Price source: chosen by PRICE_SOURCE (cardmarket | fixture), see PriceSourceSelector.
     App\Pricing\Application\Port\PriceSource: '@app.pricing.price_source'

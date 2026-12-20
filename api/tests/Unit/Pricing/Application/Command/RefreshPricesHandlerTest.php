@@ -1,0 +1,359 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Tests\Unit\Pricing\Application\Command;
+
+use App\Pricing\Application\Command\RefreshPrices;
+use App\Pricing\Application\Command\RefreshPricesHandler;
+use App\Pricing\Application\Exception\PriceSourceUnavailable;
+use App\Pricing\Application\Port\GuideEntry;
+use App\Pricing\Domain\DailyPrice;
+use App\Pricing\Domain\MappingOrigin;
+use App\Pricing\Domain\MarketProduct;
+use App\Pricing\Domain\Port\PriceRepository;
+use App\Pricing\Domain\Price;
+use App\Pricing\Domain\PriceMapping;
+use App\Pricing\Domain\PriceVariant;
+use App\Pricing\Domain\ProductId;
+use App\Pricing\Domain\SetMarketLink;
+use App\Tests\Pricing\FakePriceSource;
+use App\Tests\Pricing\FixedPricingModules;
+use App\Tests\Pricing\InMemory\InMemoryMarketProductRepository;
+use App\Tests\Pricing\InMemory\InMemoryPriceMappingRepository;
+use App\Tests\Pricing\InMemory\InMemoryPriceRepository;
+use App\Tests\Pricing\InMemory\InMemoryPricingStateRepository;
+use App\Tests\Pricing\InMemory\InMemorySetMarketLinkRepository;
+use App\Tests\Pricing\SpyPricingLogger;
+use App\Tests\Pricing\StubPricingCatalog;
+use App\Tests\Shared\FrozenClock;
+use PHPUnit\Framework\TestCase;
+
+final class RefreshPricesHandlerTest extends TestCase
+{
+    private const GAME = 'yugioh';
+    private const SET_A = 'set-a';
+    private const SET_B = 'set-b';
+    private const SET_C = 'set-c';
+    private const UNFOLLOWED = 'set-unfollowed';
+
+    private StubPricingCatalog $catalog;
+    private FakePriceSource $source;
+    private InMemoryMarketProductRepository $products;
+    private InMemoryPricingStateRepository $state;
+    private InMemorySetMarketLinkRepository $links;
+    private InMemoryPriceMappingRepository $mappings;
+    private PriceRepository $prices;
+    private SpyPricingLogger $logger;
+
+    protected function setUp(): void
+    {
+        $this->catalog = (new StubPricingCatalog())
+            ->addSet(self::SET_A)
+            ->addPrinting(self::SET_A, 'p-a1', 'c1', 'Alpha Dragon', 'C', 10)
+            ->addPrinting(self::SET_A, 'p-a2', 'c1', 'Alpha Dragon', 'UR', 50)
+            ->addPrinting(self::SET_A, 'p-a3', 'c2', 'Beta Knight', 'C', 10)
+            ->addSet(self::SET_B)
+            ->addPrinting(self::SET_B, 'p-b1', 'c3', 'Gamma Mage', 'SR', 30)
+            ->addPrinting(self::SET_B, 'p-b2', 'c4', 'Delta Golem', 'C', 10)
+            ->addSet(self::SET_C)
+            // Two versions, one Cardmarket product: no mapping for this card, never a guess.
+            ->addPrinting(self::SET_C, 'p-c1', 'c5', 'Epsilon Wyrm', 'C', 10)
+            ->addPrinting(self::SET_C, 'p-c2', 'c5', 'Epsilon Wyrm', 'SR', 30)
+            // Without English name: left out of the matching.
+            ->addPrinting(self::SET_C, 'p-c3', 'c6', null)
+            ->addSet(self::UNFOLLOWED, priced: false)
+            ->addPrinting(self::UNFOLLOWED, 'p-u1', 'c7', 'Zeta Hound')
+            ->addSet('set-magic', game: 'magic')
+            ->addPrinting('set-magic', 'p-m1', 'c8', 'Alpha Dragon', game: 'magic');
+
+        $this->source = new FakePriceSource(
+            products: [
+                $this->product(11, 'Alpha Dragon', 100),
+                $this->product(12, 'Alpha Dragon', 100),
+                $this->product(13, 'Beta Knight', 100),
+                $this->product(21, 'Gamma Mage', 200),
+                $this->product(22, 'Delta Golem', 200),
+                $this->product(31, 'Epsilon Wyrm', 300),
+                $this->product(41, 'Zeta Hound', 400),
+            ],
+            entries: [
+                $this->entry(11, 100),
+                $this->entry(12, 1200),
+                $this->entry(13, 300),
+                $this->entry(21, 2100),
+                $this->entry(22, 2200),
+                $this->entry(31, 3100),
+                $this->entry(41, 4100),
+                $this->entry(99, 9900),
+            ],
+        );
+        $this->products = new InMemoryMarketProductRepository();
+        $this->state = new InMemoryPricingStateRepository();
+        $this->links = new InMemorySetMarketLinkRepository();
+        $this->mappings = new InMemoryPriceMappingRepository();
+        $this->prices = new InMemoryPriceRepository();
+        $this->logger = new SpyPricingLogger();
+    }
+
+    public function test_a_newer_product_list_replaces_the_products(): void
+    {
+        $this->state->markProductsLoaded(self::GAME, new \DateTimeImmutable('2026-12-19 02:00:00+01:00'));
+
+        $this->refresh(new RefreshPrices(self::GAME));
+
+        self::assertTrue($this->products->exists(self::GAME, 11));
+        self::assertEquals(new \DateTimeImmutable('2026-12-20 02:12:31+01:00'), $this->state->productsLoadedAt(self::GAME));
+    }
+
+    public function test_a_product_list_of_the_same_date_is_not_reloaded(): void
+    {
+        $this->state->markProductsLoaded(self::GAME, new \DateTimeImmutable('2026-12-20 02:12:31+01:00'));
+
+        $this->refresh(new RefreshPrices(self::GAME));
+
+        self::assertFalse($this->products->exists(self::GAME, 11));
+    }
+
+    public function test_followed_sets_are_mapped_then_each_mapped_version_is_priced_at_the_guide_date(): void
+    {
+        $this->refresh(new RefreshPrices(self::GAME));
+
+        self::assertSame(['p-a1' => 11, 'p-a2' => 12, 'p-a3' => 13], $this->pairs(self::SET_A));
+        self::assertSame(['p-b1' => 21, 'p-b2' => 22], $this->pairs(self::SET_B));
+        self::assertSame([], $this->pairs(self::SET_C));
+        foreach ($this->mappings->ofSets([self::SET_A, self::SET_B]) as $mapping) {
+            self::assertSame(MappingOrigin::Heuristic, $mapping->origin());
+            self::assertSame(self::GAME, $mapping->game());
+        }
+        self::assertEquals(SetMarketLink::heuristic(self::SET_A, 100), $this->links->get(self::SET_A));
+        self::assertEquals(SetMarketLink::heuristic(self::SET_B, 200), $this->links->get(self::SET_B));
+
+        $latest = $this->prices->latestFor(['p-a1', 'p-a2', 'p-a3', 'p-b1', 'p-b2', 'p-c1', 'p-c2', 'p-c3', 'p-u1']);
+        self::assertSame(['p-a1' => 100, 'p-a2' => 1200, 'p-a3' => 300, 'p-b1' => 2100, 'p-b2' => 2200], $this->trends($latest));
+        foreach ($latest as $price) {
+            self::assertSame('2026-12-20', $price->date->format('Y-m-d'));
+        }
+        self::assertEquals($this->entry(12, 1200)->normal, $latest['p-a2']->price);
+    }
+
+    public function test_the_guide_is_read_once_for_all_the_sets(): void
+    {
+        $this->refresh(new RefreshPrices(self::GAME));
+
+        self::assertSame(1, $this->source->priceGuideCalls);
+        self::assertSame(1, $this->source->productListCalls);
+    }
+
+    public function test_the_refresh_is_logged(): void
+    {
+        $this->refresh(new RefreshPrices(self::GAME));
+
+        self::assertSame(
+            [['game' => self::GAME, 'date' => '2026-12-20', 'sets' => 3, 'priced' => 5, 'unmatchedCards' => 1]],
+            $this->logger->contextsOf('pricing.refreshed'),
+        );
+    }
+
+    public function test_a_foil_version_receives_the_foil_fields(): void
+    {
+        $this->mappings->saveManual(PriceMapping::manual('p-b1', self::SET_B, self::GAME, ProductId::fromInt(21), PriceVariant::Foil, new \DateTimeImmutable('2026-12-01')));
+
+        $this->refresh(new RefreshPrices(self::GAME));
+
+        self::assertEquals($this->entry(21, 2100)->foil, $this->prices->latestFor(['p-b1'])['p-b1']->price);
+    }
+
+    public function test_an_existing_manual_mapping_is_kept_and_its_product_given_to_no_other_version(): void
+    {
+        // An admin says the ultra rare is product 11 (the matcher would have said 12).
+        $this->mappings->saveManual(PriceMapping::manual('p-a2', self::SET_A, self::GAME, ProductId::fromInt(11), PriceVariant::Normal, new \DateTimeImmutable('2026-12-01')));
+
+        $this->refresh(new RefreshPrices(self::GAME));
+
+        $manual = $this->mappings->ofPrinting('p-a2');
+        self::assertNotNull($manual);
+        self::assertSame(MappingOrigin::Manual, $manual->origin());
+        self::assertSame(['p-a1' => 12, 'p-a2' => 11, 'p-a3' => 13], $this->pairs(self::SET_A));
+        self::assertSame(100, $this->prices->latestFor(['p-a2'])['p-a2']->price->trend);
+    }
+
+    public function test_a_manual_set_link_is_never_replaced(): void
+    {
+        $this->links->save(SetMarketLink::manual(self::SET_B, 999));
+
+        $this->refresh(new RefreshPrices(self::GAME));
+
+        self::assertEquals(SetMarketLink::manual(self::SET_B, 999), $this->links->get(self::SET_B));
+        self::assertSame([], $this->pairs(self::SET_B));
+    }
+
+    public function test_given_set_ids_touch_only_those_sets(): void
+    {
+        $this->refresh(new RefreshPrices(self::GAME, [self::SET_A, self::UNFOLLOWED]));
+
+        self::assertSame(['p-a1' => 11, 'p-a2' => 12, 'p-a3' => 13], $this->pairs(self::SET_A));
+        self::assertSame([], $this->pairs(self::SET_B));
+        self::assertSame([], $this->pairs(self::UNFOLLOWED));
+        self::assertNull($this->links->get(self::SET_B));
+        self::assertSame(['p-a1', 'p-a2', 'p-a3'], array_keys($this->prices->latestFor(['p-a1', 'p-a2', 'p-a3', 'p-b1', 'p-b2', 'p-u1'])));
+    }
+
+    public function test_a_game_without_pricing_module_is_ignored_with_a_log_line(): void
+    {
+        $this->refresh(new RefreshPrices('magic'));
+
+        self::assertSame(0, $this->source->productListCalls);
+        self::assertSame(0, $this->source->priceGuideCalls);
+        self::assertSame([], $this->pairs('set-magic'));
+        self::assertSame([['game' => 'magic']], $this->logger->contextsOf('pricing.game_without_module'));
+    }
+
+    public function test_an_unavailable_guide_propagates_and_leaves_the_recorded_prices_intact(): void
+    {
+        $this->source->guideDate = '2026-12-19';
+        $this->refresh(new RefreshPrices(self::GAME));
+        $before = $this->prices->latestFor(['p-a1', 'p-b1']);
+
+        $this->source->guideDate = '2026-12-20';
+        $this->source->entries = [$this->entry(11, 7777), $this->entry(21, 7777)];
+        $this->source->priceGuideFails = true;
+        try {
+            $this->refresh(new RefreshPrices(self::GAME));
+            self::fail('PriceSourceUnavailable expected');
+        } catch (PriceSourceUnavailable) {
+        }
+
+        self::assertEquals($before, $this->prices->latestFor(['p-a1', 'p-b1']));
+        self::assertCount(1, $this->logger->contextsOf('pricing.refreshed'));
+    }
+
+    public function test_an_unavailable_product_list_propagates_before_anything_is_written(): void
+    {
+        $this->source->productListFails = true;
+
+        try {
+            $this->refresh(new RefreshPrices(self::GAME));
+            self::fail('PriceSourceUnavailable expected');
+        } catch (PriceSourceUnavailable) {
+        }
+
+        self::assertSame([], $this->pairs(self::SET_A));
+        self::assertSame(0, $this->source->priceGuideCalls);
+    }
+
+    public function test_a_second_run_the_same_day_updates_the_values_without_duplicates(): void
+    {
+        $this->refresh(new RefreshPrices(self::GAME));
+        $this->source->entries = [$this->entry(11, 150)];
+
+        $this->refresh(new RefreshPrices(self::GAME));
+
+        $history = $this->prices->historyOf('p-a1', new \DateTimeImmutable('2026-01-01'));
+        self::assertCount(1, $history);
+        self::assertSame(150, $history[0]->price->trend);
+    }
+
+    public function test_prices_are_written_by_batches_of_1000(): void
+    {
+        $spy = new class(new InMemoryPriceRepository()) implements PriceRepository {
+            /** @var list<int> */
+            public array $batches = [];
+
+            public function __construct(private readonly PriceRepository $inner)
+            {
+            }
+
+            public function upsertMany(array $prices): void
+            {
+                $this->batches[] = \count($prices);
+                $this->inner->upsertMany($prices);
+            }
+
+            public function latestFor(array $printingIds): array
+            {
+                return $this->inner->latestFor($printingIds);
+            }
+
+            public function historyOf(string $printingId, \DateTimeImmutable $since): array
+            {
+                return $this->inner->historyOf($printingId, $since);
+            }
+
+            public function valueHistory(array $quantities, \DateTimeImmutable $since): array
+            {
+                return $this->inner->valueHistory($quantities, $since);
+            }
+        };
+        $this->prices = $spy;
+        $this->catalog->addSet('set-big');
+        $entries = [];
+        for ($i = 1; $i <= 2001; ++$i) {
+            $this->mappings->saveManual(PriceMapping::manual('big-'.$i, 'set-big', self::GAME, ProductId::fromInt(10000 + $i), PriceVariant::Normal, new \DateTimeImmutable('2026-12-01')));
+            $entries[] = $this->entry(10000 + $i, $i);
+        }
+        $this->source->entries = $entries;
+
+        $this->refresh(new RefreshPrices(self::GAME, ['set-big']));
+
+        self::assertSame([1000, 1000, 1], $spy->batches);
+    }
+
+    private function refresh(RefreshPrices $command): void
+    {
+        $handler = new RefreshPricesHandler(
+            FixedPricingModules::yugioh(),
+            $this->source,
+            $this->catalog,
+            $this->products,
+            $this->state,
+            $this->links,
+            $this->mappings,
+            $this->prices,
+            $this->logger,
+            new FrozenClock('2026-12-20 06:00:00'),
+        );
+        $handler($command);
+    }
+
+    /**
+     * @return array<string, int> printing => product, by printing
+     */
+    private function pairs(string $setId): array
+    {
+        $pairs = [];
+        foreach ($this->mappings->ofSet($setId) as $mapping) {
+            $pairs[$mapping->printingId()] = $mapping->productId()->toInt();
+        }
+        ksort($pairs);
+
+        return $pairs;
+    }
+
+    /**
+     * @param array<string, DailyPrice> $prices
+     *
+     * @return array<string, int|null>
+     */
+    private function trends(array $prices): array
+    {
+        $trends = array_map(static fn (DailyPrice $price): ?int => $price->price->trend, $prices);
+        ksort($trends);
+
+        return $trends;
+    }
+
+    private function product(int $id, string $name, int $expansionId): MarketProduct
+    {
+        return new MarketProduct(self::GAME, ProductId::fromInt($id), $name, $expansionId);
+    }
+
+    private function entry(int $productId, int $trend): GuideEntry
+    {
+        return new GuideEntry(
+            $productId,
+            new Price($trend + 1, $trend - 1 < 0 ? 0 : $trend - 1, $trend, $trend + 2, $trend + 3, $trend + 4),
+            new Price($trend + 501, $trend + 499, $trend + 500, $trend + 502, $trend + 503, $trend + 504),
+        );
+    }
+}

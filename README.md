@@ -84,7 +84,7 @@ Planification (Symfony Scheduler, fuseau Europe/Paris) :
 - 04:00 : liste des extensions de chaque jeu ;
 - 04:30 : nouvel essai des extensions suivies en erreur et rafraîchissement de celles chargées depuis plus de 7 jours.
 
-Le service `worker` consomme `async scheduler_catalog` : il traite la planification, la synchronisation du contenu et le téléchargement des images. Sans lui, une extension suivie reste « En préparation ».
+Le service `worker` consomme `async scheduler_catalog scheduler_pricing` : il traite la planification, la synchronisation du contenu, le téléchargement des images et la mise à jour quotidienne des cotes Cardmarket (6 h, heure de Paris). Sans lui, une extension suivie reste « En préparation ».
 
 Les images sont téléchargées depuis la source puis servies par l'API (`/api/catalog/images/…`), jamais affichées depuis le serveur de la source. Elles sont stockées dans `api/var/storage/images`, ignoré par git : aucune image de carte n'est jamais commitée.
 
