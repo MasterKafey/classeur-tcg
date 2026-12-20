@@ -143,4 +143,78 @@ describe('Mes extensions', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('Tu suis déjà le nombre maximal d\'extensions (300).');
     expect(within(results).getByRole('button', { name: 'Suivre' })).toBeInTheDocument();
   });
+  it('unfollow with holdings asks for confirmation with the fixed text', async () => {
+    const DEMO2 = summary('DEMO2', 'ready', { name: 'Cendres du Volcan' });
+    let follows: FollowedSet[] = [followed({ ...DEMO1, status: 'ready' }), followed(DEMO2)];
+    const api = mockApi({
+      'GET /api/me': reply.json(ME),
+      'GET /api/catalog/games': reply.json(GAMES),
+      'GET /api/catalog/games/yugioh/sets': reply.json([]),
+      'GET /api/collection/followed-sets': () => reply.json(follows),
+      'GET /api/collection/progress': reply.json([
+        { setId: DEMO1.id, cardCount: 12, ownedCards: 2, copies: 3, duplicates: 1 },
+        { setId: DEMO2.id, cardCount: 12, ownedCards: 0, copies: 0, duplicates: 0 },
+      ]),
+      [`DELETE /api/collection/followed-sets/${DEMO1.id}`]: () => {
+        follows = follows.filter((set) => set.id !== DEMO1.id);
+        return reply.empty();
+      },
+      [`DELETE /api/collection/followed-sets/${DEMO2.id}`]: () => {
+        follows = follows.filter((set) => set.id !== DEMO2.id);
+        return reply.empty();
+      },
+    });
+    renderRoute('/extensions');
+    const user = userEvent.setup();
+    const list = await screen.findByRole('list', { name: 'Extensions suivies' });
+    const row = (code: string) => within(list).getByText(code).closest('li') as HTMLElement;
+    await waitFor(() => expect(api.called('GET /api/collection/progress')).toHaveLength(1));
+
+    // Avec des cartes : la confirmation s'affiche, « Annuler » ne change rien
+    await user.click(within(row('DEMO1')).getByRole('button', { name: 'Ne plus suivre' }));
+    let dialog = await screen.findByRole('dialog', { name: 'Ne plus suivre DEMO1 ?' });
+    expect(within(dialog).getByText('Tes cartes de cette extension restent dans ta collection.')).toBeInTheDocument();
+    await user.click(within(dialog).getByRole('button', { name: 'Annuler' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(api.called(`DELETE /api/collection/followed-sets/${DEMO1.id}`)).toHaveLength(0);
+
+    // Confirmer : l'extension n'est plus suivie
+    await user.click(within(row('DEMO1')).getByRole('button', { name: 'Ne plus suivre' }));
+    dialog = await screen.findByRole('dialog', { name: 'Ne plus suivre DEMO1 ?' });
+    await user.click(within(dialog).getByRole('button', { name: 'Ne plus suivre' }));
+    await waitFor(() => expect(api.called(`DELETE /api/collection/followed-sets/${DEMO1.id}`)).toHaveLength(1));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    await waitFor(() => expect(within(list).queryByText('DEMO1')).not.toBeInTheDocument());
+
+    // Sans carte : pas de confirmation
+    await user.click(within(row('DEMO2')).getByRole('button', { name: 'Ne plus suivre' }));
+    await waitFor(() => expect(api.called(`DELETE /api/collection/followed-sets/${DEMO2.id}`)).toHaveLength(1));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('follow error cleared on tab or search change', async () => {
+    mockApi({
+      'GET /api/me': reply.json(ME),
+      'GET /api/catalog/games': reply.json([...GAMES, { code: 'pokemon', name: 'Pokémon' }]),
+      'GET /api/catalog/games/yugioh/sets': reply.json([DEMO1]),
+      'GET /api/catalog/games/pokemon/sets': reply.json([]),
+      'GET /api/collection/followed-sets': reply.json([]),
+      'POST /api/collection/followed-sets': reply.problem(409, 'follow_limit_reached'),
+    });
+    renderRoute('/extensions');
+    const user = userEvent.setup();
+    const followDemo1 = async () => {
+      const results = await screen.findByRole('list', { name: 'Résultats de la recherche' });
+      await user.click(within(results).getByRole('button', { name: 'Suivre' }));
+      expect(await screen.findByRole('alert')).toHaveTextContent("Tu suis déjà le nombre maximal d'extensions (300).");
+    };
+
+    await followDemo1();
+    await user.type(screen.getByLabelText('Rechercher une extension (code ou nom)'), 'D');
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+
+    await followDemo1();
+    await user.click(screen.getByRole('tab', { name: 'Pokémon' }));
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
 });
