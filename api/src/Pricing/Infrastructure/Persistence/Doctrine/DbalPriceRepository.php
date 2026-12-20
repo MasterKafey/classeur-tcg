@@ -80,13 +80,29 @@ final class DbalPriceRepository implements PriceRepository
             return [];
         }
 
+        // Days: those on which one of the printings has a reference price within the window. Each day, every
+        // printing is worth its most recent price at or before that day (carried forward, possibly from before the
+        // window); a printing without any price yet, or whose latest price has no reference, does not count.
         $rows = $this->connection()->fetchAllAssociative(
-            'SELECT to_char(p.date, \'YYYY-MM-DD\') AS day, SUM(q.quantity * COALESCE(p.trend, p.avg30, p.avg))::bigint AS value
-             FROM unnest(CAST(:ids AS uuid[]), CAST(:quantities AS bigint[])) AS q(printing_id, quantity)
-             JOIN pricing_daily_price p ON p.printing_id = q.printing_id
-             WHERE p.date >= CAST(:since AS date) AND COALESCE(p.trend, p.avg30, p.avg) IS NOT NULL
-             GROUP BY p.date
-             ORDER BY p.date',
+            'WITH q AS (
+                SELECT * FROM unnest(CAST(:ids AS uuid[]), CAST(:quantities AS bigint[])) AS q(printing_id, quantity)
+             ), days AS (
+                SELECT DISTINCT p.date
+                FROM q JOIN pricing_daily_price p ON p.printing_id = q.printing_id
+                WHERE p.date >= CAST(:since AS date) AND COALESCE(p.trend, p.avg30, p.avg) IS NOT NULL
+             )
+             SELECT to_char(d.date, \'YYYY-MM-DD\') AS day, COALESCE(SUM(q.quantity * last.reference), 0)::bigint AS value
+             FROM days d
+             CROSS JOIN q
+             LEFT JOIN LATERAL (
+                SELECT COALESCE(p.trend, p.avg30, p.avg) AS reference
+                FROM pricing_daily_price p
+                WHERE p.printing_id = q.printing_id AND p.date <= d.date
+                ORDER BY p.date DESC
+                LIMIT 1
+             ) last ON true
+             GROUP BY d.date
+             ORDER BY d.date',
             [
                 'ids' => $this->uuidArray($ids),
                 'quantities' => '{'.implode(',', $counts).'}',

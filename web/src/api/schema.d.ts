@@ -368,7 +368,7 @@ export interface paths {
         };
         /**
          * What the collection would have been worth, day by day
-         * @description Ascending by date: the current quantities times the reference price of each day. A printing without price on a day does not count that day.
+         * @description Ascending by date: the current quantities times, for each printing, its latest reference price known that day (carried forward). A printing not yet priced that day does not count.
          */
         get: operations["get_api_collection_value_history"];
         put?: never;

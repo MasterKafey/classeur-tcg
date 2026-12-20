@@ -104,6 +104,59 @@ trait PriceRepositoryContract
         ], $history);
     }
 
+    public function test_value_history_carries_the_last_known_price_forward(): void
+    {
+        $repository = $this->prices();
+        $repository->upsertMany([
+            $this->daily(self::P1, '2026-12-19', 100),
+            $this->daily(self::P1, '2026-12-20', 120),
+            $this->daily(self::P2, '2026-12-19', 1000),
+        ]);
+
+        $history = $repository->valueHistory([self::P1 => 2, self::P2 => 1], new \DateTimeImmutable('2026-12-01'));
+
+        self::assertSame([
+            ['date' => '2026-12-19', 'valueCents' => 2 * 100 + 1000],
+            ['date' => '2026-12-20', 'valueCents' => 2 * 120 + 1000],
+        ], $history, 'P2 keeps its price of the 19th on the 20th');
+    }
+
+    public function test_value_history_is_seeded_by_the_last_price_before_the_window(): void
+    {
+        $repository = $this->prices();
+        $repository->upsertMany([
+            $this->daily(self::P1, '2026-12-01', 50),
+            $this->daily(self::P1, '2026-12-10', 100),
+            $this->daily(self::P2, '2026-12-19', 1000),
+            $this->daily(self::P2, '2026-12-20', 1100),
+            $this->daily(self::P3, '2026-12-18', 7),
+        ]);
+
+        $history = $repository->valueHistory([self::P1 => 2, self::P2 => 1], new \DateTimeImmutable('2026-12-15'));
+
+        self::assertSame([
+            ['date' => '2026-12-19', 'valueCents' => 2 * 100 + 1000],
+            ['date' => '2026-12-20', 'valueCents' => 2 * 100 + 1100],
+        ], $history, 'days are those priced within the window, for the given printings only');
+    }
+
+    public function test_value_history_carries_the_latest_row_even_when_it_has_no_reference(): void
+    {
+        $repository = $this->prices();
+        $repository->upsertMany([
+            $this->daily(self::P1, '2026-12-19', 100),
+            new DailyPrice(self::P1, new \DateTimeImmutable('2026-12-20'), new Price(null, 5, null, null, null, null)),
+            $this->daily(self::P2, '2026-12-21', 1000),
+        ]);
+
+        $history = $repository->valueHistory([self::P1 => 1, self::P2 => 1], new \DateTimeImmutable('2026-12-01'));
+
+        self::assertSame([
+            ['date' => '2026-12-19', 'valueCents' => 100],
+            ['date' => '2026-12-21', 'valueCents' => 1000],
+        ], $history, 'the latest price of P1 has no reference from the 20th: it no longer counts, and the 20th is no point');
+    }
+
     public function test_value_history_counts_only_priced_printings_of_a_day(): void
     {
         $repository = $this->prices();

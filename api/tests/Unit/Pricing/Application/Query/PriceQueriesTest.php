@@ -179,7 +179,7 @@ final class PriceQueriesTest extends TestCase
 
         $points = (new GetValueHistoryHandler($this->mappings, $this->prices))(new GetValueHistory([self::P1 => 2, self::P2 => 1], new \DateTimeImmutable('2026-12-01')));
 
-        self::assertEquals([new ValuePoint('2026-12-19', 250), new ValuePoint('2026-12-20', 220)], $points);
+        self::assertEquals([new ValuePoint('2026-12-19', 250), new ValuePoint('2026-12-20', 270)], $points, 'P2 keeps its price of the 19th');
     }
 
     public function test_value_history_ignores_the_printings_without_mapping(): void

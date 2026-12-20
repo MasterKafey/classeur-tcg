@@ -28,8 +28,10 @@ interface PriceRepository
     public function historyOf(string $printingId, \DateTimeImmutable $since): array;
 
     /**
-     * Day by day, Σ quantity × reference price of the printings priced that day (an unpriced printing does not
-     * count on that day).
+     * Day by day, Σ quantity × reference price of each printing's most recent price at or before that day (the last
+     * known price is carried forward, seeded by the latest one before $since). A printing without any price yet on
+     * that day, or whose most recent price has no reference, does not count. The days listed are those on which at
+     * least one of the printings has a reference price at or after $since.
      *
      * @param array<string, int> $quantities printing identifier => quantity
      *

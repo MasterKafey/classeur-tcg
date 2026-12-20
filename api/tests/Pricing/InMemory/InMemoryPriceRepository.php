@@ -53,21 +53,34 @@ final class InMemoryPriceRepository implements PriceRepository
     {
         $from = $since->format('Y-m-d');
         $quantities = array_change_key_case($quantities);
-        /** @var array<string, int> $perDay */
-        $perDay = [];
+        /** @var array<string, array<string, ?int>> $byPrinting printing => date => reference */
+        $byPrinting = [];
+        $days = [];
         foreach ($this->prices as $price) {
-            $date = $price->date->format('Y-m-d');
-            $reference = $price->price->reference();
-            if (!isset($quantities[$price->printingId]) || $date < $from || null === $reference) {
+            if (!isset($quantities[$price->printingId])) {
                 continue;
             }
-            $perDay[$date] = ($perDay[$date] ?? 0) + $quantities[$price->printingId] * $reference;
+            $date = $price->date->format('Y-m-d');
+            $reference = $price->price->reference();
+            $byPrinting[$price->printingId][$date] = $reference;
+            if ($date >= $from && null !== $reference) {
+                $days[$date] = true;
+            }
         }
-        ksort($perDay);
+        ksort($days);
 
         $history = [];
-        foreach ($perDay as $date => $valueCents) {
-            $history[] = ['date' => $date, 'valueCents' => $valueCents];
+        foreach (array_keys($days) as $day) {
+            $valueCents = 0;
+            foreach ($byPrinting as $printingId => $references) {
+                $known = array_filter($references, static fn (string $date): bool => $date <= $day, \ARRAY_FILTER_USE_KEY);
+                if ([] === $known) {
+                    continue;
+                }
+                ksort($known);
+                $valueCents += $quantities[$printingId] * (end($known) ?? 0);
+            }
+            $history[] = ['date' => (string) $day, 'valueCents' => $valueCents];
         }
 
         return $history;

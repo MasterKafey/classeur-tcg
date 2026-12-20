@@ -41,7 +41,7 @@ final readonly class ValueController
     }
 
     #[Route('/api/collection/value/history', name: 'api_collection_value_history', methods: ['GET'])]
-    #[OA\Get(summary: 'What the collection would have been worth, day by day', description: 'Ascending by date: the current quantities times the reference price of each day. A printing without price on a day does not count that day.')]
+    #[OA\Get(summary: 'What the collection would have been worth, day by day', description: 'Ascending by date: the current quantities times, for each printing, its latest reference price known that day (carried forward). A printing not yet priced that day does not count.')]
     #[OA\Parameter(name: 'days', in: 'query', required: false, schema: new OA\Schema(type: 'integer', minimum: 7, maximum: 365, default: 90))]
     #[OA\Parameter(name: 'setId', in: 'query', required: false, description: 'Restricts the holdings to this set.', schema: new OA\Schema(type: 'string', format: 'uuid'))]
     #[OA\Response(response: 200, description: 'The points.', content: new OA\JsonContent(type: 'array', items: new OA\Items(ref: new Model(type: ValuePointResponse::class))))]
