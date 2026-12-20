@@ -103,6 +103,13 @@ services:
     App\Collection\Domain\Port\HoldingRepository: '@App\Collection\Infrastructure\Persistence\Doctrine\DoctrineHoldingRepository'
     App\Collection\Domain\Port\BatchRepository: '@App\Collection\Infrastructure\Persistence\Doctrine\DoctrineBatchRepository'
 
+    # Pricing ports -> adapters
+    App\Pricing\Domain\Port\PriceMappingRepository: '@App\Pricing\Infrastructure\Persistence\Doctrine\DbalPriceMappingRepository'
+    App\Pricing\Domain\Port\PriceRepository: '@App\Pricing\Infrastructure\Persistence\Doctrine\DbalPriceRepository'
+    App\Pricing\Domain\Port\MarketProductRepository: '@App\Pricing\Infrastructure\Persistence\Doctrine\DbalMarketProductRepository'
+    App\Pricing\Domain\Port\SetMarketLinkRepository: '@App\Pricing\Infrastructure\Persistence\Doctrine\DbalSetMarketLinkRepository'
+    App\Pricing\Domain\Port\PricingStateRepository: '@App\Pricing\Infrastructure\Persistence\Doctrine\DbalPricingStateRepository'
+
     # Domain service (the Domain directory is not scanned).
     App\Identity\Domain\AdminGuard: ~
 
@@ -151,5 +158,10 @@ when@test:
         App\Collection\Domain\Port\FollowedSetRepository: { alias: 'App\Collection\Infrastructure\Persistence\Doctrine\DoctrineFollowedSetRepository', public: true }
         App\Collection\Domain\Port\HoldingRepository: { alias: 'App\Collection\Infrastructure\Persistence\Doctrine\DoctrineHoldingRepository', public: true }
         App\Collection\Domain\Port\BatchRepository: { alias: 'App\Collection\Infrastructure\Persistence\Doctrine\DoctrineBatchRepository', public: true }
+        App\Pricing\Domain\Port\PriceMappingRepository: { alias: 'App\Pricing\Infrastructure\Persistence\Doctrine\DbalPriceMappingRepository', public: true }
+        App\Pricing\Domain\Port\PriceRepository: { alias: 'App\Pricing\Infrastructure\Persistence\Doctrine\DbalPriceRepository', public: true }
+        App\Pricing\Domain\Port\MarketProductRepository: { alias: 'App\Pricing\Infrastructure\Persistence\Doctrine\DbalMarketProductRepository', public: true }
+        App\Pricing\Domain\Port\SetMarketLinkRepository: { alias: 'App\Pricing\Infrastructure\Persistence\Doctrine\DbalSetMarketLinkRepository', public: true }
+        App\Pricing\Domain\Port\PricingStateRepository: { alias: 'App\Pricing\Infrastructure\Persistence\Doctrine\DbalPricingStateRepository', public: true }
         # Transport of every HTTP client in tests (framework.yaml): the tests queue responses and read the requests.
         App\Tests\Shared\Http\RecordingResponseFactory: { public: true }

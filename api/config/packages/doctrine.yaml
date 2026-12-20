@@ -25,9 +25,9 @@ doctrine:
             collection_batch_id: App\Collection\Infrastructure\Persistence\Doctrine\Type\BatchIdType
             collection_movement_id: App\Collection\Infrastructure\Persistence\Doctrine\Type\MovementIdType
 
-        # The "sessions" table belongs to Symfony's PdoSessionHandler, not to the ORM:
-        # keep it out of the schema comparison (it is created by a migration).
-        schema_filter: '~^(?!sessions$)~'
+        # The "sessions" table belongs to Symfony's PdoSessionHandler, and the "pricing_*" tables are written with
+        # DBAL only (bulk reads and upserts, no entity): keep them out of the schema comparison (created by a migration).
+        schema_filter: '~^(?!sessions$|pricing_)~'
     orm:
         validate_xml_mapping: true
         naming_strategy: doctrine.orm.naming_strategy.underscore
