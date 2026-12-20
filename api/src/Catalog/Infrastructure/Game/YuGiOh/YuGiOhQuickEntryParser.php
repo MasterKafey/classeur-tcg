@@ -25,6 +25,8 @@ final class YuGiOhQuickEntryParser
     private const SAME_CARD = '/^(\d{1,2})\s*([a-zA-Z].*)$/su';
     private const QUANTITY = '/[*x×]\s*(\d+)/iu';
     private const LEADING_QUANTITY = '/^\s*(\d+)\b/u';
+    /** "2sr" after a number: digits glued to letters. */
+    private const GLUED_QUANTITY = '/^\s*(\d+)(?=[a-zA-Z])/u';
 
     public function parse(string $text, QuickEntrySet $set): QuickEntryParse
     {
@@ -58,7 +60,7 @@ final class YuGiOhQuickEntryParser
             $previous = $number;
 
             if (null === $quantity) {
-                [$quantity, $rest] = $this->quantity($rest);
+                [$quantity, $rest] = $this->quantity($rest, $rarities);
             }
             if ($quantity < QuickEntryLine::MIN_QUANTITY || $quantity > QuickEntryLine::MAX_QUANTITY) {
                 $rejected[] = new QuickEntryRejection($token, RejectionReason::InvalidQuantity);
@@ -66,7 +68,7 @@ final class YuGiOhQuickEntryParser
             }
 
             $versions = $set->raritiesOf($number);
-            $wanted = (string) preg_replace('/\s+/u', '', mb_strtolower($rest));
+            $wanted = $this->wanted($rest);
             $rarity = '' === $wanted ? ($versions[0] ?? null) : $this->rarity($wanted, $rarities);
             if (null === $rarity) {
                 $rejected[] = new QuickEntryRejection($token, RejectionReason::UnknownRarity);
@@ -84,11 +86,14 @@ final class YuGiOhQuickEntryParser
     }
 
     /**
-     * The first "*3", "x3" or "×3" sets the quantity and leaves the text, else digits at its start ("002 2").
+     * The first "*3", "x3" or "×3" sets the quantity and leaves the text, else digits at its start ("002 2", "034 2sr").
+     * Digits glued to letters stay in the text when the whole text is a rarity ("034 25th": the "25" alias).
+     *
+     * @param list<Rarity> $rarities sorted from the highest order
      *
      * @return array{int, string}
      */
-    private function quantity(string $rest): array
+    private function quantity(string $rest, array $rarities): array
     {
         if (1 === preg_match(self::QUANTITY, $rest, $m)) {
             return [(int) $m[1], (string) preg_replace(self::QUANTITY, ' ', $rest, 1)];
@@ -96,8 +101,17 @@ final class YuGiOhQuickEntryParser
         if (1 === preg_match(self::LEADING_QUANTITY, $rest, $m)) {
             return [(int) $m[1], (string) preg_replace(self::LEADING_QUANTITY, ' ', $rest, 1)];
         }
+        if (1 === preg_match(self::GLUED_QUANTITY, $rest, $m) && null === $this->rarity($this->wanted($rest), $rarities)) {
+            return [(int) $m[1], (string) preg_replace(self::GLUED_QUANTITY, '', $rest, 1)];
+        }
 
         return [1, $rest];
+    }
+
+    /** The rarity text compared with aliases and codes: lower case, without spaces. */
+    private function wanted(string $rest): string
+    {
+        return (string) preg_replace('/\s+/u', '', mb_strtolower($rest));
     }
 
     /**
