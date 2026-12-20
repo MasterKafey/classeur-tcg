@@ -80,6 +80,8 @@ describe("Zoom d'une carte", () => {
     const language = within(dialog).getByRole('combobox', { name: 'Langue' });
     expect(language).toHaveValue('fr');
     expect(within(dialog).getByRole('button', { name: 'Retirer un exemplaire (Secret)' })).toBeDisabled();
+    expect(within(dialog).getByRole('status', { name: 'Quantité en français (Commune)' })).toHaveTextContent('1');
+    expect(within(dialog).getByRole('status', { name: 'Quantité en français (Secret)' })).toHaveTextContent('0');
 
     await user.click(within(dialog).getByRole('button', { name: 'Ajouter un exemplaire (Commune)' }));
     await waitFor(() => expect(api.called(ADJUST_URL)).toHaveLength(1));
@@ -92,6 +94,7 @@ describe("Zoom d'une carte", () => {
     expect(await within(toast()).findByText('1 Commune ajoutée')).toBeInTheDocument();
 
     await user.selectOptions(language, 'Anglais');
+    expect(within(dialog).getByRole('status', { name: 'Quantité en anglais (Commune)' })).toHaveTextContent('0');
     expect(within(dialog).getByRole('button', { name: 'Retirer un exemplaire (Commune)' })).toBeDisabled();
     await user.click(within(dialog).getByRole('button', { name: 'Ajouter un exemplaire (Secret)' }));
     await waitFor(() => expect(api.called(ADJUST_URL)).toHaveLength(2));

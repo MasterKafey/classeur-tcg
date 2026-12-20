@@ -178,7 +178,7 @@ function VersionRow({ printing, setId, language, holdings }: VersionRowProps) {
         >
           −
         </button>
-        <output aria-label={t('zoom.language')}>{current}</output>
+        <output aria-label={t('zoom.quantity', { language: t(`languages.${language}`).toLocaleLowerCase('fr'), rarity })}>{current}</output>
         <button type="button" className="btn ghost" aria-label={t('zoom.add', { rarity })} onClick={() => void change(1)}>
           +
         </button>

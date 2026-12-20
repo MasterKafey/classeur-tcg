@@ -147,6 +147,7 @@
     "none": "Aucun exemplaire",
     "add": "Ajouter un exemplaire ({{rarity}})",
     "remove": "Retirer un exemplaire ({{rarity}})",
+    "quantity": "Quantité en {{language}} ({{rarity}})",
     "added": "1 {{rarity}} ajoutée",
     "removed": "1 {{rarity}} retirée",
     "owned": "{{language}} ×{{count}}"
