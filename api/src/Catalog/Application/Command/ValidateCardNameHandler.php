@@ -12,7 +12,9 @@ use App\Shared\Application\CommandHandler;
 use App\Shared\Application\TransactionalSession;
 
 /**
- * Returns whether the name changed, through the command bus (like SyncSetList returns its result).
+ * Returns whether the name shown changed, through the command bus (like SyncSetList returns its result); false
+ * means it was already correct (it is still recorded as validated). Nothing is written when the same name was
+ * already validated.
  * Serialised with the synchronisation of the card's set, so that a merge running meanwhile cannot lose it.
  */
 final readonly class ValidateCardNameHandler implements CommandHandler
@@ -36,12 +38,14 @@ final readonly class ValidateCardNameHandler implements CommandHandler
             function () use ($id, $command): bool {
                 // Read again under the lock: a merge may have saved the card meanwhile.
                 $card = $this->cards->find($id) ?? throw new CardNotFound();
-                if (!$card->validateName($command->language, $command->name)) {
-                    return false;
+                if ($card->isNameValidated($command->language, $command->name)) {
+                    return false; // a relaunch: nothing to write
                 }
+                $changed = $card->validateName($command->language, $command->name);
+                // Saved even when only the protection is new: the name then survives a change of the source.
                 $this->cards->save($card);
 
-                return true;
+                return $changed;
             },
             'catalog.set_content.'.$card->setId()->toString(),
         );

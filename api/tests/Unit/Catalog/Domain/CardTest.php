@@ -97,12 +97,19 @@ final class CardTest extends TestCase
         self::assertSame(['fr' => 'Magicien Sombre'], $card->validatedNames());
     }
 
-    public function test_validating_the_current_name_changes_nothing(): void
+    public function test_validating_the_current_name_protects_it_without_changing_it(): void
     {
         $card = Card::create(CardId::generate(), SetId::generate(), '001', LocalizedNames::fromArray(['en' => 'Dark Magician', 'fr' => 'Magicien Sombre']), [], '1');
 
-        self::assertFalse($card->validateName('fr', '  Magicien Sombre '));
-        self::assertSame([], $card->validatedNames());
+        self::assertFalse($card->validateName('fr', '  Magicien Sombre '), 'the name did not change');
+        self::assertSame(['fr' => 'Magicien Sombre'], $card->validatedNames(), 'but it is protected');
+
+        $card->rename(LocalizedNames::fromArray(['en' => 'Dark Magician', 'fr' => 'Magicien Noir']));
+
+        self::assertSame('Magicien Sombre', $card->names()->get('fr'), 'the hand-typed name wins over the source');
+
+        self::assertFalse($card->validateName('fr', 'Magicien Sombre'));
+        self::assertSame(['fr' => 'Magicien Sombre'], $card->validatedNames());
     }
 
     public function test_validate_name_refuses_an_unknown_language_or_a_blank_name(): void

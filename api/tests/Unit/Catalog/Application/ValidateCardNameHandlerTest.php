@@ -46,6 +46,22 @@ final class ValidateCardNameHandlerTest extends TestCase
         self::assertSame(1, $this->cards->saves, 'nothing written when nothing changes');
     }
 
+    public function test_an_identical_name_is_protected_once_then_nothing_is_written(): void
+    {
+        $card = Card::create(CardId::generate(), SetId::generate(), '001', LocalizedNames::fromArray(['en' => 'Dark Magician', 'fr' => 'Magicien Sombre']), [], '1');
+        $this->cards->seed($card);
+
+        self::assertFalse(($this->handler)(new ValidateCardName($card->id()->toString(), 'fr', 'Magicien Sombre')), 'already correct');
+
+        $stored = $this->cards->find($card->id());
+        self::assertNotNull($stored);
+        self::assertSame(['fr' => 'Magicien Sombre'], $stored->validatedNames(), 'the protection is saved');
+        self::assertSame(1, $this->cards->saves);
+
+        self::assertFalse(($this->handler)(new ValidateCardName($card->id()->toString(), 'fr', 'Magicien Sombre')));
+        self::assertSame(1, $this->cards->saves, 'a relaunch writes nothing');
+    }
+
     public function test_an_unknown_or_malformed_card_is_refused(): void
     {
         try {

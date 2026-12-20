@@ -57,8 +57,9 @@ final class Card
     }
 
     /**
-     * Records $name as the name of the card in $language, kept across synchronisations.
-     * Returns false, without any change, when it already is the name of that language.
+     * Records $name as the name of the card in $language, kept across synchronisations, even when it already is
+     * the current name (typed by hand, it wins over a later change of the source). Returns whether the name shown
+     * changed; isNameValidated() tells whether there is anything left to record.
      *
      * @throws InvalidLocalizedNames for an unsupported language or a blank name
      */
@@ -68,14 +69,22 @@ final class Card
         if ('' === $name || !LocalizedNames::supports($language)) {
             throw new InvalidLocalizedNames();
         }
+
+        $this->validatedNames[$language] = $name;
         if ($this->names->get($language) === $name) {
             return false;
         }
-
-        $this->validatedNames[$language] = $name;
         $this->names = $this->names->with($language, $name);
 
         return true;
+    }
+
+    /**
+     * Whether $name (trimmed) already is the validated name of $language.
+     */
+    public function isNameValidated(string $language, string $name): bool
+    {
+        return ($this->validatedNames[$language] ?? null) === trim($name);
     }
 
     /**
