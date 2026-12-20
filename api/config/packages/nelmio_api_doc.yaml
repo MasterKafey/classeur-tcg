@@ -23,3 +23,6 @@ nelmio_api_doc:
             - { alias: HoldingView, type: App\Collection\Presentation\Http\HoldingResponse }
             - { alias: SetProgressView, type: App\Collection\Presentation\Http\SetProgressResponse }
             - { alias: QuickEntryResult, type: App\Catalog\Presentation\Http\QuickEntryResponse }
+            - { alias: CollectionValueView, type: App\Collection\Presentation\Http\CollectionValueResponse }
+            - { alias: ValuePoint, type: App\Collection\Presentation\Http\ValuePointResponse }
+            - { alias: PriceView, type: App\Pricing\Presentation\Http\PriceViewResponse }

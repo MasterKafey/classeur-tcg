@@ -41,6 +41,18 @@ final class PriceTest extends TestCase
         new Price(null, null, -1, null, null, null);
     }
 
+    public function test_every_negative_amount_is_refused(): void
+    {
+        foreach ([[-1, null, null, null, null, null], [null, -1, null, null, null, null], [null, null, null, -1, null, null], [null, null, null, null, -1, null], [null, null, null, null, null, -1]] as $amounts) {
+            try {
+                new Price(...$amounts);
+                self::fail('InvalidPrice expected');
+            } catch (InvalidPrice) {
+                $this->addToAssertionCount(1);
+            }
+        }
+    }
+
     public function test_reference_is_trend_then_avg30_then_avg(): void
     {
         self::assertSame(300, (new Price(100, 50, 300, null, null, 200))->reference());

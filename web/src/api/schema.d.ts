@@ -339,6 +339,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/collection/value": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What the collection is worth
+         * @description Amounts are integers in euro cents: the sum of quantity x reference of the latest Cardmarket price, the languages of a printing added together. A printing without price is worth 0 and its copies are counted as unpriced.
+         */
+        get: operations["get_api_collection_value"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/collection/value/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What the collection would have been worth, day by day
+         * @description Ascending by date: the current quantities times the reference price of each day. A printing without price on a day does not count that day.
+         */
+        get: operations["get_api_collection_value_history"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/me": {
         parameters: {
             query?: never;
@@ -828,6 +868,108 @@ export interface components {
                 reason: "unknown_number" | "unknown_rarity" | "rarity_not_in_card" | "invalid_quantity";
             }[];
         };
+        CollectionValueView: {
+            /**
+             * @example EUR
+             * @enum {string}
+             */
+            currency: "EUR";
+            /**
+             * Format: date
+             * @description The most recent date among the prices used; null without any price.
+             * @example 2026-12-20
+             */
+            priceDate: string | null;
+            /**
+             * @description Sum of quantity x reference price, in euro cents.
+             * @example 125000
+             */
+            totalCents: number;
+            /**
+             * @description Copies of printings that have a price.
+             * @example 400
+             */
+            pricedCopies: number;
+            /**
+             * @description Copies of printings without price: they are worth 0.
+             * @example 3
+             */
+            unpricedCopies: number;
+            /** @description One entry per set with copies held, by set id. */
+            sets: {
+                /** Format: uuid */
+                setId: string;
+                /**
+                 * @description Worth of the copies held in the set, in euro cents.
+                 * @example 12500
+                 */
+                valueCents: number;
+                /**
+                 * @description Copies of printings that have a price.
+                 * @example 40
+                 */
+                pricedCopies: number;
+                /**
+                 * @description Copies of printings without price: they are worth 0.
+                 * @example 3
+                 */
+                unpricedCopies: number;
+            }[];
+        };
+        ValuePoint: {
+            /**
+             * Format: date
+             * @example 2026-12-20
+             */
+            date: string;
+            /**
+             * @description Worth of the current holdings that day, in euro cents.
+             * @example 125000
+             */
+            valueCents: number;
+        };
+        PriceView: {
+            /**
+             * Format: date
+             * @example 2026-12-20
+             */
+            date: string;
+            /**
+             * @description Average selling price, in euro cents.
+             * @example 120
+             */
+            avg: number | null;
+            /**
+             * @description Lowest price on sale, in euro cents.
+             * @example 80
+             */
+            low: number | null;
+            /**
+             * @description Trend price, in euro cents.
+             * @example 150
+             */
+            trend: number | null;
+            /**
+             * @description Average selling price over 1 day, in euro cents.
+             * @example 110
+             */
+            avg1: number | null;
+            /**
+             * @description Average selling price over 7 days, in euro cents.
+             * @example 115
+             */
+            avg7: number | null;
+            /**
+             * @description Average selling price over 30 days, in euro cents.
+             * @example 130
+             */
+            avg30: number | null;
+            /**
+             * @description What the printing is worth: trend, else 30-day average, else average.
+             * @example 150
+             */
+            reference: number | null;
+        };
         Violation: {
             /** @example password */
             field: string;
@@ -1033,16 +1175,6 @@ export interface components {
              * @enum {string}
              */
             cardLanguage: "fr" | "en" | "de" | "it" | "es" | "pt";
-        };
-        PriceView: {
-            date: string;
-            avg?: number | null;
-            low?: number | null;
-            trend?: number | null;
-            avg1?: number | null;
-            avg7?: number | null;
-            avg30?: number | null;
-            reference?: number | null;
         };
     };
     responses: never;
@@ -1958,6 +2090,86 @@ export interface operations {
             };
             /** @description Too many writes (too_many_requests). */
             429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemResponse"];
+                };
+            };
+        };
+    };
+    get_api_collection_value: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The value, overall and by set. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CollectionValueView"];
+                };
+            };
+            /** @description Not signed in (unauthenticated). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemResponse"];
+                };
+            };
+        };
+    };
+    get_api_collection_value_history: {
+        parameters: {
+            query?: {
+                days?: number;
+                /** @description Restricts the holdings to this set. */
+                setId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The points. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ValuePoint"][];
+                };
+            };
+            /** @description Not signed in (unauthenticated). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemResponse"];
+                };
+            };
+            /** @description Malformed set id (not_found). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemResponse"];
+                };
+            };
+            /** @description days outside 7 to 365 (invalid_days). */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };

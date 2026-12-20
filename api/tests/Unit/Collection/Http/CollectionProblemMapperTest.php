@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Unit\Collection\Http;
 
+use App\Collection\Application\Exception\InvalidDays;
 use App\Collection\Application\Exception\QuickEntryInvalid;
 use App\Collection\Domain\Exception\BatchAlreadyUndone;
 use App\Collection\Domain\Exception\BatchNotFound;
@@ -30,6 +31,7 @@ final class CollectionProblemMapperTest extends TestCase
         yield 'nothing to remove' => [new NothingToRemove(), 409, 'nothing_to_remove'];
         yield 'already undone' => [new BatchAlreadyUndone(), 409, 'batch_already_undone'];
         yield 'not undoable' => [new BatchNotUndoable(), 409, 'batch_not_undoable'];
+        yield 'invalid days' => [new InvalidDays(), 422, 'invalid_days'];
         yield 'unknown batch' => [new BatchNotFound(), 404, 'not_found'];
         yield 'unknown printing' => [new PrintingNotFound(), 404, 'not_found'];
     }

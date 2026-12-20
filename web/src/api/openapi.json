@@ -1248,6 +1248,116 @@
                 }
             }
         },
+        "/api/collection/value": {
+            "get": {
+                "tags": [
+                    "Collection"
+                ],
+                "summary": "What the collection is worth",
+                "description": "Amounts are integers in euro cents: the sum of quantity x reference of the latest Cardmarket price, the languages of a printing added together. A printing without price is worth 0 and its copies are counted as unpriced.",
+                "operationId": "get_api_collection_value",
+                "responses": {
+                    "200": {
+                        "description": "The value, overall and by set.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/CollectionValueView"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Not signed in (unauthenticated).",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/collection/value/history": {
+            "get": {
+                "tags": [
+                    "Collection"
+                ],
+                "summary": "What the collection would have been worth, day by day",
+                "description": "Ascending by date: the current quantities times the reference price of each day. A printing without price on a day does not count that day.",
+                "operationId": "get_api_collection_value_history",
+                "parameters": [
+                    {
+                        "name": "days",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "default": 90,
+                            "maximum": 365,
+                            "minimum": 7
+                        }
+                    },
+                    {
+                        "name": "setId",
+                        "in": "query",
+                        "description": "Restricts the holdings to this set.",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "The points.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/ValuePoint"
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Malformed set id (not_found).",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "days outside 7 to 365 (invalid_days).",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Not signed in (unauthenticated).",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/api/me": {
             "get": {
                 "tags": [
@@ -2847,6 +2957,163 @@
                 },
                 "type": "object"
             },
+            "CollectionValueView": {
+                "required": [
+                    "currency",
+                    "priceDate",
+                    "totalCents",
+                    "pricedCopies",
+                    "unpricedCopies",
+                    "sets"
+                ],
+                "properties": {
+                    "currency": {
+                        "type": "string",
+                        "example": "EUR",
+                        "enum": [
+                            "EUR"
+                        ]
+                    },
+                    "priceDate": {
+                        "description": "The most recent date among the prices used; null without any price.",
+                        "type": "string",
+                        "format": "date",
+                        "example": "2026-12-20",
+                        "nullable": true
+                    },
+                    "totalCents": {
+                        "description": "Sum of quantity x reference price, in euro cents.",
+                        "type": "integer",
+                        "example": 125000
+                    },
+                    "pricedCopies": {
+                        "description": "Copies of printings that have a price.",
+                        "type": "integer",
+                        "example": 400
+                    },
+                    "unpricedCopies": {
+                        "description": "Copies of printings without price: they are worth 0.",
+                        "type": "integer",
+                        "example": 3
+                    },
+                    "sets": {
+                        "description": "One entry per set with copies held, by set id.",
+                        "type": "array",
+                        "items": {
+                            "required": [
+                                "setId",
+                                "valueCents",
+                                "pricedCopies",
+                                "unpricedCopies"
+                            ],
+                            "properties": {
+                                "setId": {
+                                    "type": "string",
+                                    "format": "uuid"
+                                },
+                                "valueCents": {
+                                    "description": "Worth of the copies held in the set, in euro cents.",
+                                    "type": "integer",
+                                    "example": 12500
+                                },
+                                "pricedCopies": {
+                                    "description": "Copies of printings that have a price.",
+                                    "type": "integer",
+                                    "example": 40
+                                },
+                                "unpricedCopies": {
+                                    "description": "Copies of printings without price: they are worth 0.",
+                                    "type": "integer",
+                                    "example": 3
+                                }
+                            },
+                            "type": "object"
+                        }
+                    }
+                },
+                "type": "object"
+            },
+            "ValuePoint": {
+                "required": [
+                    "date",
+                    "valueCents"
+                ],
+                "properties": {
+                    "date": {
+                        "type": "string",
+                        "format": "date",
+                        "example": "2026-12-20"
+                    },
+                    "valueCents": {
+                        "description": "Worth of the current holdings that day, in euro cents.",
+                        "type": "integer",
+                        "example": 125000
+                    }
+                },
+                "type": "object"
+            },
+            "PriceView": {
+                "required": [
+                    "date",
+                    "avg",
+                    "low",
+                    "trend",
+                    "avg1",
+                    "avg7",
+                    "avg30",
+                    "reference"
+                ],
+                "properties": {
+                    "date": {
+                        "type": "string",
+                        "format": "date",
+                        "example": "2026-12-20"
+                    },
+                    "avg": {
+                        "description": "Average selling price, in euro cents.",
+                        "type": "integer",
+                        "example": 120,
+                        "nullable": true
+                    },
+                    "low": {
+                        "description": "Lowest price on sale, in euro cents.",
+                        "type": "integer",
+                        "example": 80,
+                        "nullable": true
+                    },
+                    "trend": {
+                        "description": "Trend price, in euro cents.",
+                        "type": "integer",
+                        "example": 150,
+                        "nullable": true
+                    },
+                    "avg1": {
+                        "description": "Average selling price over 1 day, in euro cents.",
+                        "type": "integer",
+                        "example": 110,
+                        "nullable": true
+                    },
+                    "avg7": {
+                        "description": "Average selling price over 7 days, in euro cents.",
+                        "type": "integer",
+                        "example": 115,
+                        "nullable": true
+                    },
+                    "avg30": {
+                        "description": "Average selling price over 30 days, in euro cents.",
+                        "type": "integer",
+                        "example": 130,
+                        "nullable": true
+                    },
+                    "reference": {
+                        "description": "What the printing is worth: trend, else 30-day average, else average.",
+                        "type": "integer",
+                        "example": 150,
+                        "nullable": true
+                    }
+                },
+                "type": "object"
+            },
             "Violation": {
                 "required": [
                     "field",
@@ -3355,45 +3622,6 @@
                             "es",
                             "pt"
                         ]
-                    }
-                },
-                "type": "object"
-            },
-            "PriceView": {
-                "required": [
-                    "date"
-                ],
-                "properties": {
-                    "date": {
-                        "type": "string"
-                    },
-                    "avg": {
-                        "type": "integer",
-                        "nullable": true
-                    },
-                    "low": {
-                        "type": "integer",
-                        "nullable": true
-                    },
-                    "trend": {
-                        "type": "integer",
-                        "nullable": true
-                    },
-                    "avg1": {
-                        "type": "integer",
-                        "nullable": true
-                    },
-                    "avg7": {
-                        "type": "integer",
-                        "nullable": true
-                    },
-                    "avg30": {
-                        "type": "integer",
-                        "nullable": true
-                    },
-                    "reference": {
-                        "type": "integer",
-                        "nullable": true
                     }
                 },
                 "type": "object"

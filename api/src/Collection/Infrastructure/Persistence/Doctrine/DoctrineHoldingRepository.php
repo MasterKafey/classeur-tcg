@@ -142,6 +142,27 @@ final readonly class DoctrineHoldingRepository implements HoldingRepository
     }
 
     #[\Override]
+    public function quantitiesByPrinting(string $userId, ?string $setId): array
+    {
+        $rows = $this->connection()->fetchAllAssociative(
+            'SELECT printing_id, set_id, CAST(SUM(quantity) AS integer) AS quantity
+             FROM collection_holding
+             WHERE user_id = :user AND quantity > 0 AND (CAST(:set AS uuid) IS NULL OR set_id = CAST(:set AS uuid))
+             GROUP BY printing_id, set_id
+             ORDER BY printing_id',
+            ['user' => strtolower($userId), 'set' => null === $setId ? null : strtolower($setId)],
+        );
+
+        $quantities = [];
+        foreach ($rows as $row) {
+            \assert(\is_string($row['printing_id']) && \is_string($row['set_id']) && \is_int($row['quantity']));
+            $quantities[$row['printing_id']] = ['setId' => $row['set_id'], 'quantity' => $row['quantity']];
+        }
+
+        return $quantities;
+    }
+
+    #[\Override]
     public function deleteAllOf(string $userId): void
     {
         $this->connection()->executeStatement('DELETE FROM collection_holding WHERE user_id = :user', ['user' => strtolower($userId)]);

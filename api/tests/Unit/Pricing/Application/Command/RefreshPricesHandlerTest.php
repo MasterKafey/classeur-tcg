@@ -155,6 +155,30 @@ final class RefreshPricesHandlerTest extends TestCase
         );
     }
 
+    public function test_unmatched_cards_are_added_up_over_the_sets_and_nothing_is_priced_without_mapping(): void
+    {
+        $this->catalog
+            ->addSet('set-e')
+            ->addPrinting('set-e', 'p-e1', 'c11', 'Epsilon Wyrm', 'C', 10)
+            ->addPrinting('set-e', 'p-e2', 'c11', 'Epsilon Wyrm', 'SR', 30);
+
+        $this->refresh(new RefreshPrices(self::GAME, [self::SET_C, 'set-e']));
+
+        self::assertSame(
+            [['game' => self::GAME, 'date' => null, 'sets' => 2, 'priced' => 0, 'unmatchedCards' => 2]],
+            $this->logger->contextsOf('pricing.refreshed'),
+        );
+        self::assertSame(0, $this->source->priceGuideCalls);
+    }
+
+    public function test_given_set_ids_are_compared_case_insensitively(): void
+    {
+        $this->refresh(new RefreshPrices(self::GAME, [strtoupper(self::SET_A)]));
+
+        self::assertSame(['p-a1' => 11, 'p-a2' => 12, 'p-a3' => 13], $this->pairs(self::SET_A));
+        self::assertSame([], $this->pairs(self::SET_B));
+    }
+
     public function test_a_foil_version_receives_the_foil_fields(): void
     {
         $this->mappings->saveManual(PriceMapping::manual('p-b1', self::SET_B, self::GAME, ProductId::fromInt(21), PriceVariant::Foil, new \DateTimeImmutable('2026-12-01')));
@@ -297,6 +321,7 @@ final class RefreshPricesHandlerTest extends TestCase
         $this->refresh(new RefreshPrices(self::GAME, ['set-big']));
 
         self::assertSame([1000, 1000, 1], $spy->batches);
+        self::assertSame(2001, $this->logger->contextsOf('pricing.refreshed')[0]['priced']);
     }
 
     private function refresh(RefreshPrices $command): void

@@ -89,6 +89,21 @@ final class InMemoryHoldingRepository implements HoldingRepository
     }
 
     #[\Override]
+    public function quantitiesByPrinting(string $userId, ?string $setId): array
+    {
+        $quantities = [];
+        foreach (null === $setId ? $this->allOf($userId) : $this->ofSet($userId, $setId) as $holding) {
+            $quantities[$holding->printingId()] = [
+                'setId' => $holding->setId(),
+                'quantity' => ($quantities[$holding->printingId()]['quantity'] ?? 0) + $holding->quantity(),
+            ];
+        }
+        ksort($quantities);
+
+        return $quantities;
+    }
+
+    #[\Override]
     public function deleteAllOf(string $userId): void
     {
         $this->holdings = array_filter($this->holdings, static fn (Holding $holding): bool => $holding->userId() !== strtolower($userId));

@@ -107,6 +107,19 @@ final class PriceQueriesTest extends TestCase
         self::assertSame(30, $short->latest?->reference, 'the latest price may be older than the window');
     }
 
+    public function test_the_period_is_a_year_by_default_and_the_printing_id_is_case_insensitive(): void
+    {
+        $this->price(self::P1, '2025-12-21', new Price(10, null, 10, null, null, null));
+        $this->price(self::P1, '2025-12-19', new Price(20, null, 20, null, null, null));
+        $query = new GetPrintingPriceHistory(strtoupper(self::P1));
+
+        $result = $this->history()($query);
+
+        self::assertSame(365, $query->days);
+        self::assertSame(['2025-12-21'], array_map(static fn (PriceView $v): string => $v->date, $result->history));
+        self::assertSame(10, $result->latest?->reference);
+    }
+
     public function test_history_of_an_unknown_printing_is_empty(): void
     {
         $result = $this->history()(new GetPrintingPriceHistory(self::P3, 365));

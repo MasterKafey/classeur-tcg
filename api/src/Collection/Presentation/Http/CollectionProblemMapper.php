@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Collection\Presentation\Http;
 
+use App\Collection\Application\Exception\InvalidDays;
 use App\Collection\Application\Exception\QuickEntryInvalid;
 use App\Collection\Domain\Exception\BatchAlreadyUndone;
 use App\Collection\Domain\Exception\BatchNotFound;
@@ -36,6 +37,7 @@ final readonly class CollectionProblemMapper implements ExceptionProblemMapper
             ),
             $error instanceof QuantityLimitReached => Problem::response(422, 'quantity_limit_reached', 'A quantity would exceed 99999 copies.'),
             $error instanceof InvalidLanguage => Problem::violation('language', 'invalid_language'),
+            $error instanceof InvalidDays => Problem::response(422, 'invalid_days', 'The period must be between 7 and 365 days.'),
             $error instanceof InvalidDelta => Problem::violation('delta', 'invalid_delta'),
             $error instanceof NothingToRemove => Problem::response(409, 'nothing_to_remove', 'There is no copy to remove.'),
             $error instanceof BatchAlreadyUndone => Problem::response(409, 'batch_already_undone', 'The batch was already undone.'),

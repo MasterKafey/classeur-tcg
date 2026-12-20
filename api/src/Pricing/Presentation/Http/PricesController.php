@@ -6,7 +6,6 @@ namespace App\Pricing\Presentation\Http;
 
 use App\Pricing\Application\Query\GetPrintingPriceHistory;
 use App\Pricing\Application\Query\GetSetPrices;
-use App\Pricing\Application\Query\PriceView;
 use App\Pricing\Application\Query\PrintingPriceHistory;
 use App\Pricing\Application\Query\SetPrices;
 use App\Shared\Application\QueryBus;
@@ -34,7 +33,7 @@ final readonly class PricesController
         required: ['priceDate', 'prices'],
         properties: [
             new OA\Property(property: 'priceDate', type: 'string', format: 'date', nullable: true, description: 'The most recent price date.'),
-            new OA\Property(property: 'prices', type: 'object', additionalProperties: new OA\AdditionalProperties(ref: new Model(type: PriceView::class))),
+            new OA\Property(property: 'prices', type: 'object', additionalProperties: new OA\AdditionalProperties(ref: new Model(type: PriceViewResponse::class))),
         ],
         type: 'object',
     ))]
@@ -49,7 +48,7 @@ final readonly class PricesController
         $result = $this->queries->ask(new GetSetPrices($setId));
 
         // An ArrayObject keeps an empty map an object ({}) instead of a list ([]).
-        return new JsonResponse(['priceDate' => $result->priceDate, 'prices' => new \ArrayObject($result->prices)]);
+        return new JsonResponse(['priceDate' => $result->priceDate, 'prices' => new \ArrayObject(array_map(PriceViewResponse::fromView(...), $result->prices))]);
     }
 
     #[Route('/api/pricing/printings/{id}/history', name: 'api_pricing_printing_history', methods: ['GET'])]
@@ -59,8 +58,8 @@ final readonly class PricesController
     #[OA\Response(response: 200, description: 'The history.', content: new OA\JsonContent(
         required: ['latest', 'history', 'mapping'],
         properties: [
-            new OA\Property(property: 'latest', ref: new Model(type: PriceView::class), nullable: true, description: 'The most recent price, possibly older than the period.'),
-            new OA\Property(property: 'history', type: 'array', items: new OA\Items(ref: new Model(type: PriceView::class))),
+            new OA\Property(property: 'latest', ref: new Model(type: PriceViewResponse::class), nullable: true, description: 'The most recent price, possibly older than the period.'),
+            new OA\Property(property: 'history', type: 'array', items: new OA\Items(ref: new Model(type: PriceViewResponse::class))),
             new OA\Property(property: 'mapping', nullable: true, required: ['origin'], properties: [
                 new OA\Property(property: 'origin', type: 'string', enum: ['exact', 'heuristic', 'manual']),
             ], type: 'object'),
@@ -79,8 +78,8 @@ final readonly class PricesController
         $result = $this->queries->ask(new GetPrintingPriceHistory($id, $this->days($request)));
 
         return new JsonResponse([
-            'latest' => $result->latest,
-            'history' => $result->history,
+            'latest' => null === $result->latest ? null : PriceViewResponse::fromView($result->latest),
+            'history' => array_map(PriceViewResponse::fromView(...), $result->history),
             'mapping' => null === $result->mappingOrigin ? null : ['origin' => $result->mappingOrigin],
         ]);
     }
