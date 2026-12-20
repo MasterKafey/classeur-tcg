@@ -18,3 +18,4 @@ export type SetStatus = SetSummary['status'];
 export type SetDetail = components['schemas']['SetDetailResponse'];
 export type CatalogCard = SetDetail['cards'][number];
 export type FollowedSet = components['schemas']['FollowedSetResponse'];
+export type Holding = components['schemas']['HoldingView'];
