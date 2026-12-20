@@ -5,6 +5,9 @@ import { errorText } from '../../api/errors';
 import { CARD_LANGUAGES, type CardLanguage, type CatalogCard, type Holding } from '../../api/types';
 import { Dialog } from '../../components/Dialog';
 import { useToast } from '../../components/toast';
+import { formatCents } from '../../lib/money';
+import { PricePanel } from '../pricing/PricePanel';
+import type { PriceView } from '../pricing/usePrices';
 import { cardName, isApiImage, type Printing } from './binderFilters';
 import { RarityChip } from './RarityChip';
 import { newClientRequestId, useCollectionMutations, useUndoBatch } from './useCollectionMutations';
@@ -32,6 +35,8 @@ interface CardZoomProps {
   setId: string;
   /** Possessions de l'extension (toutes langues). */
   holdings: Holding[];
+  /** Dernière cote de chaque version cotée de l'extension (absente tant qu'elle n'est pas chargée). */
+  prices?: Record<string, PriceView>;
   /** Langue des cartes de l'utilisateur : nom affiché et langue choisie au départ. */
   language: CardLanguage;
   /** Nombre d'éléments parcourus par précédent / suivant. */
@@ -41,10 +46,16 @@ interface CardZoomProps {
   onClose(): void;
 }
 
-/** Zoom d'une carte : grande image, versions avec leurs quantités par langue et ajustement −/+ de la langue choisie. */
-export function CardZoom({ card, game, setId, holdings, language, count, onPrevious, onNext, onClose }: CardZoomProps) {
+/**
+ * Zoom d'une carte : grande image, versions avec leurs quantités par langue, leur cote et l'ajustement −/+ de la langue
+ * choisie, puis le panneau « Cote » de la version sélectionnée (la première par défaut, à chaque carte).
+ */
+export function CardZoom({ card, game, setId, holdings, prices = {}, language, count, onPrevious, onNext, onClose }: CardZoomProps) {
   const { t } = useTranslation();
   const [selected, setSelected] = useState<CardLanguage>(language);
+  const [picked, setPicked] = useState<{ cardId: string; printingId: string } | null>(null);
+  const selectedPrinting =
+    card.printings.find((printing) => picked?.cardId === card.id && printing.id === picked.printingId) ?? card.printings[0];
   const languageId = useId();
   const name = cardName(card, language);
   const english = card.names.en;
@@ -55,7 +66,7 @@ export function CardZoom({ card, game, setId, holdings, language, count, onPrevi
     function onKeyDown(event: KeyboardEvent) {
       const target = event.target;
       const typing = target instanceof HTMLElement && ['SELECT', 'INPUT', 'TEXTAREA'].includes(target.tagName);
-      if (typing || event.altKey || event.ctrlKey || event.metaKey) {
+      if (typing || event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) {
         return;
       }
       if (event.key === 'ArrowLeft') {
@@ -104,10 +115,14 @@ export function CardZoom({ card, game, setId, holdings, language, count, onPrevi
                   setId={setId}
                   language={selected}
                   holdings={holdings.filter((holding) => holding.printingId === printing.id)}
+                  reference={prices[printing.id]?.reference ?? null}
+                  selected={printing.id === selectedPrinting?.id}
+                  onSelect={() => setPicked({ cardId: card.id, printingId: printing.id })}
                 />
               ))}
             </ul>
           )}
+          {selectedPrinting && <PricePanel printingId={selectedPrinting.id} language={selected} />}
           <div className="zoom__nav">
             <button type="button" className="btn ghost" disabled={count < 2} onClick={onPrevious}>
               {t('zoom.previous')}
@@ -128,9 +143,14 @@ interface VersionRowProps {
   language: CardLanguage;
   /** Possessions de cette version seulement. */
   holdings: Holding[];
+  /** Cote de référence de la version, en centimes ; null sans cote. */
+  reference: number | null;
+  /** Version dont le panneau « Cote » est affiché. */
+  selected: boolean;
+  onSelect(): void;
 }
 
-function VersionRow({ printing, setId, language, holdings }: VersionRowProps) {
+function VersionRow({ printing, setId, language, holdings, reference, selected, onSelect }: VersionRowProps) {
   const { t } = useTranslation();
   const toast = useToast();
   const { adjust } = useCollectionMutations();
@@ -160,14 +180,19 @@ function VersionRow({ printing, setId, language, holdings }: VersionRowProps) {
 
   return (
     <li className="zoom__version">
-      <RarityChip rarity={printing.rarity} />
-      <span className="zoom__owned">
-        {owned.length === 0
-          ? t('zoom.none')
-          : owned.map((entry) => (
-              <span key={entry.code}>{t('zoom.owned', { language: entry.code.toUpperCase(), count: entry.quantity })}</span>
-            ))}
-      </span>
+      <button type="button" className="zoom__pick" aria-pressed={selected} onClick={onSelect}>
+        <RarityChip rarity={printing.rarity} />
+        <span className="zoom__owned">
+          {owned.length === 0
+            ? t('zoom.none')
+            : owned.map((entry) => (
+                <span key={entry.code}>{t('zoom.owned', { language: entry.code.toUpperCase(), count: entry.quantity })}</span>
+              ))}
+        </span>
+        <span className="zoom__price" data-testid="version-price">
+          {formatCents(reference)}
+        </span>
+      </button>
       <span className="zoom__stepper">
         <button
           type="button"

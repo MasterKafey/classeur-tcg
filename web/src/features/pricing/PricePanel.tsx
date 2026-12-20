@@ -1,0 +1,78 @@
+import { useId } from 'react';
+import { useTranslation } from 'react-i18next';
+import type { CardLanguage } from '../../api/types';
+import { LineChart } from '../../components/LineChart';
+import { formatCents, formatDay } from '../../lib/money';
+import { usePriceHistory, usePrintingLinks, type PriceView } from './usePrices';
+import './pricing.css';
+
+interface PricePanelProps {
+  printingId: string;
+  /** Langue des exemplaires : celle des liens de marché (sélecteur du zoom). */
+  language: CardLanguage;
+}
+
+/** Panneau « Cote » d'une version : prix moyen en tête, détail, évolution, date de la cote et liens de marché. */
+export function PricePanel({ printingId, language }: PricePanelProps) {
+  const { t } = useTranslation();
+  const titleId = useId();
+  const history = usePriceHistory(printingId);
+  const links = usePrintingLinks(printingId, language);
+  const latest = history.data?.latest ?? null;
+
+  return (
+    <section className="price-panel" aria-labelledby={titleId}>
+      <h3 id={titleId} className="price-panel__title">
+        {t('pricing.title')}
+      </h3>
+      {history.isPending ? (
+        <p className="note">{t('pricing.loading')}</p>
+      ) : latest ? (
+        <PriceDetail latest={latest} history={history.data?.history ?? []} />
+      ) : (
+        <p className="note">{t('pricing.none')}</p>
+      )}
+      {links.data && (
+        <div className="price-panel__links">
+          <a className="btn" href={links.data.cardmarketUrl} target="_blank" rel="noopener noreferrer">
+            {t('pricing.cardmarket')}
+          </a>
+          <a className="btn" href={links.data.ebayUrl} target="_blank" rel="noopener noreferrer">
+            {t('pricing.ebay')}
+          </a>
+        </div>
+      )}
+    </section>
+  );
+}
+
+function PriceDetail({ latest, history }: { latest: PriceView; history: PriceView[] }) {
+  const { t } = useTranslation();
+  const lead = latest.avg30 ?? latest.avg;
+  const rows: [string, number | null][] = [
+    [t('pricing.trend'), latest.trend],
+    [t('pricing.low'), latest.low],
+    [t('pricing.avg7'), latest.avg7],
+    [t('pricing.avg1'), latest.avg1],
+  ];
+  const points = history.flatMap((day) => (day.reference === null ? [] : [{ date: day.date, value: day.reference }]));
+
+  return (
+    <>
+      <p className="price-panel__hero" data-testid="price-hero">
+        <b>{formatCents(lead)}</b>
+        <span>{t(latest.avg30 !== null ? 'pricing.avg30' : 'pricing.avg')}</span>
+      </p>
+      <div className="price-panel__kv">
+        {rows.map(([label, value]) => (
+          <div key={label}>
+            <span>{label}</span>
+            <b>{formatCents(value)}</b>
+          </div>
+        ))}
+      </div>
+      <LineChart title={t('pricing.chart')} points={points} formatValue={formatCents} />
+      <p className="note price-panel__source">{t('pricing.source', { date: formatDay(latest.date) })}</p>
+    </>
+  );
+}

@@ -1,9 +1,10 @@
-import { act, screen, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ME, mockApi, renderRoute, reply, type Handler } from '../../test-utils';
 import type { Holding, SetDetail } from '../../api/types';
-import { card, CARDS, DETAIL, holding } from './testData';
+import { card, CARDS, DETAIL, holding, printingId } from './testData';
+import { priceView } from '../pricing/priceTestData';
 
 afterEach(() => {
   vi.useRealTimers();
@@ -14,6 +15,8 @@ afterEach(() => {
 
 const SET_URL = `GET /api/catalog/sets/${DETAIL.id}`;
 const HOLDINGS_URL = `GET /api/collection/sets/${DETAIL.id}/holdings`;
+const PRICES_URL = `GET /api/pricing/sets/${DETAIL.id}/prices`;
+const plain = (text: string | null | undefined) => (text ?? '').replace(/[\u00a0\u202f]/g, ' ');
 
 function mockBinder(set: Handler, holdings: Holding[] = []) {
   return mockApi({
@@ -305,5 +308,41 @@ describe("Classeur d'une extension", () => {
     await user.click(screen.getByRole('button', { name: 'Par version' }));
     expect(screen.getByRole('button', { name: 'Par version' })).toHaveAttribute('aria-pressed', 'true');
     expect(tileNumbers()).toEqual(['001', '001', '002', '010', 'A01']);
+  });
+
+  it('header value sums owned quantities, all languages, times the reference price', async () => {
+    mockApi({
+      'GET /api/me': reply.json(ME),
+      [SET_URL]: reply.json(DETAIL),
+      [HOLDINGS_URL]: reply.json([holding('001', 'C', 2), holding('001', 'C', 1, 'en'), holding('010', 'GR', 1), holding('002', 'C', 4)]),
+      [PRICES_URL]: reply.json({
+        priceDate: '2026-12-20',
+        prices: {
+          [printingId('001', 'C')]: priceView('2026-12-20', { trend: 150, avg30: 9999 }),
+          [printingId('010', 'GR')]: priceView('2026-12-19', { avg: 1000 }),
+          [printingId('001', 'SCR')]: priceView('2026-12-20', { trend: 5000 }),
+        },
+      }),
+    });
+    renderRoute(`/extensions/${DETAIL.id}`);
+
+    const summary = await screen.findByRole('group', { name: 'Progression' });
+    // (2 FR + 1 EN) × 1,50 € + 1 × 10,00 € ; 002 sans cote ne compte pas, la Secret non possédée non plus.
+    await waitFor(() => expect(plain(within(summary).getByText('Valeur').previousSibling?.textContent)).toBe('14,50 €'));
+    expect(screen.getByText('Cote du 20/12/2026')).toBeInTheDocument();
+  });
+
+  it('header value is a dash without any price', async () => {
+    mockApi({
+      'GET /api/me': reply.json(ME),
+      [SET_URL]: reply.json(DETAIL),
+      [HOLDINGS_URL]: reply.json([holding('001', 'C', 2)]),
+      [PRICES_URL]: reply.json({ priceDate: null, prices: {} }),
+    });
+    renderRoute(`/extensions/${DETAIL.id}`);
+
+    const summary = await screen.findByRole('group', { name: 'Progression' });
+    expect(within(summary).getByText('Valeur').previousSibling).toHaveTextContent('—');
+    expect(screen.queryByText(/^Cote du/)).not.toBeInTheDocument();
   });
 });

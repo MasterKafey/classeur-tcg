@@ -137,7 +137,9 @@
     "quantity": "×{{count}}",
     "missing": "Manquante",
     "noMatch": "Aucune carte ne correspond à ces filtres.",
-    "loadingHoldings": "Chargement de ta collection…"
+    "loadingHoldings": "Chargement de ta collection…",
+    "value": "Valeur",
+    "priceDate": "Cote du {{date}}"
   },
   "zoom": {
     "language": "Langue",
@@ -184,6 +186,22 @@
     "more_other": "+ {{count}} autres",
     "undone": "Annulé"
   },
+  "pricing": {
+    "title": "Cote",
+    "avg30": "prix moyen de vente · 30 jours",
+    "avg": "prix moyen de vente",
+    "trend": "Tendance",
+    "low": "Plus bas en vente",
+    "avg7": "Moyenne 7 j",
+    "avg1": "Moyenne 1 j",
+    "chart": "Évolution de la cote",
+    "source": "Cote Cardmarket du {{date}}",
+    "none": "Pas encore de cote pour cette version.",
+    "loading": "Chargement de la cote…",
+    "cardmarket": "Voir sur Cardmarket ↗",
+    "ebay": "Ventes eBay ↗"
+  },
+  "chart": { "date": "Date", "value": "Montant", "keyboard": "Flèches ← → pour parcourir les points." },
   "collection": { "undo": "Annuler", "undone": "Opération annulée." },
   "toast": { "region": "Notifications", "dismiss": "Fermer la notification" },
   "games": {

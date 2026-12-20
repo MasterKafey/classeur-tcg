@@ -5,6 +5,7 @@ import { ME, mockApi, renderRoute, reply, type Handler } from '../../test-utils'
 import type { Holding } from '../../api/types';
 import { batch, batchId, BATCHES_URL, HOLDINGS_URL, undoUrl } from './quickEntryTestData';
 import { card, DETAIL, holding, printingId } from './testData';
+import { priceView } from '../pricing/priceTestData';
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -15,6 +16,10 @@ afterEach(() => {
 const SET_URL = `GET /api/catalog/sets/${DETAIL.id}`;
 const ADJUST_URL = 'POST /api/collection/adjustments';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+const PRICES_URL = `GET /api/pricing/sets/${DETAIL.id}/prices`;
+const historyUrl = (id: string) => `GET /api/pricing/printings/${id}/history`;
+const linksUrl = (id: string) => `GET /api/catalog/printings/${id}/links`;
+const plain = (text: string | null) => (text ?? '').replace(/[\u00a0\u202f]/g, ' ');
 const toast = () => screen.getByRole('status', { name: 'Notifications' });
 
 function mockZoom(holdings: Holding[] = [], overrides: Record<string, Handler> = {}, me = ME) {
@@ -222,5 +227,69 @@ describe("Zoom d'une carte", () => {
     const { dialog } = await openTile(/Bare/);
 
     expect(within(dialog).queryAllByRole('listitem')).toHaveLength(0);
+  });
+
+  it('each version shows its reference price, a dash without price', async () => {
+    mockZoom([], {
+      [PRICES_URL]: reply.json({ priceDate: '2026-12-20', prices: { [printingId('001', 'C')]: priceView('2026-12-20', { trend: 1234 }) } }),
+    });
+    const { dialog } = await openTile(/Sentinelle/);
+
+    const versions = within(dialog).getAllByRole('listitem');
+    await waitFor(() => expect(plain(within(versions[0]).getByTestId('version-price').textContent)).toBe('12,34 €'));
+    expect(within(versions[1]).getByTestId('version-price')).toHaveTextContent('—');
+  });
+
+  it('the price panel follows the selected version, the first one by default', async () => {
+    const common = priceView('2026-12-20', { avg30: 150 });
+    const secret = priceView('2026-12-20', { avg30: 4200 });
+    mockZoom([], {
+      [historyUrl(printingId('001', 'C'))]: reply.json({ latest: common, history: [common], mapping: null }),
+      [historyUrl(printingId('001', 'SCR'))]: reply.json({ latest: secret, history: [secret], mapping: null }),
+    });
+    const { user, dialog } = await openTile(/Sentinelle/);
+
+    const panel = within(dialog).getByRole('region', { name: 'Cote' });
+    expect(plain((await within(panel).findByTestId('price-hero')).textContent)).toContain('1,50 €');
+    const pick = within(dialog).getByRole('button', { name: /Secret/, pressed: false });
+    await user.click(pick);
+
+    expect(pick).toHaveAttribute('aria-pressed', 'true');
+    expect(within(dialog).getByRole('button', { name: /Commune/, pressed: false })).toBeInTheDocument();
+    await waitFor(() => expect(plain(within(panel).getByTestId('price-hero').textContent)).toContain('42,00 €'));
+
+    // Carte suivante : la première version est de nouveau choisie.
+    await user.click(within(dialog).getByRole('button', { name: 'Carte suivante' }));
+    expect(within(screen.getByRole('dialog')).getByRole('button', { name: /Commune/, pressed: true })).toBeInTheDocument();
+  });
+
+  it('changing the language asks the links in that language', async () => {
+    const id = printingId('001', 'C');
+    const api = mockZoom([], {
+      [linksUrl(id)]: reply.json({ cardmarketUrl: 'https://cardmarket.example/a', ebayUrl: 'https://ebay.example/b' }),
+    });
+    const { user, dialog } = await openTile(/Sentinelle/);
+    const requested = () => api.fetchMock.mock.calls.map(([url]) => String(url));
+
+    expect(await within(dialog).findByRole('link', { name: 'Ventes eBay ↗' })).toHaveAttribute('href', 'https://ebay.example/b');
+    expect(requested()).toContain(`/api/catalog/printings/${id}/links?language=fr`);
+    await user.selectOptions(within(dialog).getByRole('combobox', { name: 'Langue' }), 'Anglais');
+
+    await waitFor(() => expect(requested()).toContain(`/api/catalog/printings/${id}/links?language=en`));
+  });
+
+  it('arrow keys inside the price chart move the crosshair, not the card', async () => {
+    const history = [priceView('2026-12-19', { trend: 100 }), priceView('2026-12-20', { trend: 120 })];
+    mockZoom([], {
+      [historyUrl(printingId('001', 'C'))]: reply.json({ latest: history[1], history, mapping: null }),
+    });
+    const { user, dialog } = await openTile(/Sentinelle/);
+
+    const chart = await within(dialog).findByRole('group', { name: /Évolution de la cote/ });
+    chart.focus();
+    await user.keyboard('{ArrowRight}');
+
+    expect(screen.getByRole('heading', { name: 'Sentinelle Gardebrume' })).toBeInTheDocument();
+    expect(plain(screen.getByRole('tooltip').textContent)).toBe('1,20 €20/12/2026');
   });
 });

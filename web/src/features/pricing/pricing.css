@@ -1,0 +1,14 @@
+/* Panneau « Cote » du zoom, repris de l'ancien site (.prix, .kv, .cote de site/static/style.css). */
+.price-panel { display: grid; gap: 12px; border-top: 1px solid var(--line); padding-top: 16px; min-width: 0 }
+.price-panel__title { margin: 0; font-size: 14px; font-weight: 600; color: var(--muted) }
+.price-panel__hero { margin: 0; display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap }
+.price-panel__hero b { font: 700 30px var(--f-display); color: var(--gold); font-variant-numeric: tabular-nums }
+.price-panel__hero span, .price-panel__source { font-size: 12px; color: var(--muted) }
+.price-panel__source { margin: 0 }
+.price-panel__kv { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px }
+.price-panel__kv div { background: var(--panel-2); border-radius: 10px; padding: 8px 10px; display: grid; min-width: 0 }
+.price-panel__kv span { font-size: 11px; color: var(--muted) }
+.price-panel__kv b { font: 600 14px var(--f-mono); font-variant-numeric: tabular-nums }
+.price-panel__links { display: flex; flex-wrap: wrap; gap: 8px }
+.price-panel__links .btn { font-size: 13px; padding: 6px 12px; text-decoration: none }
+@media (max-width: 520px) { .price-panel__kv { grid-template-columns: repeat(2, minmax(0, 1fr)) } }
