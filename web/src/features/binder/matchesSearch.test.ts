@@ -41,6 +41,22 @@ describe('matchesSearch', () => {
     expect(matchesSearch(C134, '034', 'MAMO')).toBe(false);
   });
 
+  it('A01 matches A01 only, not 001 nor 010', () => {
+    const a01 = card('A01', { en: 'Relic' });
+    const c001 = card('001', { en: 'First' });
+    const c010 = card('010', { en: 'Tenth' });
+    for (const query of ['A01', 'DEMO1-A01']) {
+      expect(matchesSearch(a01, query, 'DEMO1')).toBe(true);
+      expect(matchesSearch(c001, query, 'DEMO1')).toBe(false);
+      expect(matchesSearch(c010, query, 'DEMO1')).toBe(false);
+    }
+  });
+
+  it('a query stripped of its leading letters matches by equality only', () => {
+    expect(matchesSearch(C134, 'FR34', 'MAMO')).toBe(false);
+    expect(matchesSearch(C034, 'FR03', 'MAMO')).toBe(false);
+  });
+
   it('the set code alone matches no number', () => {
     expect(matchesSearch(C034, 'MAMO', 'MAMO')).toBe(false);
   });
