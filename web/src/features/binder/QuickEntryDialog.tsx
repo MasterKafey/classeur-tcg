@@ -48,7 +48,8 @@ export function QuickEntryDialog({ set, rarities, defaultLanguage, onClose }: Qu
   const lines = serverRejected.length > 0 ? [] : (preview.data?.lines ?? []);
   const rejected = serverRejected.length > 0 ? serverRejected : (preview.data?.rejected ?? []);
   const copies = lines.reduce((sum, line) => sum + line.quantity, 0);
-  const canAdd = !busy && text.trim() !== '' && lines.length > 0 && rejected.length === 0;
+  // Un aperçu périmé (texte modifié depuis, ou demande en cours) ne garantit plus ce qui sera ajouté.
+  const canAdd = !busy && !preview.stale && text.trim() !== '' && lines.length > 0 && rejected.length === 0;
 
   let message: { text: string; warn: boolean } | null = null;
   if (rejected.length > 0) {

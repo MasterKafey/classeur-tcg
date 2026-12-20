@@ -17,7 +17,8 @@ function useDebounced<T>(value: T, delay: number): T {
 
 /**
  * Aperçu d'une saisie rapide : le serveur l'analyse (aucune règle de jeu côté interface), 300 ms après la dernière
- * frappe. Le dernier aperçu reste affiché pendant l'attente du suivant ; un texte vide n'a pas d'aperçu.
+ * frappe. Le dernier aperçu reste affiché pendant l'attente du suivant ; un texte vide n'a pas d'aperçu. `stale` signale
+ * un aperçu qui ne correspond pas encore au texte (frappe pas encore analysée ou demande en cours).
  */
 export function useQuickEntryPreview(setId: string, text: string) {
   const debounced = useDebounced(text, PREVIEW_DELAY_MS);
@@ -34,5 +35,6 @@ export function useQuickEntryPreview(setId: string, text: string) {
     staleTime: Infinity,
   });
   const empty = text.trim() === '';
-  return { data: empty ? undefined : query.data, error: empty ? null : query.error };
+  const stale = !empty && (debounced !== text || query.isFetching);
+  return { data: empty ? undefined : query.data, error: empty ? null : query.error, stale };
 }
