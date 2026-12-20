@@ -63,8 +63,10 @@ trait DbalConnection
      * @param iterable<list<mixed>> $rows
      * @param string                $suffix  ON CONFLICT clause (or empty)
      * @param array<string, string> $casts   column => SQL type to cast its placeholder to
+     *
+     * @return int the number of rows the statements affected
      */
-    private function insertInBatches(string $table, array $columns, iterable $rows, string $suffix = '', array $casts = []): void
+    private function insertInBatches(string $table, array $columns, iterable $rows, string $suffix = '', array $casts = []): int
     {
         $placeholder = '('.implode(', ', array_map(
             static fn (string $column): string => isset($casts[$column]) ? 'CAST(? AS '.$casts[$column].')' : '?',
@@ -72,6 +74,7 @@ trait DbalConnection
         )).')';
         $head = 'INSERT INTO '.$table.' ('.implode(', ', $columns).') VALUES ';
 
+        $affected = 0;
         $count = 0;
         $parameters = [];
         foreach ($rows as $row) {
@@ -80,13 +83,15 @@ trait DbalConnection
             }
             ++$count;
             if (self::BATCH_SIZE === $count) {
-                $this->connection()->executeStatement($head.implode(', ', array_fill(0, $count, $placeholder)).' '.$suffix, $parameters);
+                $affected += (int) $this->connection()->executeStatement($head.implode(', ', array_fill(0, $count, $placeholder)).' '.$suffix, $parameters);
                 $count = 0;
                 $parameters = [];
             }
         }
         if ($count > 0) {
-            $this->connection()->executeStatement($head.implode(', ', array_fill(0, $count, $placeholder)).' '.$suffix, $parameters);
+            $affected += (int) $this->connection()->executeStatement($head.implode(', ', array_fill(0, $count, $placeholder)).' '.$suffix, $parameters);
         }
+
+        return $affected;
     }
 }

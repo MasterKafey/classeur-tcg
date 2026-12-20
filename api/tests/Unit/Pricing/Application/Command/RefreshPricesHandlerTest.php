@@ -294,6 +294,11 @@ final class RefreshPricesHandlerTest extends TestCase
                 $this->inner->upsertMany($prices);
             }
 
+            public function insertMissing(array $prices): int
+            {
+                return $this->inner->insertMissing($prices);
+            }
+
             public function latestFor(array $printingIds): array
             {
                 return $this->inner->latestFor($printingIds);

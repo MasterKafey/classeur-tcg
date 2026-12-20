@@ -32,6 +32,29 @@ trait PriceRepositoryContract
         self::assertCount(1, $repository->historyOf(self::P1, new \DateTimeImmutable('2026-01-01')));
     }
 
+    public function test_insert_missing_keeps_existing_prices_and_counts_inserted_rows(): void
+    {
+        $repository = $this->prices();
+        $repository->upsertMany([$this->daily(self::P1, '2026-12-20', 100)]);
+
+        $inserted = $repository->insertMissing([
+            $this->daily(self::P1, '2026-12-20', 999),
+            $this->daily(self::P1, '2026-12-19', 90),
+            $this->daily(strtoupper(self::P2), '2026-12-20', 10),
+            $this->daily(self::P2, '2026-12-20', 11),
+        ]);
+
+        self::assertSame(2, $inserted);
+        self::assertSame(100, $repository->latestFor([self::P1])[self::P1]->price->trend);
+        self::assertSame([90, 100], array_map(
+            static fn (DailyPrice $price): ?int => $price->price->trend,
+            $repository->historyOf(self::P1, new \DateTimeImmutable('2026-01-01')),
+        ));
+        self::assertSame(10, $repository->latestFor([self::P2])[self::P2]->price->trend, 'the first price of a day wins');
+        self::assertSame(0, $repository->insertMissing([$this->daily(self::P1, '2026-12-19', 1)]));
+        self::assertSame(0, $repository->insertMissing([]));
+    }
+
     public function test_every_amount_and_null_survives_a_round_trip(): void
     {
         $repository = $this->prices();

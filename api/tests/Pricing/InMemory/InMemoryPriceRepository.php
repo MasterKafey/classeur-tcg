@@ -21,6 +21,21 @@ final class InMemoryPriceRepository implements PriceRepository
     }
 
     #[\Override]
+    public function insertMissing(array $prices): int
+    {
+        $inserted = 0;
+        foreach ($prices as $price) {
+            $key = $price->printingId.'|'.$price->date->format('Y-m-d');
+            if (!isset($this->prices[$key])) {
+                $this->prices[$key] = $price;
+                ++$inserted;
+            }
+        }
+
+        return $inserted;
+    }
+
+    #[\Override]
     public function latestFor(array $printingIds): array
     {
         $wanted = array_flip(array_map(strtolower(...), $printingIds));
