@@ -68,6 +68,21 @@ export function LineChart({ title, points, formatValue }: LineChartProps) {
     return () => observer.disconnect();
   }, [drawn]);
 
+  // A touch tooltip survives the finger lifting (pointerleave follows pointerup): a tap outside the chart clears it.
+  const shown = active !== null;
+  useEffect(() => {
+    if (!shown) {
+      return;
+    }
+    function onPointerDown(event: globalThis.PointerEvent) {
+      if (event.target instanceof Node && !container.current?.contains(event.target)) {
+        setActive(null);
+      }
+    }
+    document.addEventListener('pointerdown', onPointerDown);
+    return () => document.removeEventListener('pointerdown', onPointerDown);
+  }, [shown]);
+
   if (!drawn) {
     return null;
   }
@@ -159,7 +174,11 @@ export function LineChart({ title, points, formatValue }: LineChartProps) {
             height={HEIGHT}
             onPointerMove={nearest}
             onPointerDown={nearest}
-            onPointerLeave={() => setActive(null)}
+            onPointerLeave={(event) => {
+              if (event.pointerType !== 'touch') {
+                setActive(null);
+              }
+            }}
           />
         </svg>
         {current && (

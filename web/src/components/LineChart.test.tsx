@@ -74,6 +74,28 @@ describe('LineChart', () => {
     expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
   });
 
+  it('touch: the tooltip stays after the finger lifts, an outside tap clears it', () => {
+    render(
+      <>
+        <LineChart title="Évolution" points={POINTS} formatValue={format} />
+        <p>Ailleurs</p>
+      </>,
+    );
+    const hit = screen.getByTestId('chart-hit');
+    hit.getBoundingClientRect = () => ({ left: 0, top: 0, width: 520, height: 170, right: 520, bottom: 170, x: 0, y: 0, toJSON: () => ({}) });
+
+    fireEvent.pointerDown(hit, { clientX: 300, clientY: 50, pointerType: 'touch' });
+    // Le navigateur envoie pointerup puis pointerleave quand le doigt se lève.
+    fireEvent.pointerUp(hit, { clientX: 300, clientY: 50, pointerType: 'touch' });
+    fireEvent.pointerLeave(hit, { pointerType: 'touch' });
+    expect(screen.getByRole('tooltip')).toHaveTextContent('12.5 €19/12/2026');
+
+    fireEvent.pointerDown(hit, { clientX: 300, clientY: 50, pointerType: 'touch' });
+    expect(screen.getByRole('tooltip')).toBeInTheDocument();
+    fireEvent.pointerDown(screen.getByText('Ailleurs'), { pointerType: 'touch' });
+    expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
+  });
+
   it('draws a single series without legend, its title shown as the caption', () => {
     const { container } = render(<LineChart title="Évolution de la cote" points={POINTS} formatValue={format} />);
 
