@@ -60,16 +60,18 @@ Le cookie `classeur_session` est `Secure` en dev (l'API est servie en HTTPS derr
 
 Le catalogue (extensions, cartes, versions, images) est commun à tous les utilisateurs. La liste des extensions est synchronisée automatiquement ; le contenu d'une extension n'est chargé, en tâche de fond, que si quelqu'un la suit (page « Mes extensions », `/extensions`) ou si un administrateur l'active.
 
-La source est choisie par la variable `CATALOG_SOURCE`, transmise par `compose.yaml` aux services `php` et `worker` :
+Les sources sont choisies par les variables `CATALOG_SOURCE` (catalogue) et `PRICE_SOURCE` (cotes), transmises par `compose.yaml` aux services `php` et `worker` :
 
-| `CATALOG_SOURCE` | Source |
-| --- | --- |
-| `ygoprodeck` (défaut) | API publique de YGOPRODeck |
-| `fixture` | Jeu synthétique `api/fixtures/catalog/yugioh/` : `DEMO1` (12 cartes) et `DEMO2` (6 cartes), noms inventés, image placeholder. Pour la CI e2e et les démos, sans aucun appel réseau. |
+| Variable | Valeur | Source |
+| --- | --- | --- |
+| `CATALOG_SOURCE` | `ygoprodeck` (défaut) | API publique de YGOPRODeck |
+| `CATALOG_SOURCE` | `fixture` | Jeu synthétique `api/fixtures/catalog/yugioh/` : `DEMO1` (12 cartes) et `DEMO2` (6 cartes), noms inventés, image placeholder. Pour la CI e2e et les démos, sans aucun appel réseau. |
+| `PRICE_SOURCE` | `cardmarket` (défaut) | Fichiers publics de Cardmarket (liste des produits et guide des prix, mis à jour une fois par jour) |
+| `PRICE_SOURCE` | `fixture` | Fichiers Cardmarket synthétiques `api/tests/Fixtures/cardmarket/`, alignés sur les noms de `DEMO1`/`DEMO2`. Pour la CI e2e et les démos, sans aucun appel réseau. |
 
 ```bash
-CATALOG_SOURCE=fixture docker compose up -d --wait php worker   # bascule sur le jeu synthétique
-docker compose up -d --wait php worker                          # retour à la source par défaut
+CATALOG_SOURCE=fixture PRICE_SOURCE=fixture docker compose up -d --wait php worker   # bascule sur les jeux synthétiques
+docker compose up -d --wait php worker                                               # retour aux sources par défaut
 ```
 
 Synchronisation à la main :
@@ -129,7 +131,7 @@ npx playwright test
 
 Les tests de bout en bout vident le pool des limiteurs (`cache.rate_limiter`) avant de démarrer et utilisent une adresse unique par exécution ; ils lisent les liens des e-mails dans l'API de Mailpit.
 
-Les parcours du catalogue (suivre `DEMO1`, attendre « Prête », voir ses 12 cartes) et de la collection (ajout rapide `001*2+002` sur `DEMO1`, annulation, tableau de bord à 0 %) exigent une pile démarrée avec `CATALOG_SOURCE=fixture` : le `globalSetup` lance alors `app:catalog:sync-sets yugioh`. Avec la source par défaut, ces parcours sont ignorés et rien n'est demandé à YGOPRODeck. En local, les lancer uniquement avec la pile en mode fixture : ils écrivent dans la base de dev. Ils y laissent les comptes `e2e-…@exemple.fr` (à supprimer à la main au besoin), leurs possessions et les extensions `DEMO1`/`DEMO2`. En fin de parcours, même en cas d'échec, le compte ne suit plus `DEMO1` : sinon, revenu à la source YGOPRODeck, `RefreshTrackedSets` la remettrait en file chaque jour pour rien.
+Les parcours du catalogue (suivre `DEMO1`, attendre « Prête », voir ses 12 cartes) et de la collection (ajout rapide `001*2+002` sur `DEMO1`, annulation, tableau de bord à 0 %) exigent une pile démarrée avec `CATALOG_SOURCE=fixture` : le `globalSetup` lance alors `app:catalog:sync-sets yugioh`. Le parcours des cotes (`app:pricing:refresh yugioh`, valeur au tableau de bord, panneau « Cote » du zoom) exige en plus `PRICE_SOURCE=fixture` : `CATALOG_SOURCE=fixture PRICE_SOURCE=fixture docker compose up -d --wait`. Avec les sources par défaut, ces parcours sont ignorés et rien n'est demandé à YGOPRODeck ni à Cardmarket ; en CI, une source autre que `fixture` fait échouer l'exécution. En local, les lancer uniquement avec la pile en mode fixture : ils écrivent dans la base de dev. Ils y laissent les comptes `e2e-…@exemple.fr` (à supprimer à la main au besoin), leurs possessions et les extensions `DEMO1`/`DEMO2`. En fin de parcours, même en cas d'échec, le compte ne suit plus `DEMO1` : sinon, revenu à la source YGOPRODeck, `RefreshTrackedSets` la remettrait en file chaque jour pour rien.
 
 ## Types de l'API
 
