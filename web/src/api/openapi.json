@@ -2380,6 +2380,196 @@
                 }
             }
         },
+        "/api/pricing/sets/{setId}/prices": {
+            "get": {
+                "tags": [
+                    "Cotes"
+                ],
+                "summary": "The latest Cardmarket price of each priced printing of a set",
+                "description": "Amounts are integers in euro cents, null when Cardmarket gives nothing. Printings without price are absent; an unknown or unpriced set gives an empty list.",
+                "operationId": "get_api_pricing_set_prices",
+                "parameters": [
+                    {
+                        "name": "setId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "The prices, keyed by printing id.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "required": [
+                                        "priceDate",
+                                        "prices"
+                                    ],
+                                    "properties": {
+                                        "priceDate": {
+                                            "description": "The most recent price date.",
+                                            "type": "string",
+                                            "format": "date",
+                                            "nullable": true
+                                        },
+                                        "prices": {
+                                            "type": "object",
+                                            "additionalProperties": {
+                                                "$ref": "#/components/schemas/PriceView"
+                                            }
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Malformed set id (not_found).",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Not signed in (unauthenticated).",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/pricing/printings/{id}/history": {
+            "get": {
+                "tags": [
+                    "Cotes"
+                ],
+                "summary": "The price history of a printing",
+                "description": "Ascending by date. An unknown or unpriced printing is a normal case: latest and mapping are null and the history is empty.",
+                "operationId": "get_api_pricing_printing_history",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    },
+                    {
+                        "name": "days",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "default": 365,
+                            "maximum": 730,
+                            "minimum": 7
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "The history.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "required": [
+                                        "latest",
+                                        "history",
+                                        "mapping"
+                                    ],
+                                    "properties": {
+                                        "latest": {
+                                            "oneOf": [
+                                                {
+                                                    "$ref": "#/components/schemas/PriceView"
+                                                },
+                                                {
+                                                    "type": "object",
+                                                    "nullable": true,
+                                                    "enum": [
+                                                        null
+                                                    ]
+                                                }
+                                            ],
+                                            "description": "The most recent price, possibly older than the period."
+                                        },
+                                        "history": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/PriceView"
+                                            }
+                                        },
+                                        "mapping": {
+                                            "required": [
+                                                "origin"
+                                            ],
+                                            "properties": {
+                                                "origin": {
+                                                    "type": "string",
+                                                    "enum": [
+                                                        "exact",
+                                                        "heuristic",
+                                                        "manual"
+                                                    ]
+                                                }
+                                            },
+                                            "type": "object",
+                                            "nullable": true
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Malformed printing id (not_found).",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "days outside 7 to 730 (invalid_days).",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Not signed in (unauthenticated).",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/api/health": {
             "get": {
                 "operationId": "get_api_health",
@@ -3168,6 +3358,45 @@
                     }
                 },
                 "type": "object"
+            },
+            "PriceView": {
+                "required": [
+                    "date"
+                ],
+                "properties": {
+                    "date": {
+                        "type": "string"
+                    },
+                    "avg": {
+                        "type": "integer",
+                        "nullable": true
+                    },
+                    "low": {
+                        "type": "integer",
+                        "nullable": true
+                    },
+                    "trend": {
+                        "type": "integer",
+                        "nullable": true
+                    },
+                    "avg1": {
+                        "type": "integer",
+                        "nullable": true
+                    },
+                    "avg7": {
+                        "type": "integer",
+                        "nullable": true
+                    },
+                    "avg30": {
+                        "type": "integer",
+                        "nullable": true
+                    },
+                    "reference": {
+                        "type": "integer",
+                        "nullable": true
+                    }
+                },
+                "type": "object"
             }
         },
         "securitySchemes": {
@@ -3198,6 +3427,9 @@
         },
         {
             "name": "Authentication"
+        },
+        {
+            "name": "Cotes"
         }
     ]
 }

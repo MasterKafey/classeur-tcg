@@ -42,6 +42,7 @@ const API_CODES = [
   'invalid_product_id',
   'invalid_variant',
   'invalid_expansion_id',
+  'invalid_days',
   'internal_error',
   'network_error',
   'unknown_error',

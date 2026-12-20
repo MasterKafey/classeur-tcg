@@ -666,6 +666,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/pricing/sets/{setId}/prices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The latest Cardmarket price of each priced printing of a set
+         * @description Amounts are integers in euro cents, null when Cardmarket gives nothing. Printings without price are absent; an unknown or unpriced set gives an empty list.
+         */
+        get: operations["get_api_pricing_set_prices"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/pricing/printings/{id}/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The price history of a printing
+         * @description Ascending by date. An unknown or unpriced printing is a normal case: latest and mapping are null and the history is empty.
+         */
+        get: operations["get_api_pricing_printing_history"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/health": {
         parameters: {
             query?: never;
@@ -993,6 +1033,16 @@ export interface components {
              * @enum {string}
              */
             cardLanguage: "fr" | "en" | "de" | "it" | "es" | "pt";
+        };
+        PriceView: {
+            date: string;
+            avg?: number | null;
+            low?: number | null;
+            trend?: number | null;
+            avg1?: number | null;
+            avg7?: number | null;
+            avg30?: number | null;
+            reference?: number | null;
         };
     };
     responses: never;
@@ -2800,6 +2850,114 @@ export interface operations {
                 };
             };
             /** @description expansionId must be a positive integer (invalid_expansion_id). */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemResponse"];
+                };
+            };
+        };
+    };
+    get_api_pricing_set_prices: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                setId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The prices, keyed by printing id. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /**
+                         * Format: date
+                         * @description The most recent price date.
+                         */
+                        priceDate: string | null;
+                        prices: {
+                            [key: string]: components["schemas"]["PriceView"];
+                        };
+                    };
+                };
+            };
+            /** @description Not signed in (unauthenticated). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemResponse"];
+                };
+            };
+            /** @description Malformed set id (not_found). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemResponse"];
+                };
+            };
+        };
+    };
+    get_api_pricing_printing_history: {
+        parameters: {
+            query?: {
+                days?: number;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The history. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description The most recent price, possibly older than the period. */
+                        latest: components["schemas"]["PriceView"] | (never | null);
+                        history: components["schemas"]["PriceView"][];
+                        mapping: {
+                            /** @enum {string} */
+                            origin: "exact" | "heuristic" | "manual";
+                        } | null;
+                    };
+                };
+            };
+            /** @description Not signed in (unauthenticated). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemResponse"];
+                };
+            };
+            /** @description Malformed printing id (not_found). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemResponse"];
+                };
+            };
+            /** @description days outside 7 to 730 (invalid_days). */
             422: {
                 headers: {
                     [name: string]: unknown;
