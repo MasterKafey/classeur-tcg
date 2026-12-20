@@ -16,7 +16,7 @@ final class RarityTest extends TestCase
         $game = GameCode::fromString('yugioh');
         $code = RarityCode::fromString('X-mosaic-rare');
 
-        self::assertEquals(new Rarity($game, $code, 'Mosaic Rare', 'Mosaic Rare', 900, false, '', ''), Rarity::unknown($game, $code, ' Mosaic Rare '));
+        self::assertEquals(new Rarity($game, $code, 'Mosaic Rare', 'Mosaic Rare', 900, false, '', '', null), Rarity::unknown($game, $code, ' Mosaic Rare '));
     }
 
     public function test_an_unknown_rarity_without_label_is_labelled_by_its_code(): void
@@ -24,7 +24,7 @@ final class RarityTest extends TestCase
         $game = GameCode::fromString('yugioh');
         $code = RarityCode::fromString('X-odd');
 
-        self::assertEquals(new Rarity($game, $code, 'X-odd', 'X-odd', 900, false, '', ''), Rarity::unknown($game, $code, null));
+        self::assertEquals(new Rarity($game, $code, 'X-odd', 'X-odd', 900, false, '', '', null), Rarity::unknown($game, $code, null));
         self::assertSame('X-odd', Rarity::unknown($game, $code, '   ')->label);
     }
 

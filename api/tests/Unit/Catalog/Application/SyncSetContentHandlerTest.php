@@ -246,9 +246,9 @@ final class SyncSetContentHandlerTest extends TestCase
             $byCode[$rarity->code->toString()] = $rarity;
         }
         self::assertCount(\count($this->rules->rarities()) + 2, $byCode);
-        self::assertEquals(new Rarity($game, RarityCode::fromString('X-mosaic-rare'), 'Mosaic Rare', 'Mosaic Rare', 900, false, '', ''), $byCode['X-mosaic-rare']);
-        self::assertEquals(new Rarity($game, RarityCode::fromString('X-odd'), 'X-odd', 'X-odd', 900, false, '', ''), $byCode['X-odd']);
-        self::assertEquals(new Rarity($game, RarityCode::fromString('R'), 'Rare', 'Rare', 20, false, '^r$|^rare$', 'rare'), $byCode['R'], 'a known rarity keeps the values of the rules');
+        self::assertEquals(new Rarity($game, RarityCode::fromString('X-mosaic-rare'), 'Mosaic Rare', 'Mosaic Rare', 900, false, '', '', null), $byCode['X-mosaic-rare']);
+        self::assertEquals(new Rarity($game, RarityCode::fromString('X-odd'), 'X-odd', 'X-odd', 900, false, '', '', null), $byCode['X-odd']);
+        self::assertEquals(new Rarity($game, RarityCode::fromString('R'), 'Rare', 'Rare', 20, false, '^r$|^rare$', 'rare', 'r'), $byCode['R'], 'a known rarity keeps the values of the rules');
 
         [$shiny, $unlabelled, $third] = $this->cards->ofSet($set->id());
         self::assertSame(['X-mosaic-rare:normal'], self::printings($third));
