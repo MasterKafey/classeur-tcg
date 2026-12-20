@@ -58,6 +58,8 @@ final readonly class DoctrineHoldingRepository implements HoldingRepository
         $connection = $this->connection();
         try {
             // A nested transaction is a savepoint: a refused holding leaves the caller's transaction usable.
+            // Writing the absolute EXCLUDED.quantity loses no update: Holding::apply computed it from a row read with
+            // forUpdate (FOR UPDATE) while the caller holds the user's CollectionLock (advisory lock).
             $connection->transactional(static function (Connection $connection) use ($holdings): void {
                 foreach ($holdings as $holding) {
                     $connection->executeStatement(

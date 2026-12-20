@@ -1,4 +1,4 @@
-import { useId, useState } from 'react';
+import { type ChangeEvent, useId, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { errorText } from '../../api/errors';
@@ -61,6 +61,11 @@ export function SetsPage() {
 
   const followedById = new Map((followedSets.data ?? []).map((set) => [set.id, set]));
   const progressById = progressBySet(progress.data);
+
+  function onSearchChange(event: ChangeEvent<HTMLInputElement>) {
+    setError(null);
+    setSearch(event.target.value);
+  }
 
   /** Ne plus suivre une extension dont on possède des exemplaires demande une confirmation. */
   function onToggle(set: SetSummary, follow: boolean) {
@@ -140,10 +145,7 @@ export function SetsPage() {
           <div role="search">
             <label className="field">
               <span>{t('catalog.search')}</span>
-              <input className="input" type="search" value={search} onChange={(e) => {
-                  setError(null);
-                  setSearch(e.target.value);
-                }} />
+              <input className="input" type="search" value={search} onChange={onSearchChange} />
             </label>
           </div>
           {results.data &&

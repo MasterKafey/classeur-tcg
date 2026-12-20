@@ -106,7 +106,7 @@ final readonly class CollectionPersonalData implements PersonalDataContributor
     /**
      * @return list<array{game: string, code: string, name: string}>
      */
-    private function followedsets(string $userId): array
+    private function followedSets(string $userId): array
     {
         $followed = $this->followed->listForUser($userId);
         /** @var list<SetSummary> $summaries */

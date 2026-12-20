@@ -1,4 +1,3 @@
-import { useId } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { errorText } from '../../api/errors';
@@ -48,7 +47,6 @@ function SetCard({ set, progress }: { set: FollowedSet; progress: SetProgress | 
 /** Accueil : une carte par extension suivie avec sa progression ; un clic ouvre le classeur. */
 export function DashboardPage() {
   const { t } = useTranslation();
-  const titleId = useId();
   const followedSets = useFollowedSets();
   const progress = useProgress();
   const bySet = progressBySet(progress.data);
@@ -56,7 +54,7 @@ export function DashboardPage() {
 
   return (
     <>
-      <h1 id={titleId}>{t('home.title')}</h1>
+      <h1>{t('home.title')}</h1>
       {loadError && (
         <p className="form-err" role="alert">
           {errorText(t, loadError)}
