@@ -61,13 +61,23 @@ function useBinderSet(setId: string) {
 
 /**
  * Valeur des possessions : Σ quantité (toutes langues, une cote ne distingue pas la langue) × cote de référence.
- * Une version sans cote compte pour 0 ; null quand l'extension n'a encore aucune cote (ou qu'elle n'a pas pu être lue).
+ * Une version sans cote compte pour 0 ; null quand aucune version possédée n'a de cote (extension sans cote, cotes
+ * illisibles, ou seulement des versions non cotées), comme la carte du tableau de bord (au moins un exemplaire coté).
  */
 function ownedValue(owned: Holding[], prices: Record<string, PriceView> | undefined, priceDate: string | null): number | null {
   if (!prices || priceDate === null) {
     return null;
   }
-  return owned.reduce((total, holding) => total + holding.quantity * (prices[holding.printingId]?.reference ?? 0), 0);
+  let total = 0;
+  let priced = false;
+  for (const holding of owned) {
+    const reference = prices[holding.printingId]?.reference;
+    if (reference !== undefined && reference !== null) {
+      priced = true;
+      total += holding.quantity * reference;
+    }
+  }
+  return priced ? total : null;
 }
 
 /** Classeur d'une extension : une page par extension, remise à zéro quand on change d'extension. */

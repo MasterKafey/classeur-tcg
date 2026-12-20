@@ -345,4 +345,24 @@ describe("Classeur d'une extension", () => {
     expect(within(summary).getByText('Valeur').previousSibling).toHaveTextContent('—');
     expect(screen.queryByText(/^Cote du/)).not.toBeInTheDocument();
   });
+
+  it('header value is a dash when the set is priced but none of the owned versions is', async () => {
+    const api = mockApi({
+      'GET /api/me': reply.json(ME),
+      [SET_URL]: reply.json(DETAIL),
+      [HOLDINGS_URL]: reply.json([holding('002', 'C', 4)]),
+      [PRICES_URL]: reply.json({
+        priceDate: '2026-12-20',
+        prices: { [printingId('001', 'C')]: priceView('2026-12-20', { trend: 150 }) },
+      }),
+    });
+    renderRoute(`/extensions/${DETAIL.id}`);
+
+    const summary = await screen.findByRole('group', { name: 'Progression' });
+    // Une fois les cotes lues, l'extension est cotée (001) mais aucune version possédée (002) ne l'est : pas de « 0,00 € ».
+    await waitFor(() => expect(api.called(PRICES_URL)).toHaveLength(1));
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(within(summary).getByText('Valeur').previousSibling).toHaveTextContent('—');
+    expect(screen.queryByText(/^Cote du/)).not.toBeInTheDocument();
+  });
 });
