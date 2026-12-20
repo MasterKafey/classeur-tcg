@@ -104,21 +104,22 @@ final readonly class DoctrineBatchRepository implements BatchRepository
     }
 
     #[\Override]
-    public function importedKeys(string $userId): array
+    public function importedQuantities(string $userId): array
     {
         $rows = $this->connection()->fetchAllAssociative(
-            'SELECT DISTINCT m.printing_id, m.language
+            'SELECT m.printing_id, m.language, SUM(m.applied_delta) AS quantity
              FROM collection_movement m JOIN collection_batch b ON b.id = m.batch_id
-             WHERE b.user_id = :user AND b.kind = :kind',
+             WHERE b.user_id = :user AND b.kind = :kind
+             GROUP BY m.printing_id, m.language',
             ['user' => strtolower($userId), 'kind' => BatchKind::Import->value],
         );
-        $keys = [];
+        $quantities = [];
         foreach ($rows as $row) {
-            \assert(\is_string($row['printing_id']) && \is_string($row['language']));
-            $keys[Holding::keyOf($row['printing_id'], Language::from($row['language']))] = true;
+            \assert(\is_string($row['printing_id']) && \is_string($row['language']) && is_numeric($row['quantity']));
+            $quantities[Holding::keyOf($row['printing_id'], Language::from($row['language']))] = (int) $row['quantity'];
         }
 
-        return $keys;
+        return $quantities;
     }
 
     #[\Override]

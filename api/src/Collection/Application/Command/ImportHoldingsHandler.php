@@ -58,7 +58,7 @@ final readonly class ImportHoldingsHandler implements CommandHandler
         }
 
         return $this->transaction->transactional(function () use ($userId, $lines): ImportResult {
-            $imported = $this->batches->importedKeys($userId);
+            $imported = $this->batches->importedQuantities($userId);
             $new = array_values(array_filter($lines, static fn (array $line): bool => !isset($imported[Holding::keyOf($line[0], $line[1])])));
             $skipped = \count($lines) - \count($new);
             if ([] === $new) {

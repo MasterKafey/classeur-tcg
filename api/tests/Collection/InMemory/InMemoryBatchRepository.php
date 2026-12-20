@@ -70,19 +70,20 @@ final class InMemoryBatchRepository implements BatchRepository
     }
 
     #[\Override]
-    public function importedKeys(string $userId): array
+    public function importedQuantities(string $userId): array
     {
-        $keys = [];
+        $quantities = [];
         foreach ($this->ofUser($userId) as $batch) {
             if (BatchKind::Import !== $batch->kind()) {
                 continue;
             }
             foreach ($batch->movements() as $movement) {
-                $keys[Holding::keyOf($movement->printingId(), $movement->language())] = true;
+                $key = Holding::keyOf($movement->printingId(), $movement->language());
+                $quantities[$key] = ($quantities[$key] ?? 0) + $movement->appliedDelta();
             }
         }
 
-        return $keys;
+        return $quantities;
     }
 
     #[\Override]

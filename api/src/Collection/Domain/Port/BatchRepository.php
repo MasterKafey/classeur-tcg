@@ -35,11 +35,11 @@ interface BatchRepository
     public function allOf(string $userId): array;
 
     /**
-     * The printings and languages already brought in by one of the user's import batches.
+     * The copies brought in by the user's import batches, summed per printing and language.
      *
-     * @return array<string, true> keyed by Holding::keyOf() ("printingId|language"), in no particular order
+     * @return array<string, int> keyed by Holding::keyOf() ("printingId|language"), in no particular order
      */
-    public function importedKeys(string $userId): array;
+    public function importedQuantities(string $userId): array;
 
     /**
      * Records that the user's batch was undone by the undo batch.

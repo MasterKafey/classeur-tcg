@@ -191,7 +191,7 @@ trait BatchRepositoryContract
         self::assertSame([], $repository->allOf('0199aaaa-bbbb-7ccc-8ddd-eeeeffff0009'));
     }
 
-    public function test_imported_keys_lists_the_printings_and_languages_of_the_users_import_movements(): void
+    public function test_imported_quantities_sums_the_users_import_movements_per_printing_and_language(): void
     {
         $repository = $this->batches();
         $import = Batch::open(self::BATCH_USER_A, BatchKind::Import, null, null, new \DateTimeImmutable('2026-12-20 10:00:00+00:00'));
@@ -208,11 +208,11 @@ trait BatchRepositoryContract
         $theirs->record(self::BATCH_PRINTING_2, Language::German, 1, 1);
         $repository->add($theirs);
 
-        $keys = $repository->importedKeys(strtoupper(self::BATCH_USER_A));
-        ksort($keys);
+        $quantities = $repository->importedQuantities(strtoupper(self::BATCH_USER_A));
+        ksort($quantities);
 
-        self::assertSame([self::BATCH_PRINTING_1.'|fr' => true, self::BATCH_PRINTING_2.'|en' => true], $keys);
-        self::assertSame([], $repository->importedKeys('0199aaaa-bbbb-7ccc-8ddd-eeeeffff0009'));
+        self::assertSame([self::BATCH_PRINTING_1.'|fr' => 5, self::BATCH_PRINTING_2.'|en' => 1], $quantities);
+        self::assertSame([], $repository->importedQuantities('0199aaaa-bbbb-7ccc-8ddd-eeeeffff0009'));
     }
 
     public function test_delete_all_of_user_keeps_other_users(): void
