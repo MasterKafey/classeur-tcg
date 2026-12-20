@@ -52,6 +52,12 @@ services:
     App\Shared\Application\TransactionalSession: '@App\Shared\Infrastructure\Persistence\DoctrineTransactionalSession'
     App\Shared\Application\CurrentUser: '@App\Identity\Infrastructure\Security\SecurityCurrentUser'
 
+    # One delay per host for every HTTP client of the app (respect of the sources).
+    App\Shared\Infrastructure\Http\ThrottledHttpClient:
+        decorates: http_client.transport
+        arguments: ['@.inner']
+    App\Shared\Infrastructure\Http\Sleeper: '@App\Shared\Infrastructure\Http\SystemSleeper'
+
     # Application services cannot carry framework attributes: the tagged contributors are wired here.
     App\Shared\Application\PersonalData\ExportPersonalDataHandler:
         arguments: [!tagged_iterator app.personal_data]
@@ -91,12 +97,6 @@ services:
     App\Catalog\Infrastructure\Game\YuGiOh\FixtureYuGiOhSource:
         arguments:
             $directory: '%kernel.project_dir%/fixtures/catalog/yugioh'
-
-    # One delay per host for every HTTP client of the app (respect of the sources).
-    App\Catalog\Infrastructure\Http\ThrottledHttpClient:
-        decorates: http_client.transport
-        arguments: ['@.inner']
-    App\Catalog\Infrastructure\Http\Sleeper: '@App\Catalog\Infrastructure\Http\SystemSleeper'
 
     # Collection ports -> adapters
     App\Collection\Domain\Port\FollowedSetRepository: '@App\Collection\Infrastructure\Persistence\Doctrine\DoctrineFollowedSetRepository'

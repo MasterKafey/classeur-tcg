@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace App\Tests\Unit\Catalog\Http;
+namespace App\Tests\Unit\Shared\Http;
 
-use App\Catalog\Infrastructure\Http\ThrottledHttpClient;
-use App\Tests\Catalog\RecordingSleeper;
+use App\Shared\Infrastructure\Http\ThrottledHttpClient;
 use App\Tests\Shared\FrozenClock;
+use App\Tests\Shared\Http\RecordingSleeper;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\MockResponse;

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Catalog\Infrastructure\Http;
+namespace App\Shared\Infrastructure\Http;
 
 /** Pauses the current process (a fake one in tests). */
 interface Sleeper

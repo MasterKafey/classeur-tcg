@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace App\Tests\Catalog;
+namespace App\Tests\Shared\Http;
 
-use App\Catalog\Infrastructure\Http\Sleeper;
+use App\Shared\Infrastructure\Http\Sleeper;
 use App\Tests\Shared\FrozenClock;
 
 /** Records the waits and moves the frozen clock forward, as a real sleep would. */

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Catalog\Infrastructure\Http;
+namespace App\Shared\Infrastructure\Http;
 
 final class SystemSleeper implements Sleeper
 {
