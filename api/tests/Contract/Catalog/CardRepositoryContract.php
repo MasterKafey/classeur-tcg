@@ -7,10 +7,14 @@ namespace App\Tests\Contract\Catalog;
 use App\Catalog\Domain\Card;
 use App\Catalog\Domain\CardId;
 use App\Catalog\Domain\Finish;
+use App\Catalog\Domain\GameCode;
 use App\Catalog\Domain\LocalizedNames;
 use App\Catalog\Domain\Port\CardRepository;
 use App\Catalog\Domain\Printing;
+use App\Catalog\Domain\PrintingId;
+use App\Catalog\Domain\Rarity;
 use App\Catalog\Domain\RarityCode;
+use App\Catalog\Domain\Set;
 use App\Catalog\Domain\SetId;
 
 /**
@@ -19,6 +23,14 @@ use App\Catalog\Domain\SetId;
 trait CardRepositoryContract
 {
     abstract protected function cardRepository(): CardRepository;
+
+    /** Stores a set where printingDetails() finds it. */
+    abstract protected function seedSet(Set $set): void;
+
+    /**
+     * @param list<Rarity> $rarities
+     */
+    abstract protected function seedRarities(GameCode $game, array $rarities): void;
 
     /**
      * Forgets what the repository may hold in memory, so that the next read really goes to the storage.
@@ -163,5 +175,68 @@ trait CardRepositoryContract
             array_map(static fn (SetId $id): string => $id->toString(), $found),
         );
         self::assertSame([], $repository->setIdsWithMissingImages([]));
+    }
+
+    public function test_printing_details_single_query_ignores_unknown_ids(): void
+    {
+        $repository = $this->cardRepository();
+        $game = GameCode::fromString('yugioh');
+        $set = Set::list(SetId::generate(), $game, 'CTR', 'Contract Set', null, 2, 'ref', new \DateTimeImmutable('2026-01-01 00:00:00+00:00'));
+        $this->seedSet($set);
+        $this->seedRarities($game, [new Rarity($game, RarityCode::fromString('SR'), 'Super Rare', 'Super', 30, false, '^super$', 'super rare', 'super')]);
+        $card = $this->newCard($set->id(), '001');
+        $foil = $card->addPrinting(RarityCode::fromString('SR'), Finish::Foil);
+        $odd = $card->addPrinting(RarityCode::fromString('X-odd'), Finish::Normal);
+        $repository->save($card);
+        $other = $this->newCard($set->id(), '002');
+        $common = $other->addPrinting(RarityCode::fromString('SR'), Finish::Normal);
+        $repository->save($other);
+        $this->forgetLoadedCards();
+        self::assertNotNull($foil);
+        self::assertNotNull($odd);
+        self::assertNotNull($common);
+
+        $details = $repository->printingDetails([$common->id(), PrintingId::generate(), $odd->id(), $foil->id(), $common->id()]);
+
+        self::assertSame(
+            [$common->id()->toString(), $odd->id()->toString(), $foil->id()->toString()],
+            array_map(static fn ($detail): string => $detail->printingId->toString(), $details),
+        );
+        $first = $details[0];
+        self::assertTrue($other->id()->equals($first->cardId));
+        self::assertTrue($set->id()->equals($first->setId));
+        self::assertSame('yugioh', $first->game->toString());
+        self::assertSame('CTR', $first->setCode);
+        self::assertSame('Contract Set', $first->setName);
+        self::assertSame('002', $first->number);
+        self::assertSame(['en' => 'Dark Magician', 'fr' => 'Magicien Sombre'], $first->cardNames->toArray());
+        self::assertSame('SR', $first->rarityCode->toString());
+        self::assertSame('Super Rare', $first->rarityLabel);
+        self::assertSame('Super', $first->rarityShortLabel);
+        self::assertSame(Finish::Normal, $first->finish);
+        // A rarity the game does not list: its code stands for both labels.
+        self::assertSame(['X-odd', 'X-odd'], [$details[1]->rarityLabel, $details[1]->rarityShortLabel]);
+        self::assertSame(Finish::Foil, $details[2]->finish);
+        self::assertSame([], $repository->printingDetails([]));
+        self::assertSame([], $repository->printingDetails([PrintingId::generate()]));
+    }
+
+    public function test_count_by_sets_counts_cards_and_leaves_out_empty_sets(): void
+    {
+        $repository = $this->cardRepository();
+        $three = SetId::generate();
+        $one = SetId::generate();
+        $empty = SetId::generate();
+        foreach (['001', '002', '003'] as $number) {
+            $repository->save($this->newCard($three, $number));
+        }
+        $repository->save($this->newCard($one));
+        $repository->save($this->newCard(SetId::generate()));
+        $this->forgetLoadedCards();
+
+        $counts = $repository->countBySets([$three, $empty, $one, $three]);
+
+        self::assertSame([$three->toString() => 3, $one->toString() => 1], $counts);
+        self::assertSame([], $repository->countBySets([]));
     }
 }

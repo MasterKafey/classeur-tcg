@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Catalog\Domain\Port;
 
 use App\Catalog\Domain\Card;
+use App\Catalog\Domain\PrintingDetails;
+use App\Catalog\Domain\PrintingId;
 use App\Catalog\Domain\SetId;
 
 interface CardRepository
@@ -24,4 +26,23 @@ interface CardRepository
      * @return list<SetId>
      */
     public function setIdsWithMissingImages(array $setIds): array;
+
+    /**
+     * The known printings among $ids, in the order of $ids, each once, with their card, set and rarity;
+     * unknown ids are ignored. One query.
+     *
+     * @param list<PrintingId> $ids
+     *
+     * @return list<PrintingDetails>
+     */
+    public function printingDetails(array $ids): array;
+
+    /**
+     * Number of cards of each of $setIds, keyed by set id; a set without cards is absent. One query.
+     *
+     * @param list<SetId> $setIds
+     *
+     * @return array<string, int>
+     */
+    public function countBySets(array $setIds): array;
 }

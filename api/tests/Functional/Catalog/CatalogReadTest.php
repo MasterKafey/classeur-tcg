@@ -85,7 +85,7 @@ final class CatalogReadTest extends CatalogApiTestCase
         self::assertNotSame([], $card['printings']);
         self::assertIsArray($card['printings'][0]);
         self::assertIsArray($card['printings'][0]['rarity']);
-        self::assertEqualsCanonicalizing(['code', 'label', 'shortLabel', 'prestige'], array_keys($card['printings'][0]['rarity']));
+        self::assertEqualsCanonicalizing(['code', 'label', 'shortLabel', 'prestige', 'quickHint'], array_keys($card['printings'][0]['rarity']));
         self::assertArrayHasKey('finish', $card['printings'][0]);
     }
 

@@ -70,10 +70,10 @@ final class GetSetHandlerTest extends TestCase
             'attributes' => ['family' => 'monster', 'tags' => ['effect']],
             'imageKey' => 'yugioh/MAMO/20.jpg',
             'printings' => [
-                ['id' => $common->id()->toString(), 'rarity' => ['code' => 'C', 'label' => 'Commune', 'shortLabel' => 'Commune', 'prestige' => false], 'finish' => 'foil'],
-                ['id' => $secret->id()->toString(), 'rarity' => ['code' => 'SCR', 'label' => 'Rare Secrète', 'shortLabel' => 'Secrète', 'prestige' => false], 'finish' => 'normal'],
-                ['id' => $ghost->id()->toString(), 'rarity' => ['code' => 'GR', 'label' => 'Ghost Rare', 'shortLabel' => 'Ghost', 'prestige' => true], 'finish' => 'normal'],
-                ['id' => $odd->id()->toString(), 'rarity' => ['code' => 'X-odd', 'label' => 'X-odd', 'shortLabel' => 'X-odd', 'prestige' => false], 'finish' => 'normal'],
+                ['id' => $common->id()->toString(), 'rarity' => ['code' => 'C', 'label' => 'Commune', 'shortLabel' => 'Commune', 'prestige' => false, 'quickHint' => 'c'], 'finish' => 'foil'],
+                ['id' => $secret->id()->toString(), 'rarity' => ['code' => 'SCR', 'label' => 'Rare Secrète', 'shortLabel' => 'Secrète', 'prestige' => false, 'quickHint' => 'sr'], 'finish' => 'normal'],
+                ['id' => $ghost->id()->toString(), 'rarity' => ['code' => 'GR', 'label' => 'Ghost Rare', 'shortLabel' => 'Ghost', 'prestige' => true, 'quickHint' => 'ghost'], 'finish' => 'normal'],
+                ['id' => $odd->id()->toString(), 'rarity' => ['code' => 'X-odd', 'label' => 'X-odd', 'shortLabel' => 'X-odd', 'prestige' => false, 'quickHint' => null], 'finish' => 'normal'],
             ],
         ], $detail->cards[3]);
         self::assertNull($detail->cards[0]['imageKey']);

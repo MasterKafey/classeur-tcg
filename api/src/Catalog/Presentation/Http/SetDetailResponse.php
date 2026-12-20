@@ -43,11 +43,12 @@ final readonly class SetDetailResponse
                     required: ['id', 'rarity', 'finish'],
                     properties: [
                         new OA\Property(property: 'id', type: 'string', format: 'uuid'),
-                        new OA\Property(property: 'rarity', required: ['code', 'label', 'shortLabel', 'prestige'], properties: [
+                        new OA\Property(property: 'rarity', required: ['code', 'label', 'shortLabel', 'prestige', 'quickHint'], properties: [
                             new OA\Property(property: 'code', type: 'string', example: 'SR'),
                             new OA\Property(property: 'label', type: 'string', example: 'Super Rare'),
                             new OA\Property(property: 'shortLabel', type: 'string', example: 'Super'),
                             new OA\Property(property: 'prestige', type: 'boolean'),
+                            new OA\Property(property: 'quickHint', type: 'string', nullable: true, example: 'super', description: 'What to type in quick entry to get this rarity; null when the rarity has no example.'),
                         ], type: 'object'),
                         new OA\Property(property: 'finish', type: 'string', example: 'normal'),
                     ],

@@ -5,8 +5,15 @@ declare(strict_types=1);
 namespace App\Catalog\Infrastructure\Persistence\Doctrine;
 
 use App\Catalog\Domain\Card;
+use App\Catalog\Domain\CardId;
+use App\Catalog\Domain\Finish;
+use App\Catalog\Domain\GameCode;
+use App\Catalog\Domain\LocalizedNames;
 use App\Catalog\Domain\Port\CardRepository;
 use App\Catalog\Domain\Printing;
+use App\Catalog\Domain\PrintingDetails;
+use App\Catalog\Domain\PrintingId;
+use App\Catalog\Domain\RarityCode;
 use App\Catalog\Domain\SetId;
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\ORM\EntityManagerInterface;
@@ -92,6 +99,73 @@ final readonly class DoctrineCardRepository implements CardRepository
         );
 
         return array_values(array_map(SetId::fromString(...), array_filter($wanted, static fn (string $id): bool => \in_array($id, $missing, true))));
+    }
+
+    #[\Override]
+    public function printingDetails(array $ids): array
+    {
+        $wanted = array_values(array_unique(array_map(static fn (PrintingId $id): string => $id->toString(), $ids)));
+        if ([] === $wanted) {
+            return [];
+        }
+
+        /** @var list<array{id: string, card_id: string, set_id: string, game: string, set_code: string, set_name: string, number: string, names: string, rarity: string, rarity_label: string, rarity_short_label: string, finish: string}> $rows */
+        $rows = $this->entityManager()->getConnection()->fetchAllAssociative(
+            'SELECT p.id, p.card_id, c.set_id, s.game, s.code AS set_code, s.name AS set_name, c.number, c.names, p.rarity,
+                    COALESCE(r.label, p.rarity) AS rarity_label, COALESCE(r.short_label, p.rarity) AS rarity_short_label, p.finish
+             FROM catalog_printing p
+             JOIN catalog_card c ON c.id = p.card_id
+             JOIN catalog_set s ON s.id = c.set_id
+             LEFT JOIN catalog_rarity r ON r.game = s.game AND r.code = p.rarity
+             WHERE p.id IN (:ids)',
+            ['ids' => $wanted],
+            ['ids' => ArrayParameterType::STRING],
+        );
+
+        $byId = [];
+        foreach ($rows as $row) {
+            /** @var array<string, string> $names */
+            $names = json_decode($row['names'], true, flags: \JSON_THROW_ON_ERROR);
+            $byId[$row['id']] = new PrintingDetails(
+                PrintingId::fromString($row['id']),
+                CardId::fromString($row['card_id']),
+                SetId::fromString($row['set_id']),
+                GameCode::fromString($row['game']),
+                $row['set_code'],
+                $row['set_name'],
+                $row['number'],
+                LocalizedNames::fromArray($names),
+                RarityCode::fromString($row['rarity']),
+                $row['rarity_label'],
+                $row['rarity_short_label'],
+                Finish::from($row['finish']),
+            );
+        }
+
+        return array_values(array_filter(array_map(static fn (string $id): ?PrintingDetails => $byId[$id] ?? null, $wanted)));
+    }
+
+    #[\Override]
+    public function countBySets(array $setIds): array
+    {
+        $wanted = array_values(array_unique(array_map(static fn (SetId $id): string => $id->toString(), $setIds)));
+        if ([] === $wanted) {
+            return [];
+        }
+
+        /** @var list<array{set_id: string, total: int}> $rows */
+        $rows = $this->entityManager()->getConnection()->fetchAllAssociative(
+            'SELECT set_id, COUNT(*) AS total FROM catalog_card WHERE set_id IN (:sets) GROUP BY set_id',
+            ['sets' => $wanted],
+            ['sets' => ArrayParameterType::STRING],
+        );
+
+        $counts = [];
+        foreach ($rows as $row) {
+            $counts[$row['set_id']] = (int) $row['total'];
+        }
+
+        return $counts;
     }
 
     private function entityManager(): EntityManagerInterface

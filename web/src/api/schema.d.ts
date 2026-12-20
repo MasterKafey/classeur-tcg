@@ -95,6 +95,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/catalog/sets/{id}/quick-entry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Read a quick-entry text against the cards of a set
+         * @description Reading only, nothing is recorded. Lines come in text order and are not merged; each piece that cannot be read is listed in rejected with its reason.
+         */
+        post: operations["post_api_catalog_set_quick_entry"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/catalog/games/{game}/sets": {
         parameters: {
             query?: never;
@@ -481,6 +501,31 @@ export interface components {
             /** @default [] */
             violations: components["schemas"]["Violation"][];
         };
+        QuickEntryResponse: {
+            lines: {
+                /** Format: uuid */
+                printingId: string;
+                /** Format: uuid */
+                cardId: string;
+                /** @example 034 */
+                number: string;
+                /** @example SCR */
+                rarityCode: string;
+                /** @example Secrète */
+                rarityShortLabel: string;
+                /** @example 1 */
+                quantity: number;
+                cardNames: {
+                    [key: string]: string;
+                };
+            }[];
+            rejected: {
+                /** @example 999 c */
+                token: string;
+                /** @enum {string} */
+                reason: "unknown_number" | "unknown_rarity" | "rarity_not_in_card" | "invalid_quantity";
+            }[];
+        };
         SetSummaryResponse: {
             /**
              * Format: uuid
@@ -542,6 +587,11 @@ export interface components {
                         /** @example Super */
                         shortLabel: string;
                         prestige: boolean;
+                        /**
+                         * @description What to type in quick entry to get this rarity; null when the rarity has no example.
+                         * @example super
+                         */
+                        quickHint: string | null;
                     };
                     /** @example normal */
                     finish: string;
@@ -885,6 +935,62 @@ export interface operations {
             };
             /** @description Unknown or invalid image path (not_found). */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemResponse"];
+                };
+            };
+        };
+    };
+    post_api_catalog_set_quick_entry: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @example 034*2+1sr+003 extend art */
+                    text: string;
+                };
+            };
+        };
+        responses: {
+            /** @description What the text says. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuickEntryResponse"];
+                };
+            };
+            /** @description Not signed in (unauthenticated). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemResponse"];
+                };
+            };
+            /** @description Unknown set (not_found). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemResponse"];
+                };
+            };
+            /** @description More than 4000 characters or 200 pieces (quick_entry_too_long). */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };

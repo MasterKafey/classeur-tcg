@@ -153,6 +153,7 @@
     "not_found": "Élément introuvable.",
     "follow_limit_reached": "Tu suis déjà le nombre maximal d'extensions (300).",
     "invalid_set_id": "Extension invalide.",
+    "quick_entry_too_long": "La saisie est trop longue (4 000 caractères et 200 morceaux au plus).",
     "last_admin": "Impossible : il doit rester au moins un administrateur actif.",
     "cannot_block_self": "Tu ne peux pas bloquer ton propre compte.",
     "account_not_active": "Seul un compte actif (e-mail confirmé, non bloqué) peut devenir administrateur.",

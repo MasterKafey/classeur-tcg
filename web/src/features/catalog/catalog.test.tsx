@@ -155,7 +155,7 @@ describe("Page d'une extension", () => {
     printings: [
       {
         id: `0197c4e0-0000-7000-a000-${number.padStart(12, '0')}`,
-        rarity: { code: 'C', label: 'Commune', shortLabel: 'Commune', prestige: false },
+        rarity: { code: 'C', label: 'Commune', shortLabel: 'Commune', prestige: false, quickHint: 'c' },
         finish: 'normal',
       },
     ],
@@ -172,7 +172,7 @@ describe("Page d'une extension", () => {
         printings: [
           {
             id: '0197c4e0-0000-7000-a000-000000000099',
-            rarity: { code: 'GR', label: 'Ghost Rare', shortLabel: 'Ghost', prestige: true },
+            rarity: { code: 'GR', label: 'Ghost Rare', shortLabel: 'Ghost', prestige: true, quickHint: 'ghost' },
             finish: 'normal',
           },
         ],

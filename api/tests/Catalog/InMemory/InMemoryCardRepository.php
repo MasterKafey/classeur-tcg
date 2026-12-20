@@ -5,13 +5,24 @@ declare(strict_types=1);
 namespace App\Tests\Catalog\InMemory;
 
 use App\Catalog\Domain\Card;
+use App\Catalog\Domain\Exception\SetNotFound;
 use App\Catalog\Domain\Port\CardRepository;
+use App\Catalog\Domain\Port\RarityRepository;
+use App\Catalog\Domain\Port\SetRepository;
+use App\Catalog\Domain\PrintingDetails;
 use App\Catalog\Domain\SetId;
 
 final class InMemoryCardRepository implements CardRepository
 {
     /** @var array<string, Card> */
     private array $cards = [];
+
+    /** The sets and rarities that printingDetails() reads, as the database joins them. */
+    public function __construct(
+        private readonly ?SetRepository $sets = null,
+        private readonly ?RarityRepository $rarities = null,
+    ) {
+    }
 
     #[\Override]
     public function save(Card $card): void
@@ -49,5 +60,70 @@ final class InMemoryCardRepository implements CardRepository
         }
 
         return array_values($found);
+    }
+
+    #[\Override]
+    public function printingDetails(array $ids): array
+    {
+        if (null === $this->sets || null === $this->rarities) {
+            throw new \LogicException('printingDetails() needs the set and rarity repositories.');
+        }
+
+        $found = [];
+        foreach ($this->cards as $card) {
+            foreach ($card->printings() as $printing) {
+                $found[$printing->id()->toString()] = [$card, $printing];
+            }
+        }
+
+        $details = [];
+        foreach ($ids as $id) {
+            if (!isset($found[$id->toString()]) || isset($details[$id->toString()])) {
+                continue;
+            }
+            [$card, $printing] = $found[$id->toString()];
+            try {
+                $set = $this->sets->get($card->setId());
+            } catch (SetNotFound) {
+                continue;
+            }
+            $label = $printing->rarity()->toString();
+            $short = $label;
+            foreach ($this->rarities->ofGame($set->game()) as $rarity) {
+                if ($rarity->code->equals($printing->rarity())) {
+                    [$label, $short] = [$rarity->label, $rarity->shortLabel];
+                }
+            }
+            $details[$id->toString()] = new PrintingDetails(
+                $printing->id(),
+                $card->id(),
+                $set->id(),
+                $set->game(),
+                $set->code(),
+                $set->name(),
+                $card->number(),
+                $card->names(),
+                $printing->rarity(),
+                $label,
+                $short,
+                $printing->finish(),
+            );
+        }
+
+        return array_values($details);
+    }
+
+    #[\Override]
+    public function countBySets(array $setIds): array
+    {
+        $counts = [];
+        foreach ($setIds as $setId) {
+            $count = \count($this->ofSet($setId));
+            if ($count > 0) {
+                $counts[$setId->toString()] = $count;
+            }
+        }
+
+        return $counts;
     }
 }

@@ -49,4 +49,14 @@ final class DetachedCardRepository implements CardRepository
     {
         return $this->inner->setIdsWithMissingImages($setIds);
     }
+
+    public function printingDetails(array $ids): array
+    {
+        return $this->inner->printingDetails($ids);
+    }
+
+    public function countBySets(array $setIds): array
+    {
+        return $this->inner->countBySets($setIds);
+    }
 }

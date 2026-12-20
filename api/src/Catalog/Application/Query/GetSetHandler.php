@@ -15,7 +15,7 @@ use App\Shared\Application\QueryHandler;
 
 /**
  * @phpstan-import-type CardView from SetDetail
- * @phpstan-import-type PrintingView from SetDetail
+ * @phpstan-import-type SetPrintingView from SetDetail
  */
 final readonly class GetSetHandler implements QueryHandler
 {
@@ -72,7 +72,7 @@ final readonly class GetSetHandler implements QueryHandler
     /**
      * @param array<string, Rarity> $rarities
      *
-     * @return PrintingView
+     * @return SetPrintingView
      */
     private static function printingView(Printing $printing, array $rarities): array
     {
@@ -86,6 +86,7 @@ final readonly class GetSetHandler implements QueryHandler
                 'label' => $rarity->label ?? $code,
                 'shortLabel' => $rarity->shortLabel ?? $code,
                 'prestige' => $rarity->prestige ?? false,
+                'quickHint' => $rarity?->quickHint,
             ],
             'finish' => $printing->finish()->value,
         ];

@@ -320,6 +320,88 @@
                 }
             }
         },
+        "/api/catalog/sets/{id}/quick-entry": {
+            "post": {
+                "tags": [
+                    "Catalogue"
+                ],
+                "summary": "Read a quick-entry text against the cards of a set",
+                "description": "Reading only, nothing is recorded. Lines come in text order and are not merged; each piece that cannot be read is listed in rejected with its reason.",
+                "operationId": "post_api_catalog_set_quick_entry",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "text"
+                                ],
+                                "properties": {
+                                    "text": {
+                                        "type": "string",
+                                        "example": "034*2+1sr+003 extend art"
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "What the text says.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/QuickEntryResponse"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Unknown set (not_found).",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "More than 4000 characters or 200 pieces (quick_entry_too_long).",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Not signed in (unauthenticated).",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/api/catalog/games/{game}/sets": {
             "get": {
                 "tags": [
@@ -1515,6 +1597,87 @@
                 },
                 "type": "object"
             },
+            "QuickEntryResponse": {
+                "required": [
+                    "lines",
+                    "rejected"
+                ],
+                "properties": {
+                    "lines": {
+                        "type": "array",
+                        "items": {
+                            "required": [
+                                "printingId",
+                                "cardId",
+                                "number",
+                                "rarityCode",
+                                "rarityShortLabel",
+                                "quantity",
+                                "cardNames"
+                            ],
+                            "properties": {
+                                "printingId": {
+                                    "type": "string",
+                                    "format": "uuid"
+                                },
+                                "cardId": {
+                                    "type": "string",
+                                    "format": "uuid"
+                                },
+                                "number": {
+                                    "type": "string",
+                                    "example": "034"
+                                },
+                                "rarityCode": {
+                                    "type": "string",
+                                    "example": "SCR"
+                                },
+                                "rarityShortLabel": {
+                                    "type": "string",
+                                    "example": "Secr\u00e8te"
+                                },
+                                "quantity": {
+                                    "type": "integer",
+                                    "example": 1
+                                },
+                                "cardNames": {
+                                    "type": "object",
+                                    "additionalProperties": {
+                                        "type": "string"
+                                    }
+                                }
+                            },
+                            "type": "object"
+                        }
+                    },
+                    "rejected": {
+                        "type": "array",
+                        "items": {
+                            "required": [
+                                "token",
+                                "reason"
+                            ],
+                            "properties": {
+                                "token": {
+                                    "type": "string",
+                                    "example": "999 c"
+                                },
+                                "reason": {
+                                    "type": "string",
+                                    "enum": [
+                                        "unknown_number",
+                                        "unknown_rarity",
+                                        "rarity_not_in_card",
+                                        "invalid_quantity"
+                                    ]
+                                }
+                            },
+                            "type": "object"
+                        }
+                    }
+                },
+                "type": "object"
+            },
             "SetSummaryResponse": {
                 "required": [
                     "id",
@@ -1664,7 +1827,8 @@
                                                     "code",
                                                     "label",
                                                     "shortLabel",
-                                                    "prestige"
+                                                    "prestige",
+                                                    "quickHint"
                                                 ],
                                                 "properties": {
                                                     "code": {
@@ -1681,6 +1845,12 @@
                                                     },
                                                     "prestige": {
                                                         "type": "boolean"
+                                                    },
+                                                    "quickHint": {
+                                                        "description": "What to type in quick entry to get this rarity; null when the rarity has no example.",
+                                                        "type": "string",
+                                                        "example": "super",
+                                                        "nullable": true
                                                     }
                                                 },
                                                 "type": "object"
