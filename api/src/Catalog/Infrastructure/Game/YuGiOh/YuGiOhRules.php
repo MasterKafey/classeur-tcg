@@ -6,6 +6,8 @@ namespace App\Catalog\Infrastructure\Game\YuGiOh;
 
 use App\Catalog\Domain\GameCode;
 use App\Catalog\Domain\Port\GameRules;
+use App\Catalog\Domain\QuickEntry\QuickEntryParse;
+use App\Catalog\Domain\QuickEntry\QuickEntrySet;
 use App\Catalog\Domain\Rarity;
 use App\Catalog\Domain\RarityCode;
 
@@ -36,22 +38,22 @@ final class YuGiOhRules implements GameRules
         'grand master rare' => 'GMR',
     ];
 
-    /** code, label, short label, order, prestige, quick-entry aliases, eBay keyword */
+    /** code, label, short label, order, prestige, quick-entry aliases, eBay keyword, quick-entry hint */
     private const RARITIES = [
-        ['C', 'Commune', 'Commune', 10, false, '^c$|^com', 'common'],
-        ['R', 'Rare', 'Rare', 20, false, '^r$|^rare$', 'rare'],
-        ['SR', 'Super Rare', 'Super', 30, false, '^super', 'super rare'],
-        ['UR', 'Ultra Rare', 'UR', 40, false, '^u\.?r$|^ultra(rare)?$', 'ultra rare'],
-        ['EA', 'UR extended art', 'Extended', 45, false, 'ext', 'extended art'],
-        ['UTR', 'Ultimate Rare', 'Ultimate', 50, false, '^utr$|ultim', 'ultimate rare'],
-        ['SCR', 'Rare Secrète', 'Secrète', 60, false, '^scr$|secr|^sr$', 'secret rare'],
-        ['GR', 'Ghost Rare', 'Ghost', 70, true, 'ghost|^gr$', 'ghost rare'],
-        ['PRSR', 'Prismatic Secret Rare', 'Prismatique', 72, true, 'prism', 'prismatic secret rare'],
-        ['PSCR', 'Platinum Secret Rare', 'Platine', 74, true, 'plat', 'platinum secret rare'],
-        ['QCSR', 'Quarter Century Secret Rare', '25e anniv.', 76, true, 'quarter|^qc|25', 'quarter century'],
-        ['CR', "Collector's Rare", 'Collector', 78, true, 'collec|^cr$', "collector's rare"],
-        ['STR', 'Starlight', 'Starlight', 80, true, 'star', 'starlight'],
-        ['GMR', 'Grand Master', 'GMR', 90, true, 'gmr|grand', 'grand master'],
+        ['C', 'Commune', 'Commune', 10, false, '^c$|^com', 'common', 'c'],
+        ['R', 'Rare', 'Rare', 20, false, '^r$|^rare$', 'rare', 'r'],
+        ['SR', 'Super Rare', 'Super', 30, false, '^super', 'super rare', 'super'],
+        ['UR', 'Ultra Rare', 'UR', 40, false, '^u\.?r$|^ultra(rare)?$', 'ultra rare', 'ur'],
+        ['EA', 'UR extended art', 'Extended', 45, false, 'ext', 'extended art', 'extend art'],
+        ['UTR', 'Ultimate Rare', 'Ultimate', 50, false, '^utr$|ultim', 'ultimate rare', 'ultimate'],
+        ['SCR', 'Rare Secrète', 'Secrète', 60, false, '^scr$|secr|^sr$', 'secret rare', 'sr'],
+        ['GR', 'Ghost Rare', 'Ghost', 70, true, 'ghost|^gr$', 'ghost rare', 'ghost'],
+        ['PRSR', 'Prismatic Secret Rare', 'Prismatique', 72, true, 'prism', 'prismatic secret rare', 'prism'],
+        ['PSCR', 'Platinum Secret Rare', 'Platine', 74, true, 'plat', 'platinum secret rare', 'platine'],
+        ['QCSR', 'Quarter Century Secret Rare', '25e anniv.', 76, true, 'quarter|^qc|25', 'quarter century', 'quarter'],
+        ['CR', "Collector's Rare", 'Collector', 78, true, 'collec|^cr$', "collector's rare", 'collector'],
+        ['STR', 'Starlight', 'Starlight', 80, true, 'star', 'starlight', 'starlight'],
+        ['GMR', 'Grand Master', 'GMR', 90, true, 'gmr|grand', 'grand master', 'gmr'],
     ];
 
     public function numberFromSourceCode(string $code): string
@@ -93,7 +95,7 @@ final class YuGiOhRules implements GameRules
         $game = GameCode::fromString(self::GAME);
 
         return array_map(
-            static fn (array $r): Rarity => new Rarity($game, RarityCode::fromString($r[0]), $r[1], $r[2], $r[3], $r[4], $r[5], $r[6]),
+            static fn (array $r): Rarity => new Rarity($game, RarityCode::fromString($r[0]), $r[1], $r[2], $r[3], $r[4], $r[5], $r[6], $r[7]),
             self::RARITIES,
         );
     }
@@ -146,6 +148,11 @@ final class YuGiOhRules implements GameRules
     public function defaultRarity(): RarityCode
     {
         return RarityCode::fromString('C');
+    }
+
+    public function parseQuickEntry(string $text, QuickEntrySet $set): QuickEntryParse
+    {
+        return new YuGiOhQuickEntryParser()->parse($text, $set);
     }
 
     private function orderOf(string $code): int

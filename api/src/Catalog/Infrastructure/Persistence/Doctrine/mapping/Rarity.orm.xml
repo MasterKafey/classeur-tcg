@@ -13,5 +13,6 @@
         <field name="prestige" type="boolean"/>
         <field name="quickAliases" type="text"/>
         <field name="ebayKeyword" type="string" length="80"/>
+        <field name="quickHint" type="string" length="32" nullable="true"/>
     </entity>
 </doctrine-mapping>

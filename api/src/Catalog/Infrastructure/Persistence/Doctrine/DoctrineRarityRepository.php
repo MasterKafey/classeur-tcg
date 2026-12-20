@@ -25,15 +25,16 @@ final readonly class DoctrineRarityRepository implements RarityRepository
 
         foreach ($rarities as $rarity) {
             $connection->executeStatement(
-                'INSERT INTO catalog_rarity (game, code, label, short_label, sort_order, prestige, quick_aliases, ebay_keyword)
-                 VALUES (:game, :code, :label, :short_label, :sort_order, :prestige, :quick_aliases, :ebay_keyword)
+                'INSERT INTO catalog_rarity (game, code, label, short_label, sort_order, prestige, quick_aliases, ebay_keyword, quick_hint)
+                 VALUES (:game, :code, :label, :short_label, :sort_order, :prestige, :quick_aliases, :ebay_keyword, :quick_hint)
                  ON CONFLICT (game, code) DO UPDATE SET
                      label = EXCLUDED.label,
                      short_label = EXCLUDED.short_label,
                      sort_order = EXCLUDED.sort_order,
                      prestige = EXCLUDED.prestige,
                      quick_aliases = EXCLUDED.quick_aliases,
-                     ebay_keyword = EXCLUDED.ebay_keyword',
+                     ebay_keyword = EXCLUDED.ebay_keyword,
+                     quick_hint = EXCLUDED.quick_hint',
                 [
                     'game' => $game->toString(),
                     'code' => $rarity->code->toString(),
@@ -43,6 +44,7 @@ final readonly class DoctrineRarityRepository implements RarityRepository
                     'prestige' => $rarity->prestige,
                     'quick_aliases' => $rarity->quickAliases,
                     'ebay_keyword' => $rarity->ebayKeyword,
+                    'quick_hint' => $rarity->quickHint,
                 ],
                 ['sort_order' => ParameterType::INTEGER, 'prestige' => ParameterType::BOOLEAN],
             );
@@ -52,9 +54,9 @@ final readonly class DoctrineRarityRepository implements RarityRepository
     #[\Override]
     public function ofGame(GameCode $game): array
     {
-        /** @var list<array{game: string, code: string, label: string, short_label: string, sort_order: int, prestige: bool, quick_aliases: string, ebay_keyword: string}> $rows */
+        /** @var list<array{game: string, code: string, label: string, short_label: string, sort_order: int, prestige: bool, quick_aliases: string, ebay_keyword: string, quick_hint: string|null}> $rows */
         $rows = $this->connection()->fetchAllAssociative(
-            'SELECT game, code, label, short_label, sort_order, prestige, quick_aliases, ebay_keyword
+            'SELECT game, code, label, short_label, sort_order, prestige, quick_aliases, ebay_keyword, quick_hint
              FROM catalog_rarity WHERE game = :game ORDER BY sort_order ASC, code ASC',
             ['game' => $game->toString()],
         );
@@ -68,6 +70,7 @@ final readonly class DoctrineRarityRepository implements RarityRepository
             $row['prestige'],
             $row['quick_aliases'],
             $row['ebay_keyword'],
+            $row['quick_hint'],
         ), $rows);
     }
 
