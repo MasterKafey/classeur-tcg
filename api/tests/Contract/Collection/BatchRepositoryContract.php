@@ -135,13 +135,60 @@ trait BatchRepositoryContract
         $undo = Batch::open(self::BATCH_USER_A, BatchKind::Undo, null, null, new \DateTimeImmutable('2026-12-21 10:00:00+00:00'));
         $repository->add($undo);
 
-        $repository->markUndone($batch->id(), $undo->id(), $undo->createdAt());
+        $repository->markUndone(strtoupper(self::BATCH_USER_A), $batch->id(), $undo->id(), $undo->createdAt());
 
         $loaded = $repository->get(self::BATCH_USER_A, $batch->id());
         self::assertTrue($loaded->undoBatchId()?->equals($undo->id()));
         self::assertSame($undo->createdAt()->getTimestamp(), $loaded->undoneAt()?->getTimestamp());
         self::assertFalse($loaded->canBeUndone());
         self::assertNull($repository->get(self::BATCH_USER_A, $undo->id())->undoneAt());
+    }
+
+    public function test_mark_undone_fails_for_a_batch_already_undone_unknown_or_of_another_user(): void
+    {
+        $repository = $this->batches();
+        $batch = Batch::open(self::BATCH_USER_A, BatchKind::QuickEntry, self::BATCH_SET, null, new \DateTimeImmutable('2026-12-20 10:00:00+00:00'));
+        $repository->add($batch);
+        $first = BatchId::generate();
+        $repository->markUndone(self::BATCH_USER_A, $batch->id(), $first, new \DateTimeImmutable('2026-12-21 10:00:00+00:00'));
+
+        foreach ([
+            [self::BATCH_USER_A, $batch->id()],
+            [self::BATCH_USER_B, $batch->id()],
+            [self::BATCH_USER_A, BatchId::generate()],
+        ] as [$userId, $batchId]) {
+            try {
+                $repository->markUndone($userId, $batchId, BatchId::generate(), new \DateTimeImmutable('2026-12-22 10:00:00+00:00'));
+                self::fail('LogicException expected');
+            } catch (\LogicException) {
+                self::addToAssertionCount(1);
+            }
+        }
+
+        $loaded = $repository->get(self::BATCH_USER_A, $batch->id());
+        self::assertTrue($loaded->undoBatchId()?->equals($first), 'the first undo is kept');
+        self::assertSame('2026-12-21', $loaded->undoneAt()?->format('Y-m-d'));
+    }
+
+    public function test_all_of_lists_the_users_batches_oldest_first(): void
+    {
+        $repository = $this->batches();
+        $newest = Batch::open(self::BATCH_USER_A, BatchKind::Adjustment, null, null, new \DateTimeImmutable('2026-12-20 10:00:00+00:00'));
+        $oldest = Batch::open(self::BATCH_USER_A, BatchKind::QuickEntry, self::BATCH_SET, null, new \DateTimeImmutable('2026-12-01 10:00:00+00:00'));
+        $oldest->record(self::BATCH_PRINTING_1, Language::French, 2, 2);
+        $middle = Batch::open(self::BATCH_USER_A, BatchKind::Adjustment, null, null, new \DateTimeImmutable('2026-12-10 10:00:00+00:00'));
+        // Same second as $middle but created later: the identifier breaks the tie.
+        $middleLater = Batch::open(self::BATCH_USER_A, BatchKind::Adjustment, null, null, new \DateTimeImmutable('2026-12-10 10:00:00+00:00'));
+        foreach ([$newest, $middleLater, $oldest, $middle] as $batch) {
+            $repository->add($batch);
+        }
+        $repository->add(Batch::open(self::BATCH_USER_B, BatchKind::Adjustment, null, null, new \DateTimeImmutable('2026-11-30 10:00:00+00:00')));
+
+        $all = $repository->allOf(strtoupper(self::BATCH_USER_A));
+
+        self::assertSame($this->batchIds([$oldest, $middle, $middleLater, $newest]), $this->batchIds($all));
+        self::assertCount(1, $all[0]->movements());
+        self::assertSame([], $repository->allOf('0199aaaa-bbbb-7ccc-8ddd-eeeeffff0009'));
     }
 
     public function test_delete_all_of_user_keeps_other_users(): void

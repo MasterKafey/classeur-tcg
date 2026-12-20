@@ -112,6 +112,25 @@ trait HoldingRepositoryContract
         self::assertSame([], $repository->ofSet(self::HOLDING_USER_B, self::HOLDING_SET_2));
     }
 
+    public function test_all_of_returns_positive_quantities_of_that_user_across_sets(): void
+    {
+        $repository = $this->holdings();
+        $repository->save(
+            $this->holding(self::HOLDING_USER_A, self::PRINTING_4, Language::French, self::CARD_4, self::HOLDING_SET_2, 5),
+            $this->holding(self::HOLDING_USER_A, self::PRINTING_1, Language::French, self::CARD_1, self::HOLDING_SET_1, 1),
+            $this->holding(self::HOLDING_USER_A, self::PRINTING_1, Language::English, self::CARD_1, self::HOLDING_SET_1, 2),
+            $this->holding(self::HOLDING_USER_A, self::PRINTING_3, Language::French, self::CARD_3, self::HOLDING_SET_1, 0),
+            $this->holding(self::HOLDING_USER_B, self::PRINTING_2, Language::French, self::CARD_2, self::HOLDING_SET_1, 9),
+        );
+
+        self::assertSame(
+            [self::PRINTING_1.'|en|2', self::PRINTING_1.'|fr|1', self::PRINTING_4.'|fr|5'],
+            array_map(static fn (Holding $holding): string => $holding->key().'|'.$holding->quantity(), $repository->allOf(self::HOLDING_USER_A)),
+        );
+        self::assertSame(self::HOLDING_SET_2, $repository->allOf(strtoupper(self::HOLDING_USER_A))[2]->setId());
+        self::assertSame([], $repository->allOf('0199aaaa-bbbb-7ccc-8ddd-eeeeffff0009'));
+    }
+
     public function test_progress_counts_distinct_cards_copies_and_duplicates_across_languages(): void
     {
         $repository = $this->holdings();
