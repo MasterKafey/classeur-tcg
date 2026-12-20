@@ -279,6 +279,6 @@
     "invalid_product_id": "L'identifiant de produit Cardmarket doit être un entier positif.",
     "invalid_variant": "La variante doit être « normal » ou « foil ».",
     "invalid_expansion_id": "L'identifiant d'extension Cardmarket doit être un entier positif.",
-    "invalid_days": "La période doit aller de 7 à 730 jours."
+    "invalid_days": "Période invalide."
   }
 }
