@@ -14,6 +14,7 @@ services:
       MAILER_DSN: smtp://mailer:1025
       APP_WEB_URL: ${APP_WEB_URL:-http://localhost:5173}
       CATALOG_SOURCE: ${CATALOG_SOURCE:-ygoprodeck}
+      PRICE_SOURCE: ${PRICE_SOURCE:-cardmarket}
     volumes:
       - caddy_data:/data
       - caddy_config:/config
@@ -50,6 +51,7 @@ services:
       MAILER_DSN: smtp://mailer:1025
       APP_WEB_URL: ${APP_WEB_URL:-http://localhost:5173}
       CATALOG_SOURCE: ${CATALOG_SOURCE:-ygoprodeck}
+      PRICE_SOURCE: ${PRICE_SOURCE:-cardmarket}
       # composer install et migrations sont faits par le service php (même bind mount en dev).
       SKIP_BOOTSTRAP: "1"
     healthcheck:

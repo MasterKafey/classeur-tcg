@@ -1,0 +1,28 @@
+{
+    "version": 1,
+    "createdAt": "2026-12-20T02:12:31+0100",
+    "products": [
+        {"idProduct": 990001, "name": "Mistwarden Sentinel", "idCategory": 5, "categoryName": "Yugioh Single", "idExpansion": 9901, "idMetacard": 99001, "dateAdded": "2026-01-16 10:00:00"},
+        {"idProduct": 990002, "name": "Mistwarden Archer", "idCategory": 5, "categoryName": "Yugioh Single", "idExpansion": 9901, "idMetacard": 99002, "dateAdded": "2026-01-16 10:00:00"},
+        {"idProduct": 990003, "name": "Lantern Moth of the Fen", "idCategory": 5, "categoryName": "Yugioh Single", "idExpansion": 9901, "idMetacard": 99003, "dateAdded": "2026-01-16 10:00:00"},
+        {"idProduct": 990004, "name": "Fogbound Drake", "idCategory": 5, "categoryName": "Yugioh Single", "idExpansion": 9901, "idMetacard": 99004, "dateAdded": "2026-01-16 10:00:00"},
+        {"idProduct": 990005, "name": "Mistwarden Oracle", "idCategory": 5, "categoryName": "Yugioh Single", "idExpansion": 9901, "idMetacard": 99005, "dateAdded": "2026-01-16 10:00:00"},
+        {"idProduct": 990006, "name": "Mistwarden Oracle", "idCategory": 5, "categoryName": "Yugioh Single", "idExpansion": 9901, "idMetacard": 99005, "dateAdded": "2026-01-16 10:00:00"},
+        {"idProduct": 990007, "name": "Veilborn Colossus", "idCategory": 5, "categoryName": "Yugioh Single", "idExpansion": 9901, "idMetacard": 99006, "dateAdded": "2026-01-16 10:00:00"},
+        {"idProduct": 990008, "name": "Veilborn Colossus", "idCategory": 5, "categoryName": "Yugioh Single", "idExpansion": 9901, "idMetacard": 99006, "dateAdded": "2026-01-16 10:00:00"},
+        {"idProduct": 990009, "name": "Shroud of the Mire", "idCategory": 5, "categoryName": "Yugioh Single", "idExpansion": 9901, "idMetacard": 99007, "dateAdded": "2026-01-16 10:00:00"},
+        {"idProduct": 990010, "name": "Rising Haze", "idCategory": 5, "categoryName": "Yugioh Single", "idExpansion": 9901, "idMetacard": 99008, "dateAdded": "2026-01-16 10:00:00"},
+        {"idProduct": 990011, "name": "Hidden Causeway", "idCategory": 5, "categoryName": "Yugioh Single", "idExpansion": 9901, "idMetacard": 99009, "dateAdded": "2026-01-16 10:00:00"},
+        {"idProduct": 990012, "name": "Mist Snare", "idCategory": 5, "categoryName": "Yugioh Single", "idExpansion": 9901, "idMetacard": 99010, "dateAdded": "2026-01-16 10:00:00"},
+        {"idProduct": 990013, "name": "Echo of the Fen", "idCategory": 5, "categoryName": "Yugioh Single", "idExpansion": 9901, "idMetacard": 99011, "dateAdded": "2026-01-16 10:00:00"},
+        {"idProduct": 990014, "name": "Echo of the Fen", "idCategory": 5, "categoryName": "Yugioh Single", "idExpansion": 9901, "idMetacard": 99011, "dateAdded": "2026-01-16 10:00:00"},
+        {"idProduct": 990015, "name": "Mistwarden Paragon", "idCategory": 5, "categoryName": "Yugioh Single", "idExpansion": 9901, "idMetacard": 99012, "dateAdded": "2026-01-16 10:00:00"},
+        {"idProduct": 990101, "name": "Dark Magician", "idCategory": 5, "categoryName": "Yugioh Single", "idExpansion": 9902, "idMetacard": 99101, "dateAdded": "2021-12-01 10:00:00"},
+        {"idProduct": 990102, "name": "Dark Magician", "idCategory": 5, "categoryName": "Yugioh Single", "idExpansion": 9902, "idMetacard": 99101, "dateAdded": "2021-12-01 10:00:00"},
+        {"idProduct": 990103, "name": "Magician's Rod", "idCategory": 5, "categoryName": "Yugioh Single", "idExpansion": 9902, "idMetacard": 99102, "dateAdded": "2021-12-01 10:00:00"},
+        {"idProduct": 990104, "name": "Pot of Duality", "idCategory": 5, "categoryName": "Yugioh Single", "idExpansion": 9902, "idMetacard": 99103, "dateAdded": "2021-12-01 10:00:00"},
+        {"idProduct": 990105, "name": "Trap Hole", "idCategory": 5, "categoryName": "Yugioh Single", "idExpansion": 9902, "idMetacard": 99104, "dateAdded": "2021-12-01 10:00:00"},
+        {"idProduct": 990106, "name": "Trap Hole", "idCategory": 5, "categoryName": "Yugioh Single", "idExpansion": 9903, "idMetacard": 99104, "dateAdded": "2002-03-08 10:00:00"},
+        {"name": "Entry Without Product Id", "idCategory": 5, "categoryName": "Yugioh Single", "idExpansion": 9902}
+    ]
+}

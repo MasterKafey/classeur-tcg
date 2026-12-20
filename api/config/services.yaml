@@ -11,6 +11,8 @@ parameters:
     app.async_command_transport: async
     # Card images are kept outside the public directory (git-ignored).
     app.image_storage_root: '%kernel.project_dir%/var/storage/images'
+    # Cardmarket files, each kept 20 hours (git-ignored).
+    app.pricing_cache_directory: '%kernel.project_dir%/var/pricing'
 
 services:
     # default configuration for services in *this* file
@@ -110,6 +112,20 @@ services:
     App\Pricing\Domain\Port\SetMarketLinkRepository: '@App\Pricing\Infrastructure\Persistence\Doctrine\DbalSetMarketLinkRepository'
     App\Pricing\Domain\Port\PricingStateRepository: '@App\Pricing\Infrastructure\Persistence\Doctrine\DbalPricingStateRepository'
 
+    # Price source: chosen by PRICE_SOURCE (cardmarket | fixture), see PriceSourceSelector.
+    App\Pricing\Application\Port\PriceSource: '@app.pricing.price_source'
+    app.pricing.price_source:
+        class: App\Pricing\Application\Port\PriceSource
+        factory: ['@App\Pricing\Infrastructure\Cardmarket\PriceSourceSelector', 'select']
+        arguments: ['%env(PRICE_SOURCE)%']
+    App\Pricing\Infrastructure\Cardmarket\CardmarketPriceSource:
+        arguments:
+            $client: '@cardmarket.client'
+            $cacheDirectory: '%app.pricing_cache_directory%'
+    App\Pricing\Infrastructure\Cardmarket\FixtureCardmarketSource:
+        arguments:
+            $directory: '%kernel.project_dir%/tests/Fixtures/cardmarket'
+
     # Domain service (the Domain directory is not scanned).
     App\Identity\Domain\AdminGuard: ~
 
@@ -135,6 +151,8 @@ when@test:
         app.async_command_transport: sync
         # Tests never touch the real image storage.
         app.image_storage_root: '%kernel.project_dir%/var/test-storage/images'
+        # Tests never touch the real Cardmarket cache.
+        app.pricing_cache_directory: '%kernel.project_dir%/var/test-storage/pricing'
 
     services:
         # Public in tests only, so that wiring tests can fetch them from the container.
@@ -163,5 +181,6 @@ when@test:
         App\Pricing\Domain\Port\MarketProductRepository: { alias: 'App\Pricing\Infrastructure\Persistence\Doctrine\DbalMarketProductRepository', public: true }
         App\Pricing\Domain\Port\SetMarketLinkRepository: { alias: 'App\Pricing\Infrastructure\Persistence\Doctrine\DbalSetMarketLinkRepository', public: true }
         App\Pricing\Domain\Port\PricingStateRepository: { alias: 'App\Pricing\Infrastructure\Persistence\Doctrine\DbalPricingStateRepository', public: true }
+        App\Pricing\Application\Port\PriceSource: { alias: 'app.pricing.price_source', public: true }
         # Transport of every HTTP client in tests (framework.yaml): the tests queue responses and read the requests.
         App\Tests\Shared\Http\RecordingResponseFactory: { public: true }
