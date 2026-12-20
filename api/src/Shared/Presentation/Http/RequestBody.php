@@ -51,6 +51,14 @@ final readonly class RequestBody
         return isset($this->data[$key]) && \is_bool($this->data[$key]) ? $this->data[$key] : null;
     }
 
+    /**
+     * Null when the field is absent or is not a JSON integer.
+     */
+    public function int(string $key): ?int
+    {
+        return isset($this->data[$key]) && \is_int($this->data[$key]) ? $this->data[$key] : null;
+    }
+
     public function string(string $key, string $default = ''): string
     {
         if (!\array_key_exists($key, $this->data)) {

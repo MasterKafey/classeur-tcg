@@ -19,7 +19,7 @@ use App\Shared\Application\QueryBus;
 /**
  * The followed sets, the holdings above 0 and every movement, described with the catalogue (set code, number,
  * rarity). Holdings and movements are sorted by set code then number; the movements of one card stay in the
- * order they happened. Catalog never deletes a printing, so every printing is described.
+ * order they happened. Catalog never deletes a printing: one it does not describe is a logic error.
  */
 final readonly class CollectionPersonalData implements PersonalDataContributor
 {
@@ -46,11 +46,10 @@ final readonly class CollectionPersonalData implements PersonalDataContributor
             }
         }
 
-        $printingIds = array_merge(
+        $printingIds = array_values(array_unique(array_merge(
             array_map(static fn (Holding $holding): string => $holding->printingId(), $holdings),
             array_map(static fn (array $entry): string => $entry[1]->printingId(), $movements),
-        );
-        // GetPrintings answers each printing once.
+        )));
         /** @var list<PrintingView> $views */
         $views = [] === $printingIds ? [] : $this->queries->ask(new GetPrintings($printingIds));
         $printings = [];
@@ -60,38 +59,34 @@ final readonly class CollectionPersonalData implements PersonalDataContributor
 
         $exportedHoldings = [];
         foreach ($holdings as $holding) {
-            $printing = $printings[$holding->printingId()] ?? null;
-            if (null !== $printing) {
-                $exportedHoldings[] = [
-                    'game' => $printing->game,
-                    'setCode' => $printing->setCode,
-                    'number' => $printing->number,
-                    'rarity' => $printing->rarityCode,
-                    'finish' => $printing->finish,
-                    'language' => $holding->language()->value,
-                    'quantity' => $holding->quantity(),
-                ];
-            }
+            $printing = $printings[$holding->printingId()] ?? throw self::undescribed($holding->printingId());
+            $exportedHoldings[] = [
+                'game' => $printing->game,
+                'setCode' => $printing->setCode,
+                'number' => $printing->number,
+                'rarity' => $printing->rarityCode,
+                'finish' => $printing->finish,
+                'language' => $holding->language()->value,
+                'quantity' => $holding->quantity(),
+            ];
         }
         usort($exportedHoldings, static fn (array $a, array $b): int => [$a['setCode'], $a['number'], $a['rarity'], $a['finish'], $a['language']]
             <=> [$b['setCode'], $b['number'], $b['rarity'], $b['finish'], $b['language']]);
 
         $exportedMovements = [];
         foreach ($movements as [$batch, $movement]) {
-            $printing = $printings[$movement->printingId()] ?? null;
-            if (null !== $printing) {
-                $exportedMovements[] = [
-                    'batchId' => $batch->id()->toString(),
-                    'kind' => $batch->kind()->value,
-                    'at' => $movement->at()->format(\DATE_ATOM),
-                    'setCode' => $printing->setCode,
-                    'number' => $printing->number,
-                    'rarity' => $printing->rarityCode,
-                    'language' => $movement->language()->value,
-                    'requestedDelta' => $movement->requestedDelta(),
-                    'appliedDelta' => $movement->appliedDelta(),
-                ];
-            }
+            $printing = $printings[$movement->printingId()] ?? throw self::undescribed($movement->printingId());
+            $exportedMovements[] = [
+                'batchId' => $batch->id()->toString(),
+                'kind' => $batch->kind()->value,
+                'at' => $movement->at()->format(\DATE_ATOM),
+                'setCode' => $printing->setCode,
+                'number' => $printing->number,
+                'rarity' => $printing->rarityCode,
+                'language' => $movement->language()->value,
+                'requestedDelta' => $movement->requestedDelta(),
+                'appliedDelta' => $movement->appliedDelta(),
+            ];
         }
         // A stable sort: within one card, the movements keep the order of the batches (oldest first).
         usort($exportedMovements, static fn (array $a, array $b): int => [$a['setCode'], $a['number']] <=> [$b['setCode'], $b['number']]);
@@ -103,10 +98,15 @@ final readonly class CollectionPersonalData implements PersonalDataContributor
         ];
     }
 
+    private static function undescribed(string $printingId): \LogicException
+    {
+        return new \LogicException(\sprintf('The catalogue does not describe the printing %s.', $printingId));
+    }
+
     /**
      * @return list<array{game: string, code: string, name: string}>
      */
-    private function followedSets(string $userId): array
+    private function followedsets(string $userId): array
     {
         $followed = $this->followed->listForUser($userId);
         /** @var list<SetSummary> $summaries */

@@ -364,7 +364,7 @@
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "$ref": "#/components/schemas/QuickEntryResponse"
+                                    "$ref": "#/components/schemas/QuickEntryResult"
                                 }
                             }
                         }
@@ -498,6 +498,274 @@
                     },
                     "404": {
                         "description": "Unknown set (not_found).",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Not signed in (unauthenticated).",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/collection/adjustments": {
+            "post": {
+                "tags": [
+                    "Collection"
+                ],
+                "summary": "Add or remove copies of one printing in one language",
+                "description": "One adjustment batch. A removal stops at 0 and records the delta actually applied. The same clientRequestId answers the batch already recorded (200) and applies nothing. Shares the budget of 120 collection writes per minute.",
+                "operationId": "post_api_collection_adjustments",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "printingId",
+                                    "language",
+                                    "delta",
+                                    "clientRequestId"
+                                ],
+                                "properties": {
+                                    "printingId": {
+                                        "type": "string",
+                                        "format": "uuid"
+                                    },
+                                    "language": {
+                                        "type": "string",
+                                        "enum": [
+                                            "fr",
+                                            "en",
+                                            "de",
+                                            "it",
+                                            "es",
+                                            "pt"
+                                        ]
+                                    },
+                                    "delta": {
+                                        "description": "Never 0.",
+                                        "type": "integer",
+                                        "example": 1,
+                                        "maximum": 999,
+                                        "minimum": -999
+                                    },
+                                    "clientRequestId": {
+                                        "description": "Chosen by the interface for each action, sent again when the action is retried.",
+                                        "type": "string",
+                                        "format": "uuid"
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "The batch created.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/BatchView"
+                                }
+                            }
+                        }
+                    },
+                    "200": {
+                        "description": "Replayed clientRequestId: the batch recorded the first time.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/BatchView"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Unknown printing (not_found).",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "Removing from a quantity of 0 (nothing_to_remove); no batch is created.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "A quantity over 99999 (quantity_limit_reached); invalid printingId, language, delta or clientRequestId (validation_failed).",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many writes (too_many_requests).",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Not signed in (unauthenticated).",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/collection/batches": {
+            "get": {
+                "tags": [
+                    "Collection"
+                ],
+                "summary": "The latest batches of the user",
+                "description": "Newest first, with their movements.",
+                "operationId": "get_api_collection_batches",
+                "parameters": [
+                    {
+                        "name": "limit",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "default": 20,
+                            "maximum": 50,
+                            "minimum": 1
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "The batches.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/BatchView"
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "limit is not an integer from 1 to 50 (violation on limit: invalid_limit).",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Not signed in (unauthenticated).",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/collection/batches/{id}/undo": {
+            "post": {
+                "tags": [
+                    "Collection"
+                ],
+                "summary": "Undo a batch",
+                "description": "Creates an undo batch giving back, for each movement, the opposite of what it actually applied (stopped at 0). Shares the budget of 120 collection writes per minute.",
+                "operationId": "post_api_collection_undo_batch",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "The undo batch.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/BatchView"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Unknown batch, or a batch of another user (not_found).",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "The batch was already undone (batch_already_undone), or is itself an undo batch (batch_not_undoable).",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Giving copies back would exceed 99999 (quantity_limit_reached).",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many writes (too_many_requests).",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -661,6 +929,211 @@
                     },
                     "404": {
                         "description": "Malformed set id (not_found).",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Not signed in (unauthenticated).",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/collection/sets/{setId}/holdings": {
+            "get": {
+                "tags": [
+                    "Collection"
+                ],
+                "summary": "What the user holds of a set",
+                "description": "Quantities above 0 only, by printing then language; the set does not need to be followed.",
+                "operationId": "get_api_collection_set_holdings",
+                "parameters": [
+                    {
+                        "name": "setId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "The holdings.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/HoldingView"
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Malformed set id (not_found).",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Not signed in (unauthenticated).",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/collection/progress": {
+            "get": {
+                "tags": [
+                    "Collection"
+                ],
+                "summary": "The progress of the user in each followed set",
+                "description": "One entry per followed set, by set id.",
+                "operationId": "get_api_collection_progress",
+                "responses": {
+                    "200": {
+                        "description": "The progress.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/SetProgressView"
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Not signed in (unauthenticated).",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/collection/quick-entries": {
+            "post": {
+                "tags": [
+                    "Collection"
+                ],
+                "summary": "Add the copies a quick-entry text describes",
+                "description": "The server reads the text again: one refused piece and nothing is applied. All lines go into one quick_entry batch. The same clientRequestId answers the batch already recorded (200) and applies nothing. Shares the budget of 120 collection writes per minute.",
+                "operationId": "post_api_collection_quick_entries",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "setId",
+                                    "language",
+                                    "text",
+                                    "clientRequestId"
+                                ],
+                                "properties": {
+                                    "setId": {
+                                        "type": "string",
+                                        "format": "uuid"
+                                    },
+                                    "language": {
+                                        "type": "string",
+                                        "enum": [
+                                            "fr",
+                                            "en",
+                                            "de",
+                                            "it",
+                                            "es",
+                                            "pt"
+                                        ]
+                                    },
+                                    "text": {
+                                        "type": "string",
+                                        "example": "034*2+1sr+003 extend art"
+                                    },
+                                    "clientRequestId": {
+                                        "description": "Chosen by the interface for each action, sent again when the action is retried.",
+                                        "type": "string",
+                                        "format": "uuid"
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "The batch created.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/BatchView"
+                                }
+                            }
+                        }
+                    },
+                    "200": {
+                        "description": "Replayed clientRequestId: the batch recorded the first time.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/BatchView"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Unknown set (not_found).",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Refused pieces, listed in rejected (quick_entry_invalid); more than 4000 characters or 200 pieces (quick_entry_too_long); a quantity over 99999 (quantity_limit_reached); invalid setId, language or clientRequestId (validation_failed).",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many writes (too_many_requests).",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -1547,57 +2020,190 @@
     },
     "components": {
         "schemas": {
-            "Violation": {
+            "BatchView": {
                 "required": [
-                    "field",
-                    "code"
+                    "id",
+                    "kind",
+                    "createdAt",
+                    "undoneAt",
+                    "set",
+                    "totalApplied",
+                    "movements"
                 ],
                 "properties": {
-                    "field": {
+                    "id": {
                         "type": "string",
-                        "example": "password"
+                        "format": "uuid"
                     },
-                    "code": {
+                    "kind": {
                         "type": "string",
-                        "example": "invalid_password"
-                    }
-                },
-                "type": "object"
-            },
-            "ProblemResponse": {
-                "required": [
-                    "type",
-                    "title",
-                    "status",
-                    "code"
-                ],
-                "properties": {
-                    "type": {
+                        "enum": [
+                            "quick_entry",
+                            "adjustment",
+                            "undo"
+                        ]
+                    },
+                    "createdAt": {
                         "type": "string",
-                        "example": "urn:classeur:problem:invalid_token"
+                        "format": "date-time",
+                        "example": "2026-12-20T10:00:00+00:00"
                     },
-                    "title": {
-                        "type": "string"
-                    },
-                    "status": {
-                        "type": "integer"
-                    },
-                    "code": {
-                        "description": "Stable identifier translated by the web interface.",
+                    "undoneAt": {
                         "type": "string",
-                        "example": "invalid_token"
+                        "format": "date-time",
+                        "nullable": true
                     },
-                    "violations": {
+                    "set": {
+                        "required": [
+                            "id",
+                            "code",
+                            "name"
+                        ],
+                        "properties": {
+                            "id": {
+                                "type": "string",
+                                "format": "uuid"
+                            },
+                            "code": {
+                                "type": "string",
+                                "example": "MAMO"
+                            },
+                            "name": {
+                                "type": "string",
+                                "example": "Mystic Armory"
+                            }
+                        },
+                        "type": "object",
+                        "nullable": true
+                    },
+                    "totalApplied": {
+                        "description": "Sum of the deltas actually applied.",
+                        "type": "integer",
+                        "example": 3
+                    },
+                    "movements": {
                         "type": "array",
                         "items": {
-                            "$ref": "#/components/schemas/Violation"
-                        },
-                        "default": []
+                            "required": [
+                                "printingId",
+                                "number",
+                                "rarityShortLabel",
+                                "rarityCode",
+                                "language",
+                                "requestedDelta",
+                                "appliedDelta"
+                            ],
+                            "properties": {
+                                "printingId": {
+                                    "type": "string",
+                                    "format": "uuid"
+                                },
+                                "number": {
+                                    "type": "string",
+                                    "example": "034"
+                                },
+                                "rarityShortLabel": {
+                                    "type": "string",
+                                    "example": "Secr\u00e8te"
+                                },
+                                "rarityCode": {
+                                    "type": "string",
+                                    "example": "SCR"
+                                },
+                                "language": {
+                                    "type": "string",
+                                    "enum": [
+                                        "fr",
+                                        "en",
+                                        "de",
+                                        "it",
+                                        "es",
+                                        "pt"
+                                    ]
+                                },
+                                "requestedDelta": {
+                                    "type": "integer",
+                                    "example": -2
+                                },
+                                "appliedDelta": {
+                                    "description": "The delta once the quantity stopped at 0.",
+                                    "type": "integer",
+                                    "example": -1
+                                }
+                            },
+                            "type": "object"
+                        }
                     }
                 },
                 "type": "object"
             },
-            "QuickEntryResponse": {
+            "HoldingView": {
+                "required": [
+                    "printingId",
+                    "language",
+                    "quantity"
+                ],
+                "properties": {
+                    "printingId": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "language": {
+                        "type": "string",
+                        "enum": [
+                            "fr",
+                            "en",
+                            "de",
+                            "it",
+                            "es",
+                            "pt"
+                        ]
+                    },
+                    "quantity": {
+                        "type": "integer",
+                        "example": 2,
+                        "minimum": 1
+                    }
+                },
+                "type": "object"
+            },
+            "SetProgressView": {
+                "required": [
+                    "setId",
+                    "cardCount",
+                    "ownedCards",
+                    "copies",
+                    "duplicates"
+                ],
+                "properties": {
+                    "setId": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "cardCount": {
+                        "description": "Cards synchronised in the set (0 while it is not synchronised).",
+                        "type": "integer",
+                        "example": 101
+                    },
+                    "ownedCards": {
+                        "description": "Distinct cards held in at least one copy, all printings and languages together.",
+                        "type": "integer",
+                        "example": 42
+                    },
+                    "copies": {
+                        "description": "Sum of the quantities.",
+                        "type": "integer",
+                        "example": 57
+                    },
+                    "duplicates": {
+                        "description": "Sum, card by card, of max(copies of the card - 1, 0).",
+                        "type": "integer",
+                        "example": 15
+                    }
+                },
+                "type": "object"
+            },
+            "QuickEntryResult": {
                 "required": [
                     "lines",
                     "rejected"
@@ -1674,6 +2280,83 @@
                             },
                             "type": "object"
                         }
+                    }
+                },
+                "type": "object"
+            },
+            "Violation": {
+                "required": [
+                    "field",
+                    "code"
+                ],
+                "properties": {
+                    "field": {
+                        "type": "string",
+                        "example": "password"
+                    },
+                    "code": {
+                        "type": "string",
+                        "example": "invalid_password"
+                    }
+                },
+                "type": "object"
+            },
+            "ProblemResponse": {
+                "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "code"
+                ],
+                "properties": {
+                    "type": {
+                        "type": "string",
+                        "example": "urn:classeur:problem:invalid_token"
+                    },
+                    "title": {
+                        "type": "string"
+                    },
+                    "status": {
+                        "type": "integer"
+                    },
+                    "code": {
+                        "description": "Stable identifier translated by the web interface.",
+                        "type": "string",
+                        "example": "invalid_token"
+                    },
+                    "violations": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/Violation"
+                        },
+                        "default": []
+                    },
+                    "rejected": {
+                        "description": "quick_entry_invalid only: the pieces of the text that were not recognised.",
+                        "type": "array",
+                        "items": {
+                            "required": [
+                                "token",
+                                "reason"
+                            ],
+                            "properties": {
+                                "token": {
+                                    "type": "string",
+                                    "example": "999 c"
+                                },
+                                "reason": {
+                                    "type": "string",
+                                    "enum": [
+                                        "unknown_number",
+                                        "unknown_rarity",
+                                        "rarity_not_in_card",
+                                        "invalid_quantity"
+                                    ]
+                                }
+                            },
+                            "type": "object"
+                        },
+                        "default": []
                     }
                 },
                 "type": "object"

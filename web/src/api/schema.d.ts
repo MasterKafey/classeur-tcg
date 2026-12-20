@@ -155,6 +155,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/collection/adjustments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add or remove copies of one printing in one language
+         * @description One adjustment batch. A removal stops at 0 and records the delta actually applied. The same clientRequestId answers the batch already recorded (200) and applies nothing. Shares the budget of 120 collection writes per minute.
+         */
+        post: operations["post_api_collection_adjustments"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/collection/batches": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The latest batches of the user
+         * @description Newest first, with their movements.
+         */
+        get: operations["get_api_collection_batches"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/collection/batches/{id}/undo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Undo a batch
+         * @description Creates an undo batch giving back, for each movement, the opposite of what it actually applied (stopped at 0). Shares the budget of 120 collection writes per minute.
+         */
+        post: operations["post_api_collection_undo_batch"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/collection/followed-sets": {
         parameters: {
             query?: never;
@@ -194,6 +254,66 @@ export interface paths {
          * @description Idempotent. The content already loaded stays in the catalogue.
          */
         delete: operations["delete_api_collection_unfollow_set"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/collection/sets/{setId}/holdings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What the user holds of a set
+         * @description Quantities above 0 only, by printing then language; the set does not need to be followed.
+         */
+        get: operations["get_api_collection_set_holdings"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/collection/progress": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The progress of the user in each followed set
+         * @description One entry per followed set, by set id.
+         */
+        get: operations["get_api_collection_progress"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/collection/quick-entries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add the copies a quick-entry text describes
+         * @description The server reads the text again: one refused piece and nothing is applied. All lines go into one quick_entry batch. The same clientRequestId answers the batch already recorded (200) and applies nothing. Shares the budget of 120 collection writes per minute.
+         */
+        post: operations["post_api_collection_quick_entries"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -482,6 +602,108 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        BatchView: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            kind: "quick_entry" | "adjustment" | "undo";
+            /**
+             * Format: date-time
+             * @example 2026-12-20T10:00:00+00:00
+             */
+            createdAt: string;
+            /** Format: date-time */
+            undoneAt: string | null;
+            set: {
+                /** Format: uuid */
+                id: string;
+                /** @example MAMO */
+                code: string;
+                /** @example Mystic Armory */
+                name: string;
+            } | null;
+            /**
+             * @description Sum of the deltas actually applied.
+             * @example 3
+             */
+            totalApplied: number;
+            movements: {
+                /** Format: uuid */
+                printingId: string;
+                /** @example 034 */
+                number: string;
+                /** @example Secrète */
+                rarityShortLabel: string;
+                /** @example SCR */
+                rarityCode: string;
+                /** @enum {string} */
+                language: "fr" | "en" | "de" | "it" | "es" | "pt";
+                /** @example -2 */
+                requestedDelta: number;
+                /**
+                 * @description The delta once the quantity stopped at 0.
+                 * @example -1
+                 */
+                appliedDelta: number;
+            }[];
+        };
+        HoldingView: {
+            /** Format: uuid */
+            printingId: string;
+            /** @enum {string} */
+            language: "fr" | "en" | "de" | "it" | "es" | "pt";
+            /** @example 2 */
+            quantity: number;
+        };
+        SetProgressView: {
+            /** Format: uuid */
+            setId: string;
+            /**
+             * @description Cards synchronised in the set (0 while it is not synchronised).
+             * @example 101
+             */
+            cardCount: number;
+            /**
+             * @description Distinct cards held in at least one copy, all printings and languages together.
+             * @example 42
+             */
+            ownedCards: number;
+            /**
+             * @description Sum of the quantities.
+             * @example 57
+             */
+            copies: number;
+            /**
+             * @description Sum, card by card, of max(copies of the card - 1, 0).
+             * @example 15
+             */
+            duplicates: number;
+        };
+        QuickEntryResult: {
+            lines: {
+                /** Format: uuid */
+                printingId: string;
+                /** Format: uuid */
+                cardId: string;
+                /** @example 034 */
+                number: string;
+                /** @example SCR */
+                rarityCode: string;
+                /** @example Secrète */
+                rarityShortLabel: string;
+                /** @example 1 */
+                quantity: number;
+                cardNames: {
+                    [key: string]: string;
+                };
+            }[];
+            rejected: {
+                /** @example 999 c */
+                token: string;
+                /** @enum {string} */
+                reason: "unknown_number" | "unknown_rarity" | "rarity_not_in_card" | "invalid_quantity";
+            }[];
+        };
         Violation: {
             /** @example password */
             field: string;
@@ -500,25 +722,10 @@ export interface components {
             code: string;
             /** @default [] */
             violations: components["schemas"]["Violation"][];
-        };
-        QuickEntryResponse: {
-            lines: {
-                /** Format: uuid */
-                printingId: string;
-                /** Format: uuid */
-                cardId: string;
-                /** @example 034 */
-                number: string;
-                /** @example SCR */
-                rarityCode: string;
-                /** @example Secrète */
-                rarityShortLabel: string;
-                /** @example 1 */
-                quantity: number;
-                cardNames: {
-                    [key: string]: string;
-                };
-            }[];
+            /**
+             * @description quick_entry_invalid only: the pieces of the text that were not recognised.
+             * @default []
+             */
             rejected: {
                 /** @example 999 c */
                 token: string;
@@ -968,7 +1175,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["QuickEntryResponse"];
+                    "application/json": components["schemas"]["QuickEntryResult"];
                 };
             };
             /** @description Not signed in (unauthenticated). */
@@ -1074,6 +1281,206 @@ export interface operations {
             };
             /** @description Unknown set (not_found). */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemResponse"];
+                };
+            };
+        };
+    };
+    post_api_collection_adjustments: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: uuid */
+                    printingId: string;
+                    /** @enum {string} */
+                    language: "fr" | "en" | "de" | "it" | "es" | "pt";
+                    /**
+                     * @description Never 0.
+                     * @example 1
+                     */
+                    delta: number;
+                    /**
+                     * Format: uuid
+                     * @description Chosen by the interface for each action, sent again when the action is retried.
+                     */
+                    clientRequestId: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Replayed clientRequestId: the batch recorded the first time. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BatchView"];
+                };
+            };
+            /** @description The batch created. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BatchView"];
+                };
+            };
+            /** @description Not signed in (unauthenticated). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemResponse"];
+                };
+            };
+            /** @description Unknown printing (not_found). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemResponse"];
+                };
+            };
+            /** @description Removing from a quantity of 0 (nothing_to_remove); no batch is created. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemResponse"];
+                };
+            };
+            /** @description A quantity over 99999 (quantity_limit_reached); invalid printingId, language, delta or clientRequestId (validation_failed). */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemResponse"];
+                };
+            };
+            /** @description Too many writes (too_many_requests). */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemResponse"];
+                };
+            };
+        };
+    };
+    get_api_collection_batches: {
+        parameters: {
+            query?: {
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The batches. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BatchView"][];
+                };
+            };
+            /** @description Not signed in (unauthenticated). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemResponse"];
+                };
+            };
+            /** @description limit is not an integer from 1 to 50 (violation on limit: invalid_limit). */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemResponse"];
+                };
+            };
+        };
+    };
+    post_api_collection_undo_batch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The undo batch. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BatchView"];
+                };
+            };
+            /** @description Not signed in (unauthenticated). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemResponse"];
+                };
+            };
+            /** @description Unknown batch, or a batch of another user (not_found). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemResponse"];
+                };
+            };
+            /** @description The batch was already undone (batch_already_undone), or is itself an undo batch (batch_not_undoable). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemResponse"];
+                };
+            };
+            /** @description Giving copies back would exceed 99999 (quantity_limit_reached). */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemResponse"];
+                };
+            };
+            /** @description Too many writes (too_many_requests). */
+            429: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -1211,6 +1618,156 @@ export interface operations {
             };
             /** @description Malformed set id (not_found). */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemResponse"];
+                };
+            };
+        };
+    };
+    get_api_collection_set_holdings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                setId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The holdings. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HoldingView"][];
+                };
+            };
+            /** @description Not signed in (unauthenticated). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemResponse"];
+                };
+            };
+            /** @description Malformed set id (not_found). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemResponse"];
+                };
+            };
+        };
+    };
+    get_api_collection_progress: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The progress. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SetProgressView"][];
+                };
+            };
+            /** @description Not signed in (unauthenticated). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemResponse"];
+                };
+            };
+        };
+    };
+    post_api_collection_quick_entries: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: uuid */
+                    setId: string;
+                    /** @enum {string} */
+                    language: "fr" | "en" | "de" | "it" | "es" | "pt";
+                    /** @example 034*2+1sr+003 extend art */
+                    text: string;
+                    /**
+                     * Format: uuid
+                     * @description Chosen by the interface for each action, sent again when the action is retried.
+                     */
+                    clientRequestId: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Replayed clientRequestId: the batch recorded the first time. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BatchView"];
+                };
+            };
+            /** @description The batch created. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BatchView"];
+                };
+            };
+            /** @description Not signed in (unauthenticated). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemResponse"];
+                };
+            };
+            /** @description Unknown set (not_found). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemResponse"];
+                };
+            };
+            /** @description Refused pieces, listed in rejected (quick_entry_invalid); more than 4000 characters or 200 pieces (quick_entry_too_long); a quantity over 99999 (quantity_limit_reached); invalid setId, language or clientRequestId (validation_failed). */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemResponse"];
+                };
+            };
+            /** @description Too many writes (too_many_requests). */
+            429: {
                 headers: {
                     [name: string]: unknown;
                 };

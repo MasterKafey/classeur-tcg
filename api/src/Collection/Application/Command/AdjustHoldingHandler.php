@@ -8,7 +8,6 @@ use App\Catalog\Application\Query\GetPrintings;
 use App\Catalog\Application\Query\PrintingView;
 use App\Collection\Application\CollectionLock;
 use App\Collection\Domain\Batch;
-use App\Collection\Domain\BatchId;
 use App\Collection\Domain\BatchKind;
 use App\Collection\Domain\Exception\InvalidDelta;
 use App\Collection\Domain\Exception\InvalidLanguage;
@@ -47,7 +46,7 @@ final readonly class AdjustHoldingHandler implements CommandHandler
      * @throws NothingToRemove      when removing from a quantity of 0
      * @throws QuantityLimitReached
      */
-    public function __invoke(AdjustHolding $command): BatchId
+    public function __invoke(AdjustHolding $command): BatchRecorded
     {
         if (0 === $command->delta || abs($command->delta) > AdjustHolding::MAX_DELTA) {
             throw new InvalidDelta();
@@ -56,10 +55,10 @@ final readonly class AdjustHoldingHandler implements CommandHandler
         $printingId = strtolower($command->printingId);
         $language = Language::fromString($command->language);
 
-        return $this->transaction->transactional(function () use ($command, $userId, $printingId, $language): BatchId {
+        return $this->transaction->transactional(function () use ($command, $userId, $printingId, $language): BatchRecorded {
             $replayed = $this->batches->byClientRequestId($userId, $command->clientRequestId);
             if (null !== $replayed) {
-                return $replayed->id();
+                return new BatchRecorded($replayed->id(), true);
             }
 
             /** @var list<PrintingView> $printings */
@@ -80,7 +79,7 @@ final readonly class AdjustHoldingHandler implements CommandHandler
             $this->holdings->save($holding);
             $this->batches->add($batch);
 
-            return $batch->id();
+            return new BatchRecorded($batch->id(), false);
         }, CollectionLock::of($userId));
     }
 }

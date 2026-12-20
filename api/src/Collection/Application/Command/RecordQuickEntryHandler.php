@@ -11,7 +11,6 @@ use App\Catalog\Domain\Exception\SetNotFound;
 use App\Collection\Application\CollectionLock;
 use App\Collection\Application\Exception\QuickEntryInvalid;
 use App\Collection\Domain\Batch;
-use App\Collection\Domain\BatchId;
 use App\Collection\Domain\BatchKind;
 use App\Collection\Domain\Exception\InvalidLanguage;
 use App\Collection\Domain\Exception\QuantityLimitReached;
@@ -47,16 +46,16 @@ final readonly class RecordQuickEntryHandler implements CommandHandler
      * @throws QuickEntryInvalid
      * @throws QuantityLimitReached
      */
-    public function __invoke(RecordQuickEntry $command): BatchId
+    public function __invoke(RecordQuickEntry $command): BatchRecorded
     {
         $userId = $command->userId;
         $setId = strtolower($command->setId);
         $language = Language::fromString($command->language);
 
-        return $this->transaction->transactional(function () use ($command, $userId, $setId, $language): BatchId {
+        return $this->transaction->transactional(function () use ($command, $userId, $setId, $language): BatchRecorded {
             $replayed = $this->batches->byClientRequestId($userId, $command->clientRequestId);
             if (null !== $replayed) {
-                return $replayed->id();
+                return new BatchRecorded($replayed->id(), true);
             }
 
             /** @var QuickEntryResult $parse */
@@ -81,7 +80,7 @@ final readonly class RecordQuickEntryHandler implements CommandHandler
             $this->holdings->save(...$holdings);
             $this->batches->add($batch);
 
-            return $batch->id();
+            return new BatchRecorded($batch->id(), false);
         }, CollectionLock::of($userId));
     }
 }

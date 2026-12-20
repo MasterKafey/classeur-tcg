@@ -16,3 +16,10 @@ nelmio_api_doc:
         default:
             path_patterns:
                 - ^/api(?!/doc)(?!/catalog/images/{path}$)
+    models:
+        # Schema names of the plan (the response classes keep a Response suffix in PHP).
+        names:
+            - { alias: BatchView, type: App\Collection\Presentation\Http\BatchResponse }
+            - { alias: HoldingView, type: App\Collection\Presentation\Http\HoldingResponse }
+            - { alias: SetProgressView, type: App\Collection\Presentation\Http\SetProgressResponse }
+            - { alias: QuickEntryResult, type: App\Catalog\Presentation\Http\QuickEntryResponse }

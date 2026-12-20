@@ -32,3 +32,8 @@ framework:
             policy: sliding_window
             limit: 30
             interval: '1 hour'
+        # Collection writes of a user (quick entries, adjustments, undos): 120 per minute, counted on every attempt.
+        collection_write:
+            policy: sliding_window
+            limit: 120
+            interval: '1 minute'

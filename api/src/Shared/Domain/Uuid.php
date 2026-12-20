@@ -51,6 +51,14 @@ abstract class Uuid implements \Stringable
         ));
     }
 
+    /**
+     * Whether fromString() accepts the value (any case).
+     */
+    final public static function isValid(string $value): bool
+    {
+        return 1 === preg_match(self::PATTERN, strtolower($value));
+    }
+
     final public static function fromString(string $value): static
     {
         $normalized = strtolower($value);

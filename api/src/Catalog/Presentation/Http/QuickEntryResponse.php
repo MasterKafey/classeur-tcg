@@ -10,7 +10,7 @@ use OpenApi\Attributes as OA;
 /**
  * The reading of a quick-entry text.
  */
-#[OA\Schema(schema: 'QuickEntryResponse', required: ['lines', 'rejected'])]
+#[OA\Schema(schema: 'QuickEntryResult', required: ['lines', 'rejected'])]
 final readonly class QuickEntryResponse
 {
     /**
