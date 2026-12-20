@@ -76,20 +76,25 @@ final class CollectionPersonalDataTest extends TestCase
 
     public function test_export_lists_positive_holdings_and_movements_sorted(): void
     {
+        // No movement for this printing (held before the history began): it appears in the holdings only.
         $this->hold(self::ALICE, Catalog::P2_C, Language::French, Catalog::CARD_2, Catalog::SET, 2);
-        $this->hold(self::ALICE, Catalog::P1_SR, Language::French, Catalog::CARD_1, Catalog::SET, 1);
+        // Its only copy was removed: the printing appears in the movements only.
+        $this->hold(self::ALICE, Catalog::P1_SR, Language::French, Catalog::CARD_1, Catalog::SET, 0);
         $this->hold(self::ALICE, Catalog::P1_C, Language::French, Catalog::CARD_1, Catalog::SET, 0);
         $this->hold(self::ALICE, Catalog::P1_C, Language::English, Catalog::CARD_1, Catalog::SET, 3);
-        $this->hold(self::ALICE, Catalog::OTHER_P1_UR, Language::German, Catalog::OTHER_CARD, Catalog::OTHER_SET, 1);
+        // German copies held at 0: no holding exported, but the German movement is.
+        $this->hold(self::ALICE, Catalog::OTHER_P1_UR, Language::German, Catalog::OTHER_CARD, Catalog::OTHER_SET, 0);
+        // Stored last (printing identifier), exported first (set code).
+        $this->hold(self::ALICE, Catalog::OTHER_P1_UR, Language::English, Catalog::OTHER_CARD, Catalog::OTHER_SET, 4);
         $this->hold(self::BOB, Catalog::P1_C, Language::French, Catalog::CARD_1, Catalog::SET, 9);
 
         $quickEntry = Batch::open(self::ALICE, BatchKind::QuickEntry, Catalog::SET, null, new \DateTimeImmutable('2026-12-20 10:00:00+00:00'));
-        $quickEntry->record(Catalog::P2_C, Language::French, 2, 2);
         $quickEntry->record(Catalog::P1_C, Language::English, 3, 3);
         $adjustment = Batch::open(self::ALICE, BatchKind::Adjustment, Catalog::OTHER_SET, null, new \DateTimeImmutable('2026-12-20 10:05:00+00:00'));
         $adjustment->record(Catalog::OTHER_P1_UR, Language::German, 1, 1);
         $removal = Batch::open(self::ALICE, BatchKind::Adjustment, Catalog::SET, null, new \DateTimeImmutable('2026-12-20 10:10:00+00:00'));
         $removal->record(Catalog::P1_C, Language::French, -2, 0);
+        $removal->record(Catalog::P1_SR, Language::French, -1, -1);
         $bobs = Batch::open(self::BOB, BatchKind::Adjustment, Catalog::SET, null, new \DateTimeImmutable('2026-12-20 09:00:00+00:00'));
         $bobs->record(Catalog::P1_C, Language::French, 9, 9);
         // Stored newest first: the export does not depend on the storage order.
@@ -100,9 +105,8 @@ final class CollectionPersonalDataTest extends TestCase
         $export = $this->contributor->export(self::ALICE);
 
         self::assertSame([
-            ['game' => 'yugioh', 'setCode' => 'AAAA', 'number' => '001', 'rarity' => 'UR', 'finish' => 'foil', 'language' => 'de', 'quantity' => 1],
+            ['game' => 'yugioh', 'setCode' => 'AAAA', 'number' => '001', 'rarity' => 'UR', 'finish' => 'foil', 'language' => 'en', 'quantity' => 4],
             ['game' => 'yugioh', 'setCode' => 'MAMO', 'number' => '001', 'rarity' => 'C', 'finish' => 'normal', 'language' => 'en', 'quantity' => 3],
-            ['game' => 'yugioh', 'setCode' => 'MAMO', 'number' => '001', 'rarity' => 'SR', 'finish' => 'foil', 'language' => 'fr', 'quantity' => 1],
             ['game' => 'yugioh', 'setCode' => 'MAMO', 'number' => '002', 'rarity' => 'C', 'finish' => 'normal', 'language' => 'fr', 'quantity' => 2],
         ], $export['holdings']);
 
@@ -122,7 +126,7 @@ final class CollectionPersonalDataTest extends TestCase
             // Within one card, in the order they happened.
             $movement($quickEntry, 'MAMO', '001', 'C', 'en', 3, 3),
             $movement($removal, 'MAMO', '001', 'C', 'fr', -2, 0),
-            $movement($quickEntry, 'MAMO', '002', 'C', 'fr', 2, 2),
+            $movement($removal, 'MAMO', '001', 'SR', 'fr', -1, -1),
         ], $export['movements']);
         self::assertSame('2026-12-20T10:00:00+00:00', $export['movements'][1]['at']);
     }

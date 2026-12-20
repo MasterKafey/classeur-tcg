@@ -93,6 +93,17 @@ final readonly class DoctrineHoldingRepository implements HoldingRepository
     }
 
     #[\Override]
+    public function allOf(string $userId): array
+    {
+        $rows = $this->connection()->fetchAllAssociative(
+            'SELECT '.self::COLUMNS.' FROM collection_holding WHERE user_id = :user AND quantity > 0 ORDER BY printing_id, language',
+            ['user' => strtolower($userId)],
+        );
+
+        return array_map($this->hydrate(...), $rows);
+    }
+
+    #[\Override]
     public function progress(string $userId, array $setIds): array
     {
         if ([] === $setIds) {

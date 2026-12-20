@@ -59,11 +59,20 @@ final class InMemoryBatchRepository implements BatchRepository
     }
 
     #[\Override]
-    public function markUndone(BatchId $id, BatchId $undo, \DateTimeImmutable $at): void
+    public function allOf(string $userId): array
+    {
+        $batches = $this->ofUser($userId);
+        usort($batches, static fn (Batch $a, Batch $b): int => [$a->createdAt()->getTimestamp(), $a->id()->toString()] <=> [$b->createdAt()->getTimestamp(), $b->id()->toString()]);
+
+        return array_map(static fn (Batch $batch): Batch => clone $batch, $batches);
+    }
+
+    #[\Override]
+    public function markUndone(string $userId, BatchId $id, BatchId $undo, \DateTimeImmutable $at): void
     {
         $batch = $this->batches[$id->toString()] ?? null;
-        if (null === $batch) {
-            return;
+        if (null === $batch || $batch->userId() !== strtolower($userId) || null !== $batch->undoneAt()) {
+            throw new \LogicException(\sprintf('The batch %s of the user is unknown or already undone.', $id->toString()));
         }
         $this->batches[$id->toString()] = new Batch(
             $batch->id(),

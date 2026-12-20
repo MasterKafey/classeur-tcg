@@ -60,6 +60,15 @@ final class InMemoryHoldingRepository implements HoldingRepository
     }
 
     #[\Override]
+    public function allOf(string $userId): array
+    {
+        $holdings = array_values(array_filter($this->ofUser($userId), static fn (Holding $holding): bool => $holding->quantity() > 0));
+        usort($holdings, static fn (Holding $a, Holding $b): int => [$a->printingId(), $a->language()->value] <=> [$b->printingId(), $b->language()->value]);
+
+        return array_map(static fn (Holding $holding): Holding => clone $holding, $holdings);
+    }
+
+    #[\Override]
     public function progress(string $userId, array $setIds): array
     {
         $progress = [];

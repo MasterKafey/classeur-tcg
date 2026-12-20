@@ -29,7 +29,17 @@ interface BatchRepository
      */
     public function recent(string $userId, int $limit): array;
 
-    public function markUndone(BatchId $id, BatchId $undo, \DateTimeImmutable $at): void;
+    /**
+     * @return list<Batch> all the user's batches, oldest first
+     */
+    public function allOf(string $userId): array;
+
+    /**
+     * Records that the user's batch was undone by the undo batch.
+     *
+     * @throws \LogicException when the batch does not exist, belongs to another user or was already undone
+     */
+    public function markUndone(string $userId, BatchId $id, BatchId $undo, \DateTimeImmutable $at): void;
 
     /**
      * Removes the user's batches and their movements. Idempotent.

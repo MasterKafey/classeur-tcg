@@ -33,6 +33,11 @@ interface HoldingRepository
     public function ofSet(string $userId, string $setId): array;
 
     /**
+     * @return list<Holding> all the user's holdings with a quantity above 0, by printing then language
+     */
+    public function allOf(string $userId): array;
+
+    /**
      * @param list<string> $setIds
      *
      * @return array<string, SetProgress> keyed by set identifier, one entry per requested set (zeros when nothing is held)

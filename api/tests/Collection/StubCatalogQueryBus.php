@@ -14,7 +14,7 @@ use App\Catalog\Domain\Exception\SetNotFound;
 use App\Shared\Application\QueryBus;
 
 /**
- * Answers the Catalog queries the Collection writes use, from a fixed catalogue:
+ * Answers the Catalog queries the Collection application uses, from a fixed catalogue:
  * - GetPrintings: the known printings, in the order asked, unknown ids ignored;
  * - GetSetSummaries: the known summaries, in the order asked, unknown ids ignored;
  * - ParseQuickEntry: the result registered for the set and the text, SetNotFound for an unknown set.
@@ -61,6 +61,10 @@ final class StubCatalogQueryBus implements QueryBus
             }
 
             return array_values($found);
+        }
+
+        if ($query instanceof GetSetSummaries) {
+            return array_values(array_filter(array_map(fn (string $id): ?SetSummary => $this->summaries[$id] ?? null, $query->setIds)));
         }
 
         \assert($query instanceof ParseQuickEntry);

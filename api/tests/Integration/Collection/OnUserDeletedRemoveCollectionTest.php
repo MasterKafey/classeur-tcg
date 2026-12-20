@@ -45,10 +45,12 @@ final class OnUserDeletedRemoveCollectionTest extends KernelTestCase
             $batch->record(self::PRINTING, Language::English, 1, 1);
             $batches->add($batch);
         }
-        $count = static fn (string $table, UserId $user): int => (int) $connection->fetchOne(
-            'SELECT COUNT(*) FROM '.$table.' WHERE user_id = :user',
-            ['user' => $user->toString()],
-        );
+        $count = static function (string $table, UserId $user) use ($connection): int {
+            $count = $connection->fetchOne('SELECT CAST(COUNT(*) AS integer) FROM '.$table.' WHERE user_id = :user', ['user' => $user->toString()]);
+            self::assertIsInt($count);
+
+            return $count;
+        };
         self::assertSame(2, $count('collection_movement', $deleted));
 
         $event = new UserDeleted($deleted, new \DateTimeImmutable());

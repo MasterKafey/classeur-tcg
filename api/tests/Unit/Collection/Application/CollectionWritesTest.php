@@ -122,6 +122,7 @@ final class CollectionWritesTest extends TestCase
             self::fail('QuickEntryInvalid expected');
         } catch (QuickEntryInvalid $exception) {
             self::assertSame([['token' => '999', 'reason' => 'unknown_number']], $exception->rejected);
+            self::assertStringContainsString('not recognised', $exception->getMessage());
         }
 
         self::assertSame([], $this->batches->recent(self::ALICE, 50));
@@ -421,7 +422,7 @@ final class CollectionWritesTest extends TestCase
         self::assertSame([$lock, $lock, $lock, $lock], $this->transaction->locks);
 
         ($this->adjust)(new AdjustHolding(self::BOB, Catalog::P1_C, 'fr', 1, self::REQUEST_3));
-        self::assertSame('collection.holdings.'.self::BOB, $this->transaction->locks[4]);
+        self::assertSame([$lock, $lock, $lock, $lock, 'collection.holdings.'.self::BOB], $this->transaction->locks);
     }
 
     private function seed(string $userId, string $printingId, Language $language, int $quantity): void

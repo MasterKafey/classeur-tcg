@@ -97,12 +97,21 @@ final readonly class DoctrineBatchRepository implements BatchRepository
     }
 
     #[\Override]
-    public function markUndone(BatchId $id, BatchId $undo, \DateTimeImmutable $at): void
+    public function allOf(string $userId): array
     {
-        $this->connection()->executeStatement(
-            'UPDATE collection_batch SET undone_at = :at, undo_batch_id = :undo WHERE id = :id',
-            ['id' => $id->toString(), 'undo' => $undo->toString(), 'at' => $at->format(self::DATE_FORMAT)],
+        return $this->load('WHERE user_id = :user ORDER BY created_at, id', ['user' => strtolower($userId)]);
+    }
+
+    #[\Override]
+    public function markUndone(string $userId, BatchId $id, BatchId $undo, \DateTimeImmutable $at): void
+    {
+        $updated = $this->connection()->executeStatement(
+            'UPDATE collection_batch SET undone_at = :at, undo_batch_id = :undo WHERE id = :id AND user_id = :user AND undone_at IS NULL',
+            ['id' => $id->toString(), 'user' => strtolower($userId), 'undo' => $undo->toString(), 'at' => $at->format(self::DATE_FORMAT)],
         );
+        if (1 !== $updated) {
+            throw new \LogicException(\sprintf('The batch %s of the user is unknown or already undone.', $id->toString()));
+        }
     }
 
     #[\Override]
