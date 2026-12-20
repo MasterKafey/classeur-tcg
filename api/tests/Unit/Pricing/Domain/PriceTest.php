@@ -34,6 +34,17 @@ final class PriceTest extends TestCase
         self::assertNull($price->avg30);
     }
 
+    public function test_a_negative_amount_rounding_to_zero_is_dropped_not_turned_into_a_free_card(): void
+    {
+        $price = Price::fromEuros(-0.004, '-0.001', -0.0, '-0', 0.004, null);
+
+        self::assertNull($price->avg);
+        self::assertNull($price->low);
+        self::assertSame(0, $price->trend, 'negative zero is zero, not a negative amount');
+        self::assertSame(0, $price->avg1);
+        self::assertSame(0, $price->avg7);
+    }
+
     public function test_a_negative_amount_is_refused(): void
     {
         $this->expectException(InvalidPrice::class);

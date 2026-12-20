@@ -58,8 +58,13 @@ final readonly class Price
         if ((!\is_int($euros) && !\is_float($euros) && !\is_string($euros)) || !is_numeric($euros)) {
             return null;
         }
-        $cents = round((float) $euros * 100);
-        if (!is_finite($cents) || $cents < 0 || $cents > \PHP_INT_MAX) {
+        $euros = (float) $euros;
+        // Tested before rounding: a small negative amount (-0.004) would otherwise round to -0, then to a 0 price.
+        if ($euros < 0) {
+            return null;
+        }
+        $cents = round($euros * 100);
+        if (!is_finite($cents) || $cents > \PHP_INT_MAX) {
             return null;
         }
 
