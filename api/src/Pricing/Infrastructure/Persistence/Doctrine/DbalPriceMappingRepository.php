@@ -50,6 +50,26 @@ final class DbalPriceMappingRepository implements PriceMappingRepository
     }
 
     #[\Override]
+    public function mappedAmong(array $printingIds): array
+    {
+        $ids = $this->uuids($printingIds);
+        if ([] === $ids) {
+            return [];
+        }
+
+        $mapped = $this->connection()->fetchFirstColumn(
+            'SELECT printing_id FROM pricing_mapping WHERE printing_id = ANY (CAST(:ids AS uuid[]))',
+            ['ids' => $this->uuidArray($ids)],
+        );
+
+        return array_map(static function (mixed $id): string {
+            \assert(\is_string($id));
+
+            return $id;
+        }, $mapped);
+    }
+
+    #[\Override]
     public function replaceComputed(string $setId, array $mappings): void
     {
         $this->connection()->transactional(function () use ($setId, $mappings): void {

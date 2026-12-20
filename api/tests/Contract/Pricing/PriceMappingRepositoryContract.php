@@ -118,6 +118,20 @@ trait PriceMappingRepositoryContract
         self::assertNull($repository->ofPrinting(self::PRINTING_3));
     }
 
+    public function test_mapped_among_keeps_only_the_printings_having_a_mapping(): void
+    {
+        $repository = $this->mappings();
+        $repository->replaceComputed(self::SET_1, [$this->heuristic(self::PRINTING_1, self::SET_1, 11)]);
+        $repository->saveManual($this->manual(self::PRINTING_2, self::SET_2, 12));
+        $repository->saveManual($this->manual(self::PRINTING_3, self::SET_1, 13));
+        $repository->removeManual(self::PRINTING_3);
+
+        $mapped = $repository->mappedAmong([strtoupper(self::PRINTING_1), self::PRINTING_2, self::PRINTING_3, self::PRINTING_4, 'not-a-uuid']);
+
+        self::assertEqualsCanonicalizing([self::PRINTING_1, self::PRINTING_2], $mapped);
+        self::assertSame([], $repository->mappedAmong([]));
+    }
+
     /**
      * @param list<PriceMapping> $mappings
      *

@@ -7,8 +7,12 @@ namespace App\Tests\Functional\Collection;
 use App\Catalog\Domain\GameCode;
 use App\Catalog\Domain\Port\SetRepository;
 use App\Pricing\Domain\DailyPrice;
+use App\Pricing\Domain\Port\PriceMappingRepository;
 use App\Pricing\Domain\Port\PriceRepository;
 use App\Pricing\Domain\Price;
+use App\Pricing\Domain\PriceMapping;
+use App\Pricing\Domain\PriceVariant;
+use App\Pricing\Domain\ProductId;
 
 final class ValueControllerTest extends CollectionApiTestCase
 {
@@ -25,6 +29,7 @@ final class ValueControllerTest extends CollectionApiTestCase
         $demo1 = $this->loadDemoSets();
         $this->loginAsMember();
         $first = $this->printingOf($demo1, '001');
+        $this->map($demo1, $first);
         $this->quickEntry($demo1, '001*3', 'fr');
         $this->quickEntry($demo1, '001*2', 'en');
         // 002 has no price.
@@ -69,6 +74,7 @@ final class ValueControllerTest extends CollectionApiTestCase
         $demo1 = $this->loadDemoSets();
         $this->loginAsMember();
         $first = $this->printingOf($demo1, '001');
+        $this->map($demo1, $first);
         $this->price($first, '-1 day', new Price(null, null, 150, null, null, null));
         $this->quickEntry($demo1, '001*3');
         $this->postJson('/api/auth/logout');
@@ -86,6 +92,7 @@ final class ValueControllerTest extends CollectionApiTestCase
         $demo1 = $this->loadDemoSets();
         $this->loginAsMember();
         $first = $this->printingOf($demo1, '001');
+        $this->map($demo1, $first);
         $this->quickEntry($demo1, '001*3', 'fr');
         $this->quickEntry($demo1, '001*2', 'en');
         $this->price($first, '-200 days', new Price(null, null, 999, null, null, null));
@@ -113,6 +120,7 @@ final class ValueControllerTest extends CollectionApiTestCase
         self::assertIsString($demo2);
         $this->loginAsMember();
         $first = $this->printingOf($demo1, '001');
+        $this->map($demo1, $first);
         $this->quickEntry($demo1, '001*2');
         $this->price($first, '-1 day', new Price(null, null, 150, null, null, null));
 
@@ -122,6 +130,27 @@ final class ValueControllerTest extends CollectionApiTestCase
         $this->client->request('GET', '/api/collection/value/history?setId='.$demo2);
         self::assertResponseStatusCodeSame(200);
         self::assertSame([], $this->responseList());
+    }
+
+    public function test_a_priced_printing_whose_mapping_is_removed_counts_as_unpriced(): void
+    {
+        $demo1 = $this->loadDemoSets();
+        $this->loginAsMember();
+        $first = $this->printingOf($demo1, '001');
+        $this->map($demo1, $first);
+        $this->quickEntry($demo1, '001*2');
+        $this->price($first, '-1 day', new Price(null, null, 150, null, null, null));
+
+        $this->client->request('GET', '/api/collection/value');
+        self::assertSame([300, 2, 0], [$this->responseJson()['totalCents'], $this->responseJson()['pricedCopies'], $this->responseJson()['unpricedCopies']]);
+
+        static::getContainer()->get(PriceMappingRepository::class)->removeManual($first);
+
+        $this->client->request('GET', '/api/collection/value');
+        $body = $this->responseJson();
+        self::assertSame([0, 0, 2, null], [$body['totalCents'], $body['pricedCopies'], $body['unpricedCopies'], $body['priceDate']]);
+        $this->client->request('GET', '/api/collection/value/history');
+        self::assertSame([], $this->responseList(), 'the history drops the unmapped printing as well');
     }
 
     public function test_history_without_holding_is_an_empty_list(): void
@@ -160,6 +189,13 @@ final class ValueControllerTest extends CollectionApiTestCase
     private function price(string $printingId, string $when, Price $price): void
     {
         static::getContainer()->get(PriceRepository::class)->upsertMany([new DailyPrice($printingId, new \DateTimeImmutable($when), $price)]);
+    }
+
+    private function map(string $setId, string $printingId): void
+    {
+        static::getContainer()->get(PriceMappingRepository::class)->saveManual(
+            PriceMapping::manual($printingId, $setId, 'yugioh', ProductId::fromInt(990001), PriceVariant::Normal, new \DateTimeImmutable('-1 year')),
+        );
     }
 
     private function day(string $when): string

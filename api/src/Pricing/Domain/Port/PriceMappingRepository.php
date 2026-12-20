@@ -23,6 +23,15 @@ interface PriceMappingRepository
     public function ofPrinting(string $printingId): ?PriceMapping;
 
     /**
+     * The printings, among these, that currently have a mapping (whatever its origin): only they are priced.
+     *
+     * @param list<string> $printingIds
+     *
+     * @return list<string> lower-case identifiers, each once; unmapped or malformed identifiers are absent
+     */
+    public function mappedAmong(array $printingIds): array;
+
+    /**
      * Replaces the heuristic mappings of the set with these ones. Manual and exact mappings are never touched,
      * and a computed mapping never replaces one of them.
      *

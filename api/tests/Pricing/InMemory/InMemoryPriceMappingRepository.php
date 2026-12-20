@@ -37,6 +37,20 @@ final class InMemoryPriceMappingRepository implements PriceMappingRepository
     }
 
     #[\Override]
+    public function mappedAmong(array $printingIds): array
+    {
+        $mapped = [];
+        foreach ($printingIds as $printingId) {
+            $printingId = strtolower($printingId);
+            if (isset($this->mappings[$printingId])) {
+                $mapped[$printingId] = $printingId;
+            }
+        }
+
+        return array_values($mapped);
+    }
+
+    #[\Override]
     public function replaceComputed(string $setId, array $mappings): void
     {
         $setId = strtolower($setId);

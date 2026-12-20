@@ -45,11 +45,14 @@ final class PriceQueriesTest extends TestCase
 
     public function test_latest_prices_carry_the_computed_reference_and_skip_unpriced_printings(): void
     {
+        $this->map(self::P1);
+        $this->map(self::P2);
+        $this->map(self::P3);
         $this->price(self::P1, '2026-12-19', new Price(100, 50, null, 90, 95, 120));
         $this->price(self::P1, '2026-12-20', new Price(110, 60, 130, 100, 105, 120));
         $this->price(self::P2, '2026-12-18', new Price(200, null, null, null, null, null));
 
-        $views = (new GetLatestPricesHandler($this->prices))(new GetLatestPrices([self::P1, self::P2, self::P3]));
+        $views = (new GetLatestPricesHandler($this->mappings, $this->prices))(new GetLatestPrices([self::P1, self::P2, self::P3]));
 
         self::assertSame([self::P1, self::P2], array_keys($views));
         self::assertEquals(new PriceView('2026-12-20', 110, 60, 130, 100, 105, 120, 130), $views[self::P1]);
@@ -59,11 +62,23 @@ final class PriceQueriesTest extends TestCase
 
     public function test_reference_falls_back_to_avg30_then_avg(): void
     {
+        $this->map(self::P1);
         $this->price(self::P1, '2026-12-20', new Price(100, null, null, null, null, 120));
 
-        $views = (new GetLatestPricesHandler($this->prices))(new GetLatestPrices([self::P1]));
+        $views = (new GetLatestPricesHandler($this->mappings, $this->prices))(new GetLatestPrices([self::P1]));
 
         self::assertSame(120, $views[self::P1]->reference);
+    }
+
+    public function test_latest_prices_ignore_a_priced_printing_without_mapping(): void
+    {
+        $this->map(self::P1);
+        $this->price(self::P1, '2026-12-20', new Price(null, null, 100, null, null, null));
+        $this->price(self::P2, '2026-12-20', new Price(null, null, 200, null, null, null));
+
+        $views = (new GetLatestPricesHandler($this->mappings, $this->prices))(new GetLatestPrices([self::P1, self::P2]));
+
+        self::assertSame([self::P1], array_keys($views), 'P2 has prices but no longer a mapping');
     }
 
     public function test_set_prices_cover_mapped_printings_and_date_is_the_most_recent(): void
@@ -156,13 +171,27 @@ final class PriceQueriesTest extends TestCase
 
     public function test_value_history_sums_quantities_times_reference(): void
     {
+        $this->map(self::P1);
+        $this->map(self::P2);
         $this->price(self::P1, '2026-12-19', new Price(null, null, 100, null, null, null));
         $this->price(self::P2, '2026-12-19', new Price(null, null, 50, null, null, null));
         $this->price(self::P1, '2026-12-20', new Price(null, null, 110, null, null, null));
 
-        $points = (new GetValueHistoryHandler($this->prices))(new GetValueHistory([self::P1 => 2, self::P2 => 1], new \DateTimeImmutable('2026-12-01')));
+        $points = (new GetValueHistoryHandler($this->mappings, $this->prices))(new GetValueHistory([self::P1 => 2, self::P2 => 1], new \DateTimeImmutable('2026-12-01')));
 
         self::assertEquals([new ValuePoint('2026-12-19', 250), new ValuePoint('2026-12-20', 220)], $points);
+    }
+
+    public function test_value_history_ignores_the_printings_without_mapping(): void
+    {
+        $this->map(self::P1);
+        $this->price(self::P1, '2026-12-19', new Price(null, null, 100, null, null, null));
+        $this->price(self::P2, '2026-12-19', new Price(null, null, 50, null, null, null));
+        $this->price(self::P2, '2026-12-20', new Price(null, null, 60, null, null, null));
+
+        $points = (new GetValueHistoryHandler($this->mappings, $this->prices))(new GetValueHistory([strtoupper(self::P1) => 2, self::P2 => 1], new \DateTimeImmutable('2026-12-01')));
+
+        self::assertEquals([new ValuePoint('2026-12-19', 200)], $points);
     }
 
     public function test_value_history_without_quantities_is_empty_and_asks_nothing(): void
@@ -170,7 +199,7 @@ final class PriceQueriesTest extends TestCase
         $repository = $this->createMock(PriceRepository::class);
         $repository->expects(self::never())->method('valueHistory');
 
-        self::assertSame([], (new GetValueHistoryHandler($repository))(new GetValueHistory([], new \DateTimeImmutable('2026-12-01'))));
+        self::assertSame([], (new GetValueHistoryHandler($this->mappings, $repository))(new GetValueHistory([], new \DateTimeImmutable('2026-12-01'))));
     }
 
     private function history(): GetPrintingPriceHistoryHandler
