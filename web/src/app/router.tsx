@@ -11,7 +11,7 @@ import { ForgotPasswordPage } from '../features/auth/ForgotPasswordPage';
 import { LoginPage } from '../features/auth/LoginPage';
 import { RegisterPage } from '../features/auth/RegisterPage';
 import { ResetPasswordPage } from '../features/auth/ResetPasswordPage';
-import { SetPage } from '../features/catalog/SetPage';
+import { BinderPage } from '../features/binder/BinderPage';
 import { SetsPage } from '../features/catalog/SetsPage';
 
 function HomePage() {
@@ -44,7 +44,7 @@ export const routes: RouteObject[] = [
           { path: '/', element: <HomePage /> },
           { path: '/compte', element: <AccountPage /> },
           { path: '/extensions', element: <SetsPage /> },
-          { path: '/extensions/:setId', element: <SetPage /> },
+          { path: '/extensions/:setId', element: <BinderPage /> },
           {
             element: <RequireAdmin />,
             children: [{ path: '/admin/comptes', element: <AdminUsersPage /> }],

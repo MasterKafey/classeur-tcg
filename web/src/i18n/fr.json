@@ -114,6 +114,27 @@
       "failed": "Erreur, nouvel essai prévu"
     }
   },
+  "binder": {
+    "progress": "Progression",
+    "ringLabel": "{{percent}} % des cartes possédées",
+    "ringValue": "{{percent}} %",
+    "ownedCards": "Cartes possédées",
+    "copies": "Exemplaires",
+    "duplicates": "Doubles",
+    "rarityProgress": "Progression par rareté",
+    "showRarity": "Afficher les {{label}} ({{owned}} / {{available}})",
+    "status": { "label": "Statut", "all": "Toutes", "owned": "Possédées", "missing": "Manquantes", "duplicates": "Doubles" },
+    "group": { "label": "Regroupement", "card": "Par carte", "version": "Par version" },
+    "sort": { "label": "Tri", "number": "Numéro", "quantity": "Quantité", "name": "Nom" },
+    "rarities": "Raretés",
+    "allRarities": "Toutes raretés",
+    "family": "Famille",
+    "allFamilies": "Toutes les familles",
+    "search": "Rechercher une carte (numéro ou nom)",
+    "quantity": "×{{count}}",
+    "missing": "Manquante",
+    "noMatch": "Aucune carte ne correspond à ces filtres."
+  },
   "games": {
     "yugioh": {
       "family": { "monster": "Monstre", "spell": "Magie", "trap": "Piège" },
