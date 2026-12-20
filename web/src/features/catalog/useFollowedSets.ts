@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiFetch } from '../../api/client';
 import type { FollowedSet, SetStatus } from '../../api/types';
+import { PROGRESS_KEY } from '../binder/useCollectionMutations';
 
 export const FOLLOWED_SETS_KEY = ['followed-sets'] as const;
 export const POLL_INTERVAL_MS = 5000;
@@ -21,7 +22,7 @@ export function useFollowedSets() {
   });
 }
 
-/** Suivre / ne plus suivre : la liste des extensions suivies et les résultats de recherche sont rechargés. */
+/** Suivre / ne plus suivre : la liste des extensions suivies, les résultats de recherche et la progression sont rechargés. */
 export function useToggleFollow() {
   const queryClient = useQueryClient();
   return useMutation({
@@ -33,6 +34,7 @@ export function useToggleFollow() {
       Promise.all([
         queryClient.invalidateQueries({ queryKey: FOLLOWED_SETS_KEY }),
         queryClient.invalidateQueries({ queryKey: ['catalog-sets'] }),
+        queryClient.invalidateQueries({ queryKey: PROGRESS_KEY }),
       ]),
   });
 }

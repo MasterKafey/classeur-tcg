@@ -86,6 +86,8 @@ table.users th, table.users td { text-align: left; padding: 8px; border-bottom: 
 .dialog { width: min(880px, 100%); display: grid; gap: 16px; outline: none }
 .dialog__head { display: flex; align-items: start; justify-content: space-between; gap: 12px }
 .dialog__head h2 { margin: 0 }
+.dialog__actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px }
+.dialog--confirm { width: min(460px, 100%) }
 
 /* Notifications : au-dessus des fenêtres, pour garder « Annuler » à portée */
 .toast-region { position: fixed; z-index: 60; left: 50%; bottom: 20px; transform: translateX(-50%); width: min(520px, calc(100vw - 32px));

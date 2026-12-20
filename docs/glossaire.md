@@ -20,3 +20,8 @@ Le code est écrit en anglais ; ce glossaire relie chaque terme français du doc
 | StockageImages | `ImageStorage` |
 | ExtensionSuivie | `FollowedSet` |
 | Demande de synchronisation | `SetDemand` |
+| Lot d'origine | `Batch` |
+| Saisie rapide | `QuickEntry` |
+| Langue des exemplaires | `Language` (Collection) |
+| Classeur | `Binder` (interface) |
+| Progression d'une extension | `SetProgress` |
