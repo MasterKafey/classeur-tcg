@@ -104,6 +104,50 @@ describe("Classeur d'une extension", () => {
     expect(tileNumbers()).toEqual(['002', 'A01']);
   });
 
+  it('shows a neutral state, not every card missing, while holdings load or fail', async () => {
+    let release: () => void = () => {};
+    const pending = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    mockApi({
+      'GET /api/me': reply.json(ME),
+      [SET_URL]: reply.json(DETAIL),
+      [HOLDINGS_URL]: async () => {
+        await pending;
+        return reply.json([holding('001', 'C', 1)]);
+      },
+    });
+    const first = renderRoute(`/extensions/${DETAIL.id}`);
+
+    await screen.findByRole('heading', { level: 1 });
+    const expectNeutral = () => {
+      expect(screen.queryByText('Manquante')).not.toBeInTheDocument();
+      expect(within(grid()).getAllByTestId('card-tile').some((tile) => tile.classList.contains('tile--missing'))).toBe(false);
+      expect(screen.queryByRole('img', { name: /des cartes possédées/ })).not.toBeInTheDocument();
+      expect(screen.queryByRole('group', { name: 'Progression par rareté' })).not.toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Manquantes' })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Commune' })).toBeInTheDocument();
+    };
+    expect(screen.getByText('Chargement de ta collection…')).toBeInTheDocument();
+    expectNeutral();
+
+    release();
+    expect(await screen.findByRole('img', { name: '25 % des cartes possédées' })).toBeInTheDocument();
+    expect(screen.getAllByText('Manquante')).toHaveLength(3);
+    first.unmount();
+
+    // Échec du chargement des possessions : message d'erreur, toujours sans compteurs à zéro.
+    mockApi({
+      'GET /api/me': reply.json(ME),
+      [SET_URL]: reply.json(DETAIL),
+      [HOLDINGS_URL]: reply.problem(500, 'internal_error'),
+    });
+    renderRoute(`/extensions/${DETAIL.id}`);
+    expect(await screen.findByRole('alert')).toHaveTextContent('Erreur du serveur. Réessaie plus tard.');
+    expect(screen.queryByText('Chargement de ta collection…')).not.toBeInTheDocument();
+    expectNeutral();
+  });
+
   it('clicking a rarity bar filters by rarity in version view', async () => {
     mockBinder(reply.json(DETAIL), [holding('001', 'SCR', 1)]);
     renderRoute(`/extensions/${DETAIL.id}`);

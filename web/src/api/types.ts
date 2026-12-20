@@ -19,3 +19,7 @@ export type SetDetail = components['schemas']['SetDetailResponse'];
 export type CatalogCard = SetDetail['cards'][number];
 export type FollowedSet = components['schemas']['FollowedSetResponse'];
 export type Holding = components['schemas']['HoldingView'];
+export type QuickEntryResult = components['schemas']['QuickEntryResult'];
+export type QuickEntryRejection = QuickEntryResult['rejected'][number];
+export type BatchView = components['schemas']['BatchView'];
+export type CardLanguage = (typeof CARD_LANGUAGES)[number];
