@@ -9,6 +9,7 @@ use App\Catalog\Application\Command\SyncSetContent;
 use App\Catalog\Application\Command\SyncSetContentHandler;
 use App\Catalog\Domain\Card;
 use App\Catalog\Domain\CardId;
+use App\Catalog\Domain\Event\SetContentSynced;
 use App\Catalog\Domain\Exception\CatalogSourceUnavailable;
 use App\Catalog\Domain\Exception\InvalidSourceData;
 use App\Catalog\Domain\Exception\SetNotFound;
@@ -35,6 +36,7 @@ use App\Tests\Catalog\SpyCatalogLogger;
 use App\Tests\Shared\FrozenClock;
 use App\Tests\Shared\ImmediateTransactionalSession;
 use App\Tests\Shared\SpyAsyncCommandBus;
+use App\Tests\Shared\SpyEventPublisher;
 use PHPUnit\Framework\TestCase;
 
 final class SyncSetContentHandlerTest extends TestCase
@@ -47,6 +49,7 @@ final class SyncSetContentHandlerTest extends TestCase
     private FrozenClock $clock;
     private ImmediateTransactionalSession $transaction;
     private SpyCatalogLogger $logger;
+    private SpyEventPublisher $events;
     private YuGiOhRules $rules;
     private SyncSetContentHandler $handler;
 
@@ -60,6 +63,7 @@ final class SyncSetContentHandlerTest extends TestCase
         $this->clock = new FrozenClock('2026-12-19 10:00:00');
         $this->transaction = new ImmediateTransactionalSession();
         $this->logger = new SpyCatalogLogger();
+        $this->events = new SpyEventPublisher();
         $this->rules = new YuGiOhRules();
         $this->handler = new SyncSetContentHandler(
             new TaggedGameRegistry([new FakeGameModule(rules: $this->rules, source: $this->source)]),
@@ -70,6 +74,7 @@ final class SyncSetContentHandlerTest extends TestCase
             $this->bus,
             $this->clock,
             $this->logger,
+            $this->events,
         );
     }
 
@@ -325,7 +330,7 @@ final class SyncSetContentHandlerTest extends TestCase
         };
         $handler = new SyncSetContentHandler(
             new TaggedGameRegistry([new FakeGameModule(rules: $this->rules, source: $this->source)]),
-            $this->sets, $this->cards, $rarities, $this->transaction, $this->bus, $this->clock, $this->logger,
+            $this->sets, $this->cards, $rarities, $this->transaction, $this->bus, $this->clock, $this->logger, $this->events,
         );
 
         try {
@@ -491,6 +496,26 @@ final class SyncSetContentHandlerTest extends TestCase
 
         self::assertSame(SetStatus::Ready, $this->sets->get($set->id())->status());
         self::assertCount(1, $this->cards->ofSet($set->id()));
+    }
+
+    public function test_a_successful_sync_publishes_set_content_synced_once(): void
+    {
+        $set = $this->queuedSet('LOB', 'LOB');
+        $this->source->cards['LOB'] = [$this->sourceCard('001', ['en' => 'Card'], ['Rare'])];
+
+        ($this->handler)(new SyncSetContent($set->id()->toString()));
+
+        self::assertEquals([new SetContentSynced($set->id()->toString(), 'yugioh', $this->clock->now())], $this->events->published);
+    }
+
+    public function test_a_failed_sync_publishes_nothing(): void
+    {
+        $set = $this->queuedSet('LOB', 'LOB');
+        $this->source->failure = new CatalogSourceUnavailable();
+
+        ($this->handler)(new SyncSetContent($set->id()->toString()));
+
+        self::assertSame([], $this->events->published);
     }
 
     public function test_unknown_set_is_refused(): void

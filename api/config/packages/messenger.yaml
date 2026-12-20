@@ -43,6 +43,7 @@ messenger:
         Symfony\Component\Mailer\Messenger\SendEmailMessage: async
         # Catalog withdraws the demands of a deleted account in the background (first subscriber of the event).
         App\Identity\Domain\Event\UserDeleted: async
+        App\Catalog\Domain\Event\SetContentSynced: async
 
 when@test:
     messenger:

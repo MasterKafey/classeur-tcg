@@ -23,6 +23,7 @@ use App\Tests\Catalog\FakeCatalogSource;
 use App\Tests\Catalog\FakeGameModule;
 use App\Tests\Catalog\SpyCatalogLogger;
 use App\Tests\Shared\SpyAsyncCommandBus;
+use App\Tests\Shared\SpyEventPublisher;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Exception\DriverException;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -56,6 +57,7 @@ final class SyncSetContentCrashTest extends KernelTestCase
             new SpyAsyncCommandBus(),
             $container->get(Clock::class),
             $logger,
+            new SpyEventPublisher(),
         );
 
         try {

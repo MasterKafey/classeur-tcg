@@ -54,6 +54,7 @@ final class GetPrintingsHandlerTest extends TestCase
             'Rare Secrète',
             'Secrète',
             'foil',
+            60,
         )], $views);
         self::assertSame([], $handler(new GetPrintings([])));
     }

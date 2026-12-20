@@ -6,6 +6,8 @@ namespace App\Catalog\Presentation\Http;
 
 use App\Catalog\Domain\Exception\GameNotFound;
 use App\Catalog\Domain\Exception\InvalidGameCode;
+use App\Catalog\Domain\Exception\InvalidMarketLanguage;
+use App\Catalog\Domain\Exception\PrintingNotFound;
 use App\Catalog\Domain\Exception\QuickEntryTooLong;
 use App\Catalog\Domain\Exception\SetNotFound;
 use App\Shared\Presentation\Http\ExceptionProblemMapper;
@@ -23,6 +25,8 @@ final readonly class CatalogProblemMapper implements ExceptionProblemMapper
             $error instanceof GameNotFound,
             $error instanceof InvalidGameCode,
             $error instanceof SetNotFound => Problem::response(404, 'not_found', 'Not found.'),
+            $error instanceof PrintingNotFound => Problem::response(404, 'printing_not_found', 'Printing not found.'),
+            $error instanceof InvalidMarketLanguage => Problem::response(422, 'invalid_language', 'The language is not supported.'),
             $error instanceof QuickEntryTooLong => Problem::response(422, 'quick_entry_too_long', 'The quick entry is too long.'),
             default => null,
         };

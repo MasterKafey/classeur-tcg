@@ -9,6 +9,7 @@ use App\Catalog\Application\Port\CatalogLogger;
 use App\Catalog\Application\Port\GameRegistry;
 use App\Catalog\Domain\Card;
 use App\Catalog\Domain\CardId;
+use App\Catalog\Domain\Event\SetContentSynced;
 use App\Catalog\Domain\Exception\CatalogSourceUnavailable;
 use App\Catalog\Domain\Exception\InvalidLocalizedNames;
 use App\Catalog\Domain\Exception\InvalidSourceData;
@@ -26,6 +27,7 @@ use App\Catalog\Domain\Set;
 use App\Catalog\Domain\SyncError;
 use App\Shared\Application\AsyncCommandBus;
 use App\Shared\Application\CommandHandler;
+use App\Shared\Application\EventPublisher;
 use App\Shared\Application\TransactionalSession;
 use App\Shared\Domain\Clock;
 
@@ -53,6 +55,7 @@ final readonly class SyncSetContentHandler implements CommandHandler
         private AsyncCommandBus $bus,
         private Clock $clock,
         private CatalogLogger $logger,
+        private EventPublisher $events,
     ) {
     }
 
@@ -113,6 +116,7 @@ final readonly class SyncSetContentHandler implements CommandHandler
         $set->markReady($this->clock->now());
         $this->sets->save($set);
         $this->bus->dispatchAsync(new DownloadSetImages($set->id()->toString()));
+        $this->events->publish(new SetContentSynced($set->id()->toString(), $set->game()->toString(), $this->clock->now()));
     }
 
     /**

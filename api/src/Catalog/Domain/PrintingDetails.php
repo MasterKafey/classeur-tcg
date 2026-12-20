@@ -22,6 +22,7 @@ final readonly class PrintingDetails
         public string $rarityLabel,
         public string $rarityShortLabel,
         public Finish $finish,
+        public int $raritySortOrder,
     ) {
     }
 }

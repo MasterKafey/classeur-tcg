@@ -95,6 +95,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/catalog/printings/{id}/links": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Links to the marketplaces for a printing
+         * @description Cardmarket search and eBay sold listings, built from the card, set and rarity in the given language.
+         */
+        get: operations["get_api_catalog_printing_links"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/catalog/sets/{id}/quick-entry": {
         parameters: {
             query?: never;
@@ -1142,6 +1162,62 @@ export interface operations {
             };
             /** @description Unknown or invalid image path (not_found). */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemResponse"];
+                };
+            };
+        };
+    };
+    get_api_catalog_printing_links: {
+        parameters: {
+            query: {
+                language: "fr" | "en" | "de" | "it" | "es" | "pt";
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The links. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uri */
+                        cardmarketUrl: string;
+                        /** Format: uri */
+                        ebayUrl: string;
+                    };
+                };
+            };
+            /** @description Not signed in (unauthenticated). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemResponse"];
+                };
+            };
+            /** @description Unknown printing (printing_not_found). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemResponse"];
+                };
+            };
+            /** @description Language outside fr, en, de, it, es, pt (invalid_language). */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };
