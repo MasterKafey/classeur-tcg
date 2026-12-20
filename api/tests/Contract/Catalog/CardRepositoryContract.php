@@ -236,7 +236,11 @@ trait CardRepositoryContract
 
         $counts = $repository->countBySets([$three, $empty, $one, $three]);
 
-        self::assertSame([$three->toString() => 3, $one->toString() => 1], $counts);
+        // The order of the keys is not part of the contract.
+        $expected = [$three->toString() => 3, $one->toString() => 1];
+        ksort($expected);
+        ksort($counts);
+        self::assertSame($expected, $counts);
         self::assertSame([], $repository->countBySets([]));
     }
 }

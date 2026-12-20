@@ -76,7 +76,7 @@ final class CollectionWritesTest extends TestCase
             Catalog::line(Catalog::P1_C, Catalog::CARD_1, '001', 'C', 1),
         ], []));
 
-        $batchId = ($this->quickEntry)(new RecordQuickEntry(self::ALICE, strtoupper(Catalog::SET), 'fr', '001*2+1sr+002+001', strtoupper(self::REQUEST_1)));
+        $batchId = ($this->quickEntry)(new RecordQuickEntry(self::ALICE, strtoupper(Catalog::SET), 'fr', '001*2+1sr+002+001', strtoupper(self::REQUEST_1)))->batchId;
 
         $batch = $this->batches->get(self::ALICE, $batchId);
         self::assertSame(BatchKind::QuickEntry, $batch->kind());
@@ -187,30 +187,37 @@ final class CollectionWritesTest extends TestCase
     {
         $this->catalog->willParse(Catalog::SET, '001*2', new QuickEntryResult([Catalog::line(Catalog::P1_C, Catalog::CARD_1, '001', 'C', 2)], []));
         $first = ($this->quickEntry)(new RecordQuickEntry(self::ALICE, Catalog::SET, 'fr', '001*2', self::REQUEST_1));
+        self::assertFalse($first->replayed);
 
         $replay = ($this->quickEntry)(new RecordQuickEntry(self::ALICE, Catalog::SET, 'fr', '001*2', strtoupper(self::REQUEST_1)));
         // Whatever the replayed request carries, the batch already recorded for the identifier answers.
         $adjustmentReplay = ($this->adjust)(new AdjustHolding(self::ALICE, Catalog::P2_C, 'en', 5, self::REQUEST_1));
 
-        self::assertTrue($replay->equals($first));
-        self::assertTrue($adjustmentReplay->equals($first));
+        self::assertTrue($replay->replayed);
+        self::assertTrue($replay->batchId->equals($first->batchId));
+        self::assertTrue($adjustmentReplay->replayed);
+        self::assertTrue($adjustmentReplay->batchId->equals($first->batchId));
         self::assertSame(2, $this->quantity(self::ALICE, Catalog::P1_C, Language::French));
         self::assertSame(0, $this->quantity(self::ALICE, Catalog::P2_C, Language::English));
         self::assertCount(1, $this->batches->recent(self::ALICE, 50));
 
         $adjustment = ($this->adjust)(new AdjustHolding(self::ALICE, Catalog::P1_C, 'fr', 1, self::REQUEST_2));
-        self::assertTrue(($this->adjust)(new AdjustHolding(self::ALICE, Catalog::P1_C, 'fr', 1, self::REQUEST_2))->equals($adjustment));
+        self::assertFalse($adjustment->replayed);
+        $adjustmentAgain = ($this->adjust)(new AdjustHolding(self::ALICE, Catalog::P1_C, 'fr', 1, self::REQUEST_2));
+        self::assertTrue($adjustmentAgain->replayed);
+        self::assertTrue($adjustmentAgain->batchId->equals($adjustment->batchId));
         self::assertSame(3, $this->quantity(self::ALICE, Catalog::P1_C, Language::French));
 
         // The identifier is unique per user: Bob's request with the same identifier is a new batch.
         $bobs = ($this->quickEntry)(new RecordQuickEntry(self::BOB, Catalog::SET, 'fr', '001*2', self::REQUEST_1));
-        self::assertFalse($bobs->equals($first));
+        self::assertFalse($bobs->replayed);
+        self::assertFalse($bobs->batchId->equals($first->batchId));
         self::assertSame(2, $this->quantity(self::BOB, Catalog::P1_C, Language::French));
     }
 
     public function test_adjust_adds_one_copy_in_an_adjustment_batch(): void
     {
-        $batchId = ($this->adjust)(new AdjustHolding(self::ALICE, strtoupper(Catalog::P1_SR), 'de', 1, self::REQUEST_1));
+        $batchId = ($this->adjust)(new AdjustHolding(self::ALICE, strtoupper(Catalog::P1_SR), 'de', 1, self::REQUEST_1))->batchId;
 
         $batch = $this->batches->get(self::ALICE, $batchId);
         self::assertSame(BatchKind::Adjustment, $batch->kind());
@@ -283,7 +290,7 @@ final class CollectionWritesTest extends TestCase
     {
         $this->seed(self::ALICE, Catalog::P1_C, Language::French, 2);
 
-        $batchId = ($this->adjust)(new AdjustHolding(self::ALICE, Catalog::P1_C, 'fr', -5, self::REQUEST_1));
+        $batchId = ($this->adjust)(new AdjustHolding(self::ALICE, Catalog::P1_C, 'fr', -5, self::REQUEST_1))->batchId;
 
         self::assertSame([Catalog::P1_C.'|fr|-5|-2'], $this->movementsOf($this->batches->get(self::ALICE, $batchId)));
         self::assertSame(0, $this->quantity(self::ALICE, Catalog::P1_C, Language::French));
@@ -309,9 +316,9 @@ final class CollectionWritesTest extends TestCase
             Catalog::line(Catalog::P1_C, Catalog::CARD_1, '001', 'C', 3),
             Catalog::line(Catalog::P2_C, Catalog::CARD_2, '002', 'C', 1),
         ], []));
-        $added = ($this->quickEntry)(new RecordQuickEntry(self::ALICE, Catalog::SET, 'fr', '001*3+002', self::REQUEST_1));
+        $added = ($this->quickEntry)(new RecordQuickEntry(self::ALICE, Catalog::SET, 'fr', '001*3+002', self::REQUEST_1))->batchId;
         $this->clock->advance('+1 minute');
-        $removed = ($this->adjust)(new AdjustHolding(self::ALICE, Catalog::P1_C, 'fr', -5, self::REQUEST_2));
+        $removed = ($this->adjust)(new AdjustHolding(self::ALICE, Catalog::P1_C, 'fr', -5, self::REQUEST_2))->batchId;
         self::assertSame([Catalog::P1_C.'|fr|-5|-3'], $this->movementsOf($this->batches->get(self::ALICE, $removed)));
         $this->clock->advance('+1 minute');
 
@@ -352,7 +359,7 @@ final class CollectionWritesTest extends TestCase
 
     public function test_undo_twice_throws_batch_already_undone_without_change(): void
     {
-        $added = ($this->adjust)(new AdjustHolding(self::ALICE, Catalog::P1_C, 'fr', 2, self::REQUEST_1));
+        $added = ($this->adjust)(new AdjustHolding(self::ALICE, Catalog::P1_C, 'fr', 2, self::REQUEST_1))->batchId;
         $this->clock->advance('+1 minute');
         $undoId = ($this->undo)(new UndoBatch(self::ALICE, $added));
         ($this->adjust)(new AdjustHolding(self::ALICE, Catalog::P1_C, 'fr', 4, self::REQUEST_2));
@@ -373,7 +380,7 @@ final class CollectionWritesTest extends TestCase
 
     public function test_undo_of_an_undo_batch_throws_batch_not_undoable_without_change(): void
     {
-        $added = ($this->adjust)(new AdjustHolding(self::ALICE, Catalog::P1_C, 'fr', 2, self::REQUEST_1));
+        $added = ($this->adjust)(new AdjustHolding(self::ALICE, Catalog::P1_C, 'fr', 2, self::REQUEST_1))->batchId;
         $undoId = ($this->undo)(new UndoBatch(self::ALICE, $added));
 
         try {
@@ -389,7 +396,7 @@ final class CollectionWritesTest extends TestCase
 
     public function test_undo_other_users_batch_throws_not_found(): void
     {
-        $bobs = ($this->adjust)(new AdjustHolding(self::BOB, Catalog::P1_C, 'fr', 2, self::REQUEST_1));
+        $bobs = ($this->adjust)(new AdjustHolding(self::BOB, Catalog::P1_C, 'fr', 2, self::REQUEST_1))->batchId;
 
         foreach ([$bobs, BatchId::generate()] as $batchId) {
             try {
@@ -410,7 +417,7 @@ final class CollectionWritesTest extends TestCase
         $this->catalog->willParse(Catalog::SET, '001', new QuickEntryResult([Catalog::line(Catalog::P1_C, Catalog::CARD_1, '001', 'C', 1)], []));
         $lock = 'collection.holdings.'.self::ALICE;
 
-        $added = ($this->quickEntry)(new RecordQuickEntry(strtoupper(self::ALICE), Catalog::SET, 'fr', '001', self::REQUEST_1));
+        $added = ($this->quickEntry)(new RecordQuickEntry(strtoupper(self::ALICE), Catalog::SET, 'fr', '001', self::REQUEST_1))->batchId;
         self::assertSame([$lock], $this->transaction->locks);
         ($this->adjust)(new AdjustHolding(self::ALICE, Catalog::P1_C, 'fr', 1, self::REQUEST_2));
         self::assertSame([$lock, $lock], $this->transaction->locks);

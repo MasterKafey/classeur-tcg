@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Unit\Collection\Application;
 
+use App\Catalog\Application\Query\GetPrintings;
 use App\Catalog\Application\Query\SetSummary;
 use App\Collection\Application\PersonalData\CollectionPersonalData;
 use App\Collection\Domain\Batch;
@@ -138,5 +139,43 @@ final class CollectionPersonalDataTest extends TestCase
             $holding->apply($quantity, new \DateTimeImmutable());
         }
         $this->holdings->save($holding);
+    }
+
+    public function test_export_asks_catalog_each_printing_once(): void
+    {
+        $this->hold(self::ALICE, Catalog::P1_C, Language::French, Catalog::CARD_1, Catalog::SET, 2);
+        $this->hold(self::ALICE, Catalog::P1_C, Language::English, Catalog::CARD_1, Catalog::SET, 1);
+        $batch = Batch::open(self::ALICE, BatchKind::QuickEntry, Catalog::SET, null, new \DateTimeImmutable('2026-12-20 10:00:00+00:00'));
+        $batch->record(Catalog::P1_C, Language::French, 2, 2);
+        $batch->record(Catalog::P1_C, Language::English, 1, 1);
+        $batch->record(Catalog::P2_C, Language::French, 1, 1);
+        $this->batches->add($batch);
+
+        $this->contributor->export(self::ALICE);
+
+        $asked = array_values(array_filter($this->catalog->asked, static fn (object $query): bool => $query instanceof GetPrintings));
+        self::assertCount(1, $asked);
+        self::assertSame([Catalog::P1_C, Catalog::P2_C], $asked[0]->printingIds);
+    }
+
+    public function test_export_fails_when_catalog_does_not_describe_a_printing(): void
+    {
+        $unknown = '0190d000-0000-7000-8000-000000000099';
+        $this->hold(self::ALICE, $unknown, Language::French, Catalog::CARD_1, Catalog::SET, 2);
+
+        $this->expectException(\LogicException::class);
+
+        $this->contributor->export(self::ALICE);
+    }
+
+    public function test_export_fails_when_catalog_does_not_describe_a_moved_printing(): void
+    {
+        $batch = Batch::open(self::ALICE, BatchKind::Adjustment, Catalog::SET, null, new \DateTimeImmutable());
+        $batch->record('0190d000-0000-7000-8000-000000000099', Language::French, -1, 0);
+        $this->batches->add($batch);
+
+        $this->expectException(\LogicException::class);
+
+        $this->contributor->export(self::ALICE);
     }
 }
