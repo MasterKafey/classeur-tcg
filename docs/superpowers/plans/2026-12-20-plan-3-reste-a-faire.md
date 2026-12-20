@@ -32,6 +32,8 @@ Relevés pendant les relectures du plan 3 (collection) et volontairement report�
 - T2 : boucle de lecture / dédoublonnage des identifiants dupliquée.
 - Doublures `Detached` sans `#[\Override]`.
 - Un texte de saisie non chaîne est lu comme vide.
+- Saisie rapide : une quantité collée à un alias non ancré (`034 2ext`, `034 2ghost`, `034 25sr`) est absorbée par la rareté et la ligne passe à ×1. Règle à adopter : couper la quantité si le reste après les chiffres est une rareté, garder le texte entier seulement sinon.
+- `UuidTest::test_generated_id_embeds_current_millisecond_timestamp` échoue parfois dans la suite complète (identifiant en avance d'environ 850 ms sur l'horloge) et passe seul : état du générateur partagé entre tests ou tolérance trop serrée.
 
 ## Processus
 - TDD : l'étape « test qui échoue » a été sautée aux tâches 2 et 8. Pour la tâche 8 (zoom), contrôle par mutation après coup : inverser la condition « moins désactivé à zéro », casser le bouclage des flèches et retirer le rechargement après un 409 font chacun échouer `CardZoom.test.tsx` (détail dans le rapport de correction finale du plan 3).
