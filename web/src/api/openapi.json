@@ -3258,7 +3258,8 @@
                                                         "type": "string",
                                                         "enum": [
                                                             "normal",
-                                                            "foil"
+                                                            "foil",
+                                                            "etched"
                                                         ]
                                                     },
                                                     "mapping": {

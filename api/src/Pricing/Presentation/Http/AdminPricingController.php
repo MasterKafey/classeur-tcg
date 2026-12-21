@@ -154,7 +154,7 @@ final readonly class AdminPricingController
                 new OA\Property(property: 'cardNumber', type: 'string'),
                 new OA\Property(property: 'englishName', type: 'string'),
                 new OA\Property(property: 'rarityCode', type: 'string'),
-                new OA\Property(property: 'finish', type: 'string', enum: ['normal', 'foil']),
+                new OA\Property(property: 'finish', type: 'string', enum: ['normal', 'foil', 'etched']),
                 new OA\Property(property: 'mapping', nullable: true, required: ['productId', 'productName', 'variant', 'origin'], properties: [
                     new OA\Property(property: 'productId', type: 'integer'),
                     new OA\Property(property: 'productName', type: 'string', nullable: true, description: 'Null when the product left the Cardmarket list.'),

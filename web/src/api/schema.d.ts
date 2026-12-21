@@ -3824,7 +3824,7 @@ export interface operations {
                             englishName: string;
                             rarityCode: string;
                             /** @enum {string} */
-                            finish: "normal" | "foil";
+                            finish: "normal" | "foil" | "etched";
                             mapping: {
                                 productId: number;
                                 /** @description Null when the product left the Cardmarket list. */

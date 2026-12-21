@@ -13,7 +13,7 @@ final readonly class PrintingView
 {
     /**
      * @param array<string, string> $cardNames       language => name
-     * @param string                $finish          normal | foil
+     * @param string                $finish          normal | foil | etched
      * @param int                   $raritySortOrder order of the rarity inside its game (lowest first)
      * @param ?int                  $cardmarketId    product id on Cardmarket given by the source, when it knows it
      */
