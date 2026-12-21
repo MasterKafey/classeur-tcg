@@ -150,6 +150,28 @@ final class ParseQuickEntryHandlerTest extends TestCase
         self::assertSame([], $rules->seenSet->finishesOf('002', RarityCode::fromString('C')));
     }
 
+    public function test_a_line_without_printing_becomes_a_rejection_instead_of_a_crash(): void
+    {
+        $set = $this->set();
+        $this->card($set, '001', [['R', Finish::Normal], ['C', Finish::Normal]]);
+        $rules = new ScriptedRules(static fn (): QuickEntryParse => new QuickEntryParse([
+            new QuickEntryLine('001', RarityCode::fromString('R'), 1, Finish::Etched),
+            new QuickEntryLine('001', RarityCode::fromString('SR'), 1),
+            new QuickEntryLine('999', RarityCode::fromString('R'), 1),
+            new QuickEntryLine('001', RarityCode::fromString('C'), 2),
+        ], []));
+
+        $result = $this->handlerWith(new FakeGameModule(rules: $rules))(new ParseQuickEntry($set->id()->toString(), 'x'));
+
+        self::assertSame([
+            ['token' => '001', 'reason' => 'finish_not_in_card'],
+            ['token' => '001', 'reason' => 'rarity_not_in_card'],
+            ['token' => '999', 'reason' => 'unknown_number'],
+        ], $result->rejected);
+        self::assertCount(1, $result->lines);
+        self::assertSame(2, $result->lines[0]['quantity']);
+    }
+
     public function test_piece_limit_uses_the_separators_of_the_game(): void
     {
         $set = $this->set();

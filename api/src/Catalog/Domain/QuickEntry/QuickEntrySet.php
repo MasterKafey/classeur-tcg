@@ -28,6 +28,22 @@ final readonly class QuickEntrySet
         return \array_key_exists($number, $this->raritiesByNumber);
     }
 
+    /** The set's own spelling of a number typed in any case ("clb-662" -> "CLB-662"), null when the set has none. */
+    public function numberMatching(string $typed): ?string
+    {
+        if ($this->hasNumber($typed)) {
+            return $typed;
+        }
+        $lower = mb_strtolower($typed);
+        foreach (array_keys($this->raritiesByNumber) as $number) {
+            if (mb_strtolower((string) $number) === $lower) {
+                return (string) $number;
+            }
+        }
+
+        return null;
+    }
+
     /** @return list<RarityCode> the versions of the number, the most common first; none for an unknown number */
     public function raritiesOf(string $number): array
     {

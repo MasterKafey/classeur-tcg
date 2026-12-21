@@ -15,6 +15,7 @@ use App\Catalog\Domain\Port\RarityRepository;
 use App\Catalog\Domain\Port\SetRepository;
 use App\Catalog\Domain\Printing;
 use App\Catalog\Domain\QuickEntry\QuickEntrySet;
+use App\Catalog\Domain\QuickEntry\RejectionReason;
 use App\Catalog\Domain\Rarity;
 use App\Catalog\Domain\RarityCode;
 use App\Shared\Application\QueryHandler;
@@ -83,8 +84,21 @@ final readonly class ParseQuickEntryHandler implements QueryHandler
         $parse = $rules->parseQuickEntry($text, new QuickEntrySet($raritiesByNumber, $rarities, $finishesByNumber));
 
         $lines = [];
+        $rejected = [];
         foreach ($parse->lines as $line) {
             $code = $line->rarity->toString();
+            $reason = match (true) {
+                !isset($printings[$line->number]) => RejectionReason::UnknownNumber,
+                !isset($printings[$line->number][$code]) => RejectionReason::RarityNotInCard,
+                !isset($printings[$line->number][$code][$line->finish->value]) => RejectionReason::FinishNotInCard,
+                default => null,
+            };
+            if (null !== $reason) {
+                // A game's rules named a version the set does not have: refused like any unknown piece.
+                $rejected[] = ['token' => $line->number, 'reason' => $reason->value];
+                continue;
+            }
+
             $card = $cardsByNumber[$line->number];
             $lines[] = [
                 'printingId' => $printings[$line->number][$code][$line->finish->value]->id()->toString(),
@@ -98,7 +112,6 @@ final readonly class ParseQuickEntryHandler implements QueryHandler
             ];
         }
 
-        $rejected = [];
         foreach ($parse->rejected as $rejection) {
             $rejected[] = ['token' => $rejection->token, 'reason' => $rejection->reason->value];
         }
