@@ -5,6 +5,10 @@
         "excludes": [
             "Kernel.php",
             "Presentation",
+            "Catalog/Infrastructure/Game/Magic/FixtureMagicSource.php",
+            "Catalog/Infrastructure/Game/Magic/ScryfallSource.php",
+            "Catalog/Infrastructure/Game/YuGiOh/FixtureYuGiOhSource.php",
+            "Catalog/Infrastructure/Game/YuGiOh/YgoProDeckSource.php",
             "Catalog/Infrastructure/Http",
             "Catalog/Infrastructure/Logging",
             "Catalog/Infrastructure/Persistence",
