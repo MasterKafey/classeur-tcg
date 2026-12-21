@@ -13,7 +13,7 @@
     "next": "Suivant"
   },
   "languages": { "fr": "Français", "en": "Anglais", "de": "Allemand", "it": "Italien", "es": "Espagnol", "pt": "Portugais" },
-  "nav": { "home": "Accueil", "sets": "Mes extensions", "account": "Mon compte", "admin": "Comptes", "logout": "Se déconnecter" },
+  "nav": { "home": "Accueil", "sets": "Mes extensions", "account": "Mon compte", "admin": "Administration", "logout": "Se déconnecter" },
   "auth": {
     "login": {
       "title": "Connexion",
@@ -97,7 +97,23 @@
     "revoke": "Retirer admin",
     "block": "Bloquer",
     "unblock": "Débloquer",
-    "confirm": "Confirmer ?"
+    "confirm": "Confirmer ?",
+    "tabs": { "label": "Administration", "users": "Comptes", "catalog": "Catalogue", "corrections": "Corrections" },
+    "corrections": {
+      "title": "Corrections de noms",
+      "filter": "Filtre",
+      "filters": { "pending": "En attente", "all": "Toutes" },
+      "status": { "pending": "En attente", "accepted": "Acceptée", "rejected": "Refusée" },
+      "total": "{{count}} proposition(s)",
+      "empty": "Aucune proposition.",
+      "col": { "card": "Carte", "english": "Nom anglais", "change": "Nom actuel → proposé", "language": "Langue", "author": "Auteur", "date": "Date" },
+      "noCurrent": "(aucun)",
+      "deletedAccount": "Compte supprimé",
+      "nameLabel": "Nom proposé",
+      "accept": "Accepter",
+      "reject": "Refuser",
+      "alreadyDecided": "Déjà traitée"
+    }
   },
   "catalog": {
     "title": "Mes extensions",
@@ -264,6 +280,8 @@
     "invalid_printing_id": "Version de carte invalide.",
     "invalid_client_request_id": "Requête invalide (identifiant de requête attendu).",
     "invalid_limit": "Le nombre demandé doit aller de 1 à 50.",
+    "correction_decided": "Déjà traitée",
+    "invalid_name": "Le nom doit faire entre 1 et 100 caractères, sans caractère de contrôle.",
     "last_admin": "Impossible : il doit rester au moins un administrateur actif.",
     "cannot_block_self": "Tu ne peux pas bloquer ton propre compte.",
     "account_not_active": "Seul un compte actif (e-mail confirmé, non bloqué) peut devenir administrateur.",

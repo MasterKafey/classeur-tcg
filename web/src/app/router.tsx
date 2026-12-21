@@ -1,8 +1,10 @@
-import { createBrowserRouter, createMemoryRouter, type RouteObject } from 'react-router-dom';
+import { createBrowserRouter, createMemoryRouter, Navigate, type RouteObject } from 'react-router-dom';
 import { AppShell } from './AppShell';
 import { RequireAdmin } from './RequireAdmin';
 import { RequireAuth } from './RequireAuth';
 import { AccountPage } from '../features/account/AccountPage';
+import { AdminCorrectionsPage } from '../features/admin/AdminCorrectionsPage';
+import { AdminLayout } from '../features/admin/AdminLayout';
 import { AdminUsersPage } from '../features/admin/AdminUsersPage';
 import { AuthLayout } from '../features/auth/AuthLayout';
 import { ConfirmEmailPage } from '../features/auth/ConfirmEmailPage';
@@ -37,7 +39,18 @@ export const routes: RouteObject[] = [
           { path: '/extensions/:setId', element: <BinderPage /> },
           {
             element: <RequireAdmin />,
-            children: [{ path: '/admin/comptes', element: <AdminUsersPage /> }],
+            children: [
+              {
+                element: <AdminLayout />,
+                children: [
+                  { path: '/admin', element: <Navigate to="/admin/corrections" replace /> },
+                  { path: '/admin/comptes', element: <AdminUsersPage /> },
+                  // Placeholder : Task 8 le remplace par les pages d'administration du catalogue.
+                  { path: '/admin/catalogue', element: <p>…</p> },
+                  { path: '/admin/corrections', element: <AdminCorrectionsPage /> },
+                ],
+              },
+            ],
           },
         ],
       },
