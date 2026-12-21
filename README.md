@@ -95,7 +95,7 @@ Les sources sont choisies par les variables `CATALOG_SOURCE` (Yu-Gi-Oh!), `MAGIC
 | `MAGIC_CATALOG_SOURCE` | `scryfall` (défaut) | API publique de Scryfall |
 | `MAGIC_CATALOG_SOURCE` | `fixture` | Jeu synthétique `api/fixtures/catalog/magic/` : l'extension `DMG1` (8 cartes, dont une à deux faces et des finitions foil et gravée), noms inventés. Pour la CI e2e et les démos, sans aucun appel réseau. |
 | `PRICE_SOURCE` | `cardmarket` (défaut) | Fichiers publics de Cardmarket (liste des produits et guide des prix, mis à jour une fois par jour) |
-| `PRICE_SOURCE` | `fixture` | Fichiers Cardmarket synthétiques `api/tests/Fixtures/cardmarket/`, alignés sur les noms de `DEMO1`/`DEMO2`. Pour la CI e2e et les démos, sans aucun appel réseau. |
+| `PRICE_SOURCE` | `fixture` | Fichiers Cardmarket synthétiques `api/fixtures/cardmarket/`, alignés sur les noms de `DEMO1`/`DEMO2`. Pour la CI e2e et les démos, sans aucun appel réseau. |
 
 ```bash
 CATALOG_SOURCE=fixture MAGIC_CATALOG_SOURCE=fixture PRICE_SOURCE=fixture docker compose up -d --wait php worker   # bascule sur les jeux synthétiques

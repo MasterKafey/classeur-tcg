@@ -153,7 +153,7 @@ services:
             $cacheDirectory: '%app.pricing_cache_directory%'
     App\Pricing\Infrastructure\Cardmarket\FixtureCardmarketSource:
         arguments:
-            $directory: '%kernel.project_dir%/tests/Fixtures/cardmarket'
+            $directory: '%kernel.project_dir%/fixtures/cardmarket'
 
     # LegacyImport: the old database of site/, read only, reached only when LEGACY_DATABASE_URL is set (api/.env.local).
     # No Doctrine connection is declared for it: the factory creates it on first use and fails clearly when unset.

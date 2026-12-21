@@ -124,6 +124,22 @@ final class AdminPricingControllerTest extends CatalogApiTestCase
         self::assertSame([['field' => 'expansionId', 'code' => 'invalid_expansion_id']], $this->responseJson()['violations']);
     }
 
+    public function test_an_expansion_id_beyond_a_32_bit_integer_is_a_validation_error_not_a_server_error(): void
+    {
+        $demo1 = $this->loadDemoSets();
+        $this->loginAsAdmin();
+
+        foreach ([2147483648, 9223372036854775807, 0, -1] as $expansionId) {
+            $this->send('PUT', '/api/admin/pricing/sets/'.$demo1.'/expansion', ['expansionId' => $expansionId]);
+            $this->assertProblem(422, 'validation_failed');
+            self::assertSame([['field' => 'expansionId', 'code' => 'invalid_expansion_id']], $this->responseJson()['violations']);
+        }
+        self::assertNull(static::getContainer()->get(SetMarketLinkRepository::class)->get($demo1));
+
+        $this->send('PUT', '/api/admin/pricing/sets/'.$demo1.'/expansion', ['expansionId' => 2147483647]);
+        self::assertResponseStatusCodeSame(204);
+    }
+
     public function test_set_pricing_read_lists_link_candidates_and_mappings(): void
     {
         $demo1 = $this->loadDemoSets();
@@ -160,10 +176,11 @@ final class AdminPricingControllerTest extends CatalogApiTestCase
         $byId = array_column($rows, null, 'printingId');
         self::assertSame(['productId' => 990003, 'productName' => $name, 'variant' => 'foil', 'origin' => 'manual'], $byId[$first->printingId]['mapping']);
         self::assertSame(['printingId', 'cardNumber', 'englishName', 'rarityCode', 'finish', 'mapping'], array_keys($rows[0]));
-        $numbers = array_column($rows, 'cardNumber');
-        $sorted = $numbers;
-        sort($sorted, \SORT_STRING);
-        self::assertSame($sorted, $numbers);
+        // By card number (a card printed in two rarities appears twice, in rarity order).
+        self::assertSame(
+            ['001', '002', '003', '004', '005', '005', '006', '006', '007', '008', '009', '010', '011', '011', '012'],
+            array_column($rows, 'cardNumber'),
+        );
     }
 
     public function test_set_pricing_read_without_product_loaded_has_no_link_and_no_candidate(): void

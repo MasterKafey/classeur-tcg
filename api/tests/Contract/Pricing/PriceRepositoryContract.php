@@ -32,6 +32,19 @@ trait PriceRepositoryContract
         self::assertCount(1, $repository->historyOf(self::P1, new \DateTimeImmutable('2026-01-01')));
     }
 
+    public function test_has_price_on_tells_whether_one_of_the_printings_has_a_price_that_day(): void
+    {
+        $repository = $this->prices();
+        $repository->upsertMany([$this->daily(self::P1, '2026-12-20', 100), $this->daily(self::P2, '2026-12-19', 10)]);
+
+        self::assertTrue($repository->hasPriceOn([self::P1, self::P3], new \DateTimeImmutable('2026-12-20 23:59:00')));
+        self::assertTrue($repository->hasPriceOn([strtoupper(self::P1)], new \DateTimeImmutable('2026-12-20')));
+        self::assertFalse($repository->hasPriceOn([self::P2, self::P3], new \DateTimeImmutable('2026-12-20')));
+        self::assertFalse($repository->hasPriceOn([self::P1], new \DateTimeImmutable('2026-12-21')));
+        self::assertFalse($repository->hasPriceOn([], new \DateTimeImmutable('2026-12-20')));
+        self::assertFalse($repository->hasPriceOn(['not-a-uuid'], new \DateTimeImmutable('2026-12-20')));
+    }
+
     public function test_insert_missing_keeps_existing_prices_and_counts_inserted_rows(): void
     {
         $repository = $this->prices();

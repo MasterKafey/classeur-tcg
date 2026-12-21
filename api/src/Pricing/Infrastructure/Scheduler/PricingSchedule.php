@@ -16,7 +16,9 @@ use Symfony\Contracts\Cache\CacheInterface;
 
 /**
  * Daily prices, consumed by the worker (transport scheduler_pricing): 06:00 Paris, after the catalogue
- * synchronisation (04:00 and 04:30), one refresh per game that has a pricing module.
+ * synchronisation (04:00 and 04:30), one refresh per game that has a pricing module. A second run at 14:00 catches
+ * up a morning run that failed after its retries; it does nothing when the prices of the day are already recorded
+ * (decided by the handler, from the stored prices).
  *
  * Each RefreshPrices is re-sent to the transport of the queued commands (RedispatchMessage): handled inline by the
  * scheduler receiver, a Cardmarket failure would be neither retried nor kept; on the async transport it follows its
@@ -43,6 +45,7 @@ final readonly class PricingSchedule implements ScheduleProviderInterface
 
         foreach ($this->modules->all() as $module) {
             $schedule->add(RecurringMessage::cron('0 6 * * *', new RedispatchMessage(new RefreshPrices($module->code()), $this->transport), $paris));
+            $schedule->add(RecurringMessage::cron('0 14 * * *', new RedispatchMessage(new RefreshPrices($module->code(), skipIfPricedToday: true), $this->transport), $paris));
         }
 
         return $schedule->stateful($this->cache)->processOnlyLastMissedRun(true);

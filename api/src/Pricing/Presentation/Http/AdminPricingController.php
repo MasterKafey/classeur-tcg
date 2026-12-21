@@ -16,6 +16,7 @@ use App\Pricing\Application\Query\ListExpansionProducts;
 use App\Pricing\Application\Query\PrintingMappingView;
 use App\Pricing\Application\Query\SetPricingAdmin;
 use App\Pricing\Domain\PriceVariant;
+use App\Pricing\Domain\SetMarketLink;
 use App\Shared\Application\AsyncCommandBus;
 use App\Shared\Application\CommandBus;
 use App\Shared\Application\QueryBus;
@@ -100,15 +101,15 @@ final readonly class AdminPricingController
     #[OA\Put(summary: 'Choose the Cardmarket expansion of a set by hand', description: 'The link becomes manual: no computation replaces it.')]
     #[OA\Parameter(name: 'setId', in: 'path', required: true, schema: new OA\Schema(type: 'string', format: 'uuid'))]
     #[OA\RequestBody(required: true, content: new OA\JsonContent(required: ['expansionId'], properties: [
-        new OA\Property(property: 'expansionId', type: 'integer', minimum: 1, example: 5123),
+        new OA\Property(property: 'expansionId', type: 'integer', minimum: 1, maximum: SetMarketLink::MAX_EXPANSION_ID, example: 5123),
     ]))]
     #[OA\Response(response: 204, description: 'Link recorded.')]
     #[ProblemDoc(404, 'Unknown set (not_found).')]
-    #[ProblemDoc(422, 'expansionId must be a positive integer (invalid_expansion_id).')]
+    #[ProblemDoc(422, 'expansionId must be a positive 32-bit integer (invalid_expansion_id).')]
     public function linkExpansion(string $setId, Request $request): Response
     {
         $expansionId = RequestBody::fromRequest($request)->int('expansionId');
-        if (null === $expansionId || $expansionId <= 0) {
+        if (null === $expansionId || $expansionId <= 0 || $expansionId > SetMarketLink::MAX_EXPANSION_ID) {
             return Problem::violation('expansionId', 'invalid_expansion_id');
         }
 
@@ -152,7 +153,7 @@ final readonly class AdminPricingController
             new OA\Property(property: 'printings', type: 'array', items: new OA\Items(required: ['printingId', 'cardNumber', 'englishName', 'rarityCode', 'finish', 'mapping'], properties: [
                 new OA\Property(property: 'printingId', type: 'string', format: 'uuid'),
                 new OA\Property(property: 'cardNumber', type: 'string'),
-                new OA\Property(property: 'englishName', type: 'string'),
+                new OA\Property(property: 'englishName', type: 'string', nullable: true, description: 'Null when the card has no English name.'),
                 new OA\Property(property: 'rarityCode', type: 'string'),
                 new OA\Property(property: 'finish', type: 'string', enum: ['normal', 'foil', 'etched']),
                 new OA\Property(property: 'mapping', nullable: true, required: ['productId', 'productName', 'variant', 'origin'], properties: [

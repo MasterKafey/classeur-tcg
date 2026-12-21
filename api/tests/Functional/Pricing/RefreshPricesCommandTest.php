@@ -13,6 +13,7 @@ use Symfony\Component\Console\Tester\CommandTester;
 use Symfony\Component\Messenger\Envelope;
 use Symfony\Component\Messenger\Message\RedispatchMessage;
 use Symfony\Component\Messenger\Stamp\HandledStamp;
+use Symfony\Component\Messenger\Stamp\TransportNamesStamp;
 use Symfony\Component\Scheduler\Generator\MessageContext;
 
 final class RefreshPricesCommandTest extends KernelTestCase
@@ -43,20 +44,26 @@ final class RefreshPricesCommandTest extends KernelTestCase
         self::assertStringContainsString('nope', $tester->getDisplay());
     }
 
-    public function test_the_container_schedule_refreshes_every_game_and_the_worker_handles_it(): void
+    public function test_the_container_schedule_refreshes_every_game_twice_a_day_and_the_worker_handles_it(): void
     {
         $recurring = array_values(self::getContainer()->get(PricingSchedule::class)->getSchedule()->getRecurringMessages());
-        self::assertCount(2, $recurring);
+        self::assertCount(4, $recurring);
         $messages = [];
         foreach ($recurring as $one) {
             $messages[] = iterator_to_array($one->getProvider()->getMessages(new MessageContext('pricing', 'id', $one->getTrigger(), new \DateTimeImmutable())), false)[0];
         }
         // The transport is %app.async_command_transport%: "sync" in tests, "async" elsewhere.
-        $expected = [new RedispatchMessage(new RefreshPrices('yugioh'), 'sync'), new RedispatchMessage(new RefreshPrices('magic'), 'sync')];
+        $expected = [
+            new RedispatchMessage(new RefreshPrices('yugioh'), 'sync'), new RedispatchMessage(new RefreshPrices('magic'), 'sync'),
+            new RedispatchMessage(new RefreshPrices('yugioh', skipIfPricedToday: true), 'sync'), new RedispatchMessage(new RefreshPrices('magic', skipIfPricedToday: true), 'sync'),
+        ];
         self::assertEqualsCanonicalizing($expected, $messages);
 
-        // What the worker does with a message of scheduler_pricing: no bus stamp, so the routable bus picks the default bus.
-        $envelope = self::getContainer()->get('messenger.routable_message_bus')->dispatch(new Envelope($messages[0]));
+        // What the worker does with such a message, without the deprecated RedispatchMessageHandler: the wrapped
+        // command is sent to the named transport, which is the synchronous one here.
+        $message = $messages[0];
+        self::assertInstanceOf(RedispatchMessage::class, $message);
+        $envelope = self::getContainer()->get('messenger.default_bus')->dispatch(new Envelope($message->envelope, [new TransportNamesStamp($message->transportNames)]));
         self::assertNotEmpty($envelope->all(HandledStamp::class));
     }
 

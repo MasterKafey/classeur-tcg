@@ -3730,7 +3730,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemResponse"];
                 };
             };
-            /** @description expansionId must be a positive integer (invalid_expansion_id). */
+            /** @description expansionId must be a positive 32-bit integer (invalid_expansion_id). */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -3821,7 +3821,8 @@ export interface operations {
                             /** Format: uuid */
                             printingId: string;
                             cardNumber: string;
-                            englishName: string;
+                            /** @description Null when the card has no English name. */
+                            englishName: string | null;
                             rarityCode: string;
                             /** @enum {string} */
                             finish: "normal" | "foil" | "etched";

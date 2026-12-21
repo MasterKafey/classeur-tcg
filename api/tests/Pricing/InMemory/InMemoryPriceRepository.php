@@ -36,6 +36,19 @@ final class InMemoryPriceRepository implements PriceRepository
     }
 
     #[\Override]
+    public function hasPriceOn(array $printingIds, \DateTimeImmutable $date): bool
+    {
+        $day = $date->format('Y-m-d');
+        foreach ($printingIds as $printingId) {
+            if (isset($this->prices[strtolower($printingId).'|'.$day])) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    #[\Override]
     public function latestFor(array $printingIds): array
     {
         $wanted = array_flip(array_map(strtolower(...), $printingIds));

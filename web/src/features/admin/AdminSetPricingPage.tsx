@@ -34,7 +34,7 @@ function PrintingRow({
   return (
     <tr>
       <td>{printing.cardNumber}</td>
-      <td>{printing.englishName}</td>
+      <td>{printing.englishName ?? '—'}</td>
       <td>{printing.rarityCode}</td>
       <td>{t(`admin.pricing.finish.${printing.finish}`, { defaultValue: printing.finish })}</td>
       <td>{mapping ? (mapping.productName ?? `#${mapping.productId}`) : t('admin.pricing.noMapping')}</td>

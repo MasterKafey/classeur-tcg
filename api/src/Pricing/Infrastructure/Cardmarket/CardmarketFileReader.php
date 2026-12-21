@@ -102,19 +102,22 @@ final readonly class CardmarketFileReader
     private function products(string $path, string $game): \Generator
     {
         $skipped = 0;
-        foreach ($this->items($path, self::PRODUCTS) as $product) {
-            $id = $product['idProduct'] ?? null;
-            $name = $product['name'] ?? null;
-            $expansionId = $product['idExpansion'] ?? null;
-            if (!\is_int($id) || $id <= 0 || !\is_string($name) || '' === trim($name) || !\is_int($expansionId) || $expansionId <= 0) {
-                ++$skipped;
-                continue;
+        try {
+            foreach ($this->items($path, self::PRODUCTS) as $product) {
+                $id = $product['idProduct'] ?? null;
+                $name = $product['name'] ?? null;
+                $expansionId = $product['idExpansion'] ?? null;
+                if (!\is_int($id) || $id <= 0 || !\is_string($name) || '' === trim($name) || !\is_int($expansionId) || $expansionId <= 0) {
+                    ++$skipped;
+                    continue;
+                }
+
+                yield new MarketProduct($game, ProductId::fromInt($id), $name, $expansionId);
             }
-
-            yield new MarketProduct($game, ProductId::fromInt($id), $name, $expansionId);
+        } finally {
+            // Also when the reader stops early or the file is unreadable.
+            $this->logSkipped($path, $skipped);
         }
-
-        $this->logSkipped($path, $skipped);
     }
 
     /**
@@ -123,21 +126,23 @@ final readonly class CardmarketFileReader
     private function entries(string $path): \Generator
     {
         $skipped = 0;
-        foreach ($this->items($path, self::PRICE_GUIDES) as $entry) {
-            $id = $entry['idProduct'] ?? null;
-            if (!\is_int($id) || $id <= 0) {
-                ++$skipped;
-                continue;
+        try {
+            foreach ($this->items($path, self::PRICE_GUIDES) as $entry) {
+                $id = $entry['idProduct'] ?? null;
+                if (!\is_int($id) || $id <= 0) {
+                    ++$skipped;
+                    continue;
+                }
+
+                yield new GuideEntry(
+                    $id,
+                    Price::fromEuros($entry['avg'] ?? null, $entry['low'] ?? null, $entry['trend'] ?? null, $entry['avg1'] ?? null, $entry['avg7'] ?? null, $entry['avg30'] ?? null),
+                    Price::fromEuros($entry['avg-foil'] ?? null, $entry['low-foil'] ?? null, $entry['trend-foil'] ?? null, $entry['avg1-foil'] ?? null, $entry['avg7-foil'] ?? null, $entry['avg30-foil'] ?? null),
+                );
             }
-
-            yield new GuideEntry(
-                $id,
-                Price::fromEuros($entry['avg'] ?? null, $entry['low'] ?? null, $entry['trend'] ?? null, $entry['avg1'] ?? null, $entry['avg7'] ?? null, $entry['avg30'] ?? null),
-                Price::fromEuros($entry['avg-foil'] ?? null, $entry['low-foil'] ?? null, $entry['trend-foil'] ?? null, $entry['avg1-foil'] ?? null, $entry['avg7-foil'] ?? null, $entry['avg30-foil'] ?? null),
-            );
+        } finally {
+            $this->logSkipped($path, $skipped);
         }
-
-        $this->logSkipped($path, $skipped);
     }
 
     /**

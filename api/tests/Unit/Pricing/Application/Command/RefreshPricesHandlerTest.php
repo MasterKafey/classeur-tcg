@@ -305,6 +305,53 @@ final class RefreshPricesHandlerTest extends TestCase
         self::assertSame(150, $history[0]->price->trend);
     }
 
+    public function test_a_catch_up_refresh_does_nothing_when_the_prices_of_today_are_recorded(): void
+    {
+        $this->refresh(new RefreshPrices(self::GAME));
+        $this->source->entries = [$this->entry(11, 5555)];
+
+        $this->refresh(new RefreshPrices(self::GAME, skipIfPricedToday: true));
+
+        self::assertSame(1, $this->source->priceGuideCalls);
+        self::assertSame(1, $this->source->productListCalls);
+        self::assertSame(100, $this->trends($this->prices->latestFor(['p-a1']))['p-a1']);
+        self::assertSame([['game' => self::GAME, 'date' => '2026-12-20']], $this->logger->contextsOf('pricing.already_priced'));
+        self::assertCount(1, $this->logger->contextsOf('pricing.refreshed'));
+    }
+
+    public function test_a_catch_up_refresh_runs_when_only_older_prices_are_recorded(): void
+    {
+        $this->source->guideDate = '2026-12-19';
+        $this->refresh(new RefreshPrices(self::GAME));
+        $this->source->guideDate = '2026-12-20';
+        $this->source->entries = [$this->entry(11, 5555)];
+
+        $this->refresh(new RefreshPrices(self::GAME, skipIfPricedToday: true));
+
+        self::assertSame(2, $this->source->priceGuideCalls);
+        self::assertSame(5555, $this->trends($this->prices->latestFor(['p-a1']))['p-a1']);
+        self::assertSame([], $this->logger->contextsOf('pricing.already_priced'));
+    }
+
+    public function test_the_day_of_the_catch_up_is_the_day_in_paris(): void
+    {
+        $this->refresh(new RefreshPrices(self::GAME));
+
+        // 23:30 UTC on the 19th is already the 20th in Paris.
+        $this->refresh(new RefreshPrices(self::GAME, skipIfPricedToday: true), now: '2026-12-19 23:30:00 UTC');
+
+        self::assertSame(1, $this->source->priceGuideCalls);
+        self::assertCount(1, $this->logger->contextsOf('pricing.already_priced'));
+    }
+
+    public function test_a_plain_refresh_runs_even_when_the_prices_of_today_are_recorded(): void
+    {
+        $this->refresh(new RefreshPrices(self::GAME));
+        $this->refresh(new RefreshPrices(self::GAME));
+
+        self::assertSame(2, $this->source->priceGuideCalls);
+    }
+
     public function test_prices_are_written_by_batches_of_1000(): void
     {
         $spy = new class(new InMemoryPriceRepository()) implements PriceRepository {
@@ -324,6 +371,11 @@ final class RefreshPricesHandlerTest extends TestCase
             public function insertMissing(array $prices): int
             {
                 return $this->inner->insertMissing($prices);
+            }
+
+            public function hasPriceOn(array $printingIds, \DateTimeImmutable $date): bool
+            {
+                return $this->inner->hasPriceOn($printingIds, $date);
             }
 
             public function latestFor(array $printingIds): array
@@ -415,7 +467,7 @@ final class RefreshPricesHandlerTest extends TestCase
         $this->source->entries = [$this->entry(71, 700), $this->entry(72, 800)];
     }
 
-    private function refresh(RefreshPrices $command, ?FixedPricingModules $modules = null): void
+    private function refresh(RefreshPrices $command, ?FixedPricingModules $modules = null, string $now = '2026-12-20 06:00:00'): void
     {
         $handler = new RefreshPricesHandler(
             $modules ?? FixedPricingModules::yugioh(),
@@ -427,7 +479,7 @@ final class RefreshPricesHandlerTest extends TestCase
             $this->mappings,
             $this->prices,
             $this->logger,
-            new FrozenClock('2026-12-20 06:00:00'),
+            new FrozenClock($now),
         );
         $handler($command);
     }

@@ -60,6 +60,17 @@ final class PriceQueriesTest extends TestCase
         self::assertNull($views[self::P2]->trend);
     }
 
+    public function test_latest_prices_accept_mixed_case_identifiers_and_are_keyed_in_lower_case(): void
+    {
+        $this->map(self::P1);
+        $this->price(self::P1, '2026-12-20', new Price(null, null, 100, null, null, null));
+
+        $views = (new GetLatestPricesHandler($this->mappings, $this->prices))(new GetLatestPrices([strtoupper(self::P1), self::P1]));
+
+        self::assertSame([self::P1], array_keys($views));
+        self::assertSame(100, $views[self::P1]->trend);
+    }
+
     public function test_reference_falls_back_to_avg30_then_avg(): void
     {
         $this->map(self::P1);

@@ -3039,6 +3039,7 @@
                                     "expansionId": {
                                         "type": "integer",
                                         "example": 5123,
+                                        "maximum": 2147483647,
                                         "minimum": 1
                                     }
                                 },
@@ -3062,7 +3063,7 @@
                         }
                     },
                     "422": {
-                        "description": "expansionId must be a positive integer (invalid_expansion_id).",
+                        "description": "expansionId must be a positive 32-bit integer (invalid_expansion_id).",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -3249,7 +3250,9 @@
                                                         "type": "string"
                                                     },
                                                     "englishName": {
-                                                        "type": "string"
+                                                        "description": "Null when the card has no English name.",
+                                                        "type": "string",
+                                                        "nullable": true
                                                     },
                                                     "rarityCode": {
                                                         "type": "string"

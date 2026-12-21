@@ -177,6 +177,30 @@ final class ValueControllerTest extends CollectionApiTestCase
         }
     }
 
+    public function test_history_covers_90_days_by_default(): void
+    {
+        $demo1 = $this->loadDemoSets();
+        $this->loginAsMember();
+        $first = $this->printingOf($demo1, '001');
+        $this->map($demo1, $first);
+        $this->quickEntry($demo1, '001*1');
+        $this->price($first, '-91 days', new Price(null, null, 100, null, null, null));
+        $this->price($first, '-89 days', new Price(null, null, 200, null, null, null));
+
+        $this->client->request('GET', '/api/collection/value/history');
+
+        self::assertSame([['date' => $this->day('-89 days'), 'valueCents' => 200]], $this->responseList());
+    }
+
+    public function test_history_of_a_set_id_given_as_a_list_is_not_found(): void
+    {
+        $this->loginAsMember();
+
+        $this->client->request('GET', '/api/collection/value/history?setId[]=x');
+
+        $this->assertProblem(404, 'not_found');
+    }
+
     public function test_history_of_a_malformed_set_id_is_not_found(): void
     {
         $this->loginAsMember();

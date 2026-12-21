@@ -48,6 +48,20 @@ final class DbalPriceRepository implements PriceRepository
     }
 
     #[\Override]
+    public function hasPriceOn(array $printingIds, \DateTimeImmutable $date): bool
+    {
+        $ids = $this->uuids($printingIds);
+        if ([] === $ids) {
+            return false;
+        }
+
+        return (bool) $this->connection()->fetchOne(
+            'SELECT EXISTS (SELECT 1 FROM pricing_daily_price WHERE date = CAST(:day AS date) AND printing_id = ANY (CAST(:ids AS uuid[])))',
+            ['day' => $date->format('Y-m-d'), 'ids' => $this->uuidArray($ids)],
+        );
+    }
+
+    #[\Override]
     public function latestFor(array $printingIds): array
     {
         $ids = $this->uuids($printingIds);

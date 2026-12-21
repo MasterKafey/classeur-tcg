@@ -55,6 +55,14 @@ describe("Cotes d'une extension", () => {
     expect(within(row).getByText('manuel')).toBeInTheDocument();
   });
 
+  it('affiche « — » pour une version sans nom anglais', async () => {
+    mockApi(base({ ...PRICING, printings: [{ ...PRINTING, englishName: null }] }));
+    renderRoute('/admin/catalogue/set-1');
+
+    const row = (await screen.findByText('001')).closest('tr') as HTMLElement;
+    expect(within(row).getByText('—')).toBeInTheDocument();
+  });
+
   it('« Lier » envoie PUT expansion {expansionId}', async () => {
     const api = mockApi({ ...base(), ['PUT ' + EXPANSION]: reply.empty() });
     renderRoute('/admin/catalogue/set-1');

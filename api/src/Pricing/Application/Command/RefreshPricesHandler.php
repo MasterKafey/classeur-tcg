@@ -37,6 +37,9 @@ use App\Shared\Domain\Clock;
  *    printing, with the fields of its variant, written by batches (idempotent upsert: no enclosing transaction).
  * 4. pricing.refreshed is logged.
  *
+ * The catch-up run (skipIfPricedToday) does nothing, and logs pricing.already_priced, when a mapped printing of the
+ * targeted sets already has a price of today: the morning run succeeded.
+ *
  * PriceSourceUnavailable propagates (the worker retries the message); the prices already recorded stay as they
  * are, and a partial write of the same day is overwritten by the next run.
  */
@@ -71,6 +74,11 @@ final readonly class RefreshPricesHandler implements CommandHandler
         }
 
         $setIds = $this->targetedSets($module->code(), $command->setIds);
+        if ($command->skipIfPricedToday && $this->pricedToday($setIds)) {
+            $this->logger->info('pricing.already_priced', ['game' => $module->code(), 'date' => $this->today()->format('Y-m-d')]);
+
+            return;
+        }
         if ([] !== $setIds) {
             // Nothing followed for this game: its (possibly large) product list is not worth loading.
             $this->loadProducts($module);
@@ -89,6 +97,32 @@ final readonly class RefreshPricesHandler implements CommandHandler
             'priced' => $priced,
             'unmatchedCards' => $unmatchedCards,
         ]);
+    }
+
+    /**
+     * Decided from the stored prices: has any printing mapped in these sets a price of today?
+     *
+     * @param list<string> $setIds
+     */
+    private function pricedToday(array $setIds): bool
+    {
+        if ([] === $setIds) {
+            return false;
+        }
+        $printingIds = array_map(
+            static fn (PriceMapping $mapping): string => $mapping->printingId(),
+            $this->mappings->ofSets($setIds),
+        );
+
+        return $this->prices->hasPriceOn($printingIds, $this->today());
+    }
+
+    /**
+     * The date of the price guides is a Paris date.
+     */
+    private function today(): \DateTimeImmutable
+    {
+        return $this->clock->now()->setTimezone(new \DateTimeZone('Europe/Paris'));
     }
 
     private function loadProducts(PricingModule $module): void

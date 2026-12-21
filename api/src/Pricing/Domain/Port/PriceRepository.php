@@ -26,6 +26,13 @@ interface PriceRepository
     public function insertMissing(array $prices): int;
 
     /**
+     * Whether at least one of these printings has a price on that day (the time of the date is ignored).
+     *
+     * @param list<string> $printingIds
+     */
+    public function hasPriceOn(array $printingIds, \DateTimeImmutable $date): bool;
+
+    /**
      * @param list<string> $printingIds
      *
      * @return array<string, DailyPrice> printing identifier => its most recent price; unpriced printings are absent

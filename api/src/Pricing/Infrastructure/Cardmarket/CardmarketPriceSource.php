@@ -17,7 +17,7 @@ use Symfony\Contracts\HttpClient\HttpClientInterface;
  * client (project User-Agent, per-host delay of ThrottledHttpClient).
  *
  * Respect of the source: each file is downloaded at most once every 20 hours and kept on disk. The body is
- * streamed to "<file>.tmp", checked, then renamed over the cache: an interrupted or invalid download never
+ * streamed to a temporary file of its own in the same directory, checked, then renamed over the cache: an interrupted or invalid download never
  * replaces the previous file.
  */
 final readonly class CardmarketPriceSource implements PriceSource
@@ -62,18 +62,33 @@ final readonly class CardmarketPriceSource implements PriceSource
         clearstatcache(true, $path);
         $modifiedAt = is_file($path) ? filemtime($path) : false;
         if (false !== $modifiedAt && $modifiedAt > $this->clock->now()->modify(self::MAX_AGE)->getTimestamp()) {
-            return $path;
+            if ($this->isReadable($path, $list)) {
+                return $path;
+            }
+            // A damaged cache would be served for 20 hours: it is removed and downloaded once again.
+            unlink($path);
         }
 
-        $temporary = $path.'.tmp';
+        if (!is_dir($this->cacheDirectory) && !mkdir($this->cacheDirectory, 0o775, true) && !is_dir($this->cacheDirectory)) {
+            throw new PriceSourceUnavailable(\sprintf('Cannot create the Cardmarket cache directory "%s".', $this->cacheDirectory));
+        }
+        // A name of its own: two simultaneous downloads (worker and console) never write the same file.
+        $temporary = tempnam($this->cacheDirectory, basename($path).'.');
+        if (false === $temporary) {
+            throw new PriceSourceUnavailable(\sprintf('Cannot create a temporary file in "%s".', $this->cacheDirectory));
+        }
+        $published = false;
         try {
             $this->download($url, $temporary);
             $this->reader->check($temporary, $list);
-            if (!rename($temporary, $path)) {
+            // tempnam() creates the file private to its owner.
+            chmod($temporary, 0o644);
+            $published = rename($temporary, $path);
+            if (!$published) {
                 throw new PriceSourceUnavailable(\sprintf('Cannot replace the cached Cardmarket file "%s".', basename($path)));
             }
         } finally {
-            if (is_file($temporary)) {
+            if (!$published) {
                 unlink($temporary);
             }
         }
@@ -84,14 +99,24 @@ final readonly class CardmarketPriceSource implements PriceSource
     }
 
     /**
+     * @param CardmarketFileReader::PRODUCTS|CardmarketFileReader::PRICE_GUIDES $list
+     */
+    private function isReadable(string $path, string $list): bool
+    {
+        try {
+            $this->reader->check($path, $list);
+        } catch (PriceSourceUnavailable) {
+            return false;
+        }
+
+        return true;
+    }
+
+    /**
      * @throws PriceSourceUnavailable
      */
     private function download(string $url, string $temporary): void
     {
-        if (!is_dir($this->cacheDirectory) && !mkdir($this->cacheDirectory, 0o775, true) && !is_dir($this->cacheDirectory)) {
-            throw new PriceSourceUnavailable(\sprintf('Cannot create the Cardmarket cache directory "%s".', $this->cacheDirectory));
-        }
-
         $handle = null;
         try {
             $response = $this->client->request('GET', $url, ['buffer' => false, 'max_duration' => self::MAX_DURATION_SECONDS]);
