@@ -18,7 +18,7 @@ final class MagicQuickEntryParserTest extends TestCase
 {
     private const FIXTURE = __DIR__.'/../../../../Fixtures/quick-entry/magic.json';
 
-    /** The test set: 123 and 123a (normal, foil), 123e (normal), 45 (all three finishes), 3 (foil only), 7★ and CLB-662. */
+    /** The test set: 123 and 123a (normal, foil), 123e (normal), 2 (normal), 45 (all three finishes), 3 (foil only), 7★ and CLB-662. */
     private function set(): QuickEntrySet
     {
         $r = RarityCode::fromString(...);
@@ -29,6 +29,7 @@ final class MagicQuickEntryParserTest extends TestCase
             '123a' => [$r('U')],
             '123e' => [$r('C')],
             '45' => [$r('R')],
+            '2' => [$r('C')],
             '3' => [$r('C')],
             '7★' => [$r('M')],
             'CLB-662' => [$r('R')],
@@ -39,6 +40,7 @@ final class MagicQuickEntryParserTest extends TestCase
             '123a' => ['U' => [Finish::Normal, Finish::Foil]],
             '123e' => ['C' => [Finish::Normal]],
             '45' => ['R' => [Finish::Normal, Finish::Foil, Finish::Etched]],
+            '2' => ['C' => [Finish::Normal]],
             '3' => ['C' => [Finish::Foil]],
             '7★' => ['M' => [Finish::Normal]],
             'CLB-662' => ['R' => [Finish::Normal, Finish::Foil]],
@@ -85,6 +87,20 @@ final class MagicQuickEntryParserTest extends TestCase
     public function test_named_case(string $text, array $expected): void
     {
         self::assertSame($expected, $this->plain((new MagicRules())->parseQuickEntry($text, $this->set())));
+    }
+
+    public function test_a_spaced_marker_reads_the_leading_quantity_when_the_number_is_not_in_the_set(): void
+    {
+        $set = new QuickEntrySet(
+            ['A9' => [RarityCode::fromString('C')]],
+            (new MagicRules())->rarities(),
+            ['A9' => ['C' => [Finish::Normal]]],
+        );
+
+        foreach (['2 x A9', '2x A9', '2* A9'] as $text) {
+            $lines = (new MagicRules())->parseQuickEntry($text, $set)->lines;
+            self::assertSame([['A9', 2]], array_map(static fn (QuickEntryLine $line): array => [$line->number, $line->quantity], $lines), $text);
+        }
     }
 
     public function test_the_separators_split_plus_comma_semicolon_and_newline(): void

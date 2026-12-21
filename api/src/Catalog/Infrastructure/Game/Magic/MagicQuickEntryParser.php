@@ -21,6 +21,7 @@ final class MagicQuickEntryParser
     public const SEPARATORS = '/[+\n,;]/u';
     private const TRAILING_QUANTITY = '/^(.*?)\s*[*x×]\s*(\d+)$/u';
     private const LEADING_QUANTITY = '/^(\d+)\s*[*x×]\s*(.+)$/u';
+    private const GLUED_LEADING_QUANTITY = '/^\d+[*x×]\s+\S/u';
     private const TRAILING_FINISH = '/^(.+?)\s*(foil|f|etched|e)$/u';
     private const NUMBER_AND_WORD = '/^(\S+)\s+\S+$/u';
 
@@ -71,33 +72,41 @@ final class MagicQuickEntryParser
     }
 
     /**
-     * The readings of a lowercase piece, most literal first: the whole text, then a trailing quantity
-     * ("45 e x2"), then a leading one ("2x 45"). The first that names a number of the set wins.
+     * The readings of a lowercase piece: the whole text, else a trailing quantity ("45 e x2") and a leading one
+     * ("2x 45"). When both name a number of the set, a marker glued to a leading integer and followed by a space
+     * ("2x 123", "2* 123") means the leading quantity; anything else ("2 x 123", "123*2") the trailing one.
      *
      * @return array{string, ?Finish, int}|RejectionReason
      */
     private function read(string $piece, QuickEntrySet $set): array|RejectionReason
     {
-        $candidates = [[$piece, 1]];
-        if (1 === preg_match(self::TRAILING_QUANTITY, $piece, $m)) {
-            $candidates[] = [$m[1], (int) $m[2]];
-        }
-        if (1 === preg_match(self::LEADING_QUANTITY, $piece, $m)) {
-            $candidates[] = [$m[2], (int) $m[1]];
+        $whole = $this->numberAndFinish($piece, $set);
+        if (\is_array($whole)) {
+            return [$whole[0], $whole[1], 1];
         }
 
-        $reason = RejectionReason::UnknownNumber;
-        foreach ($candidates as [$rest, $quantity]) {
-            $found = $this->numberAndFinish($rest, $set);
-            if (\is_array($found)) {
-                return [$found[0], $found[1], $quantity];
-            }
-            if (RejectionReason::UnknownNumber !== $found) {
-                $reason = $found;
+        $trailing = 1 === preg_match(self::TRAILING_QUANTITY, $piece, $m) ? [$this->numberAndFinish($m[1], $set), (int) $m[2]] : null;
+        $leading = 1 === preg_match(self::LEADING_QUANTITY, $piece, $m) ? [$this->numberAndFinish($m[2], $set), (int) $m[1]] : null;
+        $trailingOk = null !== $trailing && \is_array($trailing[0]);
+        $leadingOk = null !== $leading && \is_array($leading[0]);
+
+        if ($trailingOk && $leadingOk && 1 === preg_match(self::GLUED_LEADING_QUANTITY, $piece)) {
+            $trailingOk = false;
+        }
+        if ($trailingOk) {
+            return [$trailing[0][0], $trailing[0][1], $trailing[1]];
+        }
+        if ($leadingOk) {
+            return [$leading[0][0], $leading[0][1], $leading[1]];
+        }
+
+        foreach ([$whole, $trailing[0] ?? null, $leading[0] ?? null] as $failure) {
+            if ($failure instanceof RejectionReason && RejectionReason::UnknownNumber !== $failure) {
+                return $failure;
             }
         }
 
-        return $reason;
+        return RejectionReason::UnknownNumber;
     }
 
     /**

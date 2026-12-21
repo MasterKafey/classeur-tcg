@@ -5,9 +5,6 @@
   {"name": "45 etched*2", "text": "45 etched*2", "expected": {"lines": [{"number": "45", "rarityCode": "R", "quantity": 2, "finish": "etched"}], "rejected": []}},
   {"name": "45 e x2", "text": "45 e x2", "expected": {"lines": [{"number": "45", "rarityCode": "R", "quantity": 2, "finish": "etched"}], "rejected": []}},
   {"name": "45 E×3 : majuscules", "text": "45 E×3", "expected": {"lines": [{"number": "45", "rarityCode": "R", "quantity": 3, "finish": "etched"}], "rejected": []}},
-  {"name": "2x 123 : quantité en tête", "text": "2x 123", "expected": {"lines": [{"number": "123", "rarityCode": "C", "quantity": 2, "finish": "normal"}], "rejected": []}},
-  {"name": "2 x 123", "text": "2 x 123", "expected": {"lines": [{"number": "123", "rarityCode": "C", "quantity": 2, "finish": "normal"}], "rejected": []}},
-  {"name": "2* 123", "text": "2* 123", "expected": {"lines": [{"number": "123", "rarityCode": "C", "quantity": 2, "finish": "normal"}], "rejected": []}},
   {"name": "2x 45 f : quantité en tête et finition", "text": "2x 45 f", "expected": {"lines": [{"number": "45", "rarityCode": "R", "quantity": 2, "finish": "foil"}], "rejected": []}},
   {"name": "123A : casse, orthographe du set", "text": "123A", "expected": {"lines": [{"number": "123a", "rarityCode": "U", "quantity": 1, "finish": "normal"}], "rejected": []}},
   {"name": "123e : numéro à lettre finale e lu comme numéro", "text": "123e", "expected": {"lines": [{"number": "123e", "rarityCode": "C", "quantity": 1, "finish": "normal"}], "rejected": []}},
@@ -27,5 +24,12 @@
   {"name": "123*999", "text": "123*999", "expected": {"lines": [{"number": "123", "rarityCode": "C", "quantity": 999, "finish": "normal"}], "rejected": []}},
   {"name": "mélange de séparateurs", "text": "123+123a f,45 e*2;7★\n3", "expected": {"lines": [{"number": "123", "rarityCode": "C", "quantity": 1, "finish": "normal"}, {"number": "123a", "rarityCode": "U", "quantity": 1, "finish": "foil"}, {"number": "45", "rarityCode": "R", "quantity": 2, "finish": "etched"}, {"number": "7★", "rarityCode": "M", "quantity": 1, "finish": "normal"}, {"number": "3", "rarityCode": "C", "quantity": 1, "finish": "foil"}], "rejected": []}},
   {"name": "mélange avec rejets", "text": "123+999,123 shiny;3 e", "expected": {"lines": [{"number": "123", "rarityCode": "C", "quantity": 1, "finish": "normal"}], "rejected": [{"token": "999", "reason": "unknown_number"}, {"token": "123 shiny", "reason": "unknown_finish"}, {"token": "3 e", "reason": "finish_not_in_card"}]}},
-  {"name": "pièces vides ignorées", "text": "+ ,;;123 ;\n", "expected": {"lines": [{"number": "123", "rarityCode": "C", "quantity": 1, "finish": "normal"}], "rejected": []}}
+  {"name": "pièces vides ignorées", "text": "+ ,;;123 ;\n", "expected": {"lines": [{"number": "123", "rarityCode": "C", "quantity": 1, "finish": "normal"}], "rejected": []}},
+  {"name": "2x 123 : quantité en tête collée, le numéro 2 existe", "text": "2x 123", "expected": {"lines": [{"number": "123", "rarityCode": "C", "quantity": 2, "finish": "normal"}], "rejected": []}},
+  {"name": "2* 123 : quantité en tête collée, le numéro 2 existe", "text": "2* 123", "expected": {"lines": [{"number": "123", "rarityCode": "C", "quantity": 2, "finish": "normal"}], "rejected": []}},
+  {"name": "2× 123", "text": "2× 123", "expected": {"lines": [{"number": "123", "rarityCode": "C", "quantity": 2, "finish": "normal"}], "rejected": []}},
+  {"name": "2 x 123 : espaces des deux côtés, le numéro 2 existe donc carte 2", "text": "2 x 123", "expected": {"lines": [{"number": "2", "rarityCode": "C", "quantity": 123, "finish": "normal"}], "rejected": []}},
+  {"name": "3x 45 f : quantité en tête et finition", "text": "3x 45 f", "expected": {"lines": [{"number": "45", "rarityCode": "R", "quantity": 3, "finish": "foil"}], "rejected": []}},
+  {"name": "2*123 : collé sans espace, lecture finale", "text": "2*123", "expected": {"lines": [{"number": "2", "rarityCode": "C", "quantity": 123, "finish": "normal"}], "rejected": []}},
+  {"name": "123*2 : lecture finale", "text": "123*2", "expected": {"lines": [{"number": "123", "rarityCode": "C", "quantity": 2, "finish": "normal"}], "rejected": []}}
 ]
