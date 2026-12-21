@@ -10,6 +10,7 @@ use App\Catalog\Application\Query\FindSetByCode;
 use App\Catalog\Application\Query\GetSetPrintings;
 use App\Catalog\Application\Query\PrintingView;
 use App\Catalog\Application\Query\SetSummary;
+use App\Collection\Application\Command\ImportHoldings;
 use App\Collection\Application\Query\GetSetHoldings;
 use App\Collection\Application\Query\HoldingView;
 use App\Collection\Domain\Port\FollowedSetRepository;
@@ -121,6 +122,19 @@ final class ImportLegacyCommandTest extends KernelTestCase
         self::assertSame(2, $tester->execute(['--user' => self::EMAIL]));
         self::assertStringContainsString('DEMO1 001 UR ×1 (rareté absente)', $tester->getDisplay());
         self::assertSame([['001', 'C', 'fr', 2], ['005', 'UR', 'fr', 1]], $this->holdings($this->set('DEMO1')->id));
+    }
+
+    public function test_fewer_copies_imported_than_in_the_old_site_exit_2_with_a_warning(): void
+    {
+        // An earlier import brought DEMO1 001 C with fewer copies than the old site now holds.
+        self::getContainer()->get(CommandBus::class)->dispatch(new ImportHoldings($this->userId, [
+            ['printingId' => $this->printing($this->set('DEMO1')->id, '001', 'C')->printingId, 'language' => 'fr', 'quantity' => 1],
+        ]));
+
+        $tester = $this->tester();
+
+        self::assertSame(2, $tester->execute(['--user' => self::EMAIL]));
+        self::assertStringContainsString("DEMO1 : 3 exemplaires dans l'ancien site, 2 repris", (string) preg_replace('/\s+/', ' ', $tester->getDisplay()));
     }
 
     public function test_an_unknown_user_exits_1_without_writing(): void

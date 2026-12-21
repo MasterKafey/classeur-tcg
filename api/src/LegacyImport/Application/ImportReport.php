@@ -43,10 +43,18 @@ final readonly class ImportReport
     }
 
     /**
-     * Every holding of the old site found its printing.
+     * Every holding of the old site found its printing, and every set has as many copies imported as the old site.
      */
     public function isComplete(): bool
     {
-        return [] === $this->unmatched;
+        return [] === $this->unmatched && [] === $this->incompleteSets();
+    }
+
+    /**
+     * @return list<SetReport> the sets whose imported copies differ from those of the old site
+     */
+    public function incompleteSets(): array
+    {
+        return array_values(array_filter($this->sets, static fn (SetReport $set): bool => !$set->isComplete()));
     }
 }

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\LegacyImport\Presentation\Console;
 
+use App\LegacyImport\Application\CollectionImportFailed;
 use App\LegacyImport\Application\ImportLegacyData;
 use App\LegacyImport\Application\ImportRefused;
 use App\LegacyImport\Application\ImportReport;
@@ -28,7 +29,7 @@ use Symfony\Component\Console\Style\SymfonyStyle;
           <info>php %command.full_name% --user=moi@exemple.fr --dry-run</info>
           <info>php %command.full_name% --user=moi@exemple.fr</info>
 
-        Codes de sortie : 0 tout est repris, 1 reprise impossible (rien n'est écrit), 2 des lignes ne sont pas rapprochées.
+        Codes de sortie : 0 tout est repris, 1 reprise impossible (rien n'est écrit), 2 des lignes ne sont pas rapprochées ou des exemplaires manquent.
         HELP,
 )]
 final readonly class ImportLegacyCommand
@@ -55,6 +56,10 @@ final readonly class ImportLegacyCommand
             $report = ($this->import)($user, $legacyUser, $dryRun);
         } catch (ImportRefused|LegacySourceNotConfigured $refused) {
             $io->error($refused->getMessage());
+
+            return Command::FAILURE;
+        } catch (CollectionImportFailed $failed) {
+            $io->error('La reprise de la collection a échoué : '.$failed->getMessage());
 
             return Command::FAILURE;
         }
@@ -89,6 +94,10 @@ final readonly class ImportLegacyCommand
             $io->text(\sprintf('Extensions Cardmarket liées : %s.', implode(', ', $report->linkedSets)));
         }
 
+        foreach ($report->incompleteSets() as $set) {
+            $io->warning(\sprintf("%s : %d exemplaires dans l'ancien site, %d repris.", $set->code, $set->legacyCopies, $set->importedCopies));
+        }
+
         if ([] !== $report->unmatched) {
             $io->section('Lignes non rapprochées');
             $io->listing(array_map(strval(...), $report->unmatched));
@@ -103,7 +112,9 @@ final readonly class ImportLegacyCommand
         if ($report->isComplete()) {
             $io->success([$total, \sprintf('Tous les exemplaires sont repris (%d).', $report->legacyCopies())]);
         } else {
-            $io->warning([$total, 'Des lignes ne sont pas rapprochées : elles sont listées ci-dessus.']);
+            $io->warning([$total, [] === $report->unmatched
+                ? "Des extensions n'ont pas autant d'exemplaires repris que dans l'ancien site : elles sont signalées ci-dessus."
+                : 'Des lignes ne sont pas rapprochées : elles sont listées ci-dessus.']);
         }
     }
 }

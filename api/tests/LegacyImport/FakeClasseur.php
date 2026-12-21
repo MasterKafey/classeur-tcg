@@ -46,6 +46,8 @@ final class FakeClasseur implements CommandBus, QueryBus, AsyncCommandBus
     public array $prices = [];
     /** @var array<string, int> set id => manual expansion */
     public array $manualLinks = [];
+    /** Thrown by the next ImportHoldings, as the real handler does for a refused import (all or nothing). */
+    public ?\Throwable $failImportWith = null;
     /** @var array<string, string> card id => current French name */
     public array $frenchNames = [];
 
@@ -177,6 +179,9 @@ final class FakeClasseur implements CommandBus, QueryBus, AsyncCommandBus
 
     private function importHoldings(ImportHoldings $command): ImportResult
     {
+        if (null !== $this->failImportWith) {
+            throw $this->failImportWith;
+        }
         $known = [];
         foreach ($this->content as $printings) {
             foreach ($printings as [$printingId]) {

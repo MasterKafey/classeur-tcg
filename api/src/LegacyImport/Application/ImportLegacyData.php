@@ -31,6 +31,7 @@ use App\Pricing\Application\Query\HasManualSetLink;
 use App\Shared\Application\AsyncCommandBus;
 use App\Shared\Application\CommandBus;
 use App\Shared\Application\QueryBus;
+use App\Shared\Domain\DomainException;
 
 /**
  * Brings the data of the old site (site/) into the Classeur account of its owner, through the contracts of the
@@ -53,7 +54,8 @@ final readonly class ImportLegacyData
     }
 
     /**
-     * @throws ImportRefused before anything is written
+     * @throws ImportRefused          before anything is written
+     * @throws CollectionImportFailed when Collection refuses the holdings (none is added)
      */
     public function __invoke(string $email, ?string $legacyUser = null, bool $dryRun = false): ImportReport
     {
@@ -101,6 +103,9 @@ final readonly class ImportLegacyData
             $legacyCopies = 0;
             $setUnmatched = 0;
             foreach ($holdings[$code] ?? [] as $holding) {
+                if ($holding->quantity <= 0) {
+                    continue; // nothing to bring, and Collection refuses a line without copy
+                }
                 $legacyCopies += $holding->quantity;
                 $printing = $byKey[self::key($holding->number).'|'.self::key($holding->rarity)] ?? null;
                 if (null === $printing) {
@@ -334,6 +339,8 @@ final readonly class ImportLegacyData
      * @param array<string, int>                                               $importedByKey
      *
      * @return array{int, int} lines imported (dry run: to import), lines already imported
+     *
+     * @throws CollectionImportFailed
      */
     private function importHoldings(string $userId, array $lines, array $importedByKey, bool $dryRun): array
     {
@@ -346,7 +353,11 @@ final readonly class ImportLegacyData
             return [0, 0];
         }
 
-        $result = $this->commands->dispatch(new ImportHoldings($userId, $lines));
+        try {
+            $result = $this->commands->dispatch(new ImportHoldings($userId, $lines));
+        } catch (DomainException $refusal) {
+            throw CollectionImportFailed::because($refusal);
+        }
         \assert($result instanceof ImportResult);
 
         return [$result->imported, $result->skippedAlreadyImported];

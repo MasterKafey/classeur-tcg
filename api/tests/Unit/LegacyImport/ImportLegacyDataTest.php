@@ -9,6 +9,8 @@ use App\Catalog\Application\Command\SyncSetNow;
 use App\Catalog\Application\Command\ValidateCardName;
 use App\Collection\Application\Command\FollowSet;
 use App\Collection\Application\Command\ImportHoldings;
+use App\Collection\Domain\Exception\QuantityLimitReached;
+use App\LegacyImport\Application\CollectionImportFailed;
 use App\LegacyImport\Application\ImportLegacyData;
 use App\LegacyImport\Application\ImportRefused;
 use App\LegacyImport\Application\ImportReport;
@@ -16,6 +18,7 @@ use App\LegacyImport\Application\Port\LegacyCard;
 use App\LegacyImport\Application\Port\LegacyHolding;
 use App\LegacyImport\Application\Port\LegacyPrice;
 use App\LegacyImport\Application\Port\LegacySet;
+use App\LegacyImport\Application\Port\LegacySource;
 use App\LegacyImport\Application\SetReport;
 use App\Pricing\Application\Command\LinkSetToExpansion;
 use App\Pricing\Application\Command\RefreshPrices;
@@ -207,6 +210,82 @@ final class ImportLegacyDataTest extends TestCase
         $this->expectRefusal("Pas de compte « paul » dans l'ancienne base (comptes : jean, marie).", fn () => $this->import(legacyUser: 'paul'));
     }
 
+    public function test_fewer_copies_imported_than_in_the_old_site_leave_the_import_incomplete(): void
+    {
+        // A previous import already brought this printing, with fewer copies than the old site now holds.
+        $this->classeur->imported[self::AAA_001_C.'|fr'] = 1;
+
+        $report = $this->import();
+
+        self::assertSame([], $report->unmatched);
+        self::assertEquals(new SetReport('AAA', SetReport::READY, 7, 6, 0, 1, 1, 1), $report->sets[0]);
+        self::assertFalse($report->sets[0]->isComplete());
+        self::assertTrue($report->sets[1]->isComplete());
+        self::assertFalse($report->isComplete());
+    }
+
+    public function test_a_line_without_copy_is_ignored(): void
+    {
+        $legacy = $this->legacy;
+        $source = new class($legacy) implements LegacySource {
+            public function __construct(private InMemoryLegacySource $inner)
+            {
+            }
+
+            public function users(): array
+            {
+                return $this->inner->users();
+            }
+
+            public function sets(): array
+            {
+                return $this->inner->sets();
+            }
+
+            public function cards(): array
+            {
+                return $this->inner->cards();
+            }
+
+            public function holdings(string $legacyUser): array
+            {
+                // A source that does not filter: the SR line comes with no copy.
+                return array_map(
+                    static fn (LegacyHolding $h): LegacyHolding => 'SR' === $h->rarity ? new LegacyHolding($h->setCode, $h->number, $h->rarity, 0) : $h,
+                    $this->inner->holdings($legacyUser),
+                );
+            }
+
+            public function prices(): array
+            {
+                return $this->inner->prices();
+            }
+        };
+
+        $report = $this->import(source: $source);
+
+        self::assertSame(
+            [self::AAA_001_C, self::AAA_002_R, self::BBB_A01_UR],
+            array_column($this->classeur->dispatchedOf(ImportHoldings::class)[0]->lines, 'printingId'),
+        );
+        self::assertSame([], $report->unmatched);
+        self::assertEquals(new SetReport('AAA', SetReport::READY, 6, 6, 0, 1, 1, 1), $report->sets[0]);
+        self::assertTrue($report->isComplete());
+    }
+
+    public function test_a_refused_collection_import_is_reported_clearly(): void
+    {
+        $this->classeur->failImportWith = new QuantityLimitReached();
+
+        try {
+            $this->import();
+            self::fail('The import should have failed.');
+        } catch (CollectionImportFailed $failed) {
+            self::assertSame('une quantité dépasserait le plafond d\'exemplaires d\'une version.', $failed->getMessage());
+            self::assertInstanceOf(QuantityLimitReached::class, $failed->getPrevious());
+        }
+    }
+
     public function test_a_dry_run_writes_nothing_and_still_reports(): void
     {
         $report = $this->import(dryRun: true);
@@ -224,9 +303,9 @@ final class ImportLegacyDataTest extends TestCase
         self::assertFalse($report->isComplete());
     }
 
-    private function import(string $email = self::EMAIL, ?string $legacyUser = null, bool $dryRun = false): ImportReport
+    private function import(string $email = self::EMAIL, ?string $legacyUser = null, bool $dryRun = false, ?LegacySource $source = null): ImportReport
     {
-        return (new ImportLegacyData($this->legacy, $this->classeur, $this->classeur, $this->classeur))($email, $legacyUser, $dryRun);
+        return (new ImportLegacyData($source ?? $this->legacy, $this->classeur, $this->classeur, $this->classeur))($email, $legacyUser, $dryRun);
     }
 
     private function expectRefusal(string $message, \Closure $import): void

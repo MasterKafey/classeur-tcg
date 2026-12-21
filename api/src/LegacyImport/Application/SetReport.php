@@ -36,4 +36,12 @@ final readonly class SetReport
         public int $pricesInserted,
     ) {
     }
+
+    /**
+     * As many copies imported as the old site holds for this set.
+     */
+    public function isComplete(): bool
+    {
+        return $this->legacyCopies === $this->importedCopies;
+    }
 }
