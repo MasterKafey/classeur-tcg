@@ -134,7 +134,7 @@
       "currentLink": "Lien actuel",
       "expansion": "Extension Cardmarket {{id}}",
       "originLabel": "Origine : {{origin}}",
-      "origin": { "manual": "manuel", "heuristic": "automatique" },
+      "origin": { "manual": "manuel", "heuristic": "automatique", "exact": "exacte" },
       "backToAuto": "Revenir à l'automatique",
       "none": "Aucune extension Cardmarket trouvée",
       "noLink": "Aucun lien pour cette extension.",

@@ -20,50 +20,52 @@ test('un utilisateur propose un nom depuis le zoom, un administrateur l\'accepte
   // 1. L'utilisateur suit DEMO1 et propose un nom français pour la carte 001
   await registerAndLogin(page, user);
   const followed = await followDemo1UntilReady(page);
-  await followed.getByRole('link', { name: /DEMO1/ }).click();
-  await expect(page).toHaveURL(/\/extensions\/[0-9a-f-]{36}$/);
-  const grid = page.getByRole('list', { name: 'Cartes' });
-  const tile = (number: string) =>
-    grid.getByRole('listitem').filter({ has: page.getByTestId('card-number').filter({ hasText: new RegExp(`^${number}$`) }) });
-  await expect(grid.getByRole('listitem')).toHaveCount(12);
-
-  await tile('001').getByRole('button').first().click();
-  const zoom = page.getByRole('dialog');
-  await zoom.getByRole('button', { name: 'Proposer une correction du nom' }).click();
-  await zoom.getByLabel('Langue du nom').selectOption('fr');
-  await zoom.getByLabel('Nom proposé').fill(proposed);
-  await zoom.getByRole('button', { name: 'Envoyer' }).click();
-  await expect(zoom.getByText('Merci, ta proposition sera relue')).toBeVisible();
-  await expect(zoom.getByText(`Proposition en attente : ${proposed}`)).toBeVisible();
-
-  // 2. Un administrateur (autre contexte, donc autre session) voit la proposition et l'accepte
-  const adminContext = await browser.newContext({ baseURL });
   try {
-    const adminPage = await adminContext.newPage();
-    await registerAndLogin(adminPage, admin);
-    grantAdmin(admin.email);
-    await logOutAndIn(adminPage, admin);
+    await followed.getByRole('link', { name: /DEMO1/ }).click();
+    await expect(page).toHaveURL(/\/extensions\/[0-9a-f-]{36}$/);
+    const grid = page.getByRole('list', { name: 'Cartes' });
+    const tile = (number: string) =>
+      grid.getByRole('listitem').filter({ has: page.getByTestId('card-number').filter({ hasText: new RegExp(`^${number}$`) }) });
+    await expect(grid.getByRole('listitem')).toHaveCount(12);
 
-    await adminPage.getByRole('link', { name: 'Administration' }).click();
-    await adminPage.getByRole('link', { name: 'Corrections' }).click();
-    await expect(adminPage.getByRole('heading', { name: 'Corrections de noms', level: 1 })).toBeVisible();
-    const row = adminPage.getByRole('row').filter({ hasText: proposed });
-    await expect(row).toHaveCount(1);
-    await expect(row.getByText('DEMO1 001')).toBeVisible();
-    await row.getByRole('button', { name: 'Accepter' }).click();
-    // Traitée : elle quitte le filtre « En attente »
-    await expect(row).toHaveCount(0);
-    await adminPage.getByRole('button', { name: 'Toutes' }).click();
-    await expect(adminPage.getByRole('row').filter({ hasText: proposed }).getByText('Acceptée')).toBeVisible();
+    await tile('001').getByRole('button').first().click();
+    const zoom = page.getByRole('dialog');
+    await zoom.getByRole('button', { name: 'Proposer une correction du nom' }).click();
+    await zoom.getByLabel('Langue du nom').selectOption('fr');
+    await zoom.getByLabel('Nom proposé').fill(proposed);
+    await zoom.getByRole('button', { name: 'Envoyer' }).click();
+    await expect(zoom.getByText('Merci, ta proposition sera relue')).toBeVisible();
+    await expect(zoom.getByText(`Proposition en attente : ${proposed}`)).toBeVisible();
+
+    // 2. Un administrateur (autre contexte, donc autre session) voit la proposition et l'accepte
+    const adminContext = await browser.newContext({ baseURL });
+    try {
+      const adminPage = await adminContext.newPage();
+      await registerAndLogin(adminPage, admin);
+      grantAdmin(admin.email);
+      await logOutAndIn(adminPage, admin);
+
+      await adminPage.getByRole('link', { name: 'Administration' }).click();
+      await adminPage.getByRole('link', { name: 'Corrections' }).click();
+      await expect(adminPage.getByRole('heading', { name: 'Corrections de noms', level: 1 })).toBeVisible();
+      const row = adminPage.getByRole('row').filter({ hasText: proposed });
+      await expect(row).toHaveCount(1);
+      await expect(row.getByText('DEMO1 001')).toBeVisible();
+      await row.getByRole('button', { name: 'Accepter' }).click();
+      // Traitée : elle quitte le filtre « En attente »
+      await expect(row).toHaveCount(0);
+      await adminPage.getByRole('button', { name: 'Toutes' }).click();
+      await expect(adminPage.getByRole('row').filter({ hasText: proposed }).getByText('Acceptée')).toBeVisible();
+    } finally {
+      await adminContext.close();
+    }
+
+    // 3. L'utilisateur rouvre le classeur : la carte porte le nouveau nom
+    await page.reload();
+    await expect(page.getByRole('list', { name: 'Cartes' }).getByText(proposed)).toBeVisible();
   } finally {
-    await adminContext.close();
+    await unfollowDemo1(page);
   }
-
-  // 3. L'utilisateur rouvre le classeur : la carte porte le nouveau nom
-  await page.reload();
-  await expect(page.getByRole('list', { name: 'Cartes' }).getByText(proposed)).toBeVisible();
-
-  await unfollowDemo1(page);
 });
 
 test('l\'administrateur cherche DEMO1 au catalogue, ouvre « Cotes » et voit le tableau des versions', async ({ page }) => {

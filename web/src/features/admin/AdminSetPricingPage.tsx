@@ -27,7 +27,9 @@ function PrintingRow({
   const { t } = useTranslation();
   const [choice, setChoice] = useState('');
   const mapping = printing.mapping;
-  const selected = choice || (mapping ? String(mapping.productId) : '');
+  const wanted = choice || (mapping ? String(mapping.productId) : '');
+  // Only a product of the linked expansion can be shown and sent: a choice or a mapping left from another link is dropped.
+  const selected = products?.some((p) => String(p.productId) === wanted) ? wanted : '';
 
   return (
     <tr>
@@ -222,7 +224,7 @@ export function AdminSetPricingPage() {
                   <tbody>
                     {data.printings.map((p) => (
                       <PrintingRow
-                        key={p.printingId}
+                        key={`${p.printingId}-${link?.expansionId ?? ''}`}
                         printing={p}
                         products={link ? products.data : undefined}
                         busy={busy}

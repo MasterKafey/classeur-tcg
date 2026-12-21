@@ -7,11 +7,13 @@ export type MyNameCorrection = components['schemas']['NameCorrectionResponse'];
 
 export const MY_CORRECTIONS_KEY = ['me', 'name-corrections'];
 
-/** Mes propositions de noms, toutes cartes confondues (mises en cache). */
+/** Mes propositions de noms, toutes cartes confondues (mises en cache : l'envoi d'une proposition les recharge). */
 export function useMyNameCorrections() {
   return useQuery({
     queryKey: MY_CORRECTIONS_KEY,
     queryFn: () => apiFetch<MyNameCorrection[]>('/api/me/name-corrections'),
+    // Pas de rechargement à chaque ouverture du zoom.
+    staleTime: 60_000,
   });
 }
 

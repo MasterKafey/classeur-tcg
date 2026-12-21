@@ -104,6 +104,44 @@ describe("Cotes d'une extension", () => {
     expect(api.called('PUT ' + MAPPING('p1'))[0].body).toEqual({ productId: 10, variant: 'normal' });
   });
 
+  it("après un changement de lien, un produit absent de la nouvelle extension n'est jamais envoyé", async () => {
+    let pricing: unknown = PRICING;
+    const api = mockApi({
+      ...base(),
+      [GET]: () => reply.json(pricing),
+      ['PUT ' + EXPANSION]: () => {
+        pricing = { ...PRICING, link: { expansionId: 8, origin: 'manual' } };
+        return reply.empty();
+      },
+      'GET /api/admin/pricing/games/yugioh/expansions/8/products': reply.json([
+        { productId: 20, name: 'Blue-Eyes White Dragon (V2)' },
+        { productId: 21, name: 'Dark Magician (V2)' },
+      ]),
+    });
+    renderRoute('/admin/catalogue/set-1');
+    const user = userEvent.setup();
+    const row = (await screen.findByText('Blue-Eyes White Dragon')).closest('tr') as HTMLElement;
+    const select = await within(row).findByLabelText('Produit Cardmarket');
+    await waitFor(() => expect(within(select).getByText('Blue-Eyes White Dragon (V1)')).toBeInTheDocument());
+    await user.selectOptions(select, '10');
+
+    await user.type(screen.getByLabelText("Identifiant d'extension"), '8');
+    await user.click(screen.getByRole('button', { name: 'Lier cet identifiant' }));
+
+    const freshRow = (await screen.findByText('Blue-Eyes White Dragon')).closest('tr') as HTMLElement;
+    await waitFor(() => expect(within(freshRow).getByText('Blue-Eyes White Dragon (V2)')).toBeInTheDocument());
+    expect(within(freshRow).getByLabelText('Produit Cardmarket')).toHaveValue('');
+    expect(within(freshRow).getByRole('button', { name: 'Fixer' })).toBeDisabled();
+    const mappedRow = screen.getByText('Dark Magician').closest('tr') as HTMLElement;
+    expect(within(mappedRow).getByLabelText('Produit Cardmarket')).toHaveValue('');
+    expect(within(mappedRow).getByRole('button', { name: 'Fixer' })).toBeDisabled();
+
+    await user.click(within(freshRow).getByRole('button', { name: 'Fixer' }));
+    await user.click(within(mappedRow).getByRole('button', { name: 'Fixer' }));
+    expect(api.called('PUT ' + MAPPING('p1'))).toHaveLength(0);
+    expect(api.called('PUT ' + MAPPING('p2'))).toHaveLength(0);
+  });
+
   it('« Retirer » envoie DELETE', async () => {
     const api = mockApi({ ...base(), ['DELETE ' + MAPPING('p2')]: reply.empty() });
     renderRoute('/admin/catalogue/set-1');
