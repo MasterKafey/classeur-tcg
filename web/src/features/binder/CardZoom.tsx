@@ -9,6 +9,7 @@ import { formatCents } from '../../lib/money';
 import { PricePanel } from '../pricing/PricePanel';
 import type { PriceView } from '../pricing/usePrices';
 import { cardName, isApiImage, type Printing } from './binderFilters';
+import { NameCorrectionForm } from './NameCorrectionForm';
 import { RarityChip } from './RarityChip';
 import { newClientRequestId, useCollectionMutations, useUndoBatch } from './useCollectionMutations';
 
@@ -123,6 +124,7 @@ export function CardZoom({ card, game, setId, holdings, prices = {}, language, c
             </ul>
           )}
           {selectedPrinting && <PricePanel printingId={selectedPrinting.id} language={selected} />}
+          <NameCorrectionForm key={card.id} card={card} language={language} />
           <div className="zoom__nav">
             <button type="button" className="btn ghost" disabled={count < 2} onClick={onPrevious}>
               {t('zoom.previous')}

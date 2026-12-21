@@ -218,6 +218,16 @@
     "removed": "1 {{rarity}} retirée",
     "owned": "{{language}} ×{{count}}"
   },
+  "correction": {
+    "open": "Proposer une correction du nom",
+    "language": "Langue du nom",
+    "name": "Nom proposé",
+    "send": "Envoyer",
+    "sent": "Merci, ta proposition sera relue",
+    "pending": "Proposition en attente : {{name}}",
+    "mineTitle": "Mes propositions",
+    "none": "Aucune proposition"
+  },
   "quickEntry": {
     "open": "Ajout rapide",
     "notReady": "Extension en préparation",
@@ -320,6 +330,8 @@
     "invalid_client_request_id": "Requête invalide (identifiant de requête attendu).",
     "invalid_limit": "Le nombre demandé doit aller de 1 à 50.",
     "correction_decided": "Déjà traitée",
+    "correction_pending": "Tu as déjà une proposition en attente pour cette langue",
+    "same_name": "C'est déjà le nom affiché",
     "invalid_name": "Le nom doit faire entre 1 et 100 caractères, sans caractère de contrôle.",
     "last_admin": "Impossible : il doit rester au moins un administrateur actif.",
     "cannot_block_self": "Tu ne peux pas bloquer ton propre compte.",
