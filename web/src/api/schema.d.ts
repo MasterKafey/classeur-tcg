@@ -1041,6 +1041,8 @@ export interface components {
                 rarityShortLabel: string;
                 /** @example 1 */
                 quantity: number;
+                /** @enum {string} */
+                finish: "normal" | "foil" | "etched";
                 cardNames: {
                     [key: string]: string;
                 };
@@ -1049,7 +1051,7 @@ export interface components {
                 /** @example 999 c */
                 token: string;
                 /** @enum {string} */
-                reason: "unknown_number" | "unknown_rarity" | "rarity_not_in_card" | "invalid_quantity";
+                reason: "unknown_number" | "unknown_rarity" | "rarity_not_in_card" | "unknown_finish" | "finish_not_in_card" | "invalid_quantity";
             }[];
         };
         CollectionValueView: {

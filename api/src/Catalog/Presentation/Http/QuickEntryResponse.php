@@ -19,7 +19,7 @@ final readonly class QuickEntryResponse
      */
     private function __construct(
         #[OA\Property(type: 'array', items: new OA\Items(
-            required: ['printingId', 'cardId', 'number', 'rarityCode', 'rarityShortLabel', 'quantity', 'cardNames'],
+            required: ['printingId', 'cardId', 'number', 'rarityCode', 'rarityShortLabel', 'quantity', 'finish', 'cardNames'],
             properties: [
                 new OA\Property(property: 'printingId', type: 'string', format: 'uuid'),
                 new OA\Property(property: 'cardId', type: 'string', format: 'uuid'),
@@ -27,6 +27,7 @@ final readonly class QuickEntryResponse
                 new OA\Property(property: 'rarityCode', type: 'string', example: 'SCR'),
                 new OA\Property(property: 'rarityShortLabel', type: 'string', example: 'Secrète'),
                 new OA\Property(property: 'quantity', type: 'integer', example: 1),
+                new OA\Property(property: 'finish', type: 'string', enum: ['normal', 'foil', 'etched']),
                 new OA\Property(property: 'cardNames', type: 'object', additionalProperties: new OA\AdditionalProperties(type: 'string')),
             ],
             type: 'object',
@@ -36,7 +37,7 @@ final readonly class QuickEntryResponse
             required: ['token', 'reason'],
             properties: [
                 new OA\Property(property: 'token', type: 'string', example: '999 c'),
-                new OA\Property(property: 'reason', type: 'string', enum: ['unknown_number', 'unknown_rarity', 'rarity_not_in_card', 'invalid_quantity']),
+                new OA\Property(property: 'reason', type: 'string', enum: ['unknown_number', 'unknown_rarity', 'rarity_not_in_card', 'unknown_finish', 'finish_not_in_card', 'invalid_quantity']),
             ],
             type: 'object',
         ))]

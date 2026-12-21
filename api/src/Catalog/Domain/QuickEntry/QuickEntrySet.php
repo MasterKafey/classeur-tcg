@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Catalog\Domain\QuickEntry;
 
+use App\Catalog\Domain\Finish;
 use App\Catalog\Domain\Rarity;
 use App\Catalog\Domain\RarityCode;
 
@@ -11,12 +12,14 @@ use App\Catalog\Domain\RarityCode;
 final readonly class QuickEntrySet
 {
     /**
-     * @param array<string, list<RarityCode>> $raritiesByNumber versions of each number, sorted by rarity order
-     * @param list<Rarity>                    $rarities         rarities of the game, in any order
+     * @param array<string, list<RarityCode>>            $raritiesByNumber versions of each number, sorted by rarity order
+     * @param list<Rarity>                               $rarities         rarities of the game, in any order
+     * @param array<string, array<string, list<Finish>>> $finishesByNumber finishes of each version, by number then rarity code: normal, foil, etched
      */
     public function __construct(
         private array $raritiesByNumber,
         public array $rarities,
+        private array $finishesByNumber = [],
     ) {
     }
 
@@ -29,5 +32,11 @@ final readonly class QuickEntrySet
     public function raritiesOf(string $number): array
     {
         return $this->raritiesByNumber[$number] ?? [];
+    }
+
+    /** @return list<Finish> the finishes of one version, normal first; none for an unknown version */
+    public function finishesOf(string $number, RarityCode $rarity): array
+    {
+        return $this->finishesByNumber[$number][$rarity->toString()] ?? [];
     }
 }

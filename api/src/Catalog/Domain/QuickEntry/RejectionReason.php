@@ -10,5 +10,7 @@ enum RejectionReason: string
     case UnknownNumber = 'unknown_number';
     case UnknownRarity = 'unknown_rarity';
     case RarityNotInCard = 'rarity_not_in_card';
+    case UnknownFinish = 'unknown_finish';
+    case FinishNotInCard = 'finish_not_in_card';
     case InvalidQuantity = 'invalid_quantity';
 }

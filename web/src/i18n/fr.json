@@ -156,6 +156,8 @@
   },
   "catalog": {
     "title": "Mes extensions",
+    "finish": { "normal": "Normale", "foil": "Foil", "etched": "Gravée" },
+    "finishShort": { "foil": "F", "etched": "G" },
     "followed": "Extensions suivies",
     "noneFollowed": "Tu ne suis encore aucune extension. Cherche-en une ci-dessous.",
     "add": "Ajouter une extension",
@@ -248,6 +250,8 @@
       "unknown_number": "Numéro inconnu dans cette extension",
       "unknown_rarity": "Rareté inconnue",
       "rarity_not_in_card": "Cette carte n'existe pas dans cette rareté",
+      "unknown_finish": "Finition inconnue",
+      "finish_not_in_card": "Cette finition n'existe pas pour cette carte",
       "invalid_quantity": "Quantité invalide (de 1 à 999)"
     }
   },

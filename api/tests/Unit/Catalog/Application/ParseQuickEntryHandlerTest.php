@@ -13,6 +13,8 @@ use App\Catalog\Domain\Exception\SetNotFound;
 use App\Catalog\Domain\Finish;
 use App\Catalog\Domain\GameCode;
 use App\Catalog\Domain\LocalizedNames;
+use App\Catalog\Domain\QuickEntry\QuickEntryLine;
+use App\Catalog\Domain\QuickEntry\QuickEntryParse;
 use App\Catalog\Domain\RarityCode;
 use App\Catalog\Domain\Set;
 use App\Catalog\Domain\SetId;
@@ -22,21 +24,28 @@ use App\Tests\Catalog\FakeGameModule;
 use App\Tests\Catalog\InMemory\InMemoryCardRepository;
 use App\Tests\Catalog\InMemory\InMemoryRarityRepository;
 use App\Tests\Catalog\InMemory\InMemorySetRepository;
+use App\Tests\Catalog\ScriptedRules;
 use PHPUnit\Framework\TestCase;
 
 final class ParseQuickEntryHandlerTest extends TestCase
 {
     private InMemorySetRepository $sets;
     private InMemoryCardRepository $cards;
+    private InMemoryRarityRepository $rarities;
     private ParseQuickEntryHandler $handler;
 
     protected function setUp(): void
     {
         $this->sets = new InMemorySetRepository();
         $this->cards = new InMemoryCardRepository();
-        $rarities = new InMemoryRarityRepository();
-        $rarities->upsertAll(GameCode::fromString('yugioh'), (new YuGiOhRules())->rarities());
-        $this->handler = new ParseQuickEntryHandler($this->sets, $this->cards, $rarities, new TaggedGameRegistry([new FakeGameModule()]));
+        $this->rarities = new InMemoryRarityRepository();
+        $this->rarities->upsertAll(GameCode::fromString('yugioh'), (new YuGiOhRules())->rarities());
+        $this->handler = $this->handlerWith(new FakeGameModule());
+    }
+
+    private function handlerWith(FakeGameModule $module): ParseQuickEntryHandler
+    {
+        return new ParseQuickEntryHandler($this->sets, $this->cards, $this->rarities, new TaggedGameRegistry([$module]));
     }
 
     private function set(): Set
@@ -87,6 +96,7 @@ final class ParseQuickEntryHandlerTest extends TestCase
                 'rarityCode' => 'C',
                 'rarityShortLabel' => 'Commune',
                 'quantity' => 2,
+                'finish' => 'normal',
                 'cardNames' => ['en' => 'Card 034', 'fr' => 'Carte 034'],
             ],
             [
@@ -96,6 +106,7 @@ final class ParseQuickEntryHandlerTest extends TestCase
                 'rarityCode' => 'SCR',
                 'rarityShortLabel' => 'Secrète',
                 'quantity' => 1,
+                'finish' => 'normal',
                 'cardNames' => ['en' => 'Card 034', 'fr' => 'Carte 034'],
             ],
             [
@@ -105,20 +116,52 @@ final class ParseQuickEntryHandlerTest extends TestCase
                 'rarityCode' => 'SR',
                 'rarityShortLabel' => 'Super',
                 'quantity' => 1,
+                'finish' => 'normal',
                 'cardNames' => ['en' => 'Card 003', 'fr' => 'Carte 003'],
             ],
         ], $result->lines);
         self::assertSame([['token' => 'zzz', 'reason' => 'unknown_number']], $result->rejected);
     }
 
-    public function test_parse_prefers_the_normal_finish_of_a_rarity(): void
+    public function test_line_resolves_the_printing_of_its_finish(): void
     {
         $set = $this->set();
-        $card = $this->card($set, '001', [['SR', Finish::Foil], ['SR', Finish::Normal]]);
+        $card = $this->card($set, '001', [['R', Finish::Normal], ['R', Finish::Foil]]);
+        $rules = new ScriptedRules(static fn (): QuickEntryParse => new QuickEntryParse([new QuickEntryLine('001', RarityCode::fromString('R'), 2, Finish::Foil)], []));
 
-        $result = ($this->handler)(new ParseQuickEntry($set->id()->toString(), '001 super'));
+        $result = $this->handlerWith(new FakeGameModule(rules: $rules))(new ParseQuickEntry($set->id()->toString(), 'x'));
 
-        self::assertSame($this->printingId($card, 'SR', Finish::Normal), $result->lines[0]['printingId']);
+        self::assertSame($this->printingId($card, 'R', Finish::Foil), $result->lines[0]['printingId']);
+        self::assertSame('foil', $result->lines[0]['finish']);
+        self::assertSame(2, $result->lines[0]['quantity']);
+    }
+
+    public function test_quick_entry_set_lists_finishes_per_number_and_rarity(): void
+    {
+        $set = $this->set();
+        $this->card($set, '001', [['R', Finish::Foil], ['R', Finish::Normal], ['C', Finish::Normal]]);
+        $rules = new ScriptedRules(static fn (): QuickEntryParse => new QuickEntryParse([], []));
+
+        $this->handlerWith(new FakeGameModule(rules: $rules))(new ParseQuickEntry($set->id()->toString(), 'x'));
+
+        self::assertNotNull($rules->seenSet);
+        self::assertSame([Finish::Normal, Finish::Foil], $rules->seenSet->finishesOf('001', RarityCode::fromString('R')));
+        self::assertSame([Finish::Normal], $rules->seenSet->finishesOf('001', RarityCode::fromString('C')));
+        self::assertSame([], $rules->seenSet->finishesOf('002', RarityCode::fromString('C')));
+    }
+
+    public function test_piece_limit_uses_the_separators_of_the_game(): void
+    {
+        $set = $this->set();
+        $rules = new ScriptedRules(static fn (): QuickEntryParse => new QuickEntryParse([], []), '/;/u');
+        $handler = $this->handlerWith(new FakeGameModule(rules: $rules));
+
+        // 201 pieces separated by "+" are a single piece for this game.
+        $handler(new ParseQuickEntry($set->id()->toString(), implode('+', array_fill(0, 201, '001'))));
+        $this->addToAssertionCount(1);
+
+        $this->expectException(QuickEntryTooLong::class);
+        $handler(new ParseQuickEntry($set->id()->toString(), implode(';', array_fill(0, 201, '001'))));
     }
 
     public function test_parse_on_set_without_cards_rejects_every_token_unknown_number(): void

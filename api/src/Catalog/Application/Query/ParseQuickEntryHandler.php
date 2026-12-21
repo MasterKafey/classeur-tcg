@@ -24,9 +24,6 @@ use App\Shared\Application\QueryHandler;
  */
 final readonly class ParseQuickEntryHandler implements QueryHandler
 {
-    /** Separators of the pieces, as in the quick-entry grammar. */
-    private const SEPARATORS = '/[+\n,;]/u';
-
     public function __construct(
         private SetRepository $sets,
         private CardRepository $cards,
@@ -42,10 +39,13 @@ final readonly class ParseQuickEntryHandler implements QueryHandler
     public function __invoke(ParseQuickEntry $query): QuickEntryResult
     {
         $text = mb_scrub($query->text, 'UTF-8');
-        $this->assertWithinLimits($text);
+        if (mb_strlen($text) > QuickEntryTooLong::MAX_CHARACTERS) {
+            throw new QuickEntryTooLong();
+        }
 
         $set = $this->sets->get(Identifiers::setId($query->setId));
         $rules = $this->games->get($set->game())->rules();
+        $this->assertWithinPieceLimit($text, $rules->quickEntrySeparators());
 
         $rarities = $this->rarities->ofGame($set->game());
         $byCode = [];
@@ -56,40 +56,44 @@ final readonly class ParseQuickEntryHandler implements QueryHandler
 
         /** @var array<string, Card> $cardsByNumber */
         $cardsByNumber = [];
-        /** @var array<string, array<string, Printing>> $printings number, then rarity code */
+        /** @var array<string, array<string, array<string, Printing>>> $printings number, then rarity code, then finish */
         $printings = [];
         foreach ($this->cards->ofSet($set->id()) as $card) {
             $cardsByNumber[$card->number()] = $card;
             foreach ($card->printings() as $printing) {
-                $code = $printing->rarity()->toString();
-                $known = $printings[$card->number()][$code] ?? null;
-                // Several finishes of one rarity: the normal one is the version typed in quick entry.
-                if (null === $known || (Finish::Normal === $printing->finish() && Finish::Normal !== $known->finish())) {
-                    $printings[$card->number()][$code] = $printing;
-                }
+                $printings[$card->number()][$printing->rarity()->toString()][$printing->finish()->value] = $printing;
             }
         }
 
         $raritiesByNumber = [];
+        $finishesByNumber = [];
         foreach ($printings as $number => $byRarity) {
-            $codes = array_map(static fn (Printing $printing): RarityCode => $printing->rarity(), array_values($byRarity));
+            $codes = [];
+            foreach ($byRarity as $code => $byFinish) {
+                $codes[] = RarityCode::fromString((string) $code);
+                $finishesByNumber[(string) $number][(string) $code] = array_values(array_filter(
+                    Finish::cases(),
+                    static fn (Finish $finish): bool => isset($byFinish[$finish->value]),
+                ));
+            }
             usort($codes, static fn (RarityCode $a, RarityCode $b): int => [$sortOrder($a), $a->toString()] <=> [$sortOrder($b), $b->toString()]);
             $raritiesByNumber[(string) $number] = $codes;
         }
 
-        $parse = $rules->parseQuickEntry($text, new QuickEntrySet($raritiesByNumber, $rarities));
+        $parse = $rules->parseQuickEntry($text, new QuickEntrySet($raritiesByNumber, $rarities, $finishesByNumber));
 
         $lines = [];
         foreach ($parse->lines as $line) {
             $code = $line->rarity->toString();
             $card = $cardsByNumber[$line->number];
             $lines[] = [
-                'printingId' => $printings[$line->number][$code]->id()->toString(),
+                'printingId' => $printings[$line->number][$code][$line->finish->value]->id()->toString(),
                 'cardId' => $card->id()->toString(),
                 'number' => $line->number,
                 'rarityCode' => $code,
                 'rarityShortLabel' => isset($byCode[$code]) ? $byCode[$code]->shortLabel : $code,
                 'quantity' => $line->quantity,
+                'finish' => $line->finish->value,
                 'cardNames' => $card->names()->toArray(),
             ];
         }
@@ -102,15 +106,11 @@ final readonly class ParseQuickEntryHandler implements QueryHandler
         return new QuickEntryResult($lines, $rejected);
     }
 
-    private function assertWithinLimits(string $text): void
+    private function assertWithinPieceLimit(string $text, string $separators): void
     {
-        if (mb_strlen($text) > QuickEntryTooLong::MAX_CHARACTERS) {
-            throw new QuickEntryTooLong();
-        }
-
-        $tokens = 0;
-        foreach ((array) preg_split(self::SEPARATORS, $text) as $piece) {
-            if ('' !== trim((string) $piece) && ++$tokens > QuickEntryTooLong::MAX_TOKENS) {
+        $pieces = 0;
+        foreach ((array) preg_split($separators, $text) as $piece) {
+            if ('' !== trim((string) $piece) && ++$pieces > QuickEntryTooLong::MAX_TOKENS) {
                 throw new QuickEntryTooLong();
             }
         }
