@@ -214,10 +214,11 @@ final readonly class SyncSetContentHandler implements CommandHandler
             $source = $entry['source'];
             $card = $existing[$number] ?? null;
             if (null === $card) {
-                $card = Card::create(CardId::generate(), $set->id(), $number, $entry['names'], $source->attributes, $source->sourceCardId);
+                $card = Card::create(CardId::generate(), $set->id(), $number, $entry['names'], $source->attributes, $source->sourceCardId, $source->cardmarketId);
             } else {
                 $card->rename($entry['names']);
                 $card->changeAttributes($source->attributes);
+                $card->refreshCardmarketId($source->cardmarketId);
             }
 
             foreach ($entry['printings'] as [$rarity, $finish]) {

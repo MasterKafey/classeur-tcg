@@ -129,11 +129,11 @@ final readonly class DoctrineCardRepository implements CardRepository
             return [];
         }
 
-        /** @var list<array{id: string, card_id: string, set_id: string, game: string, set_code: string, set_name: string, number: string, names: string, rarity: string, rarity_label: string, rarity_short_label: string, finish: string, sort_order: int|string}> $rows */
+        /** @var list<array{id: string, card_id: string, set_id: string, game: string, set_code: string, set_name: string, number: string, names: string, rarity: string, rarity_label: string, rarity_short_label: string, finish: string, sort_order: int|string, cardmarket_id: int|string|null}> $rows */
         $rows = $this->entityManager()->getConnection()->fetchAllAssociative(
             'SELECT p.id, p.card_id, c.set_id, s.game, s.code AS set_code, s.name AS set_name, c.number, c.names, p.rarity,
                     COALESCE(r.label, p.rarity) AS rarity_label, COALESCE(r.short_label, p.rarity) AS rarity_short_label, p.finish,
-                    COALESCE(r.sort_order, 900) AS sort_order
+                    COALESCE(r.sort_order, 900) AS sort_order, c.cardmarket_id
              FROM catalog_printing p
              JOIN catalog_card c ON c.id = p.card_id
              JOIN catalog_set s ON s.id = c.set_id
@@ -161,6 +161,7 @@ final readonly class DoctrineCardRepository implements CardRepository
                 $row['rarity_short_label'],
                 Finish::from($row['finish']),
                 (int) $row['sort_order'],
+                null === $row['cardmarket_id'] ? null : (int) $row['cardmarket_id'],
             );
         }
 

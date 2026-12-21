@@ -145,6 +145,24 @@ final class SyncSetContentHandlerTest extends TestCase
         self::assertSame(SetStatus::Ready, $this->sets->get($set->id())->status());
     }
 
+    public function test_the_cardmarket_id_of_the_source_is_stored_updated_and_never_erased_by_null(): void
+    {
+        $set = $this->queuedSet('LOB', 'Legend of Blue Eyes White Dragon');
+        $ref = 'Legend of Blue Eyes White Dragon';
+
+        $this->source->cards[$ref] = [$this->sourceCard('001', ['en' => 'Card'], ['Rare'], cardmarketId: 4242)];
+        ($this->handler)(new SyncSetContent($set->id()->toString()));
+        self::assertSame(4242, $this->cards->ofSet($set->id())[0]->cardmarketId());
+
+        $this->source->cards[$ref] = [$this->sourceCard('001', ['en' => 'Card'], ['Rare'], cardmarketId: 777)];
+        ($this->handler)(new SyncSetContent($set->id()->toString()));
+        self::assertSame(777, $this->cards->ofSet($set->id())[0]->cardmarketId());
+
+        $this->source->cards[$ref] = [$this->sourceCard('001', ['en' => 'Card'], ['Rare'])];
+        ($this->handler)(new SyncSetContent($set->id()->toString()));
+        self::assertSame(777, $this->cards->ofSet($set->id())[0]->cardmarketId(), 'a missing id does not erase a known one');
+    }
+
     public function test_a_validated_name_survives_a_resync_and_the_other_names_follow_the_source(): void
     {
         $set = $this->queuedSet('LOB', 'LOB', ready: true);
@@ -581,7 +599,7 @@ final class SyncSetContentHandlerTest extends TestCase
      * @param list<string>          $rarities   source rarity names
      * @param array<string, mixed>  $attributes
      */
-    private function sourceCard(string $number, array $names, array $rarities, string $id = '1', array $attributes = []): SourceCard
+    private function sourceCard(string $number, array $names, array $rarities, string $id = '1', array $attributes = [], ?int $cardmarketId = null): SourceCard
     {
         $printings = [];
         foreach ($rarities as $rarity) {
@@ -590,7 +608,7 @@ final class SyncSetContentHandlerTest extends TestCase
             $printings[] = new SourcePrinting($code, Finish::Normal, $rarity);
         }
 
-        return new SourceCard($id, $number, $names, $attributes, $printings);
+        return new SourceCard($id, $number, $names, $attributes, $printings, $cardmarketId);
     }
 
     /** @return list<string> "<rarity>:<finish>" in stored order */

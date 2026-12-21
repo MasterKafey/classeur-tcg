@@ -31,6 +31,7 @@ final class Card
         private LocalizedNames $names,
         private array $attributes,
         private readonly string $sourceCardId,
+        private ?int $cardmarketId = null,
     ) {
     }
 
@@ -44,8 +45,9 @@ final class Card
         LocalizedNames $names,
         array $attributes,
         string $sourceCardId,
+        ?int $cardmarketId = null,
     ): self {
-        return new self($id, $setId, $number, $names, $attributes, $sourceCardId);
+        return new self($id, $setId, $number, $names, $attributes, $sourceCardId, $cardmarketId);
     }
 
     /**
@@ -93,6 +95,16 @@ final class Card
     public function changeAttributes(array $attributes): void
     {
         $this->attributes = $attributes;
+    }
+
+    /**
+     * The id given by the source follows it, but a source that does not know it (null) never erases a known one.
+     */
+    public function refreshCardmarketId(?int $cardmarketId): void
+    {
+        if (null !== $cardmarketId) {
+            $this->cardmarketId = $cardmarketId;
+        }
     }
 
     public function attachImage(string $key): void
@@ -153,6 +165,11 @@ final class Card
     public function sourceCardId(): string
     {
         return $this->sourceCardId;
+    }
+
+    public function cardmarketId(): ?int
+    {
+        return $this->cardmarketId;
     }
 
     public function imageKey(): ?string

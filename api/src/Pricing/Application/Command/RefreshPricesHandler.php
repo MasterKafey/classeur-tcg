@@ -131,7 +131,7 @@ final readonly class RefreshPricesHandler implements CommandHandler
             if ('' === $englishName) {
                 continue;
             }
-            $printings[] = new PrintingToMatch($view->printingId, $view->cardId, $englishName, $view->rarityCode, $view->raritySortOrder, $view->finish);
+            $printings[] = new PrintingToMatch($view->printingId, $view->cardId, $englishName, $view->rarityCode, $view->raritySortOrder, $view->finish, $view->cardmarketId);
         }
 
         $link = $this->links->get($setId);

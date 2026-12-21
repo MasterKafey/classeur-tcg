@@ -49,6 +49,26 @@ final class GetSetPrintingsHandlerTest extends TestCase
         );
     }
 
+    public function test_the_printings_carry_the_cardmarket_id_of_their_card(): void
+    {
+        $game = GameCode::fromString('yugioh');
+        $sets = new InMemorySetRepository();
+        $rarities = new InMemoryRarityRepository();
+        $cards = new InMemoryCardRepository($sets, $rarities);
+        $set = Set::list(SetId::generate(), $game, 'MAMO', 'Magnificent Mavens', null, 2, 'ref', new \DateTimeImmutable('2026-01-01 00:00:00+00:00'));
+        $sets->save($set);
+        $known = Card::create(CardId::generate(), $set->id(), '001', LocalizedNames::fromArray(['en' => 'Known']), [], '1', 555);
+        $known->addPrinting(RarityCode::fromString('C'), Finish::Normal);
+        $unknown = Card::create(CardId::generate(), $set->id(), '002', LocalizedNames::fromArray(['en' => 'Unknown']), [], '2');
+        $unknown->addPrinting(RarityCode::fromString('C'), Finish::Normal);
+        $cards->save($known);
+        $cards->save($unknown);
+
+        $views = (new GetSetPrintingsHandler($cards))(new GetSetPrintings($set->id()->toString()));
+
+        self::assertSame([555, null], array_map(static fn ($v): ?int => $v->cardmarketId, $views));
+    }
+
     public function test_an_unknown_or_malformed_set_gives_an_empty_list(): void
     {
         $handler = new GetSetPrintingsHandler(new InMemoryCardRepository(new InMemorySetRepository(), new InMemoryRarityRepository()));
