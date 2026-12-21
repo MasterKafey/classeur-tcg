@@ -4,11 +4,12 @@ declare(strict_types=1);
 
 namespace App\Pricing\Domain\Matching;
 
+use App\Pricing\Domain\MappingOrigin;
 use App\Pricing\Domain\PriceVariant;
 use App\Pricing\Domain\ProductId;
 
 /**
- * A mapping computed by a strategy. Its origin is decided when it is saved (heuristic for the name-and-order one).
+ * A mapping computed by a strategy. Its origin is the strategy's: heuristic for the name-and-order one, exact for the product id given by the source.
  */
 final readonly class ProposedMapping
 {
@@ -16,6 +17,7 @@ final readonly class ProposedMapping
         public string $printingId,
         public ProductId $productId,
         public PriceVariant $variant,
+        public MappingOrigin $origin = MappingOrigin::Heuristic,
     ) {
     }
 }

@@ -1,0 +1,14 @@
+{
+    "version": 1,
+    "createdAt": "2026-12-20T02:12:31+0100",
+    "products": [
+        {"idProduct": 1990001, "name": "Ember Squire", "idCategory": 1, "categoryName": "Magic Single", "idExpansion": 9911, "idMetacard": 199001, "dateAdded": "2026-01-16 10:00:00"},
+        {"idProduct": 1990002, "name": "Tidal Scholar", "idCategory": 1, "categoryName": "Magic Single", "idExpansion": 9911, "idMetacard": 199002, "dateAdded": "2026-01-16 10:00:00"},
+        {"idProduct": 1990003, "name": "Verdant Surge", "idCategory": 1, "categoryName": "Magic Single", "idExpansion": 9911, "idMetacard": 199003, "dateAdded": "2026-01-16 10:00:00"},
+        {"idProduct": 1990004, "name": "Oathkeeper of Dusk", "idCategory": 1, "categoryName": "Magic Single", "idExpansion": 9911, "idMetacard": 199004, "dateAdded": "2026-01-16 10:00:00"},
+        {"idProduct": 1990005, "name": "Wayside Shrine", "idCategory": 1, "categoryName": "Magic Single", "idExpansion": 9911, "idMetacard": 199005, "dateAdded": "2026-01-16 10:00:00"},
+        {"idProduct": 1990006, "name": "Wayside Altar", "idCategory": 1, "categoryName": "Magic Single", "idExpansion": 9911, "idMetacard": 199006, "dateAdded": "2026-01-16 10:00:00"},
+        {"idProduct": 1990007, "name": "Gilded Trinket", "idCategory": 1, "categoryName": "Magic Single", "idExpansion": 9911, "idMetacard": 199007, "dateAdded": "2026-01-16 10:00:00"},
+        {"idProduct": 1990008, "name": "Day Side // Night Side", "idCategory": 1, "categoryName": "Magic Single", "idExpansion": 9911, "idMetacard": 199008, "dateAdded": "2026-01-16 10:00:00"}
+    ]
+}
