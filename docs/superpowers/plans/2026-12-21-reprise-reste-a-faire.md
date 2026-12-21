@@ -1,0 +1,13 @@
+# Reprise des données — points reportés
+
+## Constaté pendant la reprise réelle (2026-12-21)
+- **Lien Cardmarket heuristique en cas d'égalité :** LC06 (5 cartes, toutes rééditées dans LCKC) a été rattachée à l'extension Cardmarket de LCKC. La règle d'égalité choisit le plus petit identifiant, donc la mauvaise extension. Corrigé à la main par un lien `manual` vers la bonne extension. À améliorer : départager par le nombre de produits proche du nombre de cartes, ou par le nom ou le code de l'extension, et offrir l'écran d'administration des liens (plan 6).
+- **Exemplaires sans cote :** 17 exemplaires de L5DD et 1 de LCKC. C'est le même nombre dans l'ancien site : il ne s'agit pas d'une régression.
+
+## Qualité
+- `ValidateCardNameHandler` : la relecture sous verrou ne relit rien (identity map de Doctrine) ; le commentaire est donc inexact.
+- `SyncSetNow` ne signale pas un passage en file refusé (le cas ne se produit que pour une extension absente).
+- `DbalLegacySource` : `rollBack()` dans un `finally` peut masquer l'erreur d'origine si la connexion tombe.
+- Noms français de l'ancien site : les entités HTML ne sont pas décodées (aucune dans les données réelles).
+- `FakeClasseur` (tests unitaires de la reprise) reproduit le comportement des autres contextes et peut s'en écarter ; le test fonctionnel couvre les vrais traitements.
+- `LegacySet::$language` est lu mais ignoré : toutes les possessions sont reprises en français. Les 4 extensions réelles sont en français.
