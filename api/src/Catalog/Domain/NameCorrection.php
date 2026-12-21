@@ -153,7 +153,12 @@ final class NameCorrection
         }
     }
 
-    private static function cleanName(string $name): string
+    /**
+     * The name trimmed, or an error when it is empty, too long or holds a control character.
+     *
+     * @throws InvalidCorrectionName
+     */
+    public static function cleanName(string $name): string
     {
         $name = trim($name);
         if ('' === $name || mb_strlen($name) > self::MAX_LENGTH || 1 === preg_match('/\p{Cc}/u', $name)) {

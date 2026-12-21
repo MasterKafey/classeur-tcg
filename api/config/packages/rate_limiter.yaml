@@ -32,6 +32,11 @@ framework:
             policy: sliding_window
             limit: 30
             interval: '1 hour'
+        # Name proposals of a user: 20 per hour, counted on every attempt.
+        name_correction:
+            policy: sliding_window
+            limit: 20
+            interval: '1 hour'
         # Collection writes of a user (quick entries, adjustments, undos): 120 per minute, counted on every attempt.
         collection_write:
             policy: sliding_window

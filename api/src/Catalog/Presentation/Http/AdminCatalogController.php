@@ -7,8 +7,11 @@ namespace App\Catalog\Presentation\Http;
 use App\Catalog\Application\Command\EnableSet;
 use App\Catalog\Application\Command\ForceSetSync;
 use App\Catalog\Application\Command\SyncSetList;
+use App\Catalog\Application\Command\ValidateCardName;
 use App\Catalog\Application\Query\ListGames;
 use App\Catalog\Domain\Exception\GameNotFound;
+use App\Catalog\Domain\LocalizedNames;
+use App\Catalog\Domain\NameCorrection;
 use App\Shared\Application\AsyncCommandBus;
 use App\Shared\Application\CommandBus;
 use App\Shared\Application\QueryBus;
@@ -60,6 +63,26 @@ final readonly class AdminCatalogController
         $this->commands->dispatch(new ForceSetSync($id));
 
         return new Response(status: Response::HTTP_ACCEPTED);
+    }
+
+    #[Route('/api/admin/catalog/cards/{id}/names/{language}', name: 'api_admin_catalog_card_name', methods: ['PUT'])]
+    #[OA\Put(summary: 'Correct the name of a card in a language', description: 'Direct correction: the name is kept across synchronisations.')]
+    #[OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'string', format: 'uuid'))]
+    #[OA\Parameter(name: 'language', in: 'path', required: true, schema: new OA\Schema(type: 'string', enum: ['fr', 'en', 'de', 'it', 'es', 'pt']))]
+    #[OA\RequestBody(required: true, content: new OA\JsonContent(required: ['name'], properties: [new OA\Property(property: 'name', type: 'string', maxLength: 100)]))]
+    #[OA\Response(response: 204, description: 'Name corrected.')]
+    #[ProblemDoc(404, 'Unknown card (not_found).')]
+    #[ProblemDoc(422, 'Invalid name (invalid_name) or unsupported language (invalid_language).')]
+    public function correctName(string $id, string $language, Request $request): Response
+    {
+        $name = NameCorrection::cleanName(RequestBody::fromRequest($request)->string('name'));
+        if (!LocalizedNames::supports($language)) {
+            return Problem::response(422, 'invalid_language', 'The language is not supported.', [['field' => 'language', 'code' => 'invalid_language']]);
+        }
+
+        $this->commands->dispatch(new ValidateCardName($id, $language, $name));
+
+        return new Response(status: Response::HTTP_NO_CONTENT);
     }
 
     #[Route('/api/admin/catalog/sets/{id}/enabled', name: 'api_admin_catalog_set_enabled', methods: ['POST'])]
