@@ -306,7 +306,7 @@
       }
     },
     "magic": {
-      "quickEntrySyntax": { "one": "123", "copies": "45 etched*2", "sameCard": "123a f" },
+      "quickEntrySyntax": { "one": "{{number}}", "copies": "{{number}}*3", "finish": "{{number}} f", "finishCaption": "en foil (f), gravée (e)" },
       "family": {
         "creature": "Créature",
         "planeswalker": "Planeswalker",
