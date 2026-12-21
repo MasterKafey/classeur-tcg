@@ -95,22 +95,25 @@ final class DownloadSetImagesHandlerTest extends TestCase
         ]], $this->logger->entries);
     }
 
-    public function test_a_number_unfit_for_a_file_name_is_skipped_with_a_log(): void
+    public function test_number_with_symbol_gets_a_hashed_file_name(): void
     {
         $set = $this->set('LOB');
-        $this->card($set, '../01', 'bad');
+        $this->card($set, '7★', 'star');
         $this->card($set, 'A01234567890', 'long');
-        $this->card($set, 'A-01', 'good');
+        $this->card($set, 'A-01', 'plain');
 
         ($this->handler)(new DownloadSetImages($set->id()->toString()));
 
-        self::assertSame([FakeCatalogSource::IMAGE_BASE.'good.jpg'], $this->fetcher->fetched);
-        self::assertTrue($this->storage->exists('yugioh/LOB/A-01.jpg'));
-        $warnings = $this->logger->warnings();
-        self::assertCount(2, $warnings);
-        self::assertSame('Catalog card number unfit for an image file name', $warnings[0]['message']);
-        self::assertSame(['set' => $set->id()->toString(), 'number' => '../01'], $warnings[0]['context']);
-        self::assertSame('A01234567890', $warnings[1]['context']['number']);
+        $keys = [];
+        foreach ($this->cards->ofSet($set->id()) as $card) {
+            $keys[$card->number()] = $card->imageKey();
+        }
+        self::assertMatchesRegularExpression('#\Ayugioh/LOB/h-[0-9a-f]{8}\.jpg\z#', (string) $keys['7★']);
+        self::assertMatchesRegularExpression('#\Ayugioh/LOB/h-[0-9a-f]{8}\.jpg\z#', (string) $keys['A01234567890']);
+        self::assertSame('yugioh/LOB/A-01.jpg', $keys['A-01']);
+        self::assertTrue($this->storage->exists((string) $keys['7★']));
+        self::assertCount(3, $this->fetcher->fetched);
+        self::assertSame([], $this->logger->warnings());
     }
 
     public function test_a_set_code_unfit_for_a_path_downloads_nothing(): void

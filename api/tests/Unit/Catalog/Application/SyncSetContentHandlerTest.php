@@ -442,6 +442,26 @@ final class SyncSetContentHandlerTest extends TestCase
         );
     }
 
+    public function test_collector_numbers_with_letters_and_symbols_are_stored(): void
+    {
+        $set = $this->queuedSet('LOB', 'LOB');
+        $this->source->cards['LOB'] = [
+            $this->sourceCard('123a', ['en' => 'Letter'], ['Common']),
+            $this->sourceCard('7★', ['en' => 'Star'], ['Common']),
+            $this->sourceCard('5†', ['en' => 'Dagger'], ['Common']),
+            $this->sourceCard('CLB-662', ['en' => 'Hyphen'], ['Common']),
+            $this->sourceCard('1 2', ['en' => 'Space'], ['Common']),
+            $this->sourceCard('1/2', ['en' => 'Slash'], ['Common']),
+        ];
+
+        ($this->handler)(new SyncSetContent($set->id()->toString()));
+
+        $numbers = array_map(static fn (Card $card): string => $card->number(), $this->cards->ofSet($set->id()));
+        sort($numbers);
+        self::assertSame(['123a', '5†', '7★', 'CLB-662'], $numbers);
+        self::assertSame(['1 2', '1/2'], array_map(static fn (array $entry): string => (string) $entry['context']['number'], $this->logger->warnings()));
+    }
+
     public function test_a_set_whose_every_card_number_is_unfit_is_source_empty(): void
     {
         $set = $this->queuedSet('LOB', 'LOB');
