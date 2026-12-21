@@ -62,6 +62,91 @@
                 }
             }
         },
+        "/api/admin/catalog/games/{game}/sets": {
+            "get": {
+                "tags": [
+                    "Administration"
+                ],
+                "summary": "List the sets of a game for the administration",
+                "description": "Without q: the sets followed by someone or enabled, newest release first. With q (2 characters or more): any set whose code or name contains it, whatever its status, at most 50.",
+                "operationId": "get_api_admin_catalog_game_sets",
+                "parameters": [
+                    {
+                        "name": "game",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "example": "yugioh"
+                        }
+                    },
+                    {
+                        "name": "q",
+                        "in": "query",
+                        "description": "Set code or fragment of its name.",
+                        "schema": {
+                            "type": "string",
+                            "minLength": 2
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "The sets.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/AdminSetResponse"
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Unknown game (not_found).",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "A query of a single character (invalid_query).",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Not signed in (unauthenticated).",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Administrators only (forbidden).",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/api/admin/catalog/sets/{id}/sync": {
             "post": {
                 "tags": [
@@ -3707,6 +3792,72 @@
                             "type": "object"
                         },
                         "default": []
+                    }
+                },
+                "type": "object"
+            },
+            "AdminSetResponse": {
+                "required": [
+                    "id",
+                    "code",
+                    "name",
+                    "releaseDate",
+                    "status",
+                    "enabledByAdmin",
+                    "followers",
+                    "contentSyncedAt",
+                    "syncError"
+                ],
+                "properties": {
+                    "id": {
+                        "type": "string",
+                        "format": "uuid",
+                        "example": "0197c4e0-5f3a-7b2c-9d1e-8a4b6c2d1e0f"
+                    },
+                    "code": {
+                        "type": "string",
+                        "example": "MAMO"
+                    },
+                    "name": {
+                        "type": "string",
+                        "example": "Mystic Armory"
+                    },
+                    "releaseDate": {
+                        "type": "string",
+                        "format": "date",
+                        "example": "2026-01-16",
+                        "nullable": true
+                    },
+                    "status": {
+                        "type": "string",
+                        "enum": [
+                            "listed",
+                            "queued",
+                            "syncing",
+                            "ready",
+                            "failed"
+                        ]
+                    },
+                    "enabledByAdmin": {
+                        "type": "boolean"
+                    },
+                    "followers": {
+                        "description": "People following the set.",
+                        "type": "integer"
+                    },
+                    "contentSyncedAt": {
+                        "type": "string",
+                        "format": "date-time",
+                        "nullable": true
+                    },
+                    "syncError": {
+                        "type": "string",
+                        "nullable": true,
+                        "enum": [
+                            "source_unavailable",
+                            "source_empty",
+                            "invalid_source_data"
+                        ]
                     }
                 },
                 "type": "object"

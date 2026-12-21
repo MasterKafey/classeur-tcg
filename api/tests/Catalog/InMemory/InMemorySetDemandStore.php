@@ -31,6 +31,11 @@ final class InMemorySetDemandStore
         }
     }
 
+    public function countFor(string $setId): int
+    {
+        return \count(array_filter(array_keys($this->rows), static fn (string $key): bool => str_ends_with($key, '|'.$setId)));
+    }
+
     public function hasDemand(string $setId): bool
     {
         foreach (array_keys($this->rows) as $key) {

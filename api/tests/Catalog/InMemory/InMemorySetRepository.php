@@ -94,6 +94,28 @@ final class InMemorySetRepository implements SetRepository
     }
 
     #[\Override]
+    public function adminList(GameCode $game, string $q, int $limit): array
+    {
+        $q = mb_strtolower(trim($q));
+        $rows = [];
+        foreach ($this->sets as $set) {
+            if (!$set->game()->equals($game)) {
+                continue;
+            }
+            $followers = $this->demands->countFor($set->id()->toString());
+            $matches = '' === $q
+                ? $set->enabledByAdmin() || $followers > 0
+                : str_contains(mb_strtolower($set->code()), $q) || str_contains(mb_strtolower($set->name()), $q);
+            if ($matches) {
+                $rows[] = ['set' => $set, 'followers' => $followers];
+            }
+        }
+        usort($rows, fn (array $a, array $b): int => $this->newestFirst($a['set'], $b['set']));
+
+        return \array_slice($rows, 0, max(0, $limit));
+    }
+
+    #[\Override]
     public function ofIds(array $ids): array
     {
         $found = [];

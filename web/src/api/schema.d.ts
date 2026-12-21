@@ -24,6 +24,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/catalog/games/{game}/sets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the sets of a game for the administration
+         * @description Without q: the sets followed by someone or enabled, newest release first. With q (2 characters or more): any set whose code or name contains it, whatever its status, at most 50.
+         */
+        get: operations["get_api_admin_catalog_game_sets"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/catalog/sets/{id}/sync": {
         parameters: {
             query?: never;
@@ -1119,6 +1139,31 @@ export interface components {
                 reason: "unknown_number" | "unknown_rarity" | "rarity_not_in_card" | "invalid_quantity";
             }[];
         };
+        AdminSetResponse: {
+            /**
+             * Format: uuid
+             * @example 0197c4e0-5f3a-7b2c-9d1e-8a4b6c2d1e0f
+             */
+            id: string;
+            /** @example MAMO */
+            code: string;
+            /** @example Mystic Armory */
+            name: string;
+            /**
+             * Format: date
+             * @example 2026-01-16
+             */
+            releaseDate: string | null;
+            /** @enum {string} */
+            status: "listed" | "queued" | "syncing" | "ready" | "failed";
+            enabledByAdmin: boolean;
+            /** @description People following the set. */
+            followers: number;
+            /** Format: date-time */
+            contentSyncedAt: string | null;
+            /** @enum {string|null} */
+            syncError: "source_unavailable" | "source_empty" | "invalid_source_data" | null;
+        };
         NameCorrectionResponse: {
             /**
              * Format: uuid
@@ -1388,6 +1433,67 @@ export interface operations {
             };
             /** @description Unknown game (not_found). */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemResponse"];
+                };
+            };
+        };
+    };
+    get_api_admin_catalog_game_sets: {
+        parameters: {
+            query?: {
+                /** @description Set code or fragment of its name. */
+                q?: string;
+            };
+            header?: never;
+            path: {
+                game: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The sets. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminSetResponse"][];
+                };
+            };
+            /** @description Not signed in (unauthenticated). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemResponse"];
+                };
+            };
+            /** @description Administrators only (forbidden). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemResponse"];
+                };
+            };
+            /** @description Unknown game (not_found). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemResponse"];
+                };
+            };
+            /** @description A query of a single character (invalid_query). */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };

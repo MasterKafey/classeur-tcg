@@ -535,4 +535,71 @@ trait SetRepositoryContract
         self::assertSame($expected, $ids);
         self::assertNotContains($untrackedReady->id()->toString(), $ids);
     }
+
+    /**
+     * @param list<array{set: Set, followers: int}> $rows
+     *
+     * @return list<string>
+     */
+    private function adminCodes(array $rows): array
+    {
+        return array_map(static fn (array $row): string => $row['set']->code(), $rows);
+    }
+
+    public function test_admin_list_without_query_gives_followed_or_enabled_sets_newest_first_with_followers(): void
+    {
+        $repository = $this->setRepository();
+        $old = $this->saved('OLD', 'Old', '2020-01-01');
+        $new = $this->saved('NEW', 'New', '2024-01-01');
+        $undated = $this->saved('UND', 'Undated', null);
+        $enabled = $this->saved('ENA', 'Enabled', '2022-01-01');
+        $enabled->enable(true);
+        $repository->save($enabled);
+        $this->saved('NOBODY', 'Nobody follows', '2025-01-01');
+        $otherGame = $this->newSet('OTHER', 'Other game', '2025-01-01', 'magic');
+        $repository->save($otherGame);
+        foreach (['0199aaaa-bbbb-7ccc-8ddd-eeeeffff0001', '0199aaaa-bbbb-7ccc-8ddd-eeeeffff0002'] as $user) {
+            $this->demandRepository()->add($user, $new->id());
+        }
+        $this->demandRepository()->add('0199aaaa-bbbb-7ccc-8ddd-eeeeffff0001', $old->id());
+        $this->demandRepository()->add('0199aaaa-bbbb-7ccc-8ddd-eeeeffff0001', $undated->id());
+        $this->demandRepository()->add('0199aaaa-bbbb-7ccc-8ddd-eeeeffff0001', $otherGame->id());
+        $this->forgetLoadedSets();
+
+        $rows = $repository->adminList(GameCode::fromString('yugioh'), '', 50);
+
+        self::assertSame(['NEW', 'ENA', 'OLD', 'UND'], $this->adminCodes($rows));
+        self::assertSame([2, 0, 1, 1], array_column($rows, 'followers'));
+    }
+
+    public function test_admin_list_with_query_searches_code_or_name_in_every_status_ignoring_case(): void
+    {
+        $repository = $this->setRepository();
+        $this->saved('MAMO', 'Magnificent Mavens', '2024-02-02');
+        $this->saved('XYZ', 'Super MAMMOTH', '2023-01-01');
+        $this->saved('OLD', 'Unrelated', '2020-01-01');
+        $this->forgetLoadedSets();
+
+        $found = $repository->adminList(GameCode::fromString('yugioh'), 'mam', 50);
+
+        self::assertSame(['MAMO', 'XYZ'], $this->adminCodes($found));
+        self::assertSame([0, 0], array_column($found, 'followers'));
+        self::assertSame(['MAMO'], $this->adminCodes($repository->adminList(GameCode::fromString('yugioh'), 'MAMO', 50)));
+        self::assertSame([], $repository->adminList(GameCode::fromString('magic'), 'mam', 50));
+    }
+
+    public function test_admin_list_query_treats_wildcards_as_text_and_respects_the_limit(): void
+    {
+        $repository = $this->setRepository();
+        $this->saved('MAMO', 'Magnificent Mavens', '2024-02-02');
+        $this->saved('PCT', '100% Real', '2020-01-01');
+        for ($i = 1; $i <= 3; ++$i) {
+            $this->saved('S'.$i, 'Set '.$i, \sprintf('2021-01-%02d', $i));
+        }
+
+        self::assertSame([], $repository->adminList(GameCode::fromString('yugioh'), '%%', 50));
+        self::assertSame([], $repository->adminList(GameCode::fromString('yugioh'), '__', 50));
+        self::assertSame(['PCT'], $this->adminCodes($repository->adminList(GameCode::fromString('yugioh'), '0% r', 50)));
+        self::assertSame(['S3', 'S2'], $this->adminCodes($repository->adminList(GameCode::fromString('yugioh'), 'set', 2)));
+    }
 }

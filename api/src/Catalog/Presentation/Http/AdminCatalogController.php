@@ -8,6 +8,8 @@ use App\Catalog\Application\Command\EnableSet;
 use App\Catalog\Application\Command\ForceSetSync;
 use App\Catalog\Application\Command\SyncSetList;
 use App\Catalog\Application\Command\ValidateCardName;
+use App\Catalog\Application\Query\AdminSetView;
+use App\Catalog\Application\Query\ListAdminSets;
 use App\Catalog\Application\Query\ListGames;
 use App\Catalog\Domain\Exception\GameNotFound;
 use App\Catalog\Domain\LocalizedNames;
@@ -18,7 +20,9 @@ use App\Shared\Application\QueryBus;
 use App\Shared\Presentation\Http\Problem;
 use App\Shared\Presentation\Http\ProblemDoc;
 use App\Shared\Presentation\Http\RequestBody;
+use Nelmio\ApiDocBundle\Attribute\Model;
 use OpenApi\Attributes as OA;
+use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
@@ -51,6 +55,26 @@ final readonly class AdminCatalogController
         $this->asyncCommands->dispatchAsync(new SyncSetList($game));
 
         return new Response(status: Response::HTTP_ACCEPTED);
+    }
+
+    #[Route('/api/admin/catalog/games/{game}/sets', name: 'api_admin_catalog_game_sets', methods: ['GET'])]
+    #[OA\Get(summary: 'List the sets of a game for the administration', description: 'Without q: the sets followed by someone or enabled, newest release first. With q (2 characters or more): any set whose code or name contains it, whatever its status, at most 50.')]
+    #[OA\Parameter(name: 'game', in: 'path', required: true, schema: new OA\Schema(type: 'string', example: 'yugioh'))]
+    #[OA\Parameter(name: 'q', in: 'query', description: 'Set code or fragment of its name.', schema: new OA\Schema(type: 'string', minLength: 2))]
+    #[OA\Response(response: 200, description: 'The sets.', content: new OA\JsonContent(type: 'array', items: new OA\Items(ref: new Model(type: AdminSetResponse::class))))]
+    #[ProblemDoc(404, 'Unknown game (not_found).')]
+    #[ProblemDoc(422, 'A query of a single character (invalid_query).')]
+    public function listSets(string $game, Request $request): Response
+    {
+        $q = trim($request->query->getString('q'));
+        if (1 === mb_strlen($q)) {
+            return Problem::response(422, 'invalid_query', 'The query must have at least 2 characters.', [['field' => 'q', 'code' => 'invalid_query']]);
+        }
+
+        /** @var list<AdminSetView> $sets */
+        $sets = $this->queries->ask(new ListAdminSets($game, $q));
+
+        return new JsonResponse(array_map(AdminSetResponse::fromView(...), $sets));
     }
 
     #[Route('/api/admin/catalog/sets/{id}/sync', name: 'api_admin_catalog_set_sync', methods: ['POST'])]
