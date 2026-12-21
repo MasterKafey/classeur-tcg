@@ -104,6 +104,21 @@ services:
         arguments:
             $directory: '%kernel.project_dir%/fixtures/catalog/yugioh'
 
+    # Magic: the source is chosen by MAGIC_CATALOG_SOURCE (scryfall | fixture), see MagicSourceSelector.
+    App\Catalog\Infrastructure\Game\Magic\MagicModule:
+        arguments:
+            $source: '@app.catalog.magic_source'
+    app.catalog.magic_source:
+        class: App\Catalog\Domain\Port\CatalogSource
+        factory: ['@App\Catalog\Infrastructure\Game\Magic\MagicSourceSelector', 'select']
+        arguments: ['%env(MAGIC_CATALOG_SOURCE)%']
+    App\Catalog\Infrastructure\Game\Magic\ScryfallSource:
+        arguments:
+            $client: '@scryfall.client'
+    App\Catalog\Infrastructure\Game\Magic\FixtureMagicSource:
+        arguments:
+            $directory: '%kernel.project_dir%/fixtures/catalog/magic'
+
     # Collection ports -> adapters
     App\Collection\Domain\Port\FollowedSetRepository: '@App\Collection\Infrastructure\Persistence\Doctrine\DoctrineFollowedSetRepository'
     App\Collection\Domain\Port\HoldingRepository: '@App\Collection\Infrastructure\Persistence\Doctrine\DoctrineHoldingRepository'

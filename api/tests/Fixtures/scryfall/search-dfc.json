@@ -1,0 +1,49 @@
+{
+  "object": "list",
+  "total_cards": 1,
+  "has_more": false,
+  "data": [
+    {
+      "object": "card",
+      "id": "54d4e7c3-294d-4900-8b70-faafda17cc33",
+      "oracle_id": "b85e7ab2-6f57-4b65-8c16-034b342996f0",
+      "set": "mid",
+      "set_name": "Innistrad: Midnight Hunt",
+      "collector_number": "2",
+      "name": "Ambitious Farmhand // Seasoned Cathar",
+      "lang": "en",
+      "layout": "transform",
+      "rarity": "uncommon",
+      "type_line": "Creature — Human Peasant // Creature — Human Knight",
+      "finishes": [
+        "nonfoil",
+        "foil"
+      ],
+      "cardmarket_id": 574956,
+      "card_faces": [
+        {
+          "object": "card_face",
+          "name": "Ambitious Farmhand",
+          "type_line": "Creature — Human Peasant",
+          "colors": [
+            "W"
+          ],
+          "image_uris": {
+            "normal": "https://cards.scryfall.io/normal/front/5/4/54d4e7c3-294d-4900-8b70-faafda17cc33.jpg?1783925674"
+          }
+        },
+        {
+          "object": "card_face",
+          "name": "Seasoned Cathar",
+          "type_line": "Creature — Human Knight",
+          "colors": [
+            "W"
+          ],
+          "image_uris": {
+            "normal": "https://cards.scryfall.io/normal/back/5/4/54d4e7c3-294d-4900-8b70-faafda17cc33.jpg?1783925674"
+          }
+        }
+      ]
+    }
+  ]
+}

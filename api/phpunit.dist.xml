@@ -19,6 +19,7 @@
         <server name="SHELL_VERBOSITY" value="-1" />
         <!-- No test may reach the real catalog source. -->
         <server name="CATALOG_SOURCE" value="fixture" force="true" />
+        <server name="MAGIC_CATALOG_SOURCE" value="fixture" force="true" />
         <!-- Nor the real price source. -->
         <server name="PRICE_SOURCE" value="fixture" force="true" />
     </php>

@@ -1,0 +1,55 @@
+{
+  "object": "list",
+  "total_cards": 2,
+  "has_more": false,
+  "data": [
+    {
+      "object": "card",
+      "id": "bb4d7647-2d1c-4a62-9c72-2a4070fd882b",
+      "oracle_id": "dbedd45e-f76c-4be7-ad89-ff57bed6626f",
+      "set": "mkm",
+      "set_name": "Murders at Karlov Manor",
+      "collector_number": "2",
+      "name": "Absolving Lammasu",
+      "printed_name": "Freisprechender Lammasu",
+      "lang": "de",
+      "layout": "normal",
+      "rarity": "uncommon",
+      "type_line": "Creature — Lammasu",
+      "colors": [
+        "W"
+      ],
+      "finishes": [
+        "nonfoil",
+        "foil"
+      ],
+      "image_uris": {
+        "normal": "https://cards.scryfall.io/normal/front/b/b/bb4d7647-2d1c-4a62-9c72-2a4070fd882b.jpg?1782803081"
+      }
+    },
+    {
+      "object": "card",
+      "id": "ff674a87-b0de-42bc-b0b8-f51225c644e9",
+      "oracle_id": "dbedd45e-f76c-4be7-ad89-ff57bed6626f",
+      "set": "mkm",
+      "set_name": "Murders at Karlov Manor",
+      "collector_number": "2",
+      "name": "Absolving Lammasu",
+      "printed_name": "Lamassu absoluteur",
+      "lang": "fr",
+      "layout": "normal",
+      "rarity": "uncommon",
+      "type_line": "Creature — Lammasu",
+      "colors": [
+        "W"
+      ],
+      "finishes": [
+        "nonfoil",
+        "foil"
+      ],
+      "image_uris": {
+        "normal": "https://cards.scryfall.io/normal/front/f/f/ff674a87-b0de-42bc-b0b8-f51225c644e9.jpg?1782803082"
+      }
+    }
+  ]
+}

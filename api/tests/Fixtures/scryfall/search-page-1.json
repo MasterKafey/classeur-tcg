@@ -1,0 +1,54 @@
+{
+  "object": "list",
+  "total_cards": 4,
+  "has_more": true,
+  "next_page": "https://api.scryfall.com/cards/search?format=json&include_extras=true&include_multilingual=false&include_variations=true&order=set&page=2&q=e%3Amkm&unique=prints",
+  "data": [
+    {
+      "object": "card",
+      "id": "2a70f0ae-d49b-4cc8-9f76-895039c3dc39",
+      "oracle_id": "d00a089b-7d0d-4b89-902b-7b914e892178",
+      "set": "mkm",
+      "set_name": "Murders at Karlov Manor",
+      "collector_number": "1",
+      "name": "Case of the Shattered Pact",
+      "lang": "en",
+      "layout": "case",
+      "rarity": "uncommon",
+      "type_line": "Enchantment — Case",
+      "colors": [],
+      "finishes": [
+        "nonfoil",
+        "foil"
+      ],
+      "cardmarket_id": 752585,
+      "image_uris": {
+        "normal": "https://cards.scryfall.io/normal/front/2/a/2a70f0ae-d49b-4cc8-9f76-895039c3dc39.jpg?1783912930"
+      }
+    },
+    {
+      "object": "card",
+      "id": "bd6e71a1-713e-4eca-bd65-9f0638c16794",
+      "oracle_id": "dbedd45e-f76c-4be7-ad89-ff57bed6626f",
+      "set": "mkm",
+      "set_name": "Murders at Karlov Manor",
+      "collector_number": "2",
+      "name": "Absolving Lammasu",
+      "lang": "en",
+      "layout": "normal",
+      "rarity": "uncommon",
+      "type_line": "Creature — Lammasu",
+      "colors": [
+        "W"
+      ],
+      "finishes": [
+        "nonfoil",
+        "foil"
+      ],
+      "cardmarket_id": 752484,
+      "image_uris": {
+        "normal": "https://cards.scryfall.io/normal/front/b/d/bd6e71a1-713e-4eca-bd65-9f0638c16794.jpg?1783912931"
+      }
+    }
+  ]
+}

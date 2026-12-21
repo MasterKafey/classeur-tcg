@@ -167,6 +167,7 @@ jobs:
         # The catalog never reaches the real source in CI (synthetic fixture sets).
         env:
           CATALOG_SOURCE: fixture
+          MAGIC_CATALOG_SOURCE: fixture
           PRICE_SOURCE: fixture
         run: docker compose up --build --wait
 
