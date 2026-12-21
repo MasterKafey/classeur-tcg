@@ -8,13 +8,13 @@ Relevés pendant les relectures du plan 2 et volontairement reportés. Chaque pl
 - ~~L'erreur de suivi n'est pas effacée au changement d'onglet ou de recherche.~~ Fait au plan 3.
 
 ## Synchronisation du catalogue
-- `RefreshTrackedSets` relance chaque jour `DownloadSetImages` pour une extension dont une image est introuvable à la source (404) ou dont un numéro de carte fait 11 à 16 caractères : prévoir un marqueur « image indisponible » ou une date de dernière tentative.
-- Les colonnes bornées autres que le numéro (`source_card_id` VARCHAR(64), noms…) font encore échouer toute la fusion d'une extension si la source envoie une valeur trop longue : appliquer le même « ignorer et journaliser ».
-- Une extension en échec `source_empty` après le repli sur la base complète est retentée chaque jour (un téléchargement complet par jour).
-- `HttpImageFetcher` suit les redirections sans revérifier le schéma : `max_redirects: 0` ou nouvelle vérification.
-- Deux `SyncSetList` concurrents peuvent se heurter sur la contrainte d'unicité.
-- Les codes `X-` de rareté se confondent au-delà de 40 caractères ; un libellé de rareté `X-` peut être dégradé par une mise à jour sans libellé.
-- Commande `app:catalog:sync-sets` : trace brute en cas d'erreur de la source.
+- ~~`RefreshTrackedSets` relance chaque jour `DownloadSetImages` pour une extension dont une image est introuvable à la source (404) ou dont un numéro de carte fait 11 à 16 caractères : prévoir un marqueur « image indisponible » ou une date de dernière tentative.~~ — fait au plan 7
+- ~~Les colonnes bornées autres que le numéro (`source_card_id` VARCHAR(64), noms…) font encore échouer toute la fusion d'une extension si la source envoie une valeur trop longue : appliquer le même « ignorer et journaliser ».~~ — fait au plan 7
+- ~~Une extension en échec `source_empty` après le repli sur la base complète est retentée chaque jour (un téléchargement complet par jour).~~ — fait au plan 7
+- ~~`HttpImageFetcher` suit les redirections sans revérifier le schéma : `max_redirects: 0` ou nouvelle vérification.~~ — fait au plan 7
+- ~~Deux `SyncSetList` concurrents peuvent se heurter sur la contrainte d'unicité.~~ — fait au plan 7
+- ~~Les codes `X-` de rareté se confondent au-delà de 40 caractères ; un libellé de rareté `X-` peut être dégradé par une mise à jour sans libellé.~~ — fait au plan 7
+- ~~Commande `app:catalog:sync-sets` : trace brute en cas d'erreur de la source.~~ — fait au plan 7
 
 ## Plan 4 (Cardmarket)
 - Déplacer `ThrottledHttpClient` dans `Shared` quand un deuxième contexte appellera l'extérieur.

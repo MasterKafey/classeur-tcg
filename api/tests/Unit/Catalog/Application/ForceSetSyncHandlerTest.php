@@ -12,6 +12,7 @@ use App\Catalog\Domain\GameCode;
 use App\Catalog\Domain\Set;
 use App\Catalog\Domain\SetId;
 use App\Catalog\Domain\SetStatus;
+use App\Catalog\Domain\SyncError;
 use App\Tests\Catalog\DetachedSetRepository;
 use App\Tests\Shared\FrozenClock;
 use App\Tests\Shared\SpyAsyncCommandBus;
@@ -35,6 +36,19 @@ final class ForceSetSyncHandlerTest extends TestCase
         $set = $this->set(static function (Set $set): void {
             $set->markSyncing(new \DateTimeImmutable('2026-01-01 00:00:00+00:00'));
             $set->markReady(new \DateTimeImmutable('2026-01-01'));
+        });
+
+        ($this->handler)(new ForceSetSync($set->id()->toString()));
+
+        self::assertSame(SetStatus::Queued, $this->sets->get($set->id())->status());
+        self::assertEquals([new SyncSetContent($set->id()->toString())], $this->bus->dispatched);
+    }
+
+    public function test_force_sync_retries_a_set_whose_source_was_empty_a_minute_ago(): void
+    {
+        $set = $this->set(static function (Set $set): void {
+            $set->markSyncing(new \DateTimeImmutable('2026-12-19 09:58:00+00:00'));
+            $set->markFailed(SyncError::SourceEmpty, new \DateTimeImmutable('2026-12-19 09:59:00+00:00'));
         });
 
         ($this->handler)(new ForceSetSync($set->id()->toString()));

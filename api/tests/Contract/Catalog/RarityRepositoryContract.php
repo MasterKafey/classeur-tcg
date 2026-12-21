@@ -51,4 +51,23 @@ trait RarityRepositoryContract
         self::assertFalse($rarities[0]->prestige);
         self::assertSame('Magic common', $repository->ofGame(GameCode::fromString('magic'))[0]->label);
     }
+
+    public function test_an_unknown_rarity_updated_without_a_label_keeps_the_label_it_had(): void
+    {
+        $repository = $this->rarityRepository();
+        $game = GameCode::fromString('yugioh');
+        $code = RarityCode::fromString('X-mosaic-rare');
+
+        $repository->upsertAll($game, [Rarity::unknown($game, $code, 'Mosaic Rare')]);
+        $repository->upsertAll($game, [Rarity::unknown($game, $code, null)]);
+        self::assertSame('Mosaic Rare', $repository->ofGame($game)[0]->label);
+        self::assertSame('Mosaic Rare', $repository->ofGame($game)[0]->shortLabel);
+
+        $repository->upsertAll($game, [Rarity::unknown($game, $code, 'Mosaic Rare (new name)')]);
+        self::assertSame('Mosaic Rare (new name)', $repository->ofGame($game)[0]->label, 'a real label still replaces the old one');
+
+        $other = RarityCode::fromString('X-never-labelled');
+        $repository->upsertAll($game, [Rarity::unknown($game, $other, null)]);
+        self::assertSame('X-never-labelled', $repository->ofGame($game)[1]->label, 'nothing known yet: the code stands in for the label');
+    }
 }

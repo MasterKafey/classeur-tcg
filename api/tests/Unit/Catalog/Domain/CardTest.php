@@ -86,6 +86,17 @@ final class CardTest extends TestCase
         self::assertSame('yugioh/MAMO/001.jpg', $card->imageKey());
     }
 
+    public function test_a_failed_image_attempt_is_recorded(): void
+    {
+        $card = $this->card();
+        self::assertNull($card->imageAttemptedAt());
+
+        $card->recordImageAttempt(new \DateTimeImmutable('2026-12-20 04:30:00+00:00'));
+
+        self::assertEquals(new \DateTimeImmutable('2026-12-20 04:30:00+00:00'), $card->imageAttemptedAt());
+        self::assertNull($card->imageKey());
+    }
+
     public function test_validate_name_returns_true_then_false_the_second_time(): void
     {
         $card = $this->card();

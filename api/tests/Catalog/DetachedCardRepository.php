@@ -48,14 +48,19 @@ final class DetachedCardRepository implements CardRepository
         return null === $card ? null : clone $card;
     }
 
+    public function findFresh(CardId $id): ?Card
+    {
+        return $this->find($id);
+    }
+
     public function ofSet(SetId $setId): array
     {
         return array_map(static fn (Card $card): Card => clone $card, $this->inner->ofSet($setId));
     }
 
-    public function setIdsWithMissingImages(array $setIds): array
+    public function setIdsWithMissingImages(array $setIds, \DateTimeImmutable $attemptedBefore): array
     {
-        return $this->inner->setIdsWithMissingImages($setIds);
+        return $this->inner->setIdsWithMissingImages($setIds, $attemptedBefore);
     }
 
     public function printingDetails(array $ids): array

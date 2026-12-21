@@ -45,6 +45,57 @@ final readonly class DoctrineSetRepository implements SetRepository
         });
     }
 
+    /**
+     * DBAL only, with ON CONFLICT DO NOTHING: a violation of the unique (game, code) would close the entity manager.
+     */
+    #[\Override]
+    public function add(Set $set): bool
+    {
+        $entityManager = $this->entityManager();
+
+        return $entityManager->wrapInTransaction(static function () use ($entityManager, $set): bool {
+            $connection = $entityManager->getConnection();
+            $inserted = $connection->fetchOne(
+                'INSERT INTO catalog_set (id, game, code, name, release_date, declared_card_count, source_ref, status, content_synced_at, sync_error, enabled_by_admin, status_changed_at)
+                 VALUES (:id, :game, :code, :name, :release_date, :declared_card_count, :source_ref, :status, :content_synced_at, :sync_error, :enabled_by_admin, :status_changed_at)
+                 ON CONFLICT (game, code) DO NOTHING
+                 RETURNING id',
+                [
+                    'id' => $set->id()->toString(),
+                    'game' => $set->game()->toString(),
+                    'code' => $set->code(),
+                    'name' => $set->name(),
+                    'release_date' => $set->releaseDate(),
+                    'declared_card_count' => $set->declaredCardCount(),
+                    'source_ref' => $set->sourceRef(),
+                    'status' => $set->status()->value,
+                    'content_synced_at' => $set->contentSyncedAt(),
+                    'sync_error' => $set->syncError()?->value,
+                    'enabled_by_admin' => $set->enabledByAdmin(),
+                    'status_changed_at' => $set->statusChangedAt(),
+                ],
+                [
+                    'release_date' => 'date_immutable',
+                    'declared_card_count' => ParameterType::INTEGER,
+                    'content_synced_at' => 'datetimetz_immutable',
+                    'enabled_by_admin' => ParameterType::BOOLEAN,
+                    'status_changed_at' => 'datetimetz_immutable',
+                ],
+            );
+            if (false === $inserted) {
+                return false;
+            }
+
+            $connection->executeStatement(
+                'INSERT INTO catalog_set_search (set_id, normalized_name) VALUES (:id, :name)
+                 ON CONFLICT (set_id) DO UPDATE SET normalized_name = EXCLUDED.normalized_name',
+                ['id' => $set->id()->toString(), 'name' => SearchText::normalize($set->name())],
+            );
+
+            return true;
+        });
+    }
+
     #[\Override]
     public function get(SetId $id): Set
     {
@@ -171,11 +222,12 @@ final readonly class DoctrineSetRepository implements SetRepository
         return $this->queueWhere(
             $id,
             $now,
-            '(status = :failed
+            '((status = :failed AND (sync_error IS DISTINCT FROM :source_empty OR status_changed_at < :stale_before))
               OR (status = :ready AND content_synced_at < :stale_before)
               OR (status IN (:in_progress) AND status_changed_at < :stuck_before))',
             [
                 'failed' => SetStatus::Failed->value,
+                'source_empty' => SyncError::SourceEmpty->value,
                 'ready' => SetStatus::Ready->value,
                 'stale_before' => $staleBefore,
                 'in_progress' => [SetStatus::Queued->value, SetStatus::Syncing->value],
@@ -221,13 +273,14 @@ final readonly class DoctrineSetRepository implements SetRepository
             'SELECT s FROM '.Set::class.' s
              WHERE (s.enabledByAdmin = true OR EXISTS (SELECT 1 FROM '.SetDemandRow::class.' d WHERE d.setId = s.id))
                AND (
-                   s.status = :failed
+                   (s.status = :failed AND (s.syncError IS NULL OR s.syncError <> :sourceEmpty OR s.statusChangedAt < :before))
                    OR (s.status = :ready AND s.contentSyncedAt < :before)
                    OR (s.status IN (:inProgress) AND s.statusChangedAt < :stuckBefore)
                )
              ORDER BY s.code ASC',
         )
             ->setParameter('failed', SetStatus::Failed)
+            ->setParameter('sourceEmpty', SyncError::SourceEmpty)
             ->setParameter('ready', SetStatus::Ready)
             ->setParameter('before', $staleBefore, 'datetimetz_immutable')
             ->setParameter('inProgress', [SetStatus::Queued->value, SetStatus::Syncing->value], ArrayParameterType::STRING)

@@ -10,6 +10,9 @@ final class Card
 {
     private ?string $imageKey = null;
 
+    /** When the last download of the image failed, for the daily refresh not to try a missing image every day. */
+    private ?\DateTimeImmutable $imageAttemptedAt = null;
+
     /**
      * Names set by hand, by language: a synchronisation never replaces them. They are also in $names, which
      * always holds the name to show, so that every reader honours them.
@@ -113,6 +116,14 @@ final class Card
     }
 
     /**
+     * A download of the image failed (not found, refused...): kept so that it is not tried again right away.
+     */
+    public function recordImageAttempt(\DateTimeImmutable $at): void
+    {
+        $this->imageAttemptedAt = $at;
+    }
+
+    /**
      * Printings are never removed. Returns null when this rarity and finish already exist.
      */
     public function addPrinting(RarityCode $rarity, Finish $finish): ?Printing
@@ -175,6 +186,11 @@ final class Card
     public function imageKey(): ?string
     {
         return $this->imageKey;
+    }
+
+    public function imageAttemptedAt(): ?\DateTimeImmutable
+    {
+        return $this->imageAttemptedAt;
     }
 
     /**

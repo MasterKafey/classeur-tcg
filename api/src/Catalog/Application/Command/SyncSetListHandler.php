@@ -17,7 +17,8 @@ use App\Shared\Domain\Clock;
 /**
  * Creates the sets the source lists for the first time and updates the listing of the known ones.
  * Never deletes a set, never touches the content status. An entry whose code cannot be stored is logged and
- * skipped: one odd entry of the source must not stop the whole list.
+ * skipped: one odd entry of the source must not stop the whole list. Two runs at once do not clash: the insertion
+ * is idempotent (SetRepository::add()), the loser reads the set again and updates it.
  */
 final readonly class SyncSetListHandler implements CommandHandler
 {
@@ -47,9 +48,12 @@ final readonly class SyncSetListHandler implements CommandHandler
             }
             $set = $this->sets->findByCode($game, $code);
             if (null === $set) {
-                $this->sets->save(Set::list(SetId::generate(), $game, $code, $entry->name, $entry->releaseDate, $entry->declaredCardCount, $entry->sourceRef, $this->clock->now()));
-                ++$created;
-                continue;
+                if ($this->sets->add(Set::list(SetId::generate(), $game, $code, $entry->name, $entry->releaseDate, $entry->declaredCardCount, $entry->sourceRef, $this->clock->now()))) {
+                    ++$created;
+                    continue;
+                }
+                // A concurrent synchronisation inserted it between the read and the insert: read it again.
+                $set = $this->sets->findByCode($game, $code) ?? throw new \LogicException('A set refused as a duplicate must exist.');
             }
 
             if (self::sameListing($set, $entry)) {

@@ -21,6 +21,7 @@ use App\Tests\Catalog\FakeGameModule;
 use App\Tests\Catalog\FakeImageFetcher;
 use App\Tests\Catalog\InMemory\InMemoryImageStorage;
 use App\Tests\Catalog\SpyCatalogLogger;
+use App\Tests\Shared\FrozenClock;
 use PHPUnit\Framework\TestCase;
 
 final class DownloadSetImagesHandlerTest extends TestCase
@@ -46,6 +47,7 @@ final class DownloadSetImagesHandlerTest extends TestCase
             $this->storage,
             $this->fetcher,
             $this->logger,
+            new FrozenClock('2026-12-19 04:30:00+00:00'),
         );
     }
 
@@ -80,7 +82,7 @@ final class DownloadSetImagesHandlerTest extends TestCase
             '004' => 'yugioh/LOB/004.jpg',
             '005' => 'yugioh/LOB/005.jpg',
         ], $keys);
-        self::assertSame(3, $this->cards->saves, 'only the cards whose image changed are saved');
+        self::assertSame(4, $this->cards->saves, 'only the cards whose image changed, or whose download failed, are saved');
 
         self::assertSame(FakeImageFetcher::bytesFor(FakeCatalogSource::IMAGE_BASE.'c1.jpg'), $this->stored('yugioh/LOB/001.jpg'));
         self::assertSame(FakeImageFetcher::bytesFor(FakeCatalogSource::IMAGE_BASE.'c5.jpg'), $this->stored('yugioh/LOB/005.jpg'));
@@ -93,6 +95,42 @@ final class DownloadSetImagesHandlerTest extends TestCase
             'message' => 'Catalog card image download failed',
             'context' => ['set' => $set->id()->toString(), 'number' => '002', 'reason' => 'unreachable: '.FakeCatalogSource::IMAGE_BASE.'c2.jpg'],
         ]], $this->logger->entries);
+    }
+
+    public function test_a_failed_download_records_the_attempt_and_a_forced_run_tries_again(): void
+    {
+        $set = $this->set('LOB');
+        $this->card($set, '001', 'c1');
+        $this->card($set, '002', 'c2');
+        $this->fetcher->failing = [FakeCatalogSource::IMAGE_BASE.'c2.jpg'];
+
+        ($this->handler)(new DownloadSetImages($set->id()->toString()));
+
+        $attempts = [];
+        foreach ($this->cards->ofSet($set->id()) as $card) {
+            $attempts[$card->number()] = $card->imageAttemptedAt()?->format('c');
+        }
+        self::assertSame(['001' => null, '002' => '2026-12-19T04:30:00+00:00'], $attempts, 'only the failed card carries an attempt');
+
+        // The same job, run by a synchronisation an administrator forced: the 7-day delay only concerns the daily refresh.
+        $this->fetcher->failing = [];
+        $this->fetcher->fetched = [];
+        ($this->handler)(new DownloadSetImages($set->id()->toString()));
+
+        self::assertSame([FakeCatalogSource::IMAGE_BASE.'c2.jpg'], $this->fetcher->fetched);
+    }
+
+    public function test_a_set_code_unfit_for_a_path_records_an_attempt_for_each_card_without_image(): void
+    {
+        $set = $this->set('SD.1');
+        $this->card($set, '001', 'c1');
+        $this->card($set, '002', 'c2', imageKey: 'yugioh/SD.1/002.jpg');
+
+        ($this->handler)(new DownloadSetImages($set->id()->toString()));
+
+        $cards = $this->cards->ofSet($set->id());
+        self::assertEquals(new \DateTimeImmutable('2026-12-19 04:30:00+00:00'), $cards[0]->imageAttemptedAt());
+        self::assertNull($cards[1]->imageAttemptedAt());
     }
 
     public function test_number_with_symbol_gets_a_hashed_file_name(): void

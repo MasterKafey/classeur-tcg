@@ -12,9 +12,13 @@ use App\Shared\Domain\Clock;
 
 /**
  * Daily care of the followed sets; the sets nobody follows any more are left as they are.
- *  - Queued again: failed, content more than a week old, or stuck in queued or syncing for more than STUCK_AFTER.
+ *  - Queued again: failed (a source found empty only a week after, the same delay as a stale content), content more
+ *    than a week old, or stuck in queued or syncing for more than STUCK_AFTER.
  *  - Images downloaded again: ready sets that still have a card without image (image host down when the set
- *    became ready, a lost or failed DownloadSetImages job...).
+ *    became ready, a lost or failed DownloadSetImages job...), except the cards whose download failed within the last
+ *    week (image not found: not tried every day).
+ * An administrator's forced synchronisation (ForceSetSync) ignores both delays: the set is queued whatever its failure,
+ * and the DownloadSetImages job it ends with tries every card without image.
  */
 final readonly class RefreshTrackedSetsHandler implements CommandHandler
 {
@@ -48,7 +52,7 @@ final readonly class RefreshTrackedSetsHandler implements CommandHandler
             }
         }
 
-        foreach ($this->cards->setIdsWithMissingImages($this->sets->trackedReadySetIds()) as $setId) {
+        foreach ($this->cards->setIdsWithMissingImages($this->sets->trackedReadySetIds(), $staleBefore) as $setId) {
             $this->bus->dispatchAsync(new DownloadSetImages($setId->toString()));
         }
     }

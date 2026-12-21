@@ -20,18 +20,25 @@ interface CardRepository
     public function find(CardId $id): ?Card;
 
     /**
+     * The same as find(), read from the storage again: what was written since the card was loaded (a merge of its
+     * set) is not hidden by a copy the repository kept in memory.
+     */
+    public function findFresh(CardId $id): ?Card;
+
+    /**
      * @return list<Card> with their printings
      */
     public function ofSet(SetId $setId): array;
 
     /**
-     * Among $setIds, those with at least one card without a stored image, in the order of $setIds, each once.
+     * Among $setIds, those with at least one card without a stored image that no download failed for since
+     * $attemptedBefore (never tried, or last tried before it), in the order of $setIds, each once.
      *
      * @param list<SetId> $setIds
      *
      * @return list<SetId>
      */
-    public function setIdsWithMissingImages(array $setIds): array;
+    public function setIdsWithMissingImages(array $setIds, \DateTimeImmutable $attemptedBefore): array;
 
     /**
      * The known printings among $ids, in the order of $ids, each once, with their card, set and rarity;

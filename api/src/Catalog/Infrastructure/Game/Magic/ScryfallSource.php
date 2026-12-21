@@ -135,7 +135,7 @@ final readonly class ScryfallSource implements CatalogSource
         if (!\is_string($sourceRarity) || !\is_array($sourceFinishes)) {
             return [];
         }
-        $rarity = $rules->rarityCodeFor($sourceRarity) ?? self::generatedRarity($sourceRarity);
+        $rarity = $rules->rarityCodeFor($sourceRarity) ?? RarityCode::generatedFrom($sourceRarity);
         if (null === $rarity) {
             return [];
         }
@@ -149,13 +149,6 @@ final readonly class ScryfallSource implements CatalogSource
         }
 
         return $printings;
-    }
-
-    private static function generatedRarity(string $sourceRarity): ?RarityCode
-    {
-        $slug = trim(substr(trim((string) preg_replace('/[^a-z0-9]+/', '-', strtolower($sourceRarity)), '-'), 0, 40), '-');
-
-        return '' === $slug ? null : RarityCode::fromString('X-'.$slug);
     }
 
     /**

@@ -460,6 +460,25 @@ final class SyncSetContentHandlerTest extends TestCase
         );
     }
 
+    public function test_a_card_whose_source_id_is_too_long_is_skipped_and_logged_and_the_others_are_kept(): void
+    {
+        $set = $this->queuedSet('LOB', 'LOB');
+        $this->source->cards['LOB'] = [
+            $this->sourceCard('001', ['en' => 'Kept'], ['Common'], str_repeat('a', 64)),
+            $this->sourceCard('002', ['en' => 'Too long'], ['Common'], str_repeat('b', 65)),
+            $this->sourceCard('003', ['en' => 'Kept too'], ['Common'], '3'),
+        ];
+
+        ($this->handler)(new SyncSetContent($set->id()->toString()));
+
+        self::assertSame(['001', '003'], array_map(static fn (Card $card): string => $card->number(), $this->cards->ofSet($set->id())));
+        self::assertSame(SetStatus::Ready, $this->sets->get($set->id())->status());
+        self::assertSame(
+            [['level' => 'warning', 'message' => 'Catalog card source id unfit for storage, card skipped', 'context' => ['set' => $set->id()->toString(), 'code' => 'LOB', 'number' => '002']]],
+            $this->logger->warnings(),
+        );
+    }
+
     public function test_collector_numbers_with_letters_and_symbols_are_stored(): void
     {
         $set = $this->queuedSet('LOB', 'LOB');

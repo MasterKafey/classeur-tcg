@@ -37,6 +37,12 @@ final class DetachedSetRepository implements SetRepository
 
     public ?SetStatus $failNextSaveStatus = null;
 
+    /** Inserted behind the back of the next add(), as a concurrent run would have just done (then cleared). */
+    public ?Set $insertedBeforeNextAdd = null;
+
+    /** Makes transitionToQueued() refuse every set, as when the row vanished meanwhile. */
+    public bool $refuseTransitions = false;
+
     public function __construct(?InMemorySetDemandStore $demands = null)
     {
         $this->inner = new InMemorySetRepository($demands);
@@ -58,6 +64,21 @@ final class DetachedSetRepository implements SetRepository
         }
         $this->saved[] = clone $set;
         $this->inner->save(clone $set);
+    }
+
+    public function add(Set $set): bool
+    {
+        if (null !== $this->insertedBeforeNextAdd) {
+            $this->inner->save(clone $this->insertedBeforeNextAdd);
+            $this->insertedBeforeNextAdd = null;
+        }
+
+        $inserted = $this->inner->add(clone $set);
+        if ($inserted) {
+            $this->saved[] = clone $set;
+        }
+
+        return $inserted;
     }
 
     public function get(SetId $id): Set
@@ -96,6 +117,10 @@ final class DetachedSetRepository implements SetRepository
 
     public function transitionToQueued(SetId $id, bool $force, \DateTimeImmutable $now): bool
     {
+        if ($this->refuseTransitions) {
+            return false;
+        }
+
         return $this->inner->transitionToQueued($id, $force, $now);
     }
 

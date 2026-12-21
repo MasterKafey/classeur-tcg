@@ -72,13 +72,15 @@ final class Set
     }
 
     /**
-     * Whether the daily refresh must queue this set again: failed; ready with a content synchronised before
-     * $staleBefore; or queued or syncing since before $stuckBefore (its job was lost or crashed before starting).
+     * Whether the daily refresh must queue this set again: failed (an empty source only once it has been failed for
+     * as long as a stale content: before $staleBefore); ready with a content synchronised before $staleBefore; or
+     * queued or syncing since before $stuckBefore (its job was lost or crashed before starting). An administrator's
+     * forced synchronisation ignores these delays.
      */
     public function isDueForRefresh(\DateTimeImmutable $staleBefore, \DateTimeImmutable $stuckBefore): bool
     {
         return match ($this->status) {
-            SetStatus::Failed => true,
+            SetStatus::Failed => SyncError::SourceEmpty !== $this->syncError || $this->statusChangedAt < $staleBefore,
             SetStatus::Ready => null !== $this->contentSyncedAt && $this->contentSyncedAt < $staleBefore,
             SetStatus::Queued, SetStatus::Syncing => $this->statusChangedAt < $stuckBefore,
             SetStatus::Listed => false,

@@ -46,6 +46,9 @@ final readonly class SyncSetContentHandler implements CommandHandler
      */
     private const STORABLE_NUMBER = '/\A[\p{L}\p{N}\p{S}†-]{1,16}\z/u';
 
+    /** The bound of catalog_card.source_card_id (VARCHAR(64)). A card beyond it is logged and skipped like the others. */
+    private const SOURCE_CARD_ID_MAX_LENGTH = 64;
+
     public function __construct(
         private GameRegistry $games,
         private SetRepository $sets,
@@ -231,24 +234,31 @@ final readonly class SyncSetContentHandler implements CommandHandler
     /**
      * @param list<SourceCard> $sourceCards
      *
-     * @return list<SourceCard> the cards whose number can be stored
+     * @return list<SourceCard> the cards whose number and source id can be stored
      */
     private function storable(Set $set, array $sourceCards): array
     {
         $kept = [];
         foreach ($sourceCards as $sourceCard) {
-            if (1 === preg_match(self::STORABLE_NUMBER, $sourceCard->number)) {
+            if (1 !== preg_match(self::STORABLE_NUMBER, $sourceCard->number)) {
+                $this->skipped('Catalog card number unfit for storage, card skipped', $set, $sourceCard);
+            } elseif (mb_strlen($sourceCard->sourceCardId) > self::SOURCE_CARD_ID_MAX_LENGTH) {
+                $this->skipped('Catalog card source id unfit for storage, card skipped', $set, $sourceCard);
+            } else {
                 $kept[] = $sourceCard;
-                continue;
             }
-            $this->logger->warning('Catalog card number unfit for storage, card skipped', [
-                'set' => $set->id()->toString(),
-                'code' => $set->code(),
-                'number' => $sourceCard->number,
-            ]);
         }
 
         return $kept;
+    }
+
+    private function skipped(string $message, Set $set, SourceCard $sourceCard): void
+    {
+        $this->logger->warning($message, [
+            'set' => $set->id()->toString(),
+            'code' => $set->code(),
+            'number' => $sourceCard->number,
+        ]);
     }
 
     private function fail(Set $set, SyncError $error): void

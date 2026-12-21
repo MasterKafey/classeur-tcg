@@ -91,6 +91,23 @@ final class SyncSetListHandlerTest extends TestCase
         self::assertSame(['game' => 'yugioh', 'created' => 1, 'updated' => 1, 'unchanged' => 1, 'skipped' => 0], $this->logger->entries[0]['context']);
     }
 
+    public function test_a_set_inserted_meanwhile_by_a_concurrent_run_is_read_again_and_updated(): void
+    {
+        $game = GameCode::fromString('yugioh');
+        $other = Set::list(SetId::generate(), $game, 'RACE', 'Written by the other run', null, 1, 'old', new \DateTimeImmutable('2026-01-01 00:00:00+00:00'));
+        $this->sets->insertedBeforeNextAdd = $other;
+        $this->source->sets = [new SourceSet('RACE', 'Listing of the source', null, 5, 'new')];
+
+        $result = ($this->handler)(new SyncSetList('yugioh'));
+
+        self::assertEquals(new SyncSetListResult(created: 0, updated: 1, unchanged: 0), $result);
+        $stored = $this->sets->findByCode($game, 'RACE');
+        self::assertNotNull($stored);
+        self::assertTrue($other->id()->equals($stored->id()), 'one row, the one of the other run');
+        self::assertSame('Listing of the source', $stored->name());
+        self::assertSame(5, $stored->declaredCardCount());
+    }
+
     public function test_each_listing_field_alone_counts_as_an_update(): void
     {
         $game = GameCode::fromString('yugioh');
