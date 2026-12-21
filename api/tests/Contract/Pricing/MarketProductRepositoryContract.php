@@ -74,6 +74,77 @@ trait MarketProductRepositoryContract
         self::assertSame(['expansionId' => 99, 'matchedNames' => 1], $repository->bestExpansionFor('magic', ['Beta'], 1));
     }
 
+    public function test_expansion_candidates_are_ordered_like_the_best_expansion_and_limited(): void
+    {
+        $repository = $this->products();
+        $products = [$this->product(1, 'Alpha', 10), $this->product(2, 'Beta', 10)];
+        for ($id = 10; $id < 38; ++$id) {
+            $products[] = $this->product($id, 'Filler '.$id, 10);
+        }
+        $products[] = $this->product(3, 'Alpha', 20);
+        $products[] = $this->product(4, 'Beta', 20);
+        $products[] = $this->product(5, 'Gamma', 20);
+        $products[] = $this->product(6, 'Alpha', 5);
+        $products[] = $this->product(8, 'Alpha', 30);
+        $products[] = $this->product(7, 'Beta', 30);
+        $products[] = $this->product(9, 'Zeta', 30);
+        $products[] = $this->product(60, 'Alpha', 40);
+        $repository->replaceAll('yugioh', $products);
+
+        $candidates = $repository->expansionCandidates('yugioh', ['Alpha', 'Beta'], 10, 2);
+
+        self::assertSame([20, 30, 10, 5, 40], array_column($candidates, 'expansionId'));
+        self::assertSame(
+            ['expansionId' => 30, 'matchedNames' => 2, 'productCount' => 3, 'sampleNames' => ['Beta', 'Alpha', 'Zeta']],
+            $candidates[1],
+        );
+        self::assertSame(['expansionId' => 5, 'matchedNames' => 1, 'productCount' => 1, 'sampleNames' => ['Alpha']], $candidates[3]);
+        self::assertSame([20, 30], array_column($repository->expansionCandidates('yugioh', ['Alpha', 'Beta'], 2, 2), 'expansionId'));
+        self::assertSame($repository->bestExpansionFor('yugioh', ['Alpha', 'Beta'], 2)['expansionId'] ?? null, $candidates[0]['expansionId']);
+        self::assertSame([], $repository->expansionCandidates('yugioh', [], 5, 2));
+        self::assertSame([], $repository->expansionCandidates('magic', ['Alpha'], 5, 2));
+    }
+
+    public function test_sample_names_are_the_three_first_by_product_id(): void
+    {
+        $repository = $this->products();
+        $repository->replaceAll('yugioh', [
+            $this->product(4, 'D', 10),
+            $this->product(1, 'A', 10),
+            $this->product(3, 'C', 10),
+            $this->product(2, 'B', 10),
+        ]);
+
+        self::assertSame(
+            [['expansionId' => 10, 'matchedNames' => 1, 'productCount' => 4, 'sampleNames' => ['A', 'B', 'C']]],
+            $repository->expansionCandidates('yugioh', ['D'], 5, 4),
+        );
+    }
+
+    public function test_products_of_expansion_are_sorted_by_id_and_empty_when_unknown(): void
+    {
+        $repository = $this->products();
+        $repository->replaceAll('yugioh', [
+            $this->product(9, 'Alpha', 10),
+            $this->product(3, 'Beta', 10),
+            $this->product(4, 'Gamma', 11),
+        ]);
+
+        self::assertSame([['productId' => 3, 'name' => 'Beta'], ['productId' => 9, 'name' => 'Alpha']], $repository->productsOfExpansion('yugioh', 10));
+        self::assertSame([], $repository->productsOfExpansion('yugioh', 99));
+        self::assertSame([], $repository->productsOfExpansion('magic', 10));
+    }
+
+    public function test_names_of_returns_the_names_by_product_id_scoped_to_the_game(): void
+    {
+        $repository = $this->products();
+        $repository->replaceAll('yugioh', [$this->product(1, 'Alpha', 10), $this->product(2, 'Beta', 10)]);
+        $repository->replaceAll('magic', [$this->product(3, 'Other', 5, 'magic')]);
+
+        self::assertSame([1 => 'Alpha', 2 => 'Beta'], $repository->namesOf('yugioh', [2, 1, 3, 99]));
+        self::assertSame([], $repository->namesOf('yugioh', []));
+    }
+
     public function test_products_of_is_sorted_by_id_and_omits_names_without_product(): void
     {
         $repository = $this->products();

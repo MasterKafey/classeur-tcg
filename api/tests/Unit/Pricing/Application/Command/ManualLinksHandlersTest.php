@@ -7,6 +7,7 @@ namespace App\Tests\Unit\Pricing\Application\Command;
 use App\Catalog\Domain\Exception\SetNotFound;
 use App\Pricing\Application\Command\LinkSetToExpansion;
 use App\Pricing\Application\Command\LinkSetToExpansionHandler;
+use App\Pricing\Application\Command\RefreshPrices;
 use App\Pricing\Application\Command\UnmapPrinting;
 use App\Pricing\Application\Command\UnmapPrintingHandler;
 use App\Pricing\Domain\PriceMapping;
@@ -16,6 +17,7 @@ use App\Pricing\Domain\SetMarketLink;
 use App\Tests\Pricing\InMemory\InMemoryPriceMappingRepository;
 use App\Tests\Pricing\InMemory\InMemorySetMarketLinkRepository;
 use App\Tests\Pricing\StubPricingCatalog;
+use App\Tests\Shared\SpyAsyncCommandBus;
 use PHPUnit\Framework\TestCase;
 
 final class ManualLinksHandlersTest extends TestCase
@@ -42,15 +44,18 @@ final class ManualLinksHandlersTest extends TestCase
         $links = new InMemorySetMarketLinkRepository();
         $links->save(SetMarketLink::heuristic(self::SET, 100));
 
-        (new LinkSetToExpansionHandler((new StubPricingCatalog())->addSet(self::SET), $links))(new LinkSetToExpansion(self::SET, 200));
+        $bus = new SpyAsyncCommandBus();
+
+        (new LinkSetToExpansionHandler((new StubPricingCatalog())->addSet(self::SET), $links, $bus))(new LinkSetToExpansion(self::SET, 200));
 
         self::assertEquals(SetMarketLink::manual(self::SET, 200), $links->get(self::SET));
+        self::assertEquals([new RefreshPrices('yugioh', [self::SET])], $bus->dispatched);
     }
 
     public function test_linking_an_unknown_set_is_refused(): void
     {
         $this->expectException(SetNotFound::class);
 
-        (new LinkSetToExpansionHandler(new StubPricingCatalog(), new InMemorySetMarketLinkRepository()))(new LinkSetToExpansion(self::SET, 200));
+        (new LinkSetToExpansionHandler(new StubPricingCatalog(), new InMemorySetMarketLinkRepository(), new SpyAsyncCommandBus()))(new LinkSetToExpansion(self::SET, 200));
     }
 }

@@ -3092,6 +3092,339 @@
                         }
                     }
                 }
+            },
+            "delete": {
+                "tags": [
+                    "Administration"
+                ],
+                "summary": "Give the Cardmarket expansion of a set back to the computation",
+                "description": "A manual link is removed; a computed (heuristic) link stays. In both cases the prices of the set are queued for a new computation.",
+                "operationId": "delete_api_admin_pricing_set_expansion_delete",
+                "parameters": [
+                    {
+                        "name": "setId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "Done; the refresh of the set is queued."
+                    },
+                    "404": {
+                        "description": "Unknown set (not_found).",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Not signed in (unauthenticated).",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Administrators only (forbidden).",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/admin/pricing/sets/{setId}": {
+            "get": {
+                "tags": [
+                    "Administration"
+                ],
+                "summary": "The Cardmarket link, the candidate expansions and the mappings of a set",
+                "description": "Candidates are the 5 expansions sharing the most card names with the set, best first. Printings are by card number then rarity order.",
+                "operationId": "get_api_admin_pricing_set",
+                "parameters": [
+                    {
+                        "name": "setId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "The pricing of the set.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "required": [
+                                        "link",
+                                        "candidates",
+                                        "printings"
+                                    ],
+                                    "properties": {
+                                        "link": {
+                                            "required": [
+                                                "expansionId",
+                                                "origin"
+                                            ],
+                                            "properties": {
+                                                "expansionId": {
+                                                    "type": "integer"
+                                                },
+                                                "origin": {
+                                                    "type": "string",
+                                                    "enum": [
+                                                        "heuristic",
+                                                        "manual"
+                                                    ]
+                                                }
+                                            },
+                                            "type": "object",
+                                            "nullable": true
+                                        },
+                                        "candidates": {
+                                            "type": "array",
+                                            "items": {
+                                                "required": [
+                                                    "expansionId",
+                                                    "matchedNames",
+                                                    "productCount",
+                                                    "sampleNames"
+                                                ],
+                                                "properties": {
+                                                    "expansionId": {
+                                                        "type": "integer"
+                                                    },
+                                                    "matchedNames": {
+                                                        "type": "integer"
+                                                    },
+                                                    "productCount": {
+                                                        "type": "integer"
+                                                    },
+                                                    "sampleNames": {
+                                                        "type": "array",
+                                                        "items": {
+                                                            "type": "string"
+                                                        },
+                                                        "maxItems": 3
+                                                    }
+                                                },
+                                                "type": "object"
+                                            }
+                                        },
+                                        "printings": {
+                                            "type": "array",
+                                            "items": {
+                                                "required": [
+                                                    "printingId",
+                                                    "cardNumber",
+                                                    "englishName",
+                                                    "rarityCode",
+                                                    "finish",
+                                                    "mapping"
+                                                ],
+                                                "properties": {
+                                                    "printingId": {
+                                                        "type": "string",
+                                                        "format": "uuid"
+                                                    },
+                                                    "cardNumber": {
+                                                        "type": "string"
+                                                    },
+                                                    "englishName": {
+                                                        "type": "string"
+                                                    },
+                                                    "rarityCode": {
+                                                        "type": "string"
+                                                    },
+                                                    "finish": {
+                                                        "type": "string",
+                                                        "enum": [
+                                                            "normal",
+                                                            "foil"
+                                                        ]
+                                                    },
+                                                    "mapping": {
+                                                        "required": [
+                                                            "productId",
+                                                            "productName",
+                                                            "variant",
+                                                            "origin"
+                                                        ],
+                                                        "properties": {
+                                                            "productId": {
+                                                                "type": "integer"
+                                                            },
+                                                            "productName": {
+                                                                "description": "Null when the product left the Cardmarket list.",
+                                                                "type": "string",
+                                                                "nullable": true
+                                                            },
+                                                            "variant": {
+                                                                "type": "string",
+                                                                "enum": [
+                                                                    "normal",
+                                                                    "foil"
+                                                                ]
+                                                            },
+                                                            "origin": {
+                                                                "type": "string",
+                                                                "enum": [
+                                                                    "exact",
+                                                                    "heuristic",
+                                                                    "manual"
+                                                                ]
+                                                            }
+                                                        },
+                                                        "type": "object",
+                                                        "nullable": true
+                                                    }
+                                                },
+                                                "type": "object"
+                                            }
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Unknown set (not_found).",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Not signed in (unauthenticated).",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Administrators only (forbidden).",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/admin/pricing/games/{game}/expansions/{expansionId}/products": {
+            "get": {
+                "tags": [
+                    "Administration"
+                ],
+                "summary": "The Cardmarket products of an expansion",
+                "description": "By product identifier; an expansion without product gives an empty list.",
+                "operationId": "get_api_admin_pricing_expansion_products",
+                "parameters": [
+                    {
+                        "name": "game",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "example": "yugioh"
+                        }
+                    },
+                    {
+                        "name": "expansionId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer",
+                            "pattern": "\\d+",
+                            "example": 5123
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "The products.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "required": [
+                                            "productId",
+                                            "name"
+                                        ],
+                                        "properties": {
+                                            "productId": {
+                                                "type": "integer"
+                                            },
+                                            "name": {
+                                                "type": "string"
+                                            }
+                                        },
+                                        "type": "object"
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Game without prices (not_found).",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Not signed in (unauthenticated).",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Administrators only (forbidden).",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    }
+                }
             }
         },
         "/api/pricing/sets/{setId}/prices": {

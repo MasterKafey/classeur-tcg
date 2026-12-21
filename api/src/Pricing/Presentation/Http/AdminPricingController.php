@@ -7,15 +7,24 @@ namespace App\Pricing\Presentation\Http;
 use App\Pricing\Application\Command\LinkSetToExpansion;
 use App\Pricing\Application\Command\MapPrintingManually;
 use App\Pricing\Application\Command\RefreshPrices;
+use App\Pricing\Application\Command\UnlinkSetExpansion;
 use App\Pricing\Application\Command\UnmapPrinting;
 use App\Pricing\Application\Port\PricingModules;
+use App\Pricing\Application\Query\ExpansionCandidate;
+use App\Pricing\Application\Query\GetSetPricingAdmin;
+use App\Pricing\Application\Query\ListExpansionProducts;
+use App\Pricing\Application\Query\PrintingMappingView;
+use App\Pricing\Application\Query\SetPricingAdmin;
 use App\Pricing\Domain\PriceVariant;
 use App\Shared\Application\AsyncCommandBus;
 use App\Shared\Application\CommandBus;
+use App\Shared\Application\QueryBus;
+use App\Shared\Domain\Uuid;
 use App\Shared\Presentation\Http\Problem;
 use App\Shared\Presentation\Http\ProblemDoc;
 use App\Shared\Presentation\Http\RequestBody;
 use OpenApi\Attributes as OA;
+use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
@@ -27,6 +36,7 @@ final readonly class AdminPricingController
 {
     public function __construct(
         private CommandBus $commands,
+        private QueryBus $queries,
         private AsyncCommandBus $asyncCommands,
         private PricingModules $modules,
     ) {
@@ -105,5 +115,105 @@ final readonly class AdminPricingController
         $this->commands->dispatch(new LinkSetToExpansion($setId, $expansionId));
 
         return new Response(status: Response::HTTP_NO_CONTENT);
+    }
+
+    #[Route('/api/admin/pricing/sets/{setId}/expansion', name: 'api_admin_pricing_set_expansion_delete', methods: ['DELETE'])]
+    #[OA\Delete(summary: 'Give the Cardmarket expansion of a set back to the computation', description: 'A manual link is removed; a computed (heuristic) link stays. In both cases the prices of the set are queued for a new computation.')]
+    #[OA\Parameter(name: 'setId', in: 'path', required: true, schema: new OA\Schema(type: 'string', format: 'uuid'))]
+    #[OA\Response(response: 204, description: 'Done; the refresh of the set is queued.')]
+    #[ProblemDoc(404, 'Unknown set (not_found).')]
+    public function unlinkExpansion(string $setId): Response
+    {
+        if (!Uuid::isValid($setId)) {
+            return Problem::response(404, 'not_found', 'Not found.');
+        }
+
+        $this->commands->dispatch(new UnlinkSetExpansion($setId));
+
+        return new Response(status: Response::HTTP_NO_CONTENT);
+    }
+
+    #[Route('/api/admin/pricing/sets/{setId}', name: 'api_admin_pricing_set', methods: ['GET'])]
+    #[OA\Get(summary: 'The Cardmarket link, the candidate expansions and the mappings of a set', description: 'Candidates are the 5 expansions sharing the most card names with the set, best first. Printings are by card number then rarity order.')]
+    #[OA\Parameter(name: 'setId', in: 'path', required: true, schema: new OA\Schema(type: 'string', format: 'uuid'))]
+    #[OA\Response(response: 200, description: 'The pricing of the set.', content: new OA\JsonContent(
+        required: ['link', 'candidates', 'printings'],
+        properties: [
+            new OA\Property(property: 'link', nullable: true, required: ['expansionId', 'origin'], properties: [
+                new OA\Property(property: 'expansionId', type: 'integer'),
+                new OA\Property(property: 'origin', type: 'string', enum: ['heuristic', 'manual']),
+            ], type: 'object'),
+            new OA\Property(property: 'candidates', type: 'array', items: new OA\Items(required: ['expansionId', 'matchedNames', 'productCount', 'sampleNames'], properties: [
+                new OA\Property(property: 'expansionId', type: 'integer'),
+                new OA\Property(property: 'matchedNames', type: 'integer'),
+                new OA\Property(property: 'productCount', type: 'integer'),
+                new OA\Property(property: 'sampleNames', type: 'array', items: new OA\Items(type: 'string'), maxItems: 3),
+            ], type: 'object')),
+            new OA\Property(property: 'printings', type: 'array', items: new OA\Items(required: ['printingId', 'cardNumber', 'englishName', 'rarityCode', 'finish', 'mapping'], properties: [
+                new OA\Property(property: 'printingId', type: 'string', format: 'uuid'),
+                new OA\Property(property: 'cardNumber', type: 'string'),
+                new OA\Property(property: 'englishName', type: 'string'),
+                new OA\Property(property: 'rarityCode', type: 'string'),
+                new OA\Property(property: 'finish', type: 'string', enum: ['normal', 'foil']),
+                new OA\Property(property: 'mapping', nullable: true, required: ['productId', 'productName', 'variant', 'origin'], properties: [
+                    new OA\Property(property: 'productId', type: 'integer'),
+                    new OA\Property(property: 'productName', type: 'string', nullable: true, description: 'Null when the product left the Cardmarket list.'),
+                    new OA\Property(property: 'variant', type: 'string', enum: ['normal', 'foil']),
+                    new OA\Property(property: 'origin', type: 'string', enum: ['exact', 'heuristic', 'manual']),
+                ], type: 'object'),
+            ], type: 'object')),
+        ],
+        type: 'object',
+    ))]
+    #[ProblemDoc(404, 'Unknown set (not_found).')]
+    public function setPricing(string $setId): JsonResponse
+    {
+        if (!Uuid::isValid($setId)) {
+            return Problem::response(404, 'not_found', 'Not found.');
+        }
+
+        /** @var SetPricingAdmin $admin */
+        $admin = $this->queries->ask(new GetSetPricingAdmin($setId));
+
+        return new JsonResponse([
+            'link' => null === $admin->expansionId ? null : ['expansionId' => $admin->expansionId, 'origin' => $admin->origin],
+            'candidates' => array_map(static fn (ExpansionCandidate $candidate): array => [
+                'expansionId' => $candidate->expansionId,
+                'matchedNames' => $candidate->matchedNames,
+                'productCount' => $candidate->productCount,
+                'sampleNames' => $candidate->sampleNames,
+            ], $admin->candidates),
+            'printings' => array_map(static fn (PrintingMappingView $printing): array => [
+                'printingId' => $printing->printingId,
+                'cardNumber' => $printing->cardNumber,
+                'englishName' => $printing->englishName,
+                'rarityCode' => $printing->rarityCode,
+                'finish' => $printing->finish,
+                'mapping' => null === $printing->productId ? null : [
+                    'productId' => $printing->productId,
+                    'productName' => $printing->productName,
+                    'variant' => $printing->variant,
+                    'origin' => $printing->origin,
+                ],
+            ], $admin->printings),
+        ]);
+    }
+
+    #[Route('/api/admin/pricing/games/{game}/expansions/{expansionId}/products', name: 'api_admin_pricing_expansion_products', requirements: ['expansionId' => '\d+'], methods: ['GET'])]
+    #[OA\Get(summary: 'The Cardmarket products of an expansion', description: 'By product identifier; an expansion without product gives an empty list.')]
+    #[OA\Parameter(name: 'game', in: 'path', required: true, schema: new OA\Schema(type: 'string', example: 'yugioh'))]
+    #[OA\Parameter(name: 'expansionId', in: 'path', required: true, schema: new OA\Schema(type: 'integer', example: 5123))]
+    #[OA\Response(response: 200, description: 'The products.', content: new OA\JsonContent(type: 'array', items: new OA\Items(required: ['productId', 'name'], properties: [
+        new OA\Property(property: 'productId', type: 'integer'),
+        new OA\Property(property: 'name', type: 'string'),
+    ], type: 'object')))]
+    #[ProblemDoc(404, 'Game without prices (not_found).')]
+    public function expansionProducts(string $game, int $expansionId): Response
+    {
+        if (null === $this->modules->find($game)) {
+            return Problem::response(404, 'not_found', 'Not found.');
+        }
+
+        return new JsonResponse($this->queries->ask(new ListExpansionProducts($game, $expansionId)));
     }
 }

@@ -36,13 +36,13 @@ final class StubPricingCatalog implements QueryBus
         return $this;
     }
 
-    public function addPrinting(string $setId, string $printingId, string $cardId, ?string $englishName, string $rarityCode = 'C', int $raritySortOrder = 10, string $finish = 'normal', string $game = 'yugioh'): self
+    public function addPrinting(string $setId, string $printingId, string $cardId, ?string $englishName, string $rarityCode = 'C', int $raritySortOrder = 10, string $finish = 'normal', string $game = 'yugioh', string $number = '001'): self
     {
         $names = ['fr' => 'Nom FR'];
         if (null !== $englishName) {
             $names['en'] = $englishName;
         }
-        $this->printings[$setId][] = new PrintingView($printingId, $cardId, $setId, $game, 'SET', 'Set', '001', $names, $rarityCode, $rarityCode, $rarityCode, $finish, $raritySortOrder);
+        $this->printings[$setId][] = new PrintingView($printingId, $cardId, $setId, $game, 'SET', 'Set', $number, $names, $rarityCode, $rarityCode, $rarityCode, $finish, $raritySortOrder);
 
         return $this;
     }

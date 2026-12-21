@@ -15,33 +15,122 @@ final class DbalMarketProductRepository implements MarketProductRepository
     #[\Override]
     public function bestExpansionFor(string $game, array $names, int $printingCount): ?array
     {
-        if ([] === $names) {
-            return null;
+        $best = $this->expansionCandidates($game, $names, 1, $printingCount)[0] ?? null;
+
+        return null === $best ? null : ['expansionId' => $best['expansionId'], 'matchedNames' => $best['matchedNames']];
+    }
+
+    #[\Override]
+    public function expansionCandidates(string $game, array $names, int $limit, int $printingCount): array
+    {
+        if ([] === $names || $limit <= 0) {
+            return [];
         }
 
-        $row = $this->connection()->fetchAssociative(
+        $rows = $this->connection()->fetchAllAssociative(
             'WITH candidates AS (
                  SELECT expansion_id, COUNT(DISTINCT name) AS matched
                  FROM pricing_product
                  WHERE game = :game AND name IN (:names)
                  GROUP BY expansion_id
              )
-             SELECT c.expansion_id, c.matched
-             FROM candidates c
-             WHERE c.matched = (SELECT MAX(matched) FROM candidates)
-             ORDER BY ABS((SELECT COUNT(*) FROM pricing_product p WHERE p.game = :game AND p.expansion_id = c.expansion_id) - :printings) ASC,
-                      c.expansion_id ASC
-             LIMIT 1',
-            ['game' => $game, 'names' => $names, 'printings' => $printingCount],
+             SELECT expansion_id, matched, total
+             FROM (
+                 SELECT c.expansion_id, c.matched,
+                        (SELECT COUNT(*) FROM pricing_product p WHERE p.game = :game AND p.expansion_id = c.expansion_id) AS total
+                 FROM candidates c
+             ) sized
+             ORDER BY matched DESC, ABS(total - :printings) ASC, expansion_id ASC
+             LIMIT :limit',
+            ['game' => $game, 'names' => $names, 'printings' => $printingCount, 'limit' => $limit],
             ['names' => ArrayParameterType::STRING],
         );
 
-        if (false === $row) {
-            return null;
+        $samples = $this->sampleNames($game, array_values(array_filter(array_column($rows, 'expansion_id'), is_int(...))));
+        $candidates = [];
+        foreach ($rows as $row) {
+            \assert(\is_int($row['expansion_id']) && \is_int($row['matched']) && \is_int($row['total']));
+            $candidates[] = [
+                'expansionId' => $row['expansion_id'],
+                'matchedNames' => $row['matched'],
+                'productCount' => $row['total'],
+                'sampleNames' => $samples[$row['expansion_id']] ?? [],
+            ];
         }
-        \assert(\is_int($row['expansion_id']) && \is_int($row['matched']));
 
-        return ['expansionId' => $row['expansion_id'], 'matchedNames' => $row['matched']];
+        return $candidates;
+    }
+
+    #[\Override]
+    public function productsOfExpansion(string $game, int $expansionId): array
+    {
+        $rows = $this->connection()->fetchAllAssociative(
+            'SELECT product_id, name FROM pricing_product WHERE game = :game AND expansion_id = :expansion ORDER BY product_id',
+            ['game' => $game, 'expansion' => $expansionId],
+        );
+
+        $products = [];
+        foreach ($rows as $row) {
+            \assert(\is_int($row['product_id']) && \is_string($row['name']));
+            $products[] = ['productId' => $row['product_id'], 'name' => $row['name']];
+        }
+
+        return $products;
+    }
+
+    #[\Override]
+    public function namesOf(string $game, array $productIds): array
+    {
+        if ([] === $productIds) {
+            return [];
+        }
+
+        $rows = $this->connection()->fetchAllAssociative(
+            'SELECT product_id, name FROM pricing_product WHERE game = :game AND product_id IN (:ids)',
+            ['game' => $game, 'ids' => $productIds],
+            ['ids' => ArrayParameterType::INTEGER],
+        );
+
+        $names = [];
+        foreach ($rows as $row) {
+            \assert(\is_int($row['product_id']) && \is_string($row['name']));
+            $names[$row['product_id']] = $row['name'];
+        }
+
+        return $names;
+    }
+
+    /**
+     * @param list<int> $expansionIds
+     *
+     * @return array<int, list<string>> expansion => names of its 3 first products, by identifier
+     */
+    private function sampleNames(string $game, array $expansionIds): array
+    {
+        if ([] === $expansionIds) {
+            return [];
+        }
+
+        $rows = $this->connection()->fetchAllAssociative(
+            'SELECT expansion_id, name FROM (
+                 SELECT expansion_id, name, product_id,
+                        ROW_NUMBER() OVER (PARTITION BY expansion_id ORDER BY product_id) AS position
+                 FROM pricing_product
+                 WHERE game = :game AND expansion_id IN (:expansions)
+             ) ranked
+             WHERE position <= 3
+             ORDER BY expansion_id, product_id',
+            ['game' => $game, 'expansions' => $expansionIds],
+            ['expansions' => ArrayParameterType::INTEGER],
+        );
+
+        $samples = [];
+        foreach ($rows as $row) {
+            \assert(\is_int($row['expansion_id']) && \is_string($row['name']));
+            $samples[$row['expansion_id']][] = $row['name'];
+        }
+
+        return $samples;
     }
 
     #[\Override]

@@ -840,6 +840,50 @@ export interface paths {
          */
         put: operations["put_api_admin_pricing_set_expansion"];
         post?: never;
+        /**
+         * Give the Cardmarket expansion of a set back to the computation
+         * @description A manual link is removed; a computed (heuristic) link stays. In both cases the prices of the set are queued for a new computation.
+         */
+        delete: operations["delete_api_admin_pricing_set_expansion_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/pricing/sets/{setId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The Cardmarket link, the candidate expansions and the mappings of a set
+         * @description Candidates are the 5 expansions sharing the most card names with the set, best first. Printings are by card number then rarity order.
+         */
+        get: operations["get_api_admin_pricing_set"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/pricing/games/{game}/expansions/{expansionId}/products": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The Cardmarket products of an expansion
+         * @description By product identifier; an expansion without product gives an empty list.
+         */
+        get: operations["get_api_admin_pricing_expansion_products"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -3686,6 +3730,185 @@ export interface operations {
             };
             /** @description expansionId must be a positive integer (invalid_expansion_id). */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemResponse"];
+                };
+            };
+        };
+    };
+    delete_api_admin_pricing_set_expansion_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                setId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Done; the refresh of the set is queued. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not signed in (unauthenticated). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemResponse"];
+                };
+            };
+            /** @description Administrators only (forbidden). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemResponse"];
+                };
+            };
+            /** @description Unknown set (not_found). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemResponse"];
+                };
+            };
+        };
+    };
+    get_api_admin_pricing_set: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                setId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The pricing of the set. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        link: {
+                            expansionId: number;
+                            /** @enum {string} */
+                            origin: "heuristic" | "manual";
+                        } | null;
+                        candidates: {
+                            expansionId: number;
+                            matchedNames: number;
+                            productCount: number;
+                            sampleNames: string[];
+                        }[];
+                        printings: {
+                            /** Format: uuid */
+                            printingId: string;
+                            cardNumber: string;
+                            englishName: string;
+                            rarityCode: string;
+                            /** @enum {string} */
+                            finish: "normal" | "foil";
+                            mapping: {
+                                productId: number;
+                                /** @description Null when the product left the Cardmarket list. */
+                                productName: string | null;
+                                /** @enum {string} */
+                                variant: "normal" | "foil";
+                                /** @enum {string} */
+                                origin: "exact" | "heuristic" | "manual";
+                            } | null;
+                        }[];
+                    };
+                };
+            };
+            /** @description Not signed in (unauthenticated). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemResponse"];
+                };
+            };
+            /** @description Administrators only (forbidden). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemResponse"];
+                };
+            };
+            /** @description Unknown set (not_found). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemResponse"];
+                };
+            };
+        };
+    };
+    get_api_admin_pricing_expansion_products: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                game: string;
+                expansionId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The products. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        productId: number;
+                        name: string;
+                    }[];
+                };
+            };
+            /** @description Not signed in (unauthenticated). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemResponse"];
+                };
+            };
+            /** @description Administrators only (forbidden). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemResponse"];
+                };
+            };
+            /** @description Game without prices (not_found). */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
