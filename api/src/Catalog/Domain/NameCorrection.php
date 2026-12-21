@@ -20,6 +20,11 @@ final class NameCorrection
     private ?string $decidedBy = null;
     private ?\DateTimeImmutable $decidedAt = null;
     private ?string $acceptedName = null;
+    /**
+     * Optimistic lock, kept by the persistence: saving a copy read before another decision was saved fails, so that
+     * two concurrent decisions cannot both win.
+     */
+    private int $version = 1; // @phpstan-ignore property.onlyWritten (read by Doctrine only)
 
     private function __construct(
         private readonly NameCorrectionId $id,

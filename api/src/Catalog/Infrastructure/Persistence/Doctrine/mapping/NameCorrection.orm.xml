@@ -22,5 +22,6 @@
         <field name="decidedBy" type="guid" nullable="true"/>
         <field name="decidedAt" type="datetimetz_immutable" nullable="true"/>
         <field name="acceptedName" type="string" length="100" nullable="true"/>
+        <field name="version" type="integer" version="true"/>
     </entity>
 </doctrine-mapping>

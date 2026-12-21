@@ -6,10 +6,12 @@ namespace App\Catalog\Infrastructure\Persistence\Doctrine;
 
 use App\Catalog\Domain\CardId;
 use App\Catalog\Domain\CorrectionStatus;
+use App\Catalog\Domain\Exception\CorrectionAlreadyDecided;
 use App\Catalog\Domain\NameCorrection;
 use App\Catalog\Domain\NameCorrectionId;
 use App\Catalog\Domain\Port\NameCorrectionRepository;
 use Doctrine\ORM\EntityManagerInterface;
+use Doctrine\ORM\OptimisticLockException;
 use Doctrine\Persistence\ManagerRegistry;
 
 final readonly class DoctrineNameCorrectionRepository implements NameCorrectionRepository
@@ -18,12 +20,22 @@ final readonly class DoctrineNameCorrectionRepository implements NameCorrectionR
     {
     }
 
+    /**
+     * The version column makes the update conditional: a copy read before another decision was saved is refused.
+     * Doctrine closes the EntityManager when a flush fails; it is reset so that the request can go on.
+     */
     #[\Override]
     public function save(NameCorrection $correction): void
     {
         $entityManager = $this->entityManager();
         $entityManager->persist($correction);
-        $entityManager->flush();
+        try {
+            $entityManager->flush();
+        } catch (OptimisticLockException $error) {
+            $this->registry->resetManager();
+
+            throw new CorrectionAlreadyDecided(previous: $error);
+        }
     }
 
     #[\Override]

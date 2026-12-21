@@ -1238,7 +1238,7 @@ export interface components {
             status: "pending" | "accepted" | "rejected";
             /**
              * Format: uuid
-             * @description Null once the author has deleted the account.
+             * @description The author. Deleting an account deletes its proposals, so it is filled in practice; nullable only because the column is.
              */
             proposedBy: string | null;
             /** @description Only filled for administrators. */

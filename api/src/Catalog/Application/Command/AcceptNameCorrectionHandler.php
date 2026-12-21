@@ -19,6 +19,8 @@ use App\Shared\Domain\Clock;
 /**
  * Serialised with the synchronisation of the card's set (the lock of ValidateCardNameHandler), so that a merge
  * running meanwhile cannot lose the name; the card and the proposal are saved in the same transaction.
+ * The proposal read here may be a copy taken before another administrator's decision (the lock does not refresh
+ * it): its save, done first, is then refused by the repository with CorrectionAlreadyDecided and nothing is kept.
  */
 final readonly class AcceptNameCorrectionHandler implements CommandHandler
 {
@@ -56,7 +58,7 @@ final readonly class AcceptNameCorrectionHandler implements CommandHandler
         $correction->accept($command->adminId, $command->name ?? $correction->proposedName(), $this->clock->now());
         $card->validateName($correction->language(), (string) $correction->acceptedName());
 
-        $this->cards->save($card);
         $this->corrections->save($correction);
+        $this->cards->save($card);
     }
 }

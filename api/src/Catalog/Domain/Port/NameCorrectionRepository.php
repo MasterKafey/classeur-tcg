@@ -6,6 +6,7 @@ namespace App\Catalog\Domain\Port;
 
 use App\Catalog\Domain\CardId;
 use App\Catalog\Domain\CorrectionStatus;
+use App\Catalog\Domain\Exception\CorrectionAlreadyDecided;
 use App\Catalog\Domain\NameCorrection;
 use App\Catalog\Domain\NameCorrectionId;
 
@@ -14,6 +15,9 @@ use App\Catalog\Domain\NameCorrectionId;
  */
 interface NameCorrectionRepository
 {
+    /**
+     * @throws CorrectionAlreadyDecided when another decision was saved since this copy was read
+     */
     public function save(NameCorrection $correction): void;
 
     public function find(NameCorrectionId $id): ?NameCorrection;

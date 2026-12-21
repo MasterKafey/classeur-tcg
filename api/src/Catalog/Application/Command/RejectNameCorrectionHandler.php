@@ -11,6 +11,10 @@ use App\Catalog\Domain\Port\NameCorrectionRepository;
 use App\Shared\Application\CommandHandler;
 use App\Shared\Domain\Clock;
 
+/**
+ * A copy read before another administrator's decision passes the domain check but its save is refused by the
+ * repository (CorrectionAlreadyDecided): one decision only wins.
+ */
 final readonly class RejectNameCorrectionHandler implements CommandHandler
 {
     public function __construct(

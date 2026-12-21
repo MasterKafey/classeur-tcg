@@ -30,7 +30,7 @@ final readonly class NameCorrectionResponse
         public string $proposedName,
         #[OA\Property(enum: ['pending', 'accepted', 'rejected'])]
         public string $status,
-        #[OA\Property(format: 'uuid', nullable: true, description: 'Null once the author has deleted the account.')]
+        #[OA\Property(format: 'uuid', nullable: true, description: 'The author. Deleting an account deletes its proposals, so it is filled in practice; nullable only because the column is.')]
         public ?string $proposedBy,
         #[OA\Property(nullable: true, description: 'Only filled for administrators.')]
         public ?string $proposedByName,
