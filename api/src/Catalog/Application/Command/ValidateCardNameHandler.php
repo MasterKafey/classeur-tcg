@@ -36,7 +36,9 @@ final readonly class ValidateCardNameHandler implements CommandHandler
 
         return $this->transaction->transactional(
             function () use ($id, $command): bool {
-                // Read again under the lock: a merge may have saved the card meanwhile.
+                // What the lock gives is that this write cannot interleave with the merge of the set, which takes it for
+                // its whole run. It does not give a fresh read: Doctrine's identity map hands back the entity read
+                // above, so a merge finished meanwhile is not seen here (the merge itself keeps validated names).
                 $card = $this->cards->find($id) ?? throw new CardNotFound();
                 if ($card->isNameValidated($command->language, $command->name)) {
                     return false; // a relaunch: nothing to write

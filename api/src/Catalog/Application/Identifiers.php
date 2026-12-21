@@ -4,12 +4,14 @@ declare(strict_types=1);
 
 namespace App\Catalog\Application;
 
+use App\Catalog\Application\Exception\CorrectionNotFound;
 use App\Catalog\Domain\CardId;
 use App\Catalog\Domain\Exception\CardNotFound;
 use App\Catalog\Domain\Exception\GameNotFound;
 use App\Catalog\Domain\Exception\InvalidGameCode;
 use App\Catalog\Domain\Exception\SetNotFound;
 use App\Catalog\Domain\GameCode;
+use App\Catalog\Domain\NameCorrectionId;
 use App\Catalog\Domain\SetId;
 
 /**
@@ -38,6 +40,18 @@ final class Identifiers
             return CardId::fromString($value);
         } catch (\InvalidArgumentException $e) {
             throw new CardNotFound(previous: $e);
+        }
+    }
+
+    /**
+     * @throws CorrectionNotFound
+     */
+    public static function correctionId(string $value): NameCorrectionId
+    {
+        try {
+            return NameCorrectionId::fromString($value);
+        } catch (\InvalidArgumentException $e) {
+            throw new CorrectionNotFound(previous: $e);
         }
     }
 
