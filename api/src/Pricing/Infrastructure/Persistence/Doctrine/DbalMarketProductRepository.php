@@ -13,20 +13,26 @@ final class DbalMarketProductRepository implements MarketProductRepository
     use DbalConnection;
 
     #[\Override]
-    public function bestExpansionFor(string $game, array $names): ?array
+    public function bestExpansionFor(string $game, array $names, int $printingCount): ?array
     {
         if ([] === $names) {
             return null;
         }
 
         $row = $this->connection()->fetchAssociative(
-            'SELECT expansion_id, COUNT(DISTINCT name) AS matched
-             FROM pricing_product
-             WHERE game = :game AND name IN (:names)
-             GROUP BY expansion_id
-             ORDER BY matched DESC, expansion_id ASC
+            'WITH candidates AS (
+                 SELECT expansion_id, COUNT(DISTINCT name) AS matched
+                 FROM pricing_product
+                 WHERE game = :game AND name IN (:names)
+                 GROUP BY expansion_id
+             )
+             SELECT c.expansion_id, c.matched
+             FROM candidates c
+             WHERE c.matched = (SELECT MAX(matched) FROM candidates)
+             ORDER BY ABS((SELECT COUNT(*) FROM pricing_product p WHERE p.game = :game AND p.expansion_id = c.expansion_id) - :printings) ASC,
+                      c.expansion_id ASC
              LIMIT 1',
-            ['game' => $game, 'names' => $names],
+            ['game' => $game, 'names' => $names, 'printings' => $printingCount],
             ['names' => ArrayParameterType::STRING],
         );
 

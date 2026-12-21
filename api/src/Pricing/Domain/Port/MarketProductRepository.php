@@ -13,13 +13,15 @@ interface MarketProductRepository
 {
     /**
      * The Cardmarket expansion holding the most of these English names (distinct names counted); on a tie,
-     * the smallest expansion identifier.
+     * the one whose product count is closest to the number of printings of the set, then the smallest
+     * expansion identifier.
      *
      * @param list<string> $names
+     * @param int          $printingCount the number of printings handed to the matcher
      *
      * @return array{expansionId: int, matchedNames: int}|null null when no product carries any of the names
      */
-    public function bestExpansionFor(string $game, array $names): ?array;
+    public function bestExpansionFor(string $game, array $names, int $printingCount): ?array;
 
     /**
      * @param list<string> $names

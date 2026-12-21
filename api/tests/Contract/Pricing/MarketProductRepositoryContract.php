@@ -27,7 +27,7 @@ trait MarketProductRepositoryContract
         ]);
 
         // Expansion 20 holds three products named Alpha but only one distinct name: 10 wins with two.
-        self::assertSame(['expansionId' => 10, 'matchedNames' => 2], $repository->bestExpansionFor('yugioh', ['Alpha', 'Beta', 'Missing']));
+        self::assertSame(['expansionId' => 10, 'matchedNames' => 2], $repository->bestExpansionFor('yugioh', ['Alpha', 'Beta', 'Missing'], 3));
     }
 
     public function test_best_expansion_for_breaks_a_tie_with_the_smallest_expansion_id(): void
@@ -41,7 +41,25 @@ trait MarketProductRepositoryContract
             $this->product(5, 'Alpha', 40),
         ]);
 
-        self::assertSame(['expansionId' => 20, 'matchedNames' => 2], $repository->bestExpansionFor('yugioh', ['Alpha', 'Beta']));
+        self::assertSame(['expansionId' => 20, 'matchedNames' => 2], $repository->bestExpansionFor('yugioh', ['Alpha', 'Beta'], 2));
+    }
+
+    public function test_best_expansion_for_breaks_a_tie_with_the_product_count_closest_to_the_printing_count(): void
+    {
+        $repository = $this->products();
+        $products = [$this->product(1, 'Alpha', 10), $this->product(2, 'Beta', 10)];
+        for ($id = 10; $id < 38; ++$id) {
+            $products[] = $this->product($id, 'Filler '.$id, 10);
+        }
+        $products[] = $this->product(3, 'Alpha', 20);
+        $products[] = $this->product(4, 'Beta', 20);
+        $products[] = $this->product(5, 'Gamma', 20);
+        $repository->replaceAll('yugioh', $products);
+
+        // Both hold the two names; expansion 20 has 3 products, expansion 10 has 30: 20 is closer to 2 versions.
+        self::assertSame(['expansionId' => 20, 'matchedNames' => 2], $repository->bestExpansionFor('yugioh', ['Alpha', 'Beta'], 2));
+        // A set of 30 versions is closer to expansion 10.
+        self::assertSame(['expansionId' => 10, 'matchedNames' => 2], $repository->bestExpansionFor('yugioh', ['Alpha', 'Beta'], 30));
     }
 
     public function test_best_expansion_for_is_null_without_match_and_scoped_to_the_game(): void
@@ -50,10 +68,10 @@ trait MarketProductRepositoryContract
         $repository->replaceAll('yugioh', [$this->product(1, 'Alpha', 10)]);
         $repository->replaceAll('magic', [$this->product(1, 'Beta', 99, 'magic')]);
 
-        self::assertNull($repository->bestExpansionFor('yugioh', ['Nothing']));
-        self::assertNull($repository->bestExpansionFor('yugioh', []));
-        self::assertNull($repository->bestExpansionFor('yugioh', ['Beta']));
-        self::assertSame(['expansionId' => 99, 'matchedNames' => 1], $repository->bestExpansionFor('magic', ['Beta']));
+        self::assertNull($repository->bestExpansionFor('yugioh', ['Nothing'], 1));
+        self::assertNull($repository->bestExpansionFor('yugioh', [], 1));
+        self::assertNull($repository->bestExpansionFor('yugioh', ['Beta'], 1));
+        self::assertSame(['expansionId' => 99, 'matchedNames' => 1], $repository->bestExpansionFor('magic', ['Beta'], 1));
     }
 
     public function test_products_of_is_sorted_by_id_and_omits_names_without_product(): void

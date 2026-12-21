@@ -145,6 +145,9 @@ final readonly class RefreshPricesHandler implements CommandHandler
 
         if (null !== $result->expansionId && !($link?->isManual() ?? false)) {
             $this->links->save(SetMarketLink::heuristic($setId, $result->expansionId));
+        } elseif (null === $result->expansionId && null !== $link && !$link->isManual()) {
+            // No expansion passes any more: a stale heuristic link is dropped, a manual one is never touched.
+            $this->links->remove($setId);
         }
         $game = $module->code();
         $now = $this->clock->now();

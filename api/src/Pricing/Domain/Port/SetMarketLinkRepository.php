@@ -14,4 +14,9 @@ interface SetMarketLinkRepository
      * Creates or replaces the link of the set.
      */
     public function save(SetMarketLink $link): void;
+
+    /**
+     * Removes the link of the set, whatever its origin; harmless when there is none.
+     */
+    public function remove(string $setId): void;
 }

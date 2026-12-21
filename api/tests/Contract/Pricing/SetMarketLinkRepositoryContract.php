@@ -31,4 +31,15 @@ trait SetMarketLinkRepositoryContract
         self::assertSame(20, $link->expansionId());
         self::assertSame(MappingOrigin::Manual, $link->origin());
     }
+
+    public function test_a_link_is_removed_and_removing_an_absent_one_is_harmless(): void
+    {
+        $repository = $this->links();
+        $repository->save(SetMarketLink::heuristic(self::LINK_SET, 10));
+
+        $repository->remove(self::LINK_SET);
+        $repository->remove(self::LINK_SET);
+
+        self::assertNull($repository->get(self::LINK_SET));
+    }
 }

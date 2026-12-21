@@ -13,7 +13,7 @@ final class InMemoryMarketProductRepository implements MarketProductRepository
     private array $products = [];
 
     #[\Override]
-    public function bestExpansionFor(string $game, array $names): ?array
+    public function bestExpansionFor(string $game, array $names, int $printingCount): ?array
     {
         $wanted = array_flip($names);
         /** @var array<int, array<string, true>> $matched */
@@ -24,15 +24,23 @@ final class InMemoryMarketProductRepository implements MarketProductRepository
             }
         }
 
+        $sizes = [];
+        foreach ($this->products[$game] ?? [] as $product) {
+            $sizes[$product->expansionId] = ($sizes[$product->expansionId] ?? 0) + 1;
+        }
+
         $best = null;
         foreach ($matched as $expansionId => $found) {
             $count = \count($found);
-            if (null === $best || $count > $best['matchedNames'] || ($count === $best['matchedNames'] && $expansionId < $best['expansionId'])) {
-                $best = ['expansionId' => $expansionId, 'matchedNames' => $count];
+            $gap = abs($sizes[$expansionId] - $printingCount);
+            if (null === $best
+                || $count > $best['matchedNames']
+                || ($count === $best['matchedNames'] && ($gap < $best['gap'] || ($gap === $best['gap'] && $expansionId < $best['expansionId'])))) {
+                $best = ['expansionId' => $expansionId, 'matchedNames' => $count, 'gap' => $gap];
             }
         }
 
-        return $best;
+        return null === $best ? null : ['expansionId' => $best['expansionId'], 'matchedNames' => $best['matchedNames']];
     }
 
     #[\Override]

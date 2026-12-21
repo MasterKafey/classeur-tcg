@@ -1,7 +1,7 @@
 # Reprise des données — points reportés
 
 ## Constaté pendant la reprise réelle (2026-12-21)
-- **Lien Cardmarket heuristique en cas d'égalité :** LC06 (5 cartes, toutes rééditées dans LCKC) a été rattachée à l'extension Cardmarket de LCKC. La règle d'égalité choisit le plus petit identifiant, donc la mauvaise extension. Corrigé à la main par un lien `manual` vers la bonne extension. À améliorer : départager par le nombre de produits proche du nombre de cartes, ou par le nom ou le code de l'extension, et offrir l'écran d'administration des liens (plan 6).
+- **Lien Cardmarket heuristique en cas d'égalité :** LC06 (5 cartes, toutes rééditées dans LCKC) a été rattachée à l'extension Cardmarket de LCKC. La règle d'égalité choisit le plus petit identifiant, donc la mauvaise extension. Corrigé à la main par un lien `manual` vers la bonne extension. À améliorer : départager par le nombre de produits proche du nombre de cartes, ou par le nom ou le code de l'extension, et offrir l'écran d'administration des liens (plan 6). — fait au plan 5 (Task 5)
 - **Exemplaires sans cote :** 17 exemplaires de L5DD et 1 de LCKC. C'est le même nombre dans l'ancien site : il ne s'agit pas d'une régression.
 
 ## Qualité
