@@ -123,7 +123,6 @@ Le rapport donne, par extension, les exemplaires de l'ancienne base et ceux repr
 | `0` | Tous les exemplaires sont repris. |
 | `1` | Deux cas. Refus avant toute écriture, rien n'est écrit : compte inconnu ou pas confirmé, compte de l'ancienne base absent ou à préciser, `LEGACY_DATABASE_URL` vide. Ou « La reprise de la collection a échoué » : aucune possession n'est ajoutée, mais les extensions suivies et chargées, les noms et les cotes déjà repris restent (relancer est sans risque). |
 | `2` | Des lignes ne sont pas rapprochées (ou, en simulation, des extensions restent à charger), ou une extension n'a pas autant d'exemplaires repris que dans l'ancien site (signalée par un avertissement) ; le reste est repris. |
-| `1` (collection) | La reprise de la collection a été refusée en bloc (par exemple un plafond de quantité dépassé) : aucune possession n'est ajoutée, le message dit pourquoi. |
 
 Une fois la reprise faite, vide `LEGACY_DATABASE_URL` dans `api/.env.local`.
 
