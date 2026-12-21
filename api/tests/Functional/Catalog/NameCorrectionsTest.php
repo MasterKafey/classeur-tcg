@@ -80,6 +80,44 @@ final class NameCorrectionsTest extends CatalogApiTestCase
         $this->useSession($memberSession);
     }
 
+    public function test_proposal_on_a_card_of_a_set_the_user_does_not_follow_is_201(): void
+    {
+        $setId = $this->loadDemoSets();
+        $this->loginAsMember();
+        $this->client->request('GET', '/api/collection/followed-sets');
+        self::assertResponseStatusCodeSame(200);
+        self::assertSame([], $this->responseList(), 'the user follows no set');
+        $card = $this->firstCard($setId);
+
+        $this->postJson('/api/catalog/cards/'.$card['id'].'/name-corrections', ['language' => 'de', 'name' => 'Ein Name']);
+
+        self::assertResponseStatusCodeSame(201);
+    }
+
+    public function test_accept_with_an_invalid_adjusted_name_is_422_and_stays_pending(): void
+    {
+        $setId = $this->loadDemoSets();
+        $this->loginAsMember();
+        $memberSession = $this->sessionCookie();
+        $card = $this->firstCard($setId);
+        $this->postJson('/api/catalog/cards/'.$card['id'].'/name-corrections', ['language' => 'de', 'name' => 'Ein Name']);
+        $id = $this->responseJson()['id'];
+        self::assertIsString($id);
+
+        $this->loginAsAdmin();
+        foreach (['   ', str_repeat('a', 101)] as $name) {
+            $this->postJson('/api/admin/catalog/name-corrections/'.$id.'/accept', ['name' => $name]);
+            $this->assertProblem(422, 'invalid_name');
+        }
+        $this->client->request('GET', '/api/admin/catalog/name-corrections');
+        $page = $this->responseJson();
+        self::assertSame(1, $page['total']);
+        self::assertIsArray($page['items']);
+        self::assertIsArray($page['items'][0]);
+        self::assertSame('pending', $page['items'][0]['status']);
+        $this->useSession($memberSession);
+    }
+
     public function test_reject_leaves_the_name_untouched(): void
     {
         $setId = $this->loadDemoSets();
