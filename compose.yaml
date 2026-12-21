@@ -18,6 +18,8 @@ services:
     volumes:
       - caddy_data:/data
       - caddy_config:/config
+      # Images des cartes : écrites par le worker, servies par php, donc un volume commun.
+      - card_images:/app/var/storage/images
     ports:
       - name: http
         target: 80
@@ -59,6 +61,8 @@ services:
       SKIP_BOOTSTRAP: "1"
     healthcheck:
       disable: true
+    volumes:
+      - card_images:/app/var/storage/images
     extra_hosts:
       - host.docker.internal:host-gateway
     depends_on:
@@ -96,6 +100,7 @@ services:
       - "127.0.0.1:${MAILER_UI_PORT:-8035}:8025"
 
 volumes:
+  card_images:
   caddy_data:
   caddy_config:
   database_data:
