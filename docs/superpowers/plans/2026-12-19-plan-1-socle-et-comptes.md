@@ -16,7 +16,7 @@
 2. **Catalogue Yu-Gi-Oh** — jeux, extensions, cartes, versions, raretés ; ports `CatalogSource` / `GameRules` ; adaptateur YGOPRODeck ; synchronisation Messenger (liste des extensions toujours, contenu seulement si suivie ou activée) ; images ; suivi d'extensions ; écran de choix.
 3. **Collection** — possessions (version + langue), mouvements, annulation, saisie rapide (grammaire par jeu), classeur, zoom, recherche, tableau de bord.
 4. **Cotes** — adaptateur Cardmarket, correspondances (exacte / heuristique / manuelle), Scheduler quotidien, valeur et historique, lien « Ventes eBay ».
-5. **Magic** — adaptateur Scryfall, règles et finitions, correspondance exacte, grammaire de saisie Magic.
+5. **Magic** — adaptateur Scryfall, règles et finitions, correspondance exacte, grammaire de saisie Magic. *(fait : plan 6)*
 6. **Administration, corrections, reprise, production** — propositions de correction, écrans admin catalogue/cotes, commande de reprise de l'ancienne base, images Docker de production, README final et démo synthétique.
 
 ## Global Constraints

@@ -14,7 +14,7 @@ Le code est écrit en anglais ; ce glossaire relie chaque terme français du doc
 | Jeu | `Game` |
 | Carte | `Card` |
 | Rareté | `Rarity` |
-| Finition | `Finish` |
+| Finition (normale, foil, gravée) | `Finish` (`normal` / `foil` / `etched`) |
 | SourceCatalogue | `CatalogSource` |
 | RèglesDuJeu | `GameRules` |
 | StockageImages | `ImageStorage` |
@@ -27,6 +27,7 @@ Le code est écrit en anglais ; ce glossaire relie chaque terme français du doc
 | Progression d'une extension | `SetProgress` |
 | Correspondance | `PriceMapping` |
 | Origine (exacte / heuristique / manuelle) | `MappingOrigin` (`exact` / `heuristic` / `manual`) |
+| Correspondance exacte (identifiant Cardmarket fourni par la source) | `MappingOrigin::Exact` |
 | Produit Cardmarket | `MarketProduct` |
 | Extension Cardmarket | `expansionId` |
 | Source de prix | `PriceSource` |
