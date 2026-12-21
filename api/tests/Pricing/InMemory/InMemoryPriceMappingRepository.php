@@ -56,7 +56,7 @@ final class InMemoryPriceMappingRepository implements PriceMappingRepository
         $setId = strtolower($setId);
         $this->mappings = array_filter(
             $this->mappings,
-            static fn (PriceMapping $mapping): bool => $mapping->setId() !== $setId || MappingOrigin::Heuristic !== $mapping->origin(),
+            static fn (PriceMapping $mapping): bool => $mapping->setId() !== $setId || MappingOrigin::Manual === $mapping->origin(),
         );
         foreach ($mappings as $mapping) {
             $this->mappings[$mapping->printingId()] ??= $mapping;

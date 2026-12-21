@@ -47,6 +47,18 @@ final class StubPricingCatalog implements QueryBus
         return $this;
     }
 
+    public function changeCardmarketId(string $printingId, ?int $cardmarketId): self
+    {
+        foreach ($this->printings as $setId => $printings) {
+            $this->printings[$setId] = array_map(
+                static fn (PrintingView $view): PrintingView => $view->printingId !== $printingId ? $view : new PrintingView($view->printingId, $view->cardId, $view->setId, $view->game, $view->setCode, $view->setName, $view->number, $view->cardNames, $view->rarityCode, $view->rarityLabel, $view->rarityShortLabel, $view->finish, $view->raritySortOrder, $cardmarketId),
+                $printings,
+            );
+        }
+
+        return $this;
+    }
+
     public function ask(object $query): mixed
     {
         return match (true) {

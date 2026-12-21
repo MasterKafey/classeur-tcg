@@ -31,8 +31,8 @@ use App\Shared\Domain\Clock;
 
 /**
  * 1. Product list: reloaded when newer than the last one loaded (atomic replacement by the repository).
- * 2. Each targeted set is mapped: its heuristic link and mappings are replaced, manual and exact ones never touched
- *    (a strategy may propose exact mappings, stored as such, without any expansion link).
+ * 2. Each targeted set is mapped: its heuristic link and mappings are replaced, manual ones never touched
+ *    (a strategy may propose exact mappings, stored as such, without any expansion link; they are recomputed too).
  * 3. The price guide is read once, keeping the products mapped in the targeted sets: one DailyPrice per mapped
  *    printing, with the fields of its variant, written by batches (idempotent upsert: no enclosing transaction).
  * 4. pricing.refreshed is logged.
@@ -136,10 +136,10 @@ final readonly class RefreshPricesHandler implements CommandHandler
         }
 
         $link = $this->links->get($setId);
-        // Manual (and exact) mappings are kept: their printings and products are left out of the computation.
+        // Manual mappings are kept: their printings and products are left out of the computation.
         $kept = array_values(array_filter(
             $this->mappings->ofSet($setId),
-            static fn (PriceMapping $mapping): bool => MappingOrigin::Heuristic !== $mapping->origin(),
+            static fn (PriceMapping $mapping): bool => MappingOrigin::Manual === $mapping->origin(),
         ));
 
         $result = $module->mappingStrategy()->match($printings, $link, $kept, $this->products, $module->code());

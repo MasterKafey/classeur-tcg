@@ -32,8 +32,8 @@ interface PriceMappingRepository
     public function mappedAmong(array $printingIds): array;
 
     /**
-     * Replaces the heuristic mappings of the set with these ones. Manual and exact mappings are never touched,
-     * and a computed mapping never replaces one of them.
+     * Replaces the computed (heuristic and exact) mappings of the set with these ones. Manual mappings are never
+     * touched, and a computed mapping never replaces one of them.
      *
      * @param list<PriceMapping> $mappings
      */

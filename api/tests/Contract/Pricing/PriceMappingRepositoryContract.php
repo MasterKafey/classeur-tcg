@@ -59,19 +59,45 @@ trait PriceMappingRepositoryContract
         self::assertSame(13, $mapping->productId()->toInt());
     }
 
-    public function test_replace_computed_never_overrides_an_exact_mapping(): void
+    public function test_a_changed_exact_proposal_replaces_the_old_exact_row(): void
     {
         $repository = $this->mappings();
-        $repository->replaceComputed(self::SET_1, [
-            new PriceMapping(self::PRINTING_1, self::SET_1, 'yugioh', ProductId::fromInt(5), PriceVariant::Normal, MappingOrigin::Exact, $this->at()),
-        ]);
+        $repository->replaceComputed(self::SET_1, [$this->exact(self::PRINTING_1, self::SET_1, 5, PriceVariant::Normal)]);
 
-        $repository->replaceComputed(self::SET_1, [$this->heuristic(self::PRINTING_1, self::SET_1, 99)]);
+        $repository->replaceComputed(self::SET_1, [$this->exact(self::PRINTING_1, self::SET_1, 6, PriceVariant::Foil)]);
 
         $mapping = $repository->ofPrinting(self::PRINTING_1);
         self::assertNotNull($mapping);
         self::assertSame(MappingOrigin::Exact, $mapping->origin());
-        self::assertSame(5, $mapping->productId()->toInt());
+        self::assertSame(6, $mapping->productId()->toInt());
+        self::assertSame(PriceVariant::Foil, $mapping->variant());
+    }
+
+    public function test_an_exact_row_without_new_proposal_is_removed_and_manual_ones_survive(): void
+    {
+        $repository = $this->mappings();
+        $repository->replaceComputed(self::SET_1, [
+            $this->exact(self::PRINTING_1, self::SET_1, 5, PriceVariant::Normal),
+            $this->exact(self::PRINTING_2, self::SET_1, 6, PriceVariant::Normal),
+        ]);
+        $repository->saveManual($this->manual(self::PRINTING_3, self::SET_1, 13));
+        $repository->replaceComputed(self::SET_2, [$this->exact(self::PRINTING_4, self::SET_2, 7, PriceVariant::Normal)]);
+
+        $repository->replaceComputed(self::SET_1, [$this->exact(self::PRINTING_1, self::SET_1, 5, PriceVariant::Normal)]);
+
+        self::assertSame([self::PRINTING_1, self::PRINTING_3], array_keys($this->byPrinting($repository->ofSet(self::SET_1))));
+        self::assertNull($repository->ofPrinting(self::PRINTING_2));
+        self::assertNotNull($repository->ofPrinting(self::PRINTING_4), 'another set is untouched');
+    }
+
+    public function test_an_exact_proposal_never_overrides_a_manual_mapping(): void
+    {
+        $repository = $this->mappings();
+        $repository->saveManual($this->manual(self::PRINTING_1, self::SET_1, 13));
+
+        $repository->replaceComputed(self::SET_1, [$this->exact(self::PRINTING_1, self::SET_1, 5, PriceVariant::Normal)]);
+
+        self::assertSame(MappingOrigin::Manual, $repository->ofPrinting(self::PRINTING_1)?->origin());
     }
 
     public function test_save_manual_replaces_a_heuristic_mapping_of_the_same_printing(): void
@@ -130,6 +156,11 @@ trait PriceMappingRepositoryContract
 
         self::assertEqualsCanonicalizing([self::PRINTING_1, self::PRINTING_2], $mapped);
         self::assertSame([], $repository->mappedAmong([]));
+    }
+
+    private function exact(string $printingId, string $setId, int $productId, PriceVariant $variant): PriceMapping
+    {
+        return new PriceMapping($printingId, $setId, 'magic', ProductId::fromInt($productId), $variant, MappingOrigin::Exact, $this->at());
     }
 
     /**

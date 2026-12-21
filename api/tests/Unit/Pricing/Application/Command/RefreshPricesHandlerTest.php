@@ -380,6 +380,21 @@ final class RefreshPricesHandlerTest extends TestCase
         self::assertSame(MappingOrigin::Exact, $this->mappings->ofPrinting('m-n')?->origin());
     }
 
+    public function test_an_exact_mapping_is_recomputed_when_the_source_id_changes_or_the_product_disappears(): void
+    {
+        $this->magicSet();
+        $this->refresh(new RefreshPrices('magic', ['set-mtg']), FixedPricingModules::magic());
+
+        // The source now says product 72 for the normal printing and 999 (not a product) for the foil one.
+        $this->catalog->changeCardmarketId('m-n', 72);
+        $this->catalog->changeCardmarketId('m-f', 999);
+        $this->source->productsCreatedAt = new \DateTimeImmutable('2026-12-21 02:00:00+01:00');
+        $this->refresh(new RefreshPrices('magic', ['set-mtg']), FixedPricingModules::magic());
+
+        self::assertSame(72, $this->mappings->ofPrinting('m-n')?->productId()->toInt());
+        self::assertNull($this->mappings->ofPrinting('m-f'));
+    }
+
     private function magicSet(): void
     {
         $this->catalog

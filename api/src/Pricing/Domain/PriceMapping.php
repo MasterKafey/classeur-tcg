@@ -37,11 +37,6 @@ final readonly class PriceMapping
         return new self($printingId, $setId, $game, $productId, $variant, MappingOrigin::Heuristic, $at);
     }
 
-    public static function exact(string $printingId, string $setId, string $game, ProductId $productId, PriceVariant $variant, \DateTimeImmutable $at): self
-    {
-        return new self($printingId, $setId, $game, $productId, $variant, MappingOrigin::Exact, $at);
-    }
-
     public function printingId(): string
     {
         return $this->printingId;
