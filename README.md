@@ -90,6 +90,42 @@ Le service `worker` consomme `async scheduler_catalog scheduler_pricing` : il tr
 
 Les images sont téléchargées depuis la source puis servies par l'API (`/api/catalog/images/…`), jamais affichées depuis le serveur de la source. Elles sont stockées dans `api/var/storage/images`, ignoré par git : aucune image de carte n'est jamais commitée.
 
+## Reprendre les données de l'ancien site
+
+Une commande ponctuelle reprend dans Classeur les données de l'ancien site (`site/`) : extensions (chargées et suivies), possessions (en français), noms français validés, historique des cotes et extensions Cardmarket. L'ancienne base n'est que lue, dans des transactions en lecture seule.
+
+1. **Crée ton compte** par l'inscription normale du site, puis confirme-le avec le lien reçu par e-mail. La commande ne crée aucun compte.
+2. **Renseigne l'adresse de l'ancienne base** dans `api/.env.local` (ignoré par git, jamais commité) :
+
+   ```dotenv
+   LEGACY_DATABASE_URL=postgresql://classeur:<mot de passe>@host.docker.internal:5442/classeur?serverVersion=17&charset=utf8
+   ```
+
+   Le service `php` joint le poste hôte par `host.docker.internal` (`compose.yaml`).
+3. **Lance d'abord une simulation** : tout est lu et rapproché, rien n'est écrit. Une extension pas encore chargée dans Classeur y apparaît « à charger ».
+
+   ```bash
+   docker compose exec php bin/console app:legacy:import --user=<ton e-mail> --dry-run
+   ```
+
+4. **Lance la reprise** :
+
+   ```bash
+   docker compose exec php bin/console app:legacy:import --user=<ton e-mail>
+   ```
+
+   Si l'ancienne base a plusieurs comptes, ajoute `--legacy-user=<identifiant>`. Relancer la commande ne double rien : une possession, une cote ou un nom déjà repris est sauté.
+
+Le rapport donne, par extension, les exemplaires de l'ancienne base et ceux repris, les lignes non rapprochées (aucune version de Classeur pour ce code, ce numéro et cette rareté), les noms validés ou déjà bons et les cotes insérées, puis la liste des lignes non rapprochées. Les cotes du jour sont demandées en tâche de fond (service `worker`).
+
+| Code de sortie | Signification |
+| --- | --- |
+| `0` | Tous les exemplaires sont repris. |
+| `1` | Reprise impossible, rien n'est écrit : compte inconnu ou pas confirmé, compte de l'ancienne base absent ou à préciser, `LEGACY_DATABASE_URL` vide. |
+| `2` | Des lignes ne sont pas rapprochées (ou, en simulation, des extensions restent à charger) ; les autres sont reprises. |
+
+Une fois la reprise faite, vide `LEGACY_DATABASE_URL` dans `api/.env.local`.
+
 ## Commandes
 
 Le `Makefile` sert sous Linux et en CI. Sous Windows, `make` est souvent absent : lance directement les commandes `docker compose` équivalentes.
