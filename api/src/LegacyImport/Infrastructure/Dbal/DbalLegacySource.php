@@ -38,12 +38,11 @@ final readonly class DbalLegacySource implements LegacySource
     {
         return $this->readOnly(static function (Connection $connection): array {
             $sets = [];
-            foreach ($connection->fetchAllAssociative('SELECT code, nom, langue, id_cardmarket FROM extensions ORDER BY code') as $row) {
+            foreach ($connection->fetchAllAssociative('SELECT code, nom, langue FROM extensions ORDER BY code') as $row) {
                 $sets[] = new LegacySet(
                     self::string($row['code']),
                     self::string($row['nom']),
                     self::string($row['langue']),
-                    null === $row['id_cardmarket'] ? null : self::int($row['id_cardmarket']),
                 );
             }
 

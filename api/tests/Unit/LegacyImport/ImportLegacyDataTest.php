@@ -61,8 +61,8 @@ final class ImportLegacyDataTest extends TestCase
 
         $this->legacy = (new InMemoryLegacySource())
             ->addUser('jean')
-            ->addSet(new LegacySet('AAA', 'Set AAA', 'fr', 9901))
-            ->addSet(new LegacySet('BBB', 'Set BBB', 'fr', null))
+            ->addSet(new LegacySet('AAA', 'Set AAA', 'fr'))
+            ->addSet(new LegacySet('BBB', 'Set BBB', 'fr'))
             ->addCard(new LegacyCard('AAA', '001', 'Card 001', 'Nom validé', ['C', 'SR']))
             ->addCard(new LegacyCard('AAA', '002', 'Card 002', 'Déjà juste', ['R']))
             ->addCard(new LegacyCard('BBB', 'a01', 'Card A01', null, ['UR']))
@@ -103,7 +103,8 @@ final class ImportLegacyDataTest extends TestCase
         ], array_values(array_filter($this->classeur->prices, static fn (array $row): bool => self::AAA === $row['setId'])));
         self::assertCount(3, $this->classeur->prices);
 
-        self::assertEquals([new LinkSetToExpansion(self::AAA, 9901)], $this->classeur->dispatchedOf(LinkSetToExpansion::class));
+        // The old id_cardmarket was computed by the old site, not chosen: it is never imported as a manual link.
+        self::assertSame([], $this->classeur->dispatchedOf(LinkSetToExpansion::class));
         self::assertEquals([new RefreshPrices('yugioh', [self::AAA, self::BBB])], $this->classeur->queued);
 
         self::assertFalse($report->dryRun);
@@ -115,7 +116,6 @@ final class ImportLegacyDataTest extends TestCase
         self::assertSame([], $report->unmatched);
         self::assertSame(4, $report->linesImported);
         self::assertSame(0, $report->linesAlreadyImported);
-        self::assertSame(['AAA'], $report->linkedSets);
         self::assertTrue($report->isComplete());
         self::assertSame(10, $report->legacyCopies());
         self::assertSame(10, $report->importedCopies());
@@ -136,7 +136,6 @@ final class ImportLegacyDataTest extends TestCase
         self::assertSame([], array_filter($replayed, static fn (object $c): bool => $c instanceof SyncSetNow || $c instanceof LinkSetToExpansion));
         self::assertSame(0, $second->linesImported);
         self::assertSame(4, $second->linesAlreadyImported);
-        self::assertSame([], $second->linkedSets);
         self::assertEquals([
             new SetReport('AAA', SetReport::READY, 7, 7, 0, 0, 2, 0),
             new SetReport('BBB', SetReport::READY, 3, 3, 0, 0, 0, 0),
@@ -168,8 +167,8 @@ final class ImportLegacyDataTest extends TestCase
             ['0190c000-0000-7000-8000-0000000c001c', '0190c000-0000-7000-8000-00000000cc01', '001', 'C', 'Nom'],
         ], onlyAfterSetListSync: true);
         $this->legacy
-            ->addSet(new LegacySet('CCC', 'Set CCC', 'fr', null))
-            ->addSet(new LegacySet('DDD', 'Set DDD', 'fr', null))
+            ->addSet(new LegacySet('CCC', 'Set CCC', 'fr'))
+            ->addSet(new LegacySet('DDD', 'Set DDD', 'fr'))
             ->addHolding('jean', new LegacyHolding('CCC', '001', 'C', 1))
             ->addHolding('jean', new LegacyHolding('DDD', '001', 'C', 5));
 
@@ -299,7 +298,6 @@ final class ImportLegacyDataTest extends TestCase
             new SetReport('BBB', SetReport::TO_LOAD, 3, 0, 1, 0, 0, 0),
         ], $report->sets);
         self::assertSame(['BBB a01 UR ×3 (extension à charger)'], array_map(strval(...), $report->unmatched));
-        self::assertSame(['AAA'], $report->linkedSets);
         self::assertFalse($report->isComplete());
     }
 

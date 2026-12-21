@@ -25,9 +25,7 @@ use App\LegacyImport\Application\Port\LegacySet;
 use App\LegacyImport\Application\Port\LegacySource;
 use App\Pricing\Application\Command\ImportPriceHistory;
 use App\Pricing\Application\Command\ImportPriceHistoryResult;
-use App\Pricing\Application\Command\LinkSetToExpansion;
 use App\Pricing\Application\Command\RefreshPrices;
-use App\Pricing\Application\Query\HasManualSetLink;
 use App\Shared\Application\AsyncCommandBus;
 use App\Shared\Application\CommandBus;
 use App\Shared\Application\QueryBus;
@@ -36,7 +34,8 @@ use App\Shared\Domain\DomainException;
 /**
  * Brings the data of the old site (site/) into the Classeur account of its owner, through the contracts of the
  * other contexts only: sets loaded and followed, holdings imported in French, validated French names, price
- * history, Cardmarket expansions, then today's prices queued. Replaying it adds nothing. A holding is matched to a
+ * history, then today's prices queued (Classeur computes its own Cardmarket links; the old id_cardmarket, computed
+ * by the old site, is not imported). Replaying it adds nothing. A holding is matched to a
  * printing by (set code, number in upper case without spaces, rarity code); the old site stores the number without
  * the set prefix ("001", "A01"), as Classeur does. A dry run reads and matches everything but dispatches no command.
  */
@@ -70,7 +69,6 @@ final readonly class ImportLegacyData
         /** @var array<string, array{printingId: string, language: string, quantity: int}> $lines by printing */
         $lines = [];
         $unmatched = [];
-        $linked = [];
         $readySetIds = [];
         /** @var list<array{code: string, state: string, legacy: int, unmatched: int, validated: int, good: int, prices: int, printings: list<string>}> $partial */
         $partial = [];
@@ -121,13 +119,6 @@ final readonly class ImportLegacyData
             [$validated, $good] = $this->validateNames($cards[$code] ?? [], $byNumber, $dryRun);
             $insertedPrices = null === $set ? 0 : $this->importPrices($prices[$code] ?? [], $byKey, $set, $dryRun);
 
-            if (null !== $set && null !== $legacySet->cardmarketExpansionId && true !== $this->queries->ask(new HasManualSetLink($set->id))) {
-                if (!$dryRun) {
-                    $this->commands->dispatch(new LinkSetToExpansion($set->id, $legacySet->cardmarketExpansionId));
-                }
-                $linked[] = $legacySet->code;
-            }
-
             $partial[] = [
                 'code' => $legacySet->code,
                 'state' => $state,
@@ -171,7 +162,7 @@ final readonly class ImportLegacyData
             $set['prices'],
         ), $partial);
 
-        return new ImportReport($dryRun, $legacyUser, $sets, $unmatched, $linesImported, $linesAlreadyImported, $linked);
+        return new ImportReport($dryRun, $legacyUser, $sets, $unmatched, $linesImported, $linesAlreadyImported);
     }
 
     private function classeurUser(string $email): string
@@ -228,7 +219,7 @@ final readonly class ImportLegacyData
         $sets = $this->source->sets();
         $known = array_map(static fn (LegacySet $set): string => self::key($set->code), $sets);
         foreach (array_diff($holdingSets, $known) as $code) {
-            $sets[] = new LegacySet($code, $code, self::LANGUAGE, null);
+            $sets[] = new LegacySet($code, $code, self::LANGUAGE);
         }
 
         return $sets;

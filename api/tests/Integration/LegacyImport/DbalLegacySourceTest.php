@@ -101,8 +101,8 @@ final class DbalLegacySourceTest extends KernelTestCase
     public function testReadsTheSets(): void
     {
         self::assertEquals([
-            new LegacySet('TST1', 'Extension de test', 'FR', 4242),
-            new LegacySet('TST2', 'Autre extension', 'EN', null),
+            new LegacySet('TST1', 'Extension de test', 'FR'),
+            new LegacySet('TST2', 'Autre extension', 'EN'),
         ], $this->source->sets());
     }
 

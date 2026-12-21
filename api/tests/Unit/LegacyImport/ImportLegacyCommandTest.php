@@ -31,7 +31,7 @@ final class ImportLegacyCommandTest extends TestCase
             ->addSet(self::AAA, 'AAA', 'ready', [[self::AAA_001_C, '0190d000-0000-7000-8000-00000000ca01', '001', 'C', 'Nom']]);
         $legacy = (new InMemoryLegacySource())
             ->addUser('jean')
-            ->addSet(new LegacySet('AAA', 'Set AAA', 'fr', null))
+            ->addSet(new LegacySet('AAA', 'Set AAA', 'fr'))
             ->addHolding('jean', new LegacyHolding('AAA', '001', 'C', 3));
         $application = new Application();
         $application->addCommand(new ImportLegacyCommand(new ImportLegacyData($legacy, $this->classeur, $this->classeur, $this->classeur)));

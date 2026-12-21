@@ -13,7 +13,6 @@ final readonly class LegacySet
         public string $code,
         public string $name,
         public string $language,
-        public ?int $cardmarketExpansionId,
     ) {
     }
 }

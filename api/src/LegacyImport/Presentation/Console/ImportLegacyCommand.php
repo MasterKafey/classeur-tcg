@@ -21,7 +21,7 @@ use Symfony\Component\Console\Style\SymfonyStyle;
     help: <<<'HELP'
         Lit l'ancienne base (LEGACY_DATABASE_URL, dans api/.env.local) sans jamais l'écrire, puis :
         charge et suit ses extensions, reprend les possessions en français, enregistre les noms français validés,
-        l'historique des cotes et les extensions Cardmarket, et demande les cotes du jour.
+        l'historique des cotes, et demande les cotes du jour.
         Relancer la commande n'ajoute rien de neuf.
 
         Le compte Classeur doit exister (inscription sur le site) et être confirmé.
@@ -29,7 +29,13 @@ use Symfony\Component\Console\Style\SymfonyStyle;
           <info>php %command.full_name% --user=moi@exemple.fr --dry-run</info>
           <info>php %command.full_name% --user=moi@exemple.fr</info>
 
-        Codes de sortie : 0 tout est repris, 1 reprise impossible (rien n'est écrit), 2 des lignes ne sont pas rapprochées ou des exemplaires manquent.
+        Codes de sortie :
+          0  tout est repris ;
+          1  deux cas : refus avant toute écriture (compte inconnu ou pas confirmé, compte de l'ancienne base absent,
+             LEGACY_DATABASE_URL vide), rien n'est écrit ; ou « La reprise de la collection a échoué » : aucune possession
+             n'est ajoutée, mais les extensions suivies et chargées, les noms et les cotes déjà repris restent
+             (relancer la commande est sans risque) ;
+          2  des lignes ne sont pas rapprochées ou des exemplaires manquent.
         HELP,
 )]
 final readonly class ImportLegacyCommand
@@ -90,9 +96,6 @@ final readonly class ImportLegacyCommand
         );
 
         $io->text(\sprintf('Lignes de possession : %d reprises, %d déjà reprises.', $report->linesImported, $report->linesAlreadyImported));
-        if ([] !== $report->linkedSets) {
-            $io->text(\sprintf('Extensions Cardmarket liées : %s.', implode(', ', $report->linkedSets)));
-        }
 
         foreach ($report->incompleteSets() as $set) {
             $io->warning(\sprintf("%s : %d exemplaires dans l'ancien site, %d repris.", $set->code, $set->legacyCopies, $set->importedCopies));

@@ -83,7 +83,7 @@ S'y ajoutent :
    - `Pricing` → `ImportPriceHistory(rows)`, chaque ligne étant `{printingId, setId, game, date, avg, low, trend, avg1, avg7, avg30}`, montants en euros convertis par `Price::fromEuros` ;
    - insertion seulement si (version, date) est absent ;
    - résultat `{inserted, skippedExisting}`.
-7. **Extensions Cardmarket :** `extensions.id_cardmarket` non nul → `Pricing` → `LinkSetToExpansion(setId, id)` (lien `manual`, commande existante), seulement si aucun lien `manual` n'existe déjà.
+7. **Extensions Cardmarket :** abandonnée à la revue finale : `extensions.id_cardmarket` était calculé automatiquement par l'ancien site (`site/cotes.py`), pas saisi à la main, donc il ne doit pas être repris comme lien `manual` ; Classeur calcule ses propres liens.
 8. **Cotes du jour :** `RefreshPrices('yugioh', setIds)` est envoyé en asynchrone, pour que les cotes du jour arrivent avec les correspondances.
 9. **Rapport** (tableau console), une ligne par extension :
    - code ;
@@ -182,7 +182,6 @@ S'y ajoutent :
     - les quantités sont reprises en `fr` ;
     - les noms validés sont enregistrés, et un nom identique est compté « déjà bon » ;
     - les cotes sont insérées ;
-    - un lien `manual` est posé pour `id_cardmarket` ;
     - `RefreshPrices` est envoyé ;
     - le rapport donne exemplaires anciens = exemplaires repris, et le code de sortie est 0 ;
   - **relance :** rien de neuf, et le rapport est identique côté exemplaires ;

@@ -21,8 +21,6 @@ use App\Identity\Application\Query\FindUserByEmail;
 use App\Identity\Application\Query\UserView;
 use App\Pricing\Application\Command\ImportPriceHistory;
 use App\Pricing\Application\Command\ImportPriceHistoryResult;
-use App\Pricing\Application\Command\LinkSetToExpansion;
-use App\Pricing\Application\Query\HasManualSetLink;
 use App\Shared\Application\AsyncCommandBus;
 use App\Shared\Application\CommandBus;
 use App\Shared\Application\QueryBus;
@@ -44,8 +42,6 @@ final class FakeClasseur implements CommandBus, QueryBus, AsyncCommandBus
     public array $imported = [];
     /** @var array<string, array<string, mixed>> "printingId|date" => row */
     public array $prices = [];
-    /** @var array<string, int> set id => manual expansion */
-    public array $manualLinks = [];
     /** Thrown by the next ImportHoldings, as the real handler does for a refused import (all or nothing). */
     public ?\Throwable $failImportWith = null;
     /** @var array<string, string> card id => current French name */
@@ -123,7 +119,6 @@ final class FakeClasseur implements CommandBus, QueryBus, AsyncCommandBus
             $command instanceof ValidateCardName => $this->validate($command),
             $command instanceof ImportHoldings => $this->importHoldings($command),
             $command instanceof ImportPriceHistory => $this->importPrices($command),
-            $command instanceof LinkSetToExpansion => $this->manualLinks[$command->setId] = $command->expansionId,
             default => throw new \LogicException('Unexpected command '.$command::class),
         };
     }
@@ -142,7 +137,6 @@ final class FakeClasseur implements CommandBus, QueryBus, AsyncCommandBus
             $query instanceof FindSetByCode => 'yugioh' === $query->game ? $this->sets[strtoupper(trim($query->code))] ?? null : null,
             $query instanceof GetSetPrintings => $this->printings($query->setId),
             $query instanceof GetImportedHoldings => $this->importedHoldings(),
-            $query instanceof HasManualSetLink => isset($this->manualLinks[$query->setId]),
             default => throw new \LogicException('Unexpected query '.$query::class),
         };
     }

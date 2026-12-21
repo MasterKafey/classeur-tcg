@@ -92,7 +92,7 @@ Les images sont téléchargées depuis la source puis servies par l'API (`/api/c
 
 ## Reprendre les données de l'ancien site
 
-Une commande ponctuelle reprend dans Classeur les données de l'ancien site (`site/`) : extensions (chargées et suivies), possessions (en français), noms français validés, historique des cotes et extensions Cardmarket. L'ancienne base n'est que lue, dans des transactions en lecture seule.
+Une commande ponctuelle reprend dans Classeur les données de l'ancien site (`site/`) : extensions (chargées et suivies), possessions (en français), noms français validés et historique des cotes. Les liens Cardmarket des extensions ne sont pas repris : l'ancien site les calculait, Classeur calcule les siens. L'ancienne base n'est que lue, dans des transactions en lecture seule.
 
 1. **Crée ton compte** par l'inscription normale du site, puis confirme-le avec le lien reçu par e-mail. La commande ne crée aucun compte.
 2. **Renseigne l'adresse de l'ancienne base** dans `api/.env.local` (ignoré par git, jamais commité) :
@@ -121,7 +121,7 @@ Le rapport donne, par extension, les exemplaires de l'ancienne base et ceux repr
 | Code de sortie | Signification |
 | --- | --- |
 | `0` | Tous les exemplaires sont repris. |
-| `1` | Reprise impossible, rien n'est écrit : compte inconnu ou pas confirmé, compte de l'ancienne base absent ou à préciser, `LEGACY_DATABASE_URL` vide. |
+| `1` | Deux cas. Refus avant toute écriture, rien n'est écrit : compte inconnu ou pas confirmé, compte de l'ancienne base absent ou à préciser, `LEGACY_DATABASE_URL` vide. Ou « La reprise de la collection a échoué » : aucune possession n'est ajoutée, mais les extensions suivies et chargées, les noms et les cotes déjà repris restent (relancer est sans risque). |
 | `2` | Des lignes ne sont pas rapprochées (ou, en simulation, des extensions restent à charger), ou une extension n'a pas autant d'exemplaires repris que dans l'ancien site (signalée par un avertissement) ; le reste est repris. |
 | `1` (collection) | La reprise de la collection a été refusée en bloc (par exemple un plafond de quantité dépassé) : aucune possession n'est ajoutée, le message dit pourquoi. |
 

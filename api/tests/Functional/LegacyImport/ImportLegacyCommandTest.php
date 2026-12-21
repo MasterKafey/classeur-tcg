@@ -63,8 +63,8 @@ final class ImportLegacyCommandTest extends KernelTestCase
         $legacy = $container->get(LegacySource::class);
         $this->legacy = $legacy
             ->addUser('jean')
-            ->addSet(new LegacySet('DEMO1', 'Demo Set: Mistwardens', 'fr', 9901))
-            ->addSet(new LegacySet('DEMO2', 'Demo Set: Clockwork Tides', 'fr', null))
+            ->addSet(new LegacySet('DEMO1', 'Demo Set: Mistwardens', 'fr'))
+            ->addSet(new LegacySet('DEMO2', 'Demo Set: Clockwork Tides', 'fr'))
             ->addCard(new LegacyCard('DEMO1', '001', 'Mistwarden Sentinel', 'Sentinelle Gardebrume', ['C']))
             ->addCard(new LegacyCard('DEMO1', '002', 'Mistwarden Archer', 'Archère de la Brume', ['C']))
             ->addCard(new LegacyCard('DEMO2', '003', 'Brass Leviathan', null, ['UR']))
@@ -100,9 +100,7 @@ final class ImportLegacyCommandTest extends KernelTestCase
         self::assertInstanceOf(PrintingPriceHistory::class, $history);
         self::assertContains('2026-12-01', array_map(static fn ($price): string => $price->date, $history->history));
         $link = self::getContainer()->get(SetMarketLinkRepository::class)->get($demo1->id);
-        self::assertNotNull($link);
-        self::assertTrue($link->isManual());
-        self::assertSame(9901, $link->expansionId());
+        self::assertFalse($link?->isManual() ?? false, 'the old id_cardmarket is not imported as a manual link');
 
         self::assertSame(0, $tester->execute(['--user' => self::EMAIL]));
 

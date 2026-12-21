@@ -10,9 +10,8 @@ namespace App\LegacyImport\Application;
 final readonly class ImportReport
 {
     /**
-     * @param list<SetReport>     $sets       in the order of the old site
+     * @param list<SetReport>     $sets      in the order of the old site
      * @param list<UnmatchedLine> $unmatched
-     * @param list<string>        $linkedSets codes of the sets linked to their Cardmarket expansion (dry run: that would be)
      */
     public function __construct(
         public bool $dryRun,
@@ -23,7 +22,6 @@ final readonly class ImportReport
         public int $linesImported,
         /** holding lines skipped because a previous run already imported them */
         public int $linesAlreadyImported,
-        public array $linkedSets,
     ) {
     }
 
