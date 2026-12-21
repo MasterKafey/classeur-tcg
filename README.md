@@ -56,6 +56,23 @@ Le menu « Comptes » apparaît alors (`/admin/comptes`).
 
 Le cookie `classeur_session` est `Secure` en dev (l'API est servie en HTTPS derrière le proxy Vite). Sur `http://localhost`, Chrome et Firefox l'acceptent ; Safari non : utilise l'un de ces deux navigateurs en développement. Voir l'[ADR 0002](docs/adr/0002-session-cookie-et-csrf.md).
 
+## Administration
+
+Un compte devient administrateur par la console, sur un compte déjà confirmé (voir « Créer le premier administrateur ») :
+
+```bash
+docker compose exec php bin/console app:user:grant-admin <email>
+```
+
+Le lien « Administration » du menu ouvre quatre écrans :
+
+- **Comptes** (`/admin/comptes`) : rechercher un compte, le bloquer ou le débloquer, lui donner ou lui retirer le rôle d'administrateur.
+- **Catalogue** (`/admin/catalogue`) : chercher une extension, relancer la synchronisation de la liste ou des cotes du jeu, resynchroniser ou activer une extension que personne ne suit encore.
+- **Cotes d'une extension** (`/admin/catalogue/:id`, bouton « Cotes ») : lier l'extension à son extension Cardmarket (candidates proposées ou identifiant libre), puis corriger ou retirer la correspondance de chaque version avec un produit.
+- **Corrections** (`/admin/corrections`) : relire les noms proposés par la communauté ; l'administrateur peut accepter la proposition, l'accepter en modifiant le nom, ou la refuser.
+
+Les propositions viennent des utilisateurs : depuis le zoom d'une carte du classeur, « Proposer une correction du nom » envoie un nom dans la langue choisie, qui attend la décision d'un administrateur.
+
 ## Catalogue
 
 Le catalogue (extensions, cartes, versions, images) est commun à tous les utilisateurs. La liste des extensions est synchronisée automatiquement ; le contenu d'une extension n'est chargé, en tâche de fond, que si quelqu'un la suit (page « Mes extensions », `/extensions`) ou si un administrateur l'active.

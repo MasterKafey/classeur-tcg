@@ -31,3 +31,5 @@ Le code est écrit en anglais ; ce glossaire relie chaque terme français du doc
 | Extension Cardmarket | `expansionId` |
 | Source de prix | `PriceSource` |
 | Reprise (des données de l'ancien site) | `LegacyImport` |
+| Correction (proposition de nom d'une carte) | `NameCorrection` |
+| En attente / acceptée / refusée | `pending` / `accepted` / `rejected` (`CorrectionStatus`) |
