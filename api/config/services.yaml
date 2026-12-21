@@ -89,9 +89,12 @@ services:
     App\Catalog\Application\Port\CatalogLogger: '@App\Catalog\Infrastructure\Logging\PsrCatalogLogger'
 
     # Yu-Gi-Oh!: the source is chosen by CATALOG_SOURCE (ygoprodeck | fixture), see YuGiOhSourceSelector.
+    # The tag priority fixes the order of GET /api/catalog/games (first = default tab): Yu-Gi-Oh!, then Magic.
     App\Catalog\Infrastructure\Game\YuGiOh\YuGiOhModule:
         arguments:
             $source: '@app.catalog.yugioh_source'
+        tags:
+            - { name: app.game_module, priority: 20 }
     app.catalog.yugioh_source:
         class: App\Catalog\Domain\Port\CatalogSource
         factory: ['@App\Catalog\Infrastructure\Game\YuGiOh\YuGiOhSourceSelector', 'select']
@@ -108,6 +111,8 @@ services:
     App\Catalog\Infrastructure\Game\Magic\MagicModule:
         arguments:
             $source: '@app.catalog.magic_source'
+        tags:
+            - { name: app.game_module, priority: 10 }
     app.catalog.magic_source:
         class: App\Catalog\Domain\Port\CatalogSource
         factory: ['@App\Catalog\Infrastructure\Game\Magic\MagicSourceSelector', 'select']

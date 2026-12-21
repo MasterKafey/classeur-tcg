@@ -34,6 +34,16 @@ final class CatalogReadTest extends CatalogApiTestCase
         self::assertContains(['code' => 'magic', 'name' => 'Magic: The Gathering'], $this->responseList());
     }
 
+    public function test_list_games_puts_yugioh_first_then_magic(): void
+    {
+        $this->loginAsMember();
+
+        $this->client->request('GET', '/api/catalog/games');
+
+        self::assertResponseStatusCodeSame(200);
+        self::assertSame(['yugioh', 'magic'], array_column($this->responseList(), 'code'));
+    }
+
     public function test_search_sets_ranks_and_limits_to_25(): void
     {
         $this->loadDemoSets();

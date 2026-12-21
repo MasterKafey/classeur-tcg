@@ -93,7 +93,7 @@ export async function followSetUntilReady(page: Page, code: string, gameTab?: st
 
 /** Depuis n'importe quelle page connectée : suivre DEMO1 et attendre que son contenu soit chargé (« Prête »). */
 export function followDemo1UntilReady(page: Page) {
-  return followSetUntilReady(page, 'DEMO1');
+  return followSetUntilReady(page, 'DEMO1', /Yu-Gi-Oh/);
 }
 
 /**
