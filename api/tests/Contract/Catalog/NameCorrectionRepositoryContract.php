@@ -22,6 +22,13 @@ trait NameCorrectionRepositoryContract
 
     abstract protected function correctionRepository(): NameCorrectionRepository;
 
+    /**
+     * Forgets what the repository holds in memory so that the next read goes to the storage (no-op in memory).
+     */
+    protected function detach(): void
+    {
+    }
+
     private function proposal(string $user, ?CardId $card = null, string $language = 'fr', string $at = '2026-12-21 10:00:00', string $name = 'Magicien Sombre'): NameCorrection
     {
         return NameCorrection::propose(
@@ -41,6 +48,7 @@ trait NameCorrectionRepositoryContract
         $correction = $this->proposal(self::USER_A);
         $correction->accept(self::ADMIN, 'Magicien Noir', new \DateTimeImmutable('2026-12-22 08:00:00'));
         $repository->save($correction);
+        $this->detach();
 
         $found = $repository->find($correction->id());
 
@@ -87,6 +95,7 @@ trait NameCorrectionRepositoryContract
         foreach ([$oldest, $middle, $newest] as $correction) {
             $repository->save($correction);
         }
+        $this->detach();
 
         $all = $repository->page(null, 1, 2);
         self::assertSame(3, $all['total']);
@@ -115,6 +124,7 @@ trait NameCorrectionRepositoryContract
         foreach ([$first, $second, $other] as $correction) {
             $repository->save($correction);
         }
+        $this->detach();
 
         self::assertSame([$second->id()->toString(), $first->id()->toString()], $this->ids($repository->ofUser(self::USER_A)));
 

@@ -95,7 +95,7 @@ final class InMemoryNameCorrectionRepository implements NameCorrectionRepository
     private function newestFirst(array $corrections): array
     {
         $list = array_values($corrections);
-        usort($list, static fn (NameCorrection $a, NameCorrection $b): int => $b->proposedAt() <=> $a->proposedAt());
+        usort($list, static fn (NameCorrection $a, NameCorrection $b): int => $b->proposedAt() <=> $a->proposedAt() ?: $b->id()->toString() <=> $a->id()->toString());
 
         return $list;
     }

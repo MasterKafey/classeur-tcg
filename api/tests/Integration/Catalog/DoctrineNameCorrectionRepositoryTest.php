@@ -16,4 +16,9 @@ final class DoctrineNameCorrectionRepositoryTest extends KernelTestCase
     {
         return self::getContainer()->get(NameCorrectionRepository::class);
     }
+
+    protected function detach(): void
+    {
+        self::getContainer()->get('doctrine')->getManager()->clear();
+    }
 }
