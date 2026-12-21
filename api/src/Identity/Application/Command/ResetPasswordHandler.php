@@ -14,6 +14,7 @@ use App\Identity\Domain\TokenPurpose;
 use App\Identity\Domain\UserStatus;
 use App\Shared\Application\CommandHandler;
 use App\Shared\Application\EventPublisher;
+use App\Shared\Application\TransactionalSession;
 use App\Shared\Domain\Clock;
 
 final readonly class ResetPasswordHandler implements CommandHandler
@@ -24,6 +25,7 @@ final readonly class ResetPasswordHandler implements CommandHandler
         private PasswordHasher $passwordHasher,
         private EventPublisher $events,
         private Clock $clock,
+        private TransactionalSession $transaction,
     ) {
     }
 
@@ -48,17 +50,23 @@ final readonly class ResetPasswordHandler implements CommandHandler
             throw new InvalidToken();
         }
 
-        // Single use, atomically, before anything changes: a concurrent request that consumed the token first wins.
-        if (!$this->tokens->consume($token, $now)) {
-            throw new InvalidToken();
-        }
+        // Slow hashing stays out of the transaction.
+        $hash = $this->passwordHasher->hash($password);
 
-        $user->changePassword($this->passwordHasher->hash($password), $now);
-        // Resetting through the e-mail link proves ownership of the address.
-        $user->confirmEmail($now);
+        // Single use, atomically: a concurrent request that consumed the token first wins. Consumed in the same
+        // transaction as the user is saved: if the save fails, the link stays usable.
+        $this->transaction->transactional(function () use ($token, $user, $hash, $now): void {
+            if (!$this->tokens->consume($token, $now)) {
+                throw new InvalidToken();
+            }
 
-        $this->users->save($user);
-        $this->tokens->removeForUser($user->id(), TokenPurpose::PasswordReset, except: $token->id());
+            $user->changePassword($hash, $now);
+            // Resetting through the e-mail link proves ownership of the address.
+            $user->confirmEmail($now);
+
+            $this->users->save($user);
+            $this->tokens->removeForUser($user->id(), TokenPurpose::PasswordReset, except: $token->id());
+        });
         $this->events->publish(...$user->pullEvents());
     }
 }

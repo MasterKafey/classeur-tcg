@@ -9,14 +9,16 @@ use App\LegacyImport\Application\Port\LegacyHolding;
 use App\LegacyImport\Application\Port\LegacyPrice;
 use App\LegacyImport\Application\Port\LegacySet;
 use App\LegacyImport\Application\Port\LegacySource;
+use App\Shared\Infrastructure\Persistence\SafeRollback;
 use Doctrine\DBAL\Connection;
+use Psr\Log\LoggerInterface;
 
 /**
  * Reads the tables of the old site (schema in site/base.py) with SELECT only, each inside a READ ONLY transaction.
  */
 final readonly class DbalLegacySource implements LegacySource
 {
-    public function __construct(private LegacyConnectionFactory $connections)
+    public function __construct(private LegacyConnectionFactory $connections, private LoggerInterface $logger)
     {
     }
 
@@ -127,7 +129,8 @@ final readonly class DbalLegacySource implements LegacySource
     }
 
     /**
-     * Runs $read inside a READ ONLY transaction (on top of the read-only session), always rolled back.
+     * Runs $read inside a READ ONLY transaction (on top of the read-only session), always rolled back (a failing
+     * rollback is logged).
      * Public so that the refusal of writes can be checked; the import itself only goes through the port.
      *
      * @template T
@@ -145,7 +148,8 @@ final readonly class DbalLegacySource implements LegacySource
 
             return $read($connection);
         } finally {
-            $connection->rollBack();
+            // Never hides the error of the read (a lost connection fails the rollback too); nothing was written anyway.
+            SafeRollback::rollBack($connection, $this->logger);
         }
     }
 

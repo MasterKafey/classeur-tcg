@@ -24,6 +24,7 @@ use App\Tests\Identity\InMemory\LosingRaceTokenRepository;
 use App\Tests\Identity\InMemory\SequentialTokenGenerator;
 use App\Tests\Identity\InMemory\SpyIdentityMailer;
 use App\Tests\Shared\FrozenClock;
+use App\Tests\Shared\ImmediateTransactionalSession;
 use App\Tests\Shared\SpyEventPublisher;
 use PHPUnit\Framework\TestCase;
 
@@ -55,7 +56,7 @@ final class ConfirmEmailHandlerTest extends TestCase
         $register(new RegisterUser('jean@exemple.fr', 'Jean', 'motdepasse-long'));
         $this->token = $mailer->confirmations[0]['token'];
         $this->events->published = [];
-        $this->handler = new ConfirmEmailHandler($this->users, $this->tokens, $this->events, $this->clock);
+        $this->handler = new ConfirmEmailHandler($this->users, $this->tokens, $this->events, $this->clock, new ImmediateTransactionalSession());
     }
 
     public function test_confirm_email_activates_user_and_consumes_token(): void
@@ -141,7 +142,7 @@ final class ConfirmEmailHandlerTest extends TestCase
 
     public function test_losing_the_consumption_race_is_an_invalid_token_and_confirms_nothing(): void
     {
-        $handler = new ConfirmEmailHandler($this->users, new LosingRaceTokenRepository($this->tokens), $this->events, $this->clock);
+        $handler = new ConfirmEmailHandler($this->users, new LosingRaceTokenRepository($this->tokens), $this->events, $this->clock, new ImmediateTransactionalSession());
 
         try {
             $handler(new ConfirmEmail($this->token));

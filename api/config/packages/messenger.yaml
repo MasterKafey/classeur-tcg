@@ -21,16 +21,19 @@ messenger:
     failure_transport: failed
 
     transports:
-        # Slow or fallible side effects (SMTP) run in a worker: bin/console messenger:consume async.
+        # Slow or fallible side effects (SMTP, integration events, queued commands) run in a worker:
+        # bin/console messenger:consume async.
         # Tables are created by a migration (auto_setup=0): no DDL at runtime, no surprise in production.
+        # 5 retries, 1 min apart then doubling (1, 2, 4, 8, 16 min): a subscriber or a remote service with a passing
+        # outage catches up within half an hour, after which the message waits in "failed".
         async:
             dsn: '%env(MESSENGER_TRANSPORT_DSN)%'
             options:
                 use_notify: false
             retry_strategy:
-                max_retries: 3
-                delay: 1000
-                multiplier: 4
+                max_retries: 5
+                delay: 60000
+                multiplier: 2
         # Messages whose retries are exhausted; inspect with messenger:failed:show, replay with messenger:failed:retry.
         failed:
             dsn: '%env(MESSENGER_TRANSPORT_DSN)%'
@@ -41,13 +44,16 @@ messenger:
 
     routing:
         Symfony\Component\Mailer\Messenger\SendEmailMessage: async
-        # Catalog withdraws the demands of a deleted account in the background (first subscriber of the event).
+        # Integration events with subscribers go through the worker: the publishing request never fails because of
+        # a subscriber, which is retried (strategy above); subscribers are idempotent, a redelivery is harmless.
+        # UserDeleted: the other contexts remove the data of the deleted account.
         App\Identity\Domain\Event\UserDeleted: async
         App\Catalog\Domain\Event\SetContentSynced: async
 
 when@test:
     messenger:
         transports:
-            # Nothing is delivered in tests: queued e-mails are asserted with MailerAssertionsTrait.
+            # Nothing is delivered in tests: queued e-mails are asserted with MailerAssertionsTrait. The retry
+            # strategy above still applies (AccountDeletionEventsTest consumes this transport with the worker).
             async: 'in-memory://'
             failed: 'in-memory://'

@@ -10,6 +10,7 @@ use App\Identity\Domain\Exception\UserNotFound;
 use App\Identity\Domain\Port\UserRepository;
 use App\Identity\Domain\User;
 use App\Identity\Domain\UserId;
+use App\Identity\Domain\UserStatus;
 
 final class InMemoryUserRepository implements UserRepository
 {
@@ -51,6 +52,17 @@ final class InMemoryUserRepository implements UserRepository
     public function remove(User $user): void
     {
         unset($this->users[$user->id()->toString()]);
+    }
+
+    public function findPendingCreatedBefore(\DateTimeImmutable $limit): array
+    {
+        $pending = array_values(array_filter(
+            $this->users,
+            static fn (User $user): bool => UserStatus::Pending === $user->status() && $user->createdAt() < $limit,
+        ));
+        usort($pending, static fn (User $a, User $b): int => $a->createdAt() <=> $b->createdAt());
+
+        return $pending;
     }
 
     public function countActiveAdmins(): int

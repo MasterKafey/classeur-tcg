@@ -4,8 +4,15 @@ declare(strict_types=1);
 
 namespace App\Tests\Integration\Identity;
 
+use App\Identity\Domain\CardLanguage;
+use App\Identity\Domain\DisplayName;
+use App\Identity\Domain\Email;
+use App\Identity\Domain\Exception\EmailAlreadyUsed;
+use App\Identity\Domain\HashedPassword;
 use App\Identity\Domain\Port\UserRepository;
+use App\Identity\Domain\User;
 use App\Tests\Contract\Identity\UserRepositoryContract;
+use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 final class DoctrineUserRepositoryTest extends KernelTestCase
@@ -21,5 +28,30 @@ final class DoctrineUserRepositoryTest extends KernelTestCase
     {
         $registry = self::getContainer()->get('doctrine');
         $registry->getManager()->clear();
+    }
+
+    /**
+     * Only the e-mail constraint, recognised by its name, means "e-mail already used": another unique violation
+     * (here the primary key) is not disguised as one.
+     */
+    public function test_another_unique_violation_is_not_reported_as_an_email_conflict(): void
+    {
+        $repository = $this->userRepository();
+        $user = $this->newUser('jean@exemple.fr');
+        $repository->save($user);
+        $this->forgetLoadedUsers();
+
+        $sameId = User::register($user->id(), Email::fromString('autre@exemple.fr'), DisplayName::fromString('Autre'), HashedPassword::fromString('$argon2id$hash'), CardLanguage::French, new \DateTimeImmutable());
+
+        $error = null;
+        try {
+            $repository->save($sameId);
+        } catch (\Throwable $caught) {
+            $error = $caught;
+        }
+
+        self::assertNotInstanceOf(EmailAlreadyUsed::class, $error, 'a primary key conflict is not an e-mail conflict');
+        self::assertInstanceOf(UniqueConstraintViolationException::class, $error);
+        self::assertStringContainsString('identity_user_pkey', $error->getMessage());
     }
 }

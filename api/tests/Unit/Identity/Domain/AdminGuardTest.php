@@ -119,6 +119,26 @@ final class AdminGuardTest extends TestCase
         $this->addToAssertionCount(1);
     }
 
+    public function test_blocking_oneself_is_refused_as_such_even_for_the_last_admin(): void
+    {
+        $last = $this->user('a@exemple.fr', true);
+
+        // The more specific refusal wins: the admin is told they cannot block themself, not that they are the last one.
+        $this->expectException(CannotBlockSelf::class);
+
+        $this->guard->assertCanBlock($last, $last);
+    }
+
+    public function test_a_blocked_admin_can_lose_admin_even_when_no_active_admin_remains(): void
+    {
+        $blocked = $this->user('a@exemple.fr', true, true);
+
+        // Not an active admin: removing their role cannot leave the site without an active administrator.
+        $this->guard->assertCanLoseAdmin($blocked);
+
+        $this->addToAssertionCount(1);
+    }
+
     public function test_blocking_a_member_is_allowed(): void
     {
         $actor = $this->user('a@exemple.fr', true);

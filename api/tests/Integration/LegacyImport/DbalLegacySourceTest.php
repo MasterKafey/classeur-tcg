@@ -13,6 +13,7 @@ use App\LegacyImport\Infrastructure\Dbal\LegacyConnectionFactory;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\DriverManager;
 use Doctrine\DBAL\Exception\DriverException;
+use Psr\Log\NullLogger;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 /**
@@ -82,7 +83,7 @@ final class DbalLegacySourceTest extends KernelTestCase
 
         $this->sourceConnection = $this->newConnection();
         $this->sourceConnection->executeStatement('SET search_path TO '.self::SCHEMA);
-        $this->source = new DbalLegacySource(LegacyConnectionFactory::fromConnection($this->sourceConnection));
+        $this->source = new DbalLegacySource(LegacyConnectionFactory::fromConnection($this->sourceConnection), new NullLogger());
     }
 
     protected function tearDown(): void

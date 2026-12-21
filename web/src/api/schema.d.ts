@@ -1423,7 +1423,7 @@ export interface components {
             displayName: string;
             /**
              * Format: password
-             * @description 10 to 4096 characters.
+             * @description 10 to 4096 characters (4096 bytes at most).
              */
             password: string;
             /**

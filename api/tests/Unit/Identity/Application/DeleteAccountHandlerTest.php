@@ -30,6 +30,7 @@ final class DeleteAccountHandlerTest extends TestCase
     private InMemoryVerificationTokenRepository $tokens;
     private SpyEventPublisher $events;
     private ImmediateTransactionalSession $transaction;
+    private FakePasswordHasher $hasher;
     private DeleteAccountHandler $handler;
 
     protected function setUp(): void
@@ -38,11 +39,12 @@ final class DeleteAccountHandlerTest extends TestCase
         $this->tokens = new InMemoryVerificationTokenRepository();
         $this->events = new SpyEventPublisher();
         $this->transaction = new ImmediateTransactionalSession();
+        $this->hasher = new FakePasswordHasher();
         $this->handler = new DeleteAccountHandler(
             $this->users,
             $this->tokens,
             new AdminGuard($this->users),
-            new FakePasswordHasher(),
+            $this->hasher,
             $this->events,
             new FrozenClock(),
             $this->transaction,
@@ -89,10 +91,14 @@ final class DeleteAccountHandlerTest extends TestCase
         self::assertSame([], $this->events->published);
     }
 
-    public function test_the_password_is_checked_before_the_lock_is_taken(): void
+    public function test_the_password_is_checked_under_the_lock(): void
     {
         $user = UserFactory::active();
         $this->users->save($user);
+        $checks = [];
+        $this->hasher->onVerify = function () use (&$checks): void {
+            $checks[] = $this->transaction->active;
+        };
 
         try {
             ($this->handler)(new DeleteAccount($user->id()->toString(), 'mauvais-mot-de-passe'));
@@ -100,7 +106,8 @@ final class DeleteAccountHandlerTest extends TestCase
         } catch (InvalidCredentials) {
         }
 
-        self::assertSame([], $this->transaction->locks);
+        self::assertSame([true], $checks, 'checked once, inside the transaction');
+        self::assertSame(['identity.admins'], $this->transaction->locks);
     }
 
     public function test_the_last_active_admin_cannot_delete_their_account(): void

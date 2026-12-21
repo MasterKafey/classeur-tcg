@@ -26,4 +26,11 @@ interface VerificationTokenRepository
      * Removes the tokens of a user, of every purpose when none is given, sparing the one identified by $except.
      */
     public function removeForUser(UserId $userId, ?TokenPurpose $purpose = null, ?VerificationTokenId $except = null): void;
+
+    /**
+     * Removes the tokens that expired strictly before $limit, consumed or not.
+     *
+     * @return int how many were removed
+     */
+    public function removeExpiredBefore(\DateTimeImmutable $limit): int;
 }

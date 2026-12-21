@@ -25,5 +25,5 @@ Relevés pendant les relectures du plan 2 et volontairement reportés. Chaque pl
 
 ## Qualité / outillage
 - Recherche d'extensions : index btree inutilisable pour `contains`, deux allers-retours.
-- Tests : `SystemSleeper` fait de vraies pauses dans les tests noyau ; pas de test de consommation réelle de `UserDeleted` depuis le transport ; pas de test que la synchronisation admin d'un jeu passe par la file.
+- Tests : `SystemSleeper` fait de vraies pauses dans les tests noyau ; ~~pas de test de consommation réelle de `UserDeleted` depuis le transport~~ (fait au plan 7) ; pas de test que la synchronisation admin d'un jeu passe par la file.
 - La PR #1 porte encore la porte Deptrac « contextes » cassée (`-c` ignoré) : corrigée seulement à partir de la branche du plan 2.

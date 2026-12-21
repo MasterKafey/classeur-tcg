@@ -16,7 +16,7 @@ final readonly class RegisterRequest
         public string $email,
         #[OA\Property(description: '2 to 40 characters.', example: 'Jean')]
         public string $displayName,
-        #[OA\Property(format: 'password', description: '10 to 4096 characters.')]
+        #[OA\Property(format: 'password', description: '10 to 4096 characters (4096 bytes at most).')]
         #[\SensitiveParameter]
         public string $password,
         #[OA\Property(enum: ['fr', 'en', 'de', 'it', 'es', 'pt'], default: 'fr')]

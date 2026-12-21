@@ -36,7 +36,7 @@ describe('Inscription', () => {
     await user.type(screen.getByLabelText(/Mot de passe/), 'court');
     await user.click(screen.getByRole('button', { name: 'Créer mon compte' }));
 
-    const message = await screen.findByText('Le mot de passe doit faire entre 10 et 4096 caractères.');
+    const message = await screen.findByText('Le mot de passe doit faire de 10 à 4096 caractères (4096 octets au plus).');
     expect(screen.getByLabelText(/Mot de passe/)).toHaveAccessibleDescription(message.textContent ?? '');
     expect(screen.queryByText('Vérifie ta boîte mail')).not.toBeInTheDocument();
   });

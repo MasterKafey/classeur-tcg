@@ -223,3 +223,6 @@ when@test:
         App\Tests\Shared\Http\RecordingResponseFactory: { public: true }
         # Tests never reach the old database of site/: the import reads a source filled by each test.
         App\LegacyImport\Application\Port\LegacySource: { class: App\Tests\LegacyImport\InMemory\InMemoryLegacySource, public: true }
+        # A subscriber of UserDeleted that a test can make fail (retries of the asynchronous event); idle otherwise.
+        App\Tests\Identity\FlakyUserDeletedSubscriber:
+            tags: [{ name: messenger.message_handler, bus: event.bus }]

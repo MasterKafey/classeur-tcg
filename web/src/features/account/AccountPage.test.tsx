@@ -82,7 +82,7 @@ describe('Compte', () => {
     await user.type(screen.getByLabelText('Nouveau mot de passe'), 'court');
     await user.click(screen.getByRole('button', { name: 'Changer le mot de passe' }));
 
-    expect(await screen.findByText('Le mot de passe doit faire entre 10 et 4096 caractères.')).toBeInTheDocument();
+    expect(await screen.findByText('Le mot de passe doit faire de 10 à 4096 caractères (4096 octets au plus).')).toBeInTheDocument();
     expect(screen.queryByText('Certains champs sont invalides.')).not.toBeInTheDocument();
   });
 

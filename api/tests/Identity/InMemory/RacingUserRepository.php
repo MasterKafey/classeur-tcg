@@ -55,6 +55,11 @@ final class RacingUserRepository implements UserRepository
         $this->inner->remove($user);
     }
 
+    public function findPendingCreatedBefore(\DateTimeImmutable $limit): array
+    {
+        return $this->inner->findPendingCreatedBefore($limit);
+    }
+
     public function countActiveAdmins(): int
     {
         return $this->inner->countActiveAdmins();

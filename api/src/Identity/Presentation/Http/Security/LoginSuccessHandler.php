@@ -16,6 +16,12 @@ use Symfony\Component\Security\Http\Authentication\AuthenticationSuccessHandlerI
 
 final readonly class LoginSuccessHandler implements AuthenticationSuccessHandlerInterface
 {
+    /**
+     * Request attribute set when the application signs the user in again itself (Security::login() after a
+     * password change): that renews the session, it is not a sign-in, so lastLoginAt is left alone.
+     */
+    public const SESSION_RENEWAL = '_identity_session_renewal';
+
     public function __construct(private CommandBus $commands)
     {
     }
@@ -25,7 +31,9 @@ final readonly class LoginSuccessHandler implements AuthenticationSuccessHandler
         $user = $token->getUser();
         \assert($user instanceof SecurityUser);
 
-        $this->commands->dispatch(new RecordLogin($user->id()));
+        if (true !== $request->attributes->get(self::SESSION_RENEWAL)) {
+            $this->commands->dispatch(new RecordLogin($user->id()));
+        }
 
         return new JsonResponse(MeResponse::fromSecurityUser($user));
     }

@@ -188,6 +188,12 @@ final class NameCorrectionsTest extends CatalogApiTestCase
         }
         $this->postJson($uri, ['language' => 'de', 'name' => 'Name']);
         $this->assertProblem(429, 'too_many_requests');
+        // In seconds, from the limiter: at most the one-hour window.
+        $retryAfter = $this->client->getResponse()->headers->get('Retry-After');
+        self::assertNotNull($retryAfter);
+        self::assertMatchesRegularExpression('/^\d+$/', $retryAfter);
+        self::assertGreaterThanOrEqual(1, (int) $retryAfter);
+        self::assertLessThanOrEqual(3600, (int) $retryAfter);
     }
 
     /**

@@ -327,7 +327,7 @@
     "validation_failed": "Certains champs sont invalides.",
     "invalid_email": "Cette adresse e-mail n'est pas valide.",
     "invalid_display_name": "Le nom affiché doit faire entre 2 et 40 caractères.",
-    "invalid_password": "Le mot de passe doit faire entre 10 et 4096 caractères.",
+    "invalid_password": "Le mot de passe doit faire de 10 à 4096 caractères (4096 octets au plus).",
     "invalid_card_language": "Cette langue de cartes n'est pas proposée.",
     "invalid_token": "Ce lien est invalide ou expiré.",
     "invalid_credentials": "Identifiants incorrects.",

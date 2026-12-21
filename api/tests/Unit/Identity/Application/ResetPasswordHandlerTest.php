@@ -30,6 +30,7 @@ use App\Tests\Identity\InMemory\LosingRaceTokenRepository;
 use App\Tests\Identity\InMemory\SequentialTokenGenerator;
 use App\Tests\Identity\InMemory\SpyIdentityMailer;
 use App\Tests\Shared\FrozenClock;
+use App\Tests\Shared\ImmediateTransactionalSession;
 use App\Tests\Shared\SpyEventPublisher;
 use PHPUnit\Framework\TestCase;
 
@@ -60,7 +61,7 @@ final class ResetPasswordHandlerTest extends TestCase
         $register(new RegisterUser('jean@exemple.fr', 'Jean', 'motdepasse-long'));
         $this->confirmationToken = $this->mailer->confirmations[0]['token'];
         $this->request = new RequestPasswordResetHandler($this->users, $this->tokens, $generator, $this->mailer, $this->clock);
-        $this->handler = new ResetPasswordHandler($this->users, $this->tokens, $this->hasher, $this->events, $this->clock);
+        $this->handler = new ResetPasswordHandler($this->users, $this->tokens, $this->hasher, $this->events, $this->clock, new ImmediateTransactionalSession());
         $this->events->published = [];
     }
 
@@ -182,7 +183,7 @@ final class ResetPasswordHandlerTest extends TestCase
     public function test_a_reset_token_cannot_confirm_an_email(): void
     {
         $token = $this->requestToken();
-        $confirm = new ConfirmEmailHandler($this->users, $this->tokens, $this->events, $this->clock);
+        $confirm = new ConfirmEmailHandler($this->users, $this->tokens, $this->events, $this->clock, new ImmediateTransactionalSession());
 
         $this->expectException(InvalidToken::class);
         $confirm(new ConfirmEmail($token));
@@ -232,7 +233,7 @@ final class ResetPasswordHandlerTest extends TestCase
     public function test_losing_the_consumption_race_is_an_invalid_token_and_changes_nothing(): void
     {
         $token = $this->requestToken();
-        $handler = new ResetPasswordHandler($this->users, new LosingRaceTokenRepository($this->tokens), $this->hasher, $this->events, $this->clock);
+        $handler = new ResetPasswordHandler($this->users, new LosingRaceTokenRepository($this->tokens), $this->hasher, $this->events, $this->clock, new ImmediateTransactionalSession());
 
         try {
             $handler(new ResetPassword($token, self::NEW_PASSWORD));

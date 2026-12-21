@@ -122,6 +122,21 @@ trait VerificationTokenRepositoryContract
         self::assertNotNull($repository->findByHash('h3'));
     }
 
+    public function test_remove_expired_before_removes_only_the_tokens_expired_before_the_limit(): void
+    {
+        $repository = $this->tokenRepository();
+        $userId = UserId::generate();
+        // A reset link lives one hour: issued at 10:00, it expires at 11:00.
+        $repository->save(VerificationToken::issue(VerificationTokenId::generate(), $userId, TokenPurpose::PasswordReset, 'expire-a-11h', new \DateTimeImmutable('2026-01-01 10:00:00+00:00')));
+        $repository->save(VerificationToken::issue(VerificationTokenId::generate(), $userId, TokenPurpose::PasswordReset, 'expire-a-13h', new \DateTimeImmutable('2026-01-01 12:00:00+00:00')));
+
+        self::assertSame(1, $repository->removeExpiredBefore(new \DateTimeImmutable('2026-01-01 12:00:00+00:00')));
+        $this->forgetLoadedTokens();
+
+        self::assertNull($repository->findByHash('expire-a-11h'));
+        self::assertNotNull($repository->findByHash('expire-a-13h'));
+    }
+
     public function test_remove_for_user_can_spare_one_token(): void
     {
         $repository = $this->tokenRepository();

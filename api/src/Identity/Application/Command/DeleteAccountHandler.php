@@ -30,16 +30,15 @@ final readonly class DeleteAccountHandler implements CommandHandler
 
     public function __invoke(DeleteAccount $command): void
     {
-        // Slow hashing stays out of the transaction: the lock below is global to every administration change.
-        $user = $this->users->get(UserId::fromString($command->userId));
-        if (!$this->passwordHasher->verify($user->passwordHash(), $command->currentPassword)) {
-            throw new InvalidCredentials();
-        }
-
-        // The admin check and the removal are one atomic step, so that two concurrent deletions cannot leave no administrator.
+        // The password check, the admin check and the removal are one atomic step: two concurrent deletions cannot
+        // leave no administrator, and a password changed meanwhile is the one checked (the verification costs one
+        // hash under the lock, which serialises the administration changes; the attempts are rate limited).
         $events = $this->transaction->transactional(function () use ($command): array {
-            // Read again under the lock: the instance loaded above may be stale.
+            // Read under the lock: an instance loaded earlier in the request may be stale.
             $user = $this->users->getFresh(UserId::fromString($command->userId));
+            if (!$this->passwordHasher->verify($user->passwordHash(), $command->currentPassword)) {
+                throw new InvalidCredentials();
+            }
 
             $this->adminGuard->assertCanLoseAdmin($user);
 
@@ -51,6 +50,8 @@ final readonly class DeleteAccountHandler implements CommandHandler
             return $user->pullEvents();
         }, SetAdminRoleHandler::LOCK);
 
+        // Published once the deletion is committed. UserDeleted is only queued (asynchronous transport): its
+        // subscribers run in the worker, which retries a failing one; the deletion never depends on them.
         $this->events->publish(...$events);
     }
 }

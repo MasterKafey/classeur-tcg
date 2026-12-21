@@ -40,4 +40,9 @@ final readonly class LosingRaceTokenRepository implements VerificationTokenRepos
     {
         $this->inner->removeForUser($userId, $purpose, $except);
     }
+
+    public function removeExpiredBefore(\DateTimeImmutable $limit): int
+    {
+        return $this->inner->removeExpiredBefore($limit);
+    }
 }

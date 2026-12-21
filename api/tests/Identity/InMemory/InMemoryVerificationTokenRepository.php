@@ -55,6 +55,19 @@ final class InMemoryVerificationTokenRepository implements VerificationTokenRepo
         }
     }
 
+    public function removeExpiredBefore(\DateTimeImmutable $limit): int
+    {
+        $removed = 0;
+        foreach ($this->tokens as $key => $token) {
+            if ($token->expiresAt() < $limit) {
+                unset($this->tokens[$key]);
+                ++$removed;
+            }
+        }
+
+        return $removed;
+    }
+
     /**
      * @return list<VerificationToken>
      */

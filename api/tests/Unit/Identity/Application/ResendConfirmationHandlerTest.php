@@ -21,6 +21,7 @@ use App\Tests\Identity\InMemory\InMemoryVerificationTokenRepository;
 use App\Tests\Identity\InMemory\SequentialTokenGenerator;
 use App\Tests\Identity\InMemory\SpyIdentityMailer;
 use App\Tests\Shared\FrozenClock;
+use App\Tests\Shared\ImmediateTransactionalSession;
 use App\Tests\Shared\SpyEventPublisher;
 use PHPUnit\Framework\TestCase;
 
@@ -52,7 +53,7 @@ final class ResendConfirmationHandlerTest extends TestCase
         );
         $register(new RegisterUser('jean@exemple.fr', 'Jean', 'motdepasse-long'));
         $this->handler = new ResendConfirmationHandler($this->users, $this->tokens, $generator, $this->mailer, $this->clock);
-        $this->confirm = new ConfirmEmailHandler($this->users, $this->tokens, $events, $this->clock);
+        $this->confirm = new ConfirmEmailHandler($this->users, $this->tokens, $events, $this->clock, new ImmediateTransactionalSession());
     }
 
     public function test_resend_confirmation_replaces_previous_tokens(): void

@@ -80,6 +80,9 @@ final class RegisterUserHandlerTest extends TestCase
         $stored = $this->tokens->all();
         self::assertCount(1, $stored);
         self::assertSame(hash('sha256', $sent), $stored[0]->hash());
+        // Only the hash is stored: 64 lowercase hexadecimal characters (the column holds exactly 64), never the token.
+        self::assertMatchesRegularExpression('/^[0-9a-f]{64}$/', $stored[0]->hash());
+        self::assertStringNotContainsString($sent, $stored[0]->hash());
         self::assertSame(TokenPurpose::EmailConfirmation, $stored[0]->purpose());
         self::assertTrue($stored[0]->userId()->equals($user->id()));
         self::assertEquals($this->clock->now()->modify('+48 hours'), $stored[0]->expiresAt());
@@ -182,6 +185,11 @@ final class RegisterUserHandlerTest extends TestCase
 
             public function remove(User $user): void
             {
+            }
+
+            public function findPendingCreatedBefore(\DateTimeImmutable $limit): array
+            {
+                return [];
             }
 
             public function countActiveAdmins(): int
