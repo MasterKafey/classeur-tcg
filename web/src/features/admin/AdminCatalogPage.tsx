@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { errorText } from '../../api/errors';
 import { SetStatusBadge } from '../catalog/SetStatusBadge';
+import { useGames } from '../catalog/useSetSearch';
 import { useAdminSets, useCatalogActions, type AdminSet } from './useAdminCatalog';
 
 const dateFormat = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'short' });
@@ -54,10 +55,14 @@ export function AdminCatalogPage() {
   const { t } = useTranslation();
   const [search, setSearch] = useState('');
   const [queued, setQueued] = useState(false);
-  const sets = useAdminSets(search);
-  const actions = useCatalogActions();
+  const games = useGames();
+  const [params, setParams] = useSearchParams();
+  // Jeu choisi (gardé dans l'adresse), sinon le premier jeu proposé.
+  const game = params.get('game') ?? games.data?.[0]?.code;
+  const sets = useAdminSets(game, search);
+  const actions = useCatalogActions(game);
 
-  const error = [actions.syncGame, actions.refreshPrices, actions.syncSet, actions.setEnabled, sets]
+  const error = [actions.syncGame, actions.refreshPrices, actions.syncSet, actions.setEnabled, sets, games]
     .map((q) => q.error)
     .find(Boolean);
   const busy = Object.values(actions).some((m) => m.isPending);
@@ -66,14 +71,33 @@ export function AdminCatalogPage() {
   return (
     <>
       <h1>{t('admin.catalog.title')}</h1>
+      {games.data && (
+        <label className="field">
+          <span>{t('admin.catalog.game')}</span>
+          <select
+            className="input"
+            value={game ?? ''}
+            onChange={(e) => {
+              setQueued(false);
+              setParams({ game: e.target.value });
+            }}
+          >
+            {games.data.map((g) => (
+              <option key={g.code} value={g.code}>
+                {g.name}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
       <div className="row-actions">
-        <button className="btn" type="button" disabled={busy} onClick={() => actions.syncGame.mutate(undefined, queue)}>
+        <button className="btn" type="button" disabled={busy || game === undefined} onClick={() => actions.syncGame.mutate(undefined, queue)}>
           {t('admin.catalog.syncGame')}
         </button>
         <button
           className="btn ghost"
           type="button"
-          disabled={busy}
+          disabled={busy || game === undefined}
           onClick={() => actions.refreshPrices.mutate(undefined, queue)}
         >
           {t('admin.catalog.refreshPrices')}

@@ -8,6 +8,7 @@ import { useToast } from '../../components/toast';
 import { useGuarded } from '../../hooks/useGuarded';
 import { cardName, rarityClass, type Rarity } from './binderFilters';
 import { BatchHistory } from './BatchHistory';
+import { FinishLabel } from './RarityChip';
 import { newClientRequestId, useCollectionMutations, useUndoBatch } from './useCollectionMutations';
 import { useQuickEntryPreview } from './useQuickEntryPreview';
 
@@ -147,6 +148,12 @@ export function QuickEntryDialog({ set, rarities, defaultLanguage, onClose }: Qu
                     title={cardName({ names: line.cardNames, number: line.number }, defaultLanguage)}
                   >
                     {t('quickEntry.line', { number: line.number, rarity: line.rarityShortLabel, quantity: line.quantity })}
+                    {line.finish !== 'normal' && (
+                      <>
+                        {' · '}
+                        <FinishLabel finish={line.finish} />
+                      </>
+                    )}
                   </span>
                 </li>
               ))}

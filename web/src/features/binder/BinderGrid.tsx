@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { cardName, isApiImage, itemKey, rarityClass, type BinderItem, type Grouping, type Printing } from './binderFilters';
+import { cardImageSize } from './cardImage';
 import { RarityChip } from './RarityChip';
 
 interface BinderGridProps {
@@ -12,10 +13,12 @@ interface BinderGridProps {
   onOpen?: (item: BinderItem, index: number) => void;
   /** Possessions connues ; sinon tuiles neutres, sans « Manquante » ni quantité. */
   holdingsKnown?: boolean;
+  /** Jeu de l'extension : fixe le rapport des images. */
+  game: string;
 }
 
 /** Grille du classeur : chaque élément a son emplacement, atténué s'il n'est pas possédé. */
-export function BinderGrid({ items, group, quantities, language, onOpen, holdingsKnown = true }: BinderGridProps) {
+export function BinderGrid({ items, group, quantities, language, onOpen, holdingsKnown = true, game }: BinderGridProps) {
   const { t } = useTranslation();
   return (
     <ul className="binder-grid" aria-label={t('catalog.cards')}>
@@ -27,6 +30,7 @@ export function BinderGrid({ items, group, quantities, language, onOpen, holding
             quantities={quantities}
             language={language}
             known={holdingsKnown}
+            game={game}
             onOpen={onOpen ? () => onOpen(item, index) : undefined}
           />
         </li>
@@ -41,15 +45,17 @@ interface ItemBodyProps {
   quantities: Map<string, number>;
   language: string | undefined;
   known: boolean;
+  game: string;
   onOpen?: () => void;
 }
 
-function ItemBody({ item, versions, quantities, language, known, onOpen }: ItemBodyProps) {
+function ItemBody({ item, versions, quantities, language, known, game, onOpen }: ItemBodyProps) {
   const { t } = useTranslation();
   const { card, printing, quantity } = item;
   const name = cardName(card, language);
   const owned = quantity > 0;
   const image = isApiImage(card.imageUrl);
+  const size = cardImageSize(game);
   const tileClasses = ['tile'];
   if (printing) {
     tileClasses.push(`fx-${rarityClass(printing.rarity.code)}`);
@@ -65,7 +71,7 @@ function ItemBody({ item, versions, quantities, language, known, onOpen }: ItemB
     <>
       <div className={tileClasses.join(' ')} data-testid="card-tile">
         {image ? (
-          <img src={card.imageUrl ?? undefined} alt={name} loading="lazy" width={421} height={614} />
+          <img src={card.imageUrl ?? undefined} alt={name} loading="lazy" width={size.width} height={size.height} />
         ) : (
           <div className="tile__empty" data-testid="card-placeholder" aria-hidden="true" />
         )}
@@ -86,7 +92,7 @@ function ItemBody({ item, versions, quantities, language, known, onOpen }: ItemB
         {versions.length > 0 && (
           <span className="binder-item__rarities">
             {versions.map((version) => (
-              <RarityChip key={version.id} rarity={version.rarity} off={known && (quantities.get(version.id) ?? 0) === 0} />
+              <RarityChip key={version.id} rarity={version.rarity} finish={version.finish} off={known && (quantities.get(version.id) ?? 0) === 0} />
             ))}
           </span>
         )}

@@ -116,6 +116,7 @@
     },
     "catalog": {
       "title": "Catalogue",
+      "game": "Jeu",
       "syncGame": "Resynchroniser la liste des extensions",
       "refreshPrices": "Rafraîchir les cotes du jeu",
       "queued": "Mise en file",
@@ -150,7 +151,7 @@
       "fix": "Fixer",
       "remove": "Retirer",
       "noMapping": "(aucun)",
-      "finish": { "normal": "Normale", "foil": "Foil" },
+      "finish": { "normal": "Normale", "foil": "Foil", "etched": "Gravée" },
       "col": { "expansion": "Identifiant", "matched": "Noms en commun", "products": "Produits", "samples": "Exemples", "number": "Numéro", "name": "Nom", "rarity": "Rareté", "finish": "Finition", "product": "Produit lié", "origin": "Origine" }
     }
   },
@@ -303,6 +304,21 @@
         "field": "Terrain",
         "counter": "Contre-Piège"
       }
+    },
+    "magic": {
+      "quickEntrySyntax": { "one": "123", "copies": "45 etched*2", "sameCard": "123a f" },
+      "family": {
+        "creature": "Créature",
+        "planeswalker": "Planeswalker",
+        "battle": "Bataille",
+        "instant": "Éphémère",
+        "sorcery": "Rituel",
+        "artifact": "Artefact",
+        "enchantment": "Enchantement",
+        "land": "Terrain",
+        "other": "Autre"
+      },
+      "tags": { "w": "Blanc", "u": "Bleu", "b": "Noir", "r": "Rouge", "g": "Vert" }
     }
   },
   "errors": {
