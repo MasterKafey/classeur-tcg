@@ -31,7 +31,8 @@ final class RefreshPricesCommandTest extends KernelTestCase
         self::assertSame(0, $tester->execute(['game' => 'yugioh']));
 
         self::assertStringContainsString('Cotes de yugioh mises à jour', $tester->getDisplay());
-        self::assertTrue(self::getContainer()->get(MarketProductRepository::class)->exists('yugioh', 990001));
+        // No followed set here: the product list is not loaded (AdminPricingControllerTest covers the loading).
+        self::assertFalse(self::getContainer()->get(MarketProductRepository::class)->exists('yugioh', 990001));
     }
 
     public function test_a_game_without_pricing_exits_1(): void

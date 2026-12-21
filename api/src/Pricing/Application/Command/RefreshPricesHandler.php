@@ -30,7 +30,7 @@ use App\Shared\Application\QueryBus;
 use App\Shared\Domain\Clock;
 
 /**
- * 1. Product list: reloaded when newer than the last one loaded (atomic replacement by the repository).
+ * 1. Product list (only when a set is targeted): reloaded when newer than the last one loaded (atomic replacement by the repository).
  * 2. Each targeted set is mapped: its heuristic link and mappings are replaced, manual ones never touched
  *    (a strategy may propose exact mappings, stored as such, without any expansion link; they are recomputed too).
  * 3. The price guide is read once, keeping the products mapped in the targeted sets: one DailyPrice per mapped
@@ -70,9 +70,11 @@ final readonly class RefreshPricesHandler implements CommandHandler
             return;
         }
 
-        $this->loadProducts($module);
-
         $setIds = $this->targetedSets($module->code(), $command->setIds);
+        if ([] !== $setIds) {
+            // Nothing followed for this game: its (possibly large) product list is not worth loading.
+            $this->loadProducts($module);
+        }
         $unmatchedCards = 0;
         foreach ($setIds as $setId) {
             $unmatchedCards += $this->mapSet($module, $setId);

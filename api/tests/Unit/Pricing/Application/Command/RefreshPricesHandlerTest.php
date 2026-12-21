@@ -240,6 +240,16 @@ final class RefreshPricesHandlerTest extends TestCase
         self::assertSame(['p-a1', 'p-a2', 'p-a3'], array_keys($this->prices->latestFor(['p-a1', 'p-a2', 'p-a3', 'p-b1', 'p-b2', 'p-u1'])));
     }
 
+    public function test_the_product_list_is_not_loaded_when_no_set_is_targeted(): void
+    {
+        $this->refresh(new RefreshPrices(self::GAME, ['unknown-set']));
+
+        self::assertSame(0, $this->source->productListCalls);
+        self::assertSame(0, $this->source->priceGuideCalls);
+        self::assertFalse($this->products->exists(self::GAME, 11));
+        self::assertNull($this->state->productsLoadedAt(self::GAME));
+    }
+
     public function test_a_game_without_pricing_module_is_ignored_with_a_log_line(): void
     {
         $this->refresh(new RefreshPrices('magic'));

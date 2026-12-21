@@ -12,6 +12,7 @@ Relevés pendant les relectures du plan 6 (Magic, deuxième jeu) et volontaireme
 - La recherche d'une carte par son numéro (`numberMatching`) n'a pas de test unitaire direct.
 - Quand une finition est refusée, le morceau signalé est le numéro de la carte plutôt que la saisie complète.
 - Cas limite de lecture de la quantité : `2 x 3` est lu comme la carte 2 en quantité 3 (la grammaire canonique est `numéro [finition] [*quantité]`).
+- L'historique des saisies (BatchHistory) n'affiche pas la finition : une saisie normale et une foil de la même carte se lisent pareil.
 
 ## Catalogue et images
 - Collision possible, très improbable, du hachage sur 32 bits servant aux noms de fichiers d'images des numéros spéciaux.
@@ -22,10 +23,9 @@ Relevés pendant les relectures du plan 6 (Magic, deuxième jeu) et volontaireme
 
 ## Cotes
 - Migration de la colonne d'identifiant Cardmarket : code répétitif généré, à alléger.
-- La documentation du champ de finition dans la vue d'une version est à compléter.
 
 ## Administration
-- Le paramètre d'adresse `?game=` de l'écran Cotes n'est pas validé par rapport aux jeux connus.
+- Le paramètre d'adresse `?game=` de l'écran d'administration « Catalogue » n'est pas validé par rapport aux jeux connus.
 - Un `aria-label` est posé sur un simple `span`.
 - L'initialisation par `?game=` n'a pas de test.
 - `encodeURIComponent` est répété à plusieurs endroits.
