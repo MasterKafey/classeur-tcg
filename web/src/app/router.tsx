@@ -3,8 +3,10 @@ import { AppShell } from './AppShell';
 import { RequireAdmin } from './RequireAdmin';
 import { RequireAuth } from './RequireAuth';
 import { AccountPage } from '../features/account/AccountPage';
+import { AdminCatalogPage } from '../features/admin/AdminCatalogPage';
 import { AdminCorrectionsPage } from '../features/admin/AdminCorrectionsPage';
 import { AdminLayout } from '../features/admin/AdminLayout';
+import { AdminSetPricingPage } from '../features/admin/AdminSetPricingPage';
 import { AdminUsersPage } from '../features/admin/AdminUsersPage';
 import { AuthLayout } from '../features/auth/AuthLayout';
 import { ConfirmEmailPage } from '../features/auth/ConfirmEmailPage';
@@ -45,8 +47,8 @@ export const routes: RouteObject[] = [
                 children: [
                   { path: '/admin', element: <Navigate to="/admin/corrections" replace /> },
                   { path: '/admin/comptes', element: <AdminUsersPage /> },
-                  // Placeholder : Task 8 le remplace par les pages d'administration du catalogue.
-                  { path: '/admin/catalogue', element: <p>…</p> },
+                  { path: '/admin/catalogue', element: <AdminCatalogPage /> },
+                  { path: '/admin/catalogue/:setId', element: <AdminSetPricingPage /> },
                   { path: '/admin/corrections', element: <AdminCorrectionsPage /> },
                 ],
               },

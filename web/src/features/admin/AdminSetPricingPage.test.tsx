@@ -1,0 +1,128 @@
+import { screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { ME, mockApi, renderRoute, reply } from '../../test-utils';
+
+afterEach(() => vi.unstubAllGlobals());
+
+const ADMIN = { ...ME, roles: ['ROLE_USER', 'ROLE_ADMIN'] };
+const DETAIL = { id: 'set-1', game: 'yugioh', code: 'MAMO', name: 'Mystic Armory', cards: [] };
+const PRINTING = {
+  printingId: 'p1',
+  cardNumber: '001',
+  englishName: 'Blue-Eyes White Dragon',
+  rarityCode: 'UR',
+  finish: 'normal',
+  mapping: null,
+};
+const MAPPED = {
+  ...PRINTING,
+  printingId: 'p2',
+  cardNumber: '002',
+  englishName: 'Dark Magician',
+  mapping: { productId: 11, productName: 'Dark Magician (V1)', variant: 'normal', origin: 'manual' },
+};
+const CANDIDATE = { expansionId: 7, matchedNames: 40, productCount: 55, sampleNames: ['Alpha', 'Beta', 'Gamma'] };
+const PRICING = { link: { expansionId: 7, origin: 'manual' }, candidates: [CANDIDATE], printings: [PRINTING, MAPPED] };
+const GET = 'GET /api/admin/pricing/sets/set-1';
+const DETAIL_KEY = 'GET /api/catalog/sets/set-1';
+const PRODUCTS = 'GET /api/admin/pricing/games/yugioh/expansions/7/products';
+const EXPANSION = '/api/admin/pricing/sets/set-1/expansion';
+const MAPPING = (id: string) => `/api/admin/pricing/printings/${id}/mapping`;
+
+function base(pricing: unknown = PRICING) {
+  return {
+    'GET /api/me': reply.json(ADMIN),
+    [GET]: reply.json(pricing),
+    [DETAIL_KEY]: reply.json(DETAIL),
+    [PRODUCTS]: reply.json([
+      { productId: 10, name: 'Blue-Eyes White Dragon (V1)' },
+      { productId: 11, name: 'Dark Magician (V1)' },
+    ]),
+  };
+}
+
+describe("Cotes d'une extension", () => {
+  it('affiche le lien actuel manuel, les candidates et les versions', async () => {
+    mockApi(base());
+    renderRoute('/admin/catalogue/set-1');
+
+    expect(await screen.findByText('Origine : manuel')).toBeInTheDocument();
+    const candidate = screen.getByText('Alpha, Beta, Gamma').closest('tr') as HTMLElement;
+    expect(within(candidate).getByText('55')).toBeInTheDocument();
+    expect(within(candidate).getByText('40')).toBeInTheDocument();
+    const row = screen.getByText('Dark Magician').closest('tr') as HTMLElement;
+    expect(within(row).getByText('manuel')).toBeInTheDocument();
+  });
+
+  it('« Lier » envoie PUT expansion {expansionId}', async () => {
+    const api = mockApi({ ...base(), ['PUT ' + EXPANSION]: reply.empty() });
+    renderRoute('/admin/catalogue/set-1');
+    const user = userEvent.setup();
+    const candidate = (await screen.findByText('Alpha, Beta, Gamma')).closest('tr') as HTMLElement;
+    await user.click(within(candidate).getByRole('button', { name: 'Lier' }));
+    await waitFor(() => expect(api.called('PUT ' + EXPANSION)).toHaveLength(1));
+    expect(api.called('PUT ' + EXPANSION)[0].body).toEqual({ expansionId: 7 });
+    expect(await screen.findByText('Les cotes seront mises à jour par la prochaine tâche')).toHaveAttribute('role', 'status');
+    await waitFor(() => expect(api.called(GET).length).toBeGreaterThan(1));
+  });
+
+  it('un identifiant libre est lié', async () => {
+    const api = mockApi({ ...base(), ['PUT ' + EXPANSION]: reply.empty() });
+    renderRoute('/admin/catalogue/set-1');
+    const user = userEvent.setup();
+    await user.type(await screen.findByLabelText("Identifiant d'extension"), '99');
+    await user.click(screen.getByRole('button', { name: 'Lier cet identifiant' }));
+    await waitFor(() => expect(api.called('PUT ' + EXPANSION)[0].body).toEqual({ expansionId: 99 }));
+  });
+
+  it("« Revenir à l'automatique » supprime le lien manuel", async () => {
+    const api = mockApi({ ...base(), ['DELETE ' + EXPANSION]: reply.empty() });
+    renderRoute('/admin/catalogue/set-1');
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: "Revenir à l'automatique" }));
+    await waitFor(() => expect(api.called('DELETE ' + EXPANSION)).toHaveLength(1));
+  });
+
+  it("pas de bouton « automatique » pour un lien heuristique", async () => {
+    mockApi(base({ ...PRICING, link: { expansionId: 7, origin: 'heuristic' } }));
+    renderRoute('/admin/catalogue/set-1');
+    expect(await screen.findByText('Origine : automatique')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: "Revenir à l'automatique" })).not.toBeInTheDocument();
+  });
+
+  it('« Fixer » envoie PUT mapping {productId, variant: normal}', async () => {
+    const api = mockApi({ ...base(), ['PUT ' + MAPPING('p1')]: reply.empty() });
+    renderRoute('/admin/catalogue/set-1');
+    const user = userEvent.setup();
+    const row = (await screen.findByText('Blue-Eyes White Dragon')).closest('tr') as HTMLElement;
+    const select = await within(row).findByLabelText('Produit Cardmarket');
+    await waitFor(() => expect(within(select).getByText('Blue-Eyes White Dragon (V1)')).toBeInTheDocument());
+    await user.selectOptions(select, '10');
+    await user.click(within(row).getByRole('button', { name: 'Fixer' }));
+    await waitFor(() => expect(api.called('PUT ' + MAPPING('p1'))).toHaveLength(1));
+    expect(api.called('PUT ' + MAPPING('p1'))[0].body).toEqual({ productId: 10, variant: 'normal' });
+  });
+
+  it('« Retirer » envoie DELETE', async () => {
+    const api = mockApi({ ...base(), ['DELETE ' + MAPPING('p2')]: reply.empty() });
+    renderRoute('/admin/catalogue/set-1');
+    const user = userEvent.setup();
+    const row = (await screen.findByText('Dark Magician')).closest('tr') as HTMLElement;
+    await user.click(await within(row).findByRole('button', { name: 'Retirer' }));
+    await waitFor(() => expect(api.called('DELETE ' + MAPPING('p2'))).toHaveLength(1));
+  });
+
+  it('sans lien : menu masqué et indication', async () => {
+    mockApi(base({ link: null, candidates: [CANDIDATE], printings: [PRINTING] }));
+    renderRoute('/admin/catalogue/set-1');
+    expect(await screen.findByText("Liez d'abord une extension")).toBeInTheDocument();
+    expect(screen.queryByLabelText('Produit Cardmarket')).not.toBeInTheDocument();
+  });
+
+  it('sans lien ni candidate : état vide', async () => {
+    mockApi(base({ link: null, candidates: [], printings: [] }));
+    renderRoute('/admin/catalogue/set-1');
+    expect(await screen.findByText('Aucune extension Cardmarket trouvée')).toBeInTheDocument();
+  });
+});
