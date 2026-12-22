@@ -1,7 +1,13 @@
 #!/usr/bin/env bash
 # Smoke test of compose.prod.yaml: generates a throwaway .env.prod, starts the stack on port 8099 under its own
 # project name, runs the image smoke test, checks the worker and the migrations, then removes everything.
-# Usage (from anywhere): api/tests/Smoke/run-prod-compose.sh
+# Usage (from anywhere): api/tests/Smoke/run-prod-compose.sh [down]
+#   down                 only removes a stack left up by KEEP_UP=1
+# Optional environment (used by CI to chain a Playwright run on the same stack):
+#   KEEP_UP=1            leave the stack and .env.prod.smoke.tmp in place (run "down" afterwards)
+#   COMPOSE_EXTRA_FILE   additional compose file (e.g. compose.prod.ci.yaml, adds Mailpit)
+#   SMOKE_MAILER_DSN     MAILER_DSN of the stack (default null://null)
+#   CATALOG_SOURCE, MAGIC_CATALOG_SOURCE, PRICE_SOURCE  override the sources of .env.prod.dist (e.g. fixture)
 set -uo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
@@ -10,13 +16,15 @@ cd "$ROOT"
 PROJECT=classeur-prod-smoke
 PORT=8099
 ENV_FILE="$ROOT/.env.prod.smoke.tmp"
-COMPOSE=(docker compose -f compose.prod.yaml --env-file "$ENV_FILE" -p "$PROJECT")
+COMPOSE=(docker compose -f compose.prod.yaml)
+[ -n "${COMPOSE_EXTRA_FILE:-}" ] && COMPOSE+=(-f "$COMPOSE_EXTRA_FILE")
+COMPOSE+=(--env-file "$ENV_FILE" -p "$PROJECT")
 
 cleanup() {
 	"${COMPOSE[@]}" down -v --remove-orphans >/dev/null 2>&1
 	rm -f "$ENV_FILE"
 }
-trap cleanup EXIT
+if [ "${KEEP_UP:-0}" != 1 ]; then trap cleanup EXIT; fi
 
 rand() { head -c "$1" /dev/urandom | od -An -tx1 | tr -d ' \n'; }
 DB_PASSWORD="$(rand 24)"
@@ -28,9 +36,17 @@ sed \
 	-e "s|^HTTPS_PORT=.*|HTTPS_PORT=8498|" \
 	-e "s|^APP_SECRET=.*|APP_SECRET=$(rand 32)|" \
 	-e "s|replace-me-with-48-random-hex-characters|$DB_PASSWORD|g" \
-	-e "s|^MAILER_DSN=.*|MAILER_DSN=null://null|" \
+	-e "s|^MAILER_DSN=.*|MAILER_DSN=${SMOKE_MAILER_DSN:-null://null}|" \
+	-e "s|^CATALOG_SOURCE=.*|CATALOG_SOURCE=${CATALOG_SOURCE:-ygoprodeck}|" \
+	-e "s|^MAGIC_CATALOG_SOURCE=.*|MAGIC_CATALOG_SOURCE=${MAGIC_CATALOG_SOURCE:-scryfall}|" \
+	-e "s|^PRICE_SOURCE=.*|PRICE_SOURCE=${PRICE_SOURCE:-cardmarket}|" \
 	-e "s|^APP_WEB_URL=.*|APP_WEB_URL=http://localhost:$PORT|" \
 	.env.prod.dist >"$ENV_FILE"
+
+if [ "${1:-}" = down ]; then
+	cleanup
+	exit 0
+fi
 
 failures=0
 fail() { echo "FAIL: $1" >&2; failures=$((failures + 1)); }

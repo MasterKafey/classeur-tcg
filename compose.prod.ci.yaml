@@ -1,0 +1,16 @@
+# CI uniquement : ajoute Mailpit à la pile de production d'essai pour que le parcours e2e lise les e-mails.
+#   docker compose -f compose.prod.yaml -f compose.prod.ci.yaml ...  (MAILER_DSN=smtp://mailer:1025)
+services:
+  mailer:
+    image: axllent/mailpit:v1.35.1
+    restart: unless-stopped
+    environment:
+      MP_SMTP_AUTH_ACCEPT_ANY: 1
+      MP_SMTP_AUTH_ALLOW_INSECURE: 1
+    ports:
+      - "8035:8025"
+    healthcheck:
+      test: ["CMD", "/mailpit", "readyz"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
