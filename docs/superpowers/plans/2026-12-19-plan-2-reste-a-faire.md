@@ -21,7 +21,7 @@ Relevés pendant les relectures du plan 2 et volontairement reportés. Chaque pl
 
 ## Mise en ligne
 - ~~Mention « produit non officiel » (spec §3) maintenant que des images de cartes sont affichées.~~ — fait au plan 7
-- Le planificateur suppose un seul worker (pas de verrou).
+- ~~Le planificateur suppose un seul worker (pas de verrou).~~ — fait au plan 8 (verrous consultatifs PostgreSQL, `LOCK_DSN`)
 
 ## Qualité / outillage
 - ~~Recherche d'extensions : index btree inutilisable pour `contains`, deux allers-retours.~~ — fait au plan 7 (index GIN `pg_trgm`, une seule requête)

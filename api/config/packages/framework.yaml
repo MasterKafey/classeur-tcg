@@ -3,6 +3,12 @@
 framework:
     secret: '%env(APP_SECRET)%'
 
+    # Behind a TLS reverse proxy (load balancer, hosting platform): its addresses (IPs or CIDR, comma-separated, or
+    # "PRIVATE_SUBNETS") in TRUSTED_PROXIES. The client IP seen by the limiters and the scheme deciding the Secure
+    # session cookie then come from X-Forwarded-*. Empty (default): these headers are ignored.
+    trusted_proxies: '%env(default::TRUSTED_PROXIES)%'
+    trusted_headers: ['x-forwarded-for', 'x-forwarded-proto', 'x-forwarded-host', 'x-forwarded-port']
+
     # Sessions are stored in PostgreSQL (table "sessions", created by a migration), see services.yaml.
     # SameSite=Lax is half of the CSRF defence, the other half is the JSON-only rule (ADR 0002).
     session:

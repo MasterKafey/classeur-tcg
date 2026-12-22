@@ -1,50 +1,61 @@
 # yaml-language-server: $schema=../schema.json
 framework:
+    # Every limiter keeps its state in cache.rate_limiter (PostgreSQL, see cache.yaml): shared by all the instances.
+    # Consumptions are serialised by lock.factory (advisory locks, see lock.yaml).
     rate_limiter:
         # Sign-ups: 5 per hour and per IP address...
         registration:
             policy: sliding_window
             limit: 5
             interval: '1 hour'
+            cache_pool: cache.rate_limiter
         # ...and 3 per hour and per (normalized) address, whatever the IP: each attempt may send an e-mail.
         registration_email:
             policy: sliding_window
             limit: 3
             interval: '1 hour'
+            cache_pool: cache.rate_limiter
         # Current-password checks of an open session (change password, delete account): 5 per 15 minutes,
         # per user and IP address, counted on every attempt so that a hijacked session cannot guess the password.
         current_password:
             policy: sliding_window
             limit: 5
             interval: '15 minutes'
+            cache_pool: cache.rate_limiter
         # Password reset and confirmation e-mails: 3 per hour and per address, 10 per hour and per IP.
         password_reset_email:
             policy: sliding_window
             limit: 3
             interval: '1 hour'
+            cache_pool: cache.rate_limiter
         password_reset_ip:
             policy: sliding_window
             limit: 10
             interval: '1 hour'
+            cache_pool: cache.rate_limiter
         # Follow attempts of a user (the catalogue may queue a synchronisation each time): 30 per hour,
         # counted on every attempt.
         follow_set:
             policy: sliding_window
             limit: 30
             interval: '1 hour'
+            cache_pool: cache.rate_limiter
         # Name proposals of a user: 20 per hour, counted on every attempt.
         name_correction:
             policy: sliding_window
             limit: 20
             interval: '1 hour'
+            cache_pool: cache.rate_limiter
         # Collection writes of a user (quick entries, adjustments, undos): 120 per minute, counted on every attempt.
         collection_write:
             policy: sliding_window
             limit: 120
             interval: '1 minute'
+            cache_pool: cache.rate_limiter
         # Quick-entry previews of a user (the interface asks one after each pause in typing): 120 per minute,
         # counted on every attempt.
         quick_entry_preview:
             policy: sliding_window
             limit: 120
             interval: '1 minute'
+            cache_pool: cache.rate_limiter

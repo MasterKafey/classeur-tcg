@@ -7,6 +7,7 @@ namespace App\Pricing\Infrastructure\Scheduler;
 use App\Pricing\Application\Command\RefreshPrices;
 use App\Pricing\Application\Port\PricingModules;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
+use Symfony\Component\Lock\LockFactory;
 use Symfony\Component\Messenger\Message\RedispatchMessage;
 use Symfony\Component\Scheduler\Attribute\AsSchedule;
 use Symfony\Component\Scheduler\RecurringMessage;
@@ -25,7 +26,8 @@ use Symfony\Contracts\Cache\CacheInterface;
  * retry strategy, then lands in "failed".
  *
  * The schedule is stateful (cache.app): a run missed while the worker was down is played once on restart.
- * Single worker assumed (no lock component installed): two workers would both play the messages.
+ * Several workers may consume the transport: the schedule holds a lock (PostgreSQL advisory lock, see lock.yaml), so
+ * only one of them plays the messages.
  */
 #[AsSchedule('pricing')]
 final readonly class PricingSchedule implements ScheduleProviderInterface
@@ -33,6 +35,7 @@ final readonly class PricingSchedule implements ScheduleProviderInterface
     public function __construct(
         private PricingModules $modules,
         private CacheInterface $cache,
+        private LockFactory $lockFactory,
         #[Autowire('%app.async_command_transport%')]
         private string $transport,
     ) {
@@ -48,6 +51,8 @@ final readonly class PricingSchedule implements ScheduleProviderInterface
             $schedule->add(RecurringMessage::cron('0 14 * * *', new RedispatchMessage(new RefreshPrices($module->code(), skipIfPricedToday: true), $this->transport), $paris));
         }
 
-        return $schedule->stateful($this->cache)->processOnlyLastMissedRun(true);
+        return $schedule->stateful($this->cache)
+            ->processOnlyLastMissedRun(true)
+            ->lock($this->lockFactory->createLock('schedule_pricing'));
     }
 }

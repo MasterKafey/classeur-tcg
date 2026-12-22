@@ -7,15 +7,15 @@ Relevés pendant les relectures du plan 1 et volontairement reportés. Chaque pl
 - ~~`MessengerEventPublisher` ne déballe pas `HandlerFailedException`.~~ — fait au plan 7
 
 ## Mise en ligne
-- `trusted_proxies` (sinon l'IP du client est celle du proxy et les limiteurs sont partagés).
-- Pool de cache des limiteurs partagé entre instances (aujourd'hui sur le système de fichiers).
-- Service `worker` dans le compose de production ; middlewares `doctrine_ping_connection` / `doctrine_close_connection` pour le consommateur.
+- ~~`trusted_proxies` (sinon l'IP du client est celle du proxy et les limiteurs sont partagés).~~ — fait au plan 8 (`TRUSTED_PROXIES`)
+- ~~Pool de cache des limiteurs partagé entre instances (aujourd'hui sur le système de fichiers).~~ — fait au plan 8 (`cache.rate_limiter` en base, table `cache_items`)
+- Service `worker` dans le compose de production ; ~~middlewares `doctrine_ping_connection` / `doctrine_close_connection` pour le consommateur~~ — déjà en place (`doctrine_dbal_ping_connection` / `doctrine_dbal_close_connection` sur command.bus et event.bus), vérifié au plan 8.
 - ~~Purge planifiée des jetons expirés et des comptes jamais confirmés.~~ — fait au plan 7 (`app:identity:purge`, chaque jour à 4 h)
 - En-têtes de sécurité (CSP, HSTS), images Docker de production.
 - ~~`Retry-After` sur les réponses 429.~~ — fait au plan 7
 - Choisir une licence (composer.json indique `proprietary` en attendant).
 - Lenteur du montage de fichiers sous Windows : volumes nommés pour `vendor/` (`var/` est déjà hors du montage). Sans effet en production ; `vendor/` reste monté pour que l'éditeur et l'analyse de l'hôte le voient.
-- Le planificateur suppose un seul worker : un verrou est nécessaire dès qu'il y en a plusieurs.
+- ~~Le planificateur suppose un seul worker : un verrou est nécessaire dès qu'il y en a plusieurs.~~ — fait au plan 8 (verrous consultatifs PostgreSQL, `LOCK_DSN`)
 
 ## Qualité / outillage
 - ~~La liste `API_CODES` de `web/src/api/errors.test.ts` est maintenue à la main : la dériver de l'API.~~ — fait au plan 7
