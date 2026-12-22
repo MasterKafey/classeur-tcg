@@ -18,7 +18,7 @@ function formatTime(iso: string): string {
     : date.toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
 }
 
-/** Historique des derniers lots, avec « Annuler » sur ceux qui peuvent l'être (ni annulés, ni eux-mêmes des annulations). */
+/** Historique des derniers lots, avec « Annuler » sur ceux qui peuvent l'être (ni annulés, ni des annulations, ni des reprises). */
 export function BatchHistory() {
   const { t } = useTranslation();
   const batches = useBatches();
@@ -48,7 +48,8 @@ export function BatchHistory() {
 function BatchRow({ batch, disabled, onUndo }: { batch: BatchView; disabled: boolean; onUndo(): void }) {
   const { t } = useTranslation();
   const undone = batch.undoneAt !== null;
-  const undoable = !undone && batch.kind !== 'undo';
+  // Ni une annulation ni une reprise de l'ancien site ne s'annulent (le serveur répond 409 batch_not_undoable).
+  const undoable = !undone && batch.kind !== 'undo' && batch.kind !== 'import';
   const kind = t(`history.kind.${batch.kind}`);
   const shown = batch.movements.slice(0, SHOWN_MOVEMENTS);
   const hidden = batch.movements.length - shown.length;

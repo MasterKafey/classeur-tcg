@@ -9,4 +9,5 @@ enum BatchKind: string
     case QuickEntry = 'quick_entry';
     case Adjustment = 'adjustment';
     case Undo = 'undo';
+    case Import = 'import';
 }

@@ -35,6 +35,13 @@ interface BatchRepository
     public function allOf(string $userId): array;
 
     /**
+     * The copies brought in by the user's import batches, summed per printing and language.
+     *
+     * @return array<string, int> keyed by Holding::keyOf() ("printingId|language"), in no particular order
+     */
+    public function importedQuantities(string $userId): array;
+
+    /**
      * Records that the user's batch was undone by the undo batch.
      *
      * @throws \LogicException when the batch does not exist, belongs to another user or was already undone

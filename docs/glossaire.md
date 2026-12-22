@@ -30,3 +30,4 @@ Le code est écrit en anglais ; ce glossaire relie chaque terme français du doc
 | Produit Cardmarket | `MarketProduct` |
 | Extension Cardmarket | `expansionId` |
 | Source de prix | `PriceSource` |
+| Reprise (des données de l'ancien site) | `LegacyImport` |

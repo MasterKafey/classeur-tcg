@@ -11,6 +11,9 @@ export default defineConfig({
   server: {
     port: 5173,
     strictPort: true,
+    // Sous Docker Desktop (Windows/Mac), le montage du code ne remonte pas les changements de fichiers :
+    // sans scrutation, Vite garde en mémoire d'anciennes versions des modules.
+    watch: process.env.VITE_WATCH_POLLING ? { usePolling: true, interval: 500 } : undefined,
     proxy: {
       // Caddy ne sert que le nom « localhost » en TLS : on le présente (SNI + Host) tout en joignant le service php.
       '/api': {

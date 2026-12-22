@@ -39,6 +39,29 @@ final readonly class LocalizedNames
         return new self($kept);
     }
 
+    public static function supports(string $language): bool
+    {
+        return \in_array($language, self::LANGUAGES, true);
+    }
+
+    /**
+     * The same names, with $name for $language (added or replaced).
+     */
+    public function with(string $language, string $name): self
+    {
+        return self::fromArray([...$this->names, $language => $name]);
+    }
+
+    /**
+     * These names with $overrides on top (replacing the same languages, adding the others).
+     *
+     * @param array<string, string> $overrides
+     */
+    public function overriddenBy(array $overrides): self
+    {
+        return self::fromArray(array_merge($this->names, $overrides));
+    }
+
     public function get(string $language): ?string
     {
         return $this->names[$language] ?? null;

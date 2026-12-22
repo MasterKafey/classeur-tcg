@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Catalog\Application;
 
+use App\Catalog\Domain\CardId;
+use App\Catalog\Domain\Exception\CardNotFound;
 use App\Catalog\Domain\Exception\GameNotFound;
 use App\Catalog\Domain\Exception\InvalidGameCode;
 use App\Catalog\Domain\Exception\SetNotFound;
@@ -24,6 +26,18 @@ final class Identifiers
             return SetId::fromString($value);
         } catch (\InvalidArgumentException $e) {
             throw new SetNotFound(previous: $e);
+        }
+    }
+
+    /**
+     * @throws CardNotFound
+     */
+    public static function cardId(string $value): CardId
+    {
+        try {
+            return CardId::fromString($value);
+        } catch (\InvalidArgumentException $e) {
+            throw new CardNotFound(previous: $e);
         }
     }
 

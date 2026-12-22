@@ -838,7 +838,7 @@
                         }
                     },
                     "409": {
-                        "description": "The batch was already undone (batch_already_undone), or is itself an undo batch (batch_not_undoable).",
+                        "description": "The batch was already undone (batch_already_undone), or is an undo or an import batch (batch_not_undoable).",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -2713,7 +2713,8 @@
                         "enum": [
                             "quick_entry",
                             "adjustment",
-                            "undo"
+                            "undo",
+                            "import"
                         ]
                     },
                     "createdAt": {

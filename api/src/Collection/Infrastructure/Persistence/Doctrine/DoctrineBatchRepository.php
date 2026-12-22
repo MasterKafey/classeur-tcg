@@ -8,6 +8,7 @@ use App\Collection\Domain\Batch;
 use App\Collection\Domain\BatchId;
 use App\Collection\Domain\BatchKind;
 use App\Collection\Domain\Exception\BatchNotFound;
+use App\Collection\Domain\Holding;
 use App\Collection\Domain\Language;
 use App\Collection\Domain\Movement;
 use App\Collection\Domain\MovementId;
@@ -100,6 +101,25 @@ final readonly class DoctrineBatchRepository implements BatchRepository
     public function allOf(string $userId): array
     {
         return $this->load('WHERE user_id = :user ORDER BY created_at, id', ['user' => strtolower($userId)]);
+    }
+
+    #[\Override]
+    public function importedQuantities(string $userId): array
+    {
+        $rows = $this->connection()->fetchAllAssociative(
+            'SELECT m.printing_id, m.language, SUM(m.applied_delta) AS quantity
+             FROM collection_movement m JOIN collection_batch b ON b.id = m.batch_id
+             WHERE b.user_id = :user AND b.kind = :kind
+             GROUP BY m.printing_id, m.language',
+            ['user' => strtolower($userId), 'kind' => BatchKind::Import->value],
+        );
+        $quantities = [];
+        foreach ($rows as $row) {
+            \assert(\is_string($row['printing_id']) && \is_string($row['language']) && is_numeric($row['quantity']));
+            $quantities[Holding::keyOf($row['printing_id'], Language::from($row['language']))] = (int) $row['quantity'];
+        }
+
+        return $quantities;
     }
 
     #[\Override]

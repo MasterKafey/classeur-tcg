@@ -21,6 +21,7 @@ doctrine:
             catalog_game_code: App\Catalog\Infrastructure\Persistence\Doctrine\Type\GameCodeType
             catalog_rarity_code: App\Catalog\Infrastructure\Persistence\Doctrine\Type\RarityCodeType
             catalog_localized_names: App\Catalog\Infrastructure\Persistence\Doctrine\Type\LocalizedNamesType
+            catalog_validated_names: App\Catalog\Infrastructure\Persistence\Doctrine\Type\ValidatedNamesType
             collection_holding_id: App\Collection\Infrastructure\Persistence\Doctrine\Type\HoldingIdType
             collection_batch_id: App\Collection\Infrastructure\Persistence\Doctrine\Type\BatchIdType
             collection_movement_id: App\Collection\Infrastructure\Persistence\Doctrine\Type\MovementIdType

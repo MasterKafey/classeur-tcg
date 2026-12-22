@@ -4,7 +4,10 @@ declare(strict_types=1);
 
 namespace App\Tests\Functional\Collection;
 
+use App\Collection\Application\Command\ImportHoldings;
+use App\Collection\Application\Command\ImportResult;
 use App\Collection\Domain\BatchId;
+use App\Shared\Application\CommandBus;
 
 final class BatchesTest extends CollectionApiTestCase
 {
@@ -76,6 +79,37 @@ final class BatchesTest extends CollectionApiTestCase
 
         $this->assertProblem(409, 'batch_not_undoable');
         self::assertSame([], $this->holdingsOf($demo1));
+    }
+
+    public function test_undo_of_import_batch_is_409_batch_not_undoable(): void
+    {
+        $demo1 = $this->loadDemoSets();
+        $this->loginAsMember();
+        $printing = $this->printingOf($demo1, '001');
+        $this->quickEntry($demo1, '001*5');
+        $bus = static::getContainer()->get(CommandBus::class);
+        $lines = [['printingId' => $printing, 'language' => 'fr', 'quantity' => 3]];
+        $result = $bus->dispatch(new ImportHoldings($this->currentUserId(), $lines));
+        self::assertInstanceOf(ImportResult::class, $result);
+        self::assertSame(1, $result->imported);
+        self::assertSame(8, $this->quantityOf($demo1, $printing, 'fr'));
+
+        $this->client->request('GET', self::BATCHES);
+        $list = $this->responseList();
+        self::assertCount(2, $list);
+        self::assertIsArray($list[0]);
+        self::assertSame('import', $list[0]['kind']);
+        self::assertNull($list[0]['set']);
+        self::assertSame(3, $list[0]['totalApplied']);
+
+        self::assertIsString($list[0]['id']);
+        $this->undo($list[0]['id']);
+
+        $this->assertProblem(409, 'batch_not_undoable');
+        $replayed = $bus->dispatch(new ImportHoldings($this->currentUserId(), $lines));
+        self::assertInstanceOf(ImportResult::class, $replayed);
+        self::assertSame([0, 1], [$replayed->imported, $replayed->skippedAlreadyImported]);
+        self::assertSame(8, $this->quantityOf($demo1, $printing, 'fr'));
     }
 
     public function test_other_users_batch_is_404(): void

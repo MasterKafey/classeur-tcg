@@ -4,9 +4,19 @@ declare(strict_types=1);
 
 namespace App\Catalog\Domain;
 
+use App\Catalog\Domain\Exception\InvalidLocalizedNames;
+
 final class Card
 {
     private ?string $imageKey = null;
+
+    /**
+     * Names set by hand, by language: a synchronisation never replaces them. They are also in $names, which
+     * always holds the name to show, so that every reader honours them.
+     *
+     * @var array<string, string>
+     */
+    private array $validatedNames = [];
 
     /** @var list<Printing> */
     private array $printings = [];
@@ -38,9 +48,43 @@ final class Card
         return new self($id, $setId, $number, $names, $attributes, $sourceCardId);
     }
 
+    /**
+     * The names of the source (synchronisation): the validated languages keep their validated name.
+     */
     public function rename(LocalizedNames $names): void
     {
-        $this->names = $names;
+        $this->names = $names->overriddenBy($this->validatedNames);
+    }
+
+    /**
+     * Records $name as the name of the card in $language, kept across synchronisations, even when it already is
+     * the current name (typed by hand, it wins over a later change of the source). Returns whether the name shown
+     * changed; isNameValidated() tells whether there is anything left to record.
+     *
+     * @throws InvalidLocalizedNames for an unsupported language or a blank name
+     */
+    public function validateName(string $language, string $name): bool
+    {
+        $name = trim($name);
+        if ('' === $name || !LocalizedNames::supports($language)) {
+            throw new InvalidLocalizedNames();
+        }
+
+        $this->validatedNames[$language] = $name;
+        if ($this->names->get($language) === $name) {
+            return false;
+        }
+        $this->names = $this->names->with($language, $name);
+
+        return true;
+    }
+
+    /**
+     * Whether $name (trimmed) already is the validated name of $language.
+     */
+    public function isNameValidated(string $language, string $name): bool
+    {
+        return ($this->validatedNames[$language] ?? null) === trim($name);
     }
 
     /**
@@ -88,6 +132,14 @@ final class Card
     public function names(): LocalizedNames
     {
         return $this->names;
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public function validatedNames(): array
+    {
+        return $this->validatedNames;
     }
 
     /**

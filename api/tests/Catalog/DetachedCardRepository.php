@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Catalog;
 
 use App\Catalog\Domain\Card;
+use App\Catalog\Domain\CardId;
 use App\Catalog\Domain\Port\CardRepository;
 use App\Catalog\Domain\SetId;
 use App\Tests\Catalog\InMemory\InMemoryCardRepository;
@@ -38,6 +39,13 @@ final class DetachedCardRepository implements CardRepository
         }
         ++$this->saves;
         $this->inner->save(clone $card);
+    }
+
+    public function find(CardId $id): ?Card
+    {
+        $card = $this->inner->find($id);
+
+        return null === $card ? null : clone $card;
     }
 
     public function ofSet(SetId $setId): array

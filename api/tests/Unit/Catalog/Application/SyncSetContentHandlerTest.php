@@ -145,6 +145,23 @@ final class SyncSetContentHandlerTest extends TestCase
         self::assertSame(SetStatus::Ready, $this->sets->get($set->id())->status());
     }
 
+    public function test_a_validated_name_survives_a_resync_and_the_other_names_follow_the_source(): void
+    {
+        $set = $this->queuedSet('LOB', 'LOB', ready: true);
+        $existing = Card::create(CardId::generate(), $set->id(), '001', LocalizedNames::fromArray(['en' => 'Dark Magician', 'fr' => 'Magicien des Ténèbres']), [], '46986414');
+        $existing->validateName('fr', 'Magicien Sombre');
+        $this->cards->seed($existing);
+        $this->source->cards['LOB'] = [
+            $this->sourceCard('001', ['en' => 'Dark Magician (updated)', 'fr' => 'Magicien Noir', 'de' => 'Dunkler Magier'], ['Rare'], id: '46986414'),
+        ];
+
+        ($this->handler)(new SyncSetContent($set->id()->toString()));
+
+        $card = $this->cards->ofSet($set->id())[0];
+        self::assertSame(['en' => 'Dark Magician (updated)', 'fr' => 'Magicien Sombre', 'de' => 'Dunkler Magier'], $card->names()->toArray());
+        self::assertSame(['fr' => 'Magicien Sombre'], $card->validatedNames());
+    }
+
     public function test_resync_applies_mamo_rule_and_default_common(): void
     {
         $set = $this->queuedSet('MAMO', 'Magnificent Mavens');

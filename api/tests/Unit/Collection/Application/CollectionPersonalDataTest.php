@@ -141,6 +141,28 @@ final class CollectionPersonalDataTest extends TestCase
         $this->holdings->save($holding);
     }
 
+    public function test_export_lists_import_movements_with_their_kind(): void
+    {
+        $this->hold(self::ALICE, Catalog::P2_C, Language::French, Catalog::CARD_2, Catalog::SET, 3);
+        $import = Batch::open(self::ALICE, BatchKind::Import, null, null, new \DateTimeImmutable('2026-12-20 10:00:00+00:00'));
+        $import->record(Catalog::P2_C, Language::French, 3, 3);
+        $this->batches->add($import);
+
+        $movements = $this->contributor->export(self::ALICE)['movements'];
+
+        self::assertSame([[
+            'batchId' => $import->id()->toString(),
+            'kind' => 'import',
+            'at' => '2026-12-20T10:00:00+00:00',
+            'setCode' => 'MAMO',
+            'number' => '002',
+            'rarity' => 'C',
+            'language' => 'fr',
+            'requestedDelta' => 3,
+            'appliedDelta' => 3,
+        ]], $movements);
+    }
+
     public function test_export_asks_catalog_each_printing_once(): void
     {
         $this->hold(self::ALICE, Catalog::P1_C, Language::French, Catalog::CARD_1, Catalog::SET, 2);

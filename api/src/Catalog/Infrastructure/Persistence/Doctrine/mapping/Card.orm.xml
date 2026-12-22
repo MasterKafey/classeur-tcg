@@ -18,6 +18,11 @@
         <field name="setId" type="catalog_set_id"/>
         <field name="number" type="string" length="16"/>
         <field name="names" type="catalog_localized_names"/>
+        <field name="validatedNames" column="validated_names" type="catalog_validated_names">
+            <options>
+                <option name="default">{}</option>
+            </options>
+        </field>
         <field name="attributes" type="jsonb"/>
         <field name="sourceCardId" type="string" length="64"/>
         <field name="imageKey" type="string" length="64" nullable="true"/>

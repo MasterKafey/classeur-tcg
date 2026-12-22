@@ -16,6 +16,16 @@ interface PriceRepository
     public function upsertMany(array $prices): void;
 
     /**
+     * Inserts only the prices whose printing and day have none yet: an existing price is never replaced. When the
+     * list holds the same printing and day twice, the first one wins.
+     *
+     * @param list<DailyPrice> $prices
+     *
+     * @return int the number of prices inserted
+     */
+    public function insertMissing(array $prices): int;
+
+    /**
      * @param list<string> $printingIds
      *
      * @return array<string, DailyPrice> printing identifier => its most recent price; unpriced printings are absent

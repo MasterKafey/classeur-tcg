@@ -6,7 +6,9 @@ namespace App\Tests\Collection\InMemory;
 
 use App\Collection\Domain\Batch;
 use App\Collection\Domain\BatchId;
+use App\Collection\Domain\BatchKind;
 use App\Collection\Domain\Exception\BatchNotFound;
+use App\Collection\Domain\Holding;
 use App\Collection\Domain\Port\BatchRepository;
 
 /**
@@ -65,6 +67,23 @@ final class InMemoryBatchRepository implements BatchRepository
         usort($batches, static fn (Batch $a, Batch $b): int => [$a->createdAt()->getTimestamp(), $a->id()->toString()] <=> [$b->createdAt()->getTimestamp(), $b->id()->toString()]);
 
         return array_map(static fn (Batch $batch): Batch => clone $batch, $batches);
+    }
+
+    #[\Override]
+    public function importedQuantities(string $userId): array
+    {
+        $quantities = [];
+        foreach ($this->ofUser($userId) as $batch) {
+            if (BatchKind::Import !== $batch->kind()) {
+                continue;
+            }
+            foreach ($batch->movements() as $movement) {
+                $key = Holding::keyOf($movement->printingId(), $movement->language());
+                $quantities[$key] = ($quantities[$key] ?? 0) + $movement->appliedDelta();
+            }
+        }
+
+        return $quantities;
     }
 
     #[\Override]

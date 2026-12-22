@@ -30,6 +30,24 @@ final class DbalPriceRepository implements PriceRepository
     }
 
     #[\Override]
+    public function insertMissing(array $prices): int
+    {
+        // Keyed by (printing, day), the first price of a day kept: no statement inserts a row twice.
+        $unique = [];
+        foreach ($prices as $price) {
+            $unique[$price->printingId.'|'.$price->date->format('Y-m-d')] ??= $price;
+        }
+
+        return $this->connection()->transactional(fn (): int => $this->insertInBatches(
+            'pricing_daily_price',
+            ['printing_id', 'date', 'avg', 'low', 'trend', 'avg1', 'avg7', 'avg30'],
+            $this->rows(array_values($unique)),
+            'ON CONFLICT (printing_id, date) DO NOTHING',
+            ['printing_id' => 'uuid', 'date' => 'date'],
+        ));
+    }
+
+    #[\Override]
     public function latestFor(array $printingIds): array
     {
         $ids = $this->uuids($printingIds);

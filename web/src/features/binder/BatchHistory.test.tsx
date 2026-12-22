@@ -89,6 +89,17 @@ describe('Historique des lots', () => {
     ).toBeInTheDocument();
   });
 
+  it('an import batch shows its label and no Undo button', async () => {
+    mockHistory({ [BATCHES_URL]: reply.json([batch(1, { kind: 'import', set: null, totalApplied: 5 }), batch(2)]) });
+    const { history } = await openHistory();
+
+    const rows = within(history).getAllByRole('listitem');
+    expect(within(rows[0]).getByText("Reprise de l'ancien site")).toBeInTheDocument();
+    expect(within(rows[0]).getByText('+5')).toBeInTheDocument();
+    expect(within(rows[0]).queryByRole('button')).not.toBeInTheDocument();
+    expect(within(rows[1]).getByRole('button', { name: 'Annuler' })).toBeInTheDocument();
+  });
+
   it('shows an empty history', async () => {
     mockHistory({ [BATCHES_URL]: reply.json([]) });
     const user = userEvent.setup();

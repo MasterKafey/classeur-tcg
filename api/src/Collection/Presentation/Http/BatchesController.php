@@ -66,7 +66,7 @@ final readonly class BatchesController
     #[OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'string', format: 'uuid'))]
     #[OA\Response(response: 201, description: 'The undo batch.', content: new OA\JsonContent(ref: new Model(type: BatchResponse::class)))]
     #[ProblemDoc(404, 'Unknown batch, or a batch of another user (not_found).')]
-    #[ProblemDoc(409, 'The batch was already undone (batch_already_undone), or is itself an undo batch (batch_not_undoable).')]
+    #[ProblemDoc(409, 'The batch was already undone (batch_already_undone), or is an undo or an import batch (batch_not_undoable).')]
     #[ProblemDoc(422, 'Giving copies back would exceed 99999 (quantity_limit_reached).')]
     #[ProblemDoc(429, 'Too many writes (too_many_requests).')]
     public function undo(string $id): JsonResponse

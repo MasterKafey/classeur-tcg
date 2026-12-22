@@ -112,6 +112,21 @@ final class BatchTest extends TestCase
         self::assertNull($batch->undoBatchId());
     }
 
+    public function test_import_batch_cannot_be_undone(): void
+    {
+        $batch = Batch::open(self::USER, BatchKind::Import, null, null, new \DateTimeImmutable());
+        self::assertSame('import', $batch->kind()->value);
+        self::assertFalse($batch->canBeUndone());
+
+        try {
+            $batch->recordUndo(BatchId::generate(), new \DateTimeImmutable());
+            self::fail('BatchNotUndoable expected');
+        } catch (BatchNotUndoable) {
+        }
+
+        self::assertNull($batch->undoneAt());
+    }
+
     public function test_batch_cannot_be_undone_twice(): void
     {
         $batch = Batch::open(self::USER, BatchKind::Adjustment, null, null, new \DateTimeImmutable());

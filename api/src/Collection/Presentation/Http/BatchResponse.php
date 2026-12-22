@@ -17,7 +17,7 @@ final readonly class BatchResponse
     private function __construct(
         #[OA\Property(format: 'uuid')]
         public string $id,
-        #[OA\Property(enum: ['quick_entry', 'adjustment', 'undo'])]
+        #[OA\Property(enum: ['quick_entry', 'adjustment', 'undo', 'import'])]
         public string $kind,
         #[OA\Property(format: 'date-time', example: '2026-12-20T10:00:00+00:00')]
         public string $createdAt,

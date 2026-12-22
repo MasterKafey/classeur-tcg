@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Catalog\InMemory;
 
 use App\Catalog\Domain\Card;
+use App\Catalog\Domain\CardId;
 use App\Catalog\Domain\Exception\SetNotFound;
 use App\Catalog\Domain\Port\CardRepository;
 use App\Catalog\Domain\Port\RarityRepository;
@@ -36,6 +37,12 @@ final class InMemoryCardRepository implements CardRepository
         }
 
         $this->cards[$card->id()->toString()] = $card;
+    }
+
+    #[\Override]
+    public function find(CardId $id): ?Card
+    {
+        return $this->cards[$id->toString()] ?? null;
     }
 
     #[\Override]

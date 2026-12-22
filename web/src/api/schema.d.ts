@@ -770,7 +770,7 @@ export interface components {
             /** Format: uuid */
             id: string;
             /** @enum {string} */
-            kind: "quick_entry" | "adjustment" | "undo";
+            kind: "quick_entry" | "adjustment" | "undo" | "import";
             /**
              * Format: date-time
              * @example 2026-12-20T10:00:00+00:00
@@ -1783,7 +1783,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemResponse"];
                 };
             };
-            /** @description The batch was already undone (batch_already_undone), or is itself an undo batch (batch_not_undoable). */
+            /** @description The batch was already undone (batch_already_undone), or is an undo or an import batch (batch_not_undoable). */
             409: {
                 headers: {
                     [name: string]: unknown;

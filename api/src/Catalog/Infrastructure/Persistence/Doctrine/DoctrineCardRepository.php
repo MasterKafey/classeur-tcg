@@ -52,17 +52,40 @@ final readonly class DoctrineCardRepository implements CardRepository
     }
 
     #[\Override]
+    public function find(CardId $id): ?Card
+    {
+        $card = $this->entityManager()->find(Card::class, $id);
+        if (null === $card) {
+            return null;
+        }
+        $this->loadPrintings([$card]);
+
+        return $card;
+    }
+
+    #[\Override]
     public function ofSet(SetId $setId): array
     {
-        $entityManager = $this->entityManager();
-
         /** @var list<Card> $cards */
-        $cards = $entityManager->createQuery('SELECT c FROM '.Card::class.' c WHERE c.setId = :set ORDER BY c.number ASC')
+        $cards = $this->entityManager()->createQuery('SELECT c FROM '.Card::class.' c WHERE c.setId = :set ORDER BY c.number ASC')
             ->setParameter('set', $setId, 'catalog_set_id')
             ->getResult();
         if ([] === $cards) {
             return [];
         }
+        $this->loadPrintings($cards);
+
+        return $cards;
+    }
+
+    /**
+     * Card keeps its printings in a plain array that the ORM does not manage: fill it in.
+     *
+     * @param non-empty-list<Card> $cards
+     */
+    private function loadPrintings(array $cards): void
+    {
+        $entityManager = $this->entityManager();
 
         /** @var list<Printing> $printings */
         $printings = $entityManager->createQuery('SELECT p FROM '.Printing::class.' p WHERE p.cardId IN (:cards) ORDER BY p.id ASC')
@@ -74,13 +97,10 @@ final readonly class DoctrineCardRepository implements CardRepository
             $byCard[$printing->cardId()->toString()][] = $printing;
         }
 
-        // Card keeps its printings in a plain array that the ORM does not manage: fill it in.
         $property = new \ReflectionProperty(Card::class, 'printings');
         foreach ($cards as $card) {
             $property->setValue($card, $byCard[$card->id()->toString()] ?? []);
         }
-
-        return $cards;
     }
 
     #[\Override]

@@ -93,6 +93,42 @@ trait CardRepositoryContract
         self::assertSame(['SR/normal'], $this->printingKeys($loaded->printings()));
     }
 
+    public function test_validated_names_round_trip(): void
+    {
+        $repository = $this->cardRepository();
+        $setId = SetId::generate();
+        $card = $this->newCard($setId);
+        $repository->save($card);
+        $this->forgetLoadedCards();
+
+        self::assertSame([], $repository->ofSet($setId)[0]->validatedNames());
+
+        $loaded = $repository->ofSet($setId)[0];
+        self::assertTrue($loaded->validateName('fr', 'Magicien Noir'));
+        $repository->save($loaded);
+        $this->forgetLoadedCards();
+
+        $reloaded = $repository->ofSet($setId)[0];
+        self::assertSame(['fr' => 'Magicien Noir'], $reloaded->validatedNames());
+        self::assertSame('Magicien Noir', $reloaded->names()->get('fr'));
+    }
+
+    public function test_find_returns_the_card_with_its_printings_or_null(): void
+    {
+        $repository = $this->cardRepository();
+        $card = $this->newCard(SetId::generate());
+        $card->addPrinting(RarityCode::fromString('SR'), Finish::Normal);
+        $repository->save($card);
+        $this->forgetLoadedCards();
+
+        $found = $repository->find($card->id());
+
+        self::assertNotNull($found);
+        self::assertTrue($card->id()->equals($found->id()));
+        self::assertSame(['SR/normal'], $this->printingKeys($found->printings()));
+        self::assertNull($repository->find(CardId::generate()));
+    }
+
     public function test_of_set_only_returns_the_cards_of_that_set(): void
     {
         $repository = $this->cardRepository();
