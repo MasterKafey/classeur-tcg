@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Catalog\Domain\Port;
 
+use App\Catalog\Domain\QuickEntry\QuickEntryParse;
+use App\Catalog\Domain\QuickEntry\QuickEntrySet;
 use App\Catalog\Domain\Rarity;
 use App\Catalog\Domain\RarityCode;
 
@@ -42,4 +44,7 @@ interface GameRules
 
     /** Rarity of a card for which the source gives none. */
     public function defaultRarity(): RarityCode;
+
+    /** Reads quick-entry text against the cards of one set, in the game's syntax. */
+    public function parseQuickEntry(string $text, QuickEntrySet $set): QuickEntryParse;
 }

@@ -1,0 +1,190 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Tests\Unit\Catalog\Application;
+
+use App\Catalog\Application\Query\ParseQuickEntry;
+use App\Catalog\Application\Query\ParseQuickEntryHandler;
+use App\Catalog\Domain\Card;
+use App\Catalog\Domain\CardId;
+use App\Catalog\Domain\Exception\QuickEntryTooLong;
+use App\Catalog\Domain\Exception\SetNotFound;
+use App\Catalog\Domain\Finish;
+use App\Catalog\Domain\GameCode;
+use App\Catalog\Domain\LocalizedNames;
+use App\Catalog\Domain\RarityCode;
+use App\Catalog\Domain\Set;
+use App\Catalog\Domain\SetId;
+use App\Catalog\Infrastructure\Game\TaggedGameRegistry;
+use App\Catalog\Infrastructure\Game\YuGiOh\YuGiOhRules;
+use App\Tests\Catalog\FakeGameModule;
+use App\Tests\Catalog\InMemory\InMemoryCardRepository;
+use App\Tests\Catalog\InMemory\InMemoryRarityRepository;
+use App\Tests\Catalog\InMemory\InMemorySetRepository;
+use PHPUnit\Framework\TestCase;
+
+final class ParseQuickEntryHandlerTest extends TestCase
+{
+    private InMemorySetRepository $sets;
+    private InMemoryCardRepository $cards;
+    private ParseQuickEntryHandler $handler;
+
+    protected function setUp(): void
+    {
+        $this->sets = new InMemorySetRepository();
+        $this->cards = new InMemoryCardRepository();
+        $rarities = new InMemoryRarityRepository();
+        $rarities->upsertAll(GameCode::fromString('yugioh'), (new YuGiOhRules())->rarities());
+        $this->handler = new ParseQuickEntryHandler($this->sets, $this->cards, $rarities, new TaggedGameRegistry([new FakeGameModule()]));
+    }
+
+    private function set(): Set
+    {
+        $set = Set::list(SetId::generate(), GameCode::fromString('yugioh'), 'MAMO', 'Magnificent Mavens', null, 3, 'ref', new \DateTimeImmutable('2026-01-01 00:00:00+00:00'));
+        $this->sets->save($set);
+
+        return $set;
+    }
+
+    /**
+     * @param list<array{0: string, 1: Finish}> $versions
+     */
+    private function card(Set $set, string $number, array $versions): Card
+    {
+        $card = Card::create(CardId::generate(), $set->id(), $number, LocalizedNames::fromArray(['en' => 'Card '.$number, 'fr' => 'Carte '.$number]), [], $number);
+        foreach ($versions as [$rarity, $finish]) {
+            $card->addPrinting(RarityCode::fromString($rarity), $finish);
+        }
+        $this->cards->save($card);
+
+        return $card;
+    }
+
+    private function printingId(Card $card, string $rarity, Finish $finish = Finish::Normal): string
+    {
+        foreach ($card->printings() as $printing) {
+            if ($printing->rarity()->toString() === $rarity && $printing->finish() === $finish) {
+                return $printing->id()->toString();
+            }
+        }
+        self::fail('No such printing.');
+    }
+
+    public function test_parse_maps_lines_to_printing_ids_and_card_names(): void
+    {
+        $set = $this->set();
+        $first = $this->card($set, '034', [['SCR', Finish::Normal], ['C', Finish::Normal]]);
+        $second = $this->card($set, '003', [['SR', Finish::Normal]]);
+
+        $result = ($this->handler)(new ParseQuickEntry($set->id()->toString(), "034*2+1sr\n003 super+zzz"));
+
+        self::assertSame([
+            [
+                'printingId' => $this->printingId($first, 'C'),
+                'cardId' => $first->id()->toString(),
+                'number' => '034',
+                'rarityCode' => 'C',
+                'rarityShortLabel' => 'Commune',
+                'quantity' => 2,
+                'cardNames' => ['en' => 'Card 034', 'fr' => 'Carte 034'],
+            ],
+            [
+                'printingId' => $this->printingId($first, 'SCR'),
+                'cardId' => $first->id()->toString(),
+                'number' => '034',
+                'rarityCode' => 'SCR',
+                'rarityShortLabel' => 'Secrète',
+                'quantity' => 1,
+                'cardNames' => ['en' => 'Card 034', 'fr' => 'Carte 034'],
+            ],
+            [
+                'printingId' => $this->printingId($second, 'SR'),
+                'cardId' => $second->id()->toString(),
+                'number' => '003',
+                'rarityCode' => 'SR',
+                'rarityShortLabel' => 'Super',
+                'quantity' => 1,
+                'cardNames' => ['en' => 'Card 003', 'fr' => 'Carte 003'],
+            ],
+        ], $result->lines);
+        self::assertSame([['token' => 'zzz', 'reason' => 'unknown_number']], $result->rejected);
+    }
+
+    public function test_parse_prefers_the_normal_finish_of_a_rarity(): void
+    {
+        $set = $this->set();
+        $card = $this->card($set, '001', [['SR', Finish::Foil], ['SR', Finish::Normal]]);
+
+        $result = ($this->handler)(new ParseQuickEntry($set->id()->toString(), '001 super'));
+
+        self::assertSame($this->printingId($card, 'SR', Finish::Normal), $result->lines[0]['printingId']);
+    }
+
+    public function test_parse_on_set_without_cards_rejects_every_token_unknown_number(): void
+    {
+        $set = $this->set();
+
+        $result = ($this->handler)(new ParseQuickEntry($set->id()->toString(), '001+002 sr, 034*2'));
+
+        self::assertSame([], $result->lines);
+        self::assertSame([
+            ['token' => '001', 'reason' => 'unknown_number'],
+            ['token' => '002 sr', 'reason' => 'unknown_number'],
+            ['token' => '034*2', 'reason' => 'unknown_number'],
+        ], $result->rejected);
+    }
+
+    public function test_parse_unknown_set_throws_set_not_found(): void
+    {
+        foreach ([SetId::generate()->toString(), 'not-a-uuid'] as $id) {
+            try {
+                ($this->handler)(new ParseQuickEntry($id, '001'));
+                self::fail('SetNotFound expected.');
+            } catch (SetNotFound) {
+                $this->addToAssertionCount(1);
+            }
+        }
+    }
+
+    public function test_parse_text_over_4000_characters_throws_quick_entry_too_long(): void
+    {
+        $set = $this->set();
+        $this->card($set, '001', [['C', Finish::Normal]]);
+
+        // 4000 characters are accepted, the 4001st is not (characters, not bytes).
+        $accepted = ($this->handler)(new ParseQuickEntry($set->id()->toString(), '001'.str_repeat('é', 3997)));
+        self::assertCount(1, [...$accepted->lines, ...$accepted->rejected]);
+
+        $this->expectException(QuickEntryTooLong::class);
+        ($this->handler)(new ParseQuickEntry($set->id()->toString(), '001'.str_repeat('é', 3998)));
+    }
+
+    public function test_parse_text_over_200_tokens_throws_quick_entry_too_long(): void
+    {
+        $set = $this->set();
+        $this->card($set, '001', [['C', Finish::Normal]]);
+
+        $accepted = ($this->handler)(new ParseQuickEntry($set->id()->toString(), implode('+', array_fill(0, 200, '001'))));
+        self::assertCount(200, $accepted->lines);
+        // Empty pieces do not count.
+        $padded = ($this->handler)(new ParseQuickEntry($set->id()->toString(), implode(";\n, ", array_fill(0, 200, '001')).'+ + ,'));
+        self::assertCount(200, $padded->lines);
+
+        foreach (['+', "\n", ',', ';'] as $separator) {
+            try {
+                ($this->handler)(new ParseQuickEntry($set->id()->toString(), implode($separator, array_fill(0, 201, '001'))));
+                self::fail('QuickEntryTooLong expected for '.$separator);
+            } catch (QuickEntryTooLong) {
+                $this->addToAssertionCount(1);
+            }
+        }
+    }
+
+    public function test_too_long_text_is_refused_before_the_set_is_looked_up(): void
+    {
+        $this->expectException(QuickEntryTooLong::class);
+
+        ($this->handler)(new ParseQuickEntry(SetId::generate()->toString(), str_repeat('a', 4001)));
+    }
+}

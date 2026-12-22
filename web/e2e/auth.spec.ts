@@ -27,7 +27,7 @@ test('inscription, confirmation, connexion, réinitialisation puis suppression d
   await page.getByLabel('Adresse e-mail').fill(email);
   await page.getByLabel('Mot de passe').fill(password);
   await page.getByRole('button', { name: 'Se connecter' }).click();
-  await expect(page.getByText('Ton classeur arrive bientôt')).toBeVisible();
+  await expect(page.getByText('Ton classeur est vide.')).toBeVisible();
 
   // Le compte affiche le nom
   await page.getByRole('link', { name: 'Mon compte' }).click();
@@ -57,7 +57,7 @@ test('inscription, confirmation, connexion, réinitialisation puis suppression d
   await expect(page.getByText('Identifiants incorrects.')).toBeVisible();
   await page.getByLabel('Mot de passe').fill(newPassword);
   await page.getByRole('button', { name: 'Se connecter' }).click();
-  await expect(page.getByText('Ton classeur arrive bientôt')).toBeVisible();
+  await expect(page.getByText('Ton classeur est vide.')).toBeVisible();
 
   // Suppression du compte (deux étapes), puis connexion refusée
   await page.getByRole('link', { name: 'Mon compte' }).click();

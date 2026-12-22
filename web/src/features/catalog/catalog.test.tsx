@@ -2,7 +2,7 @@ import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ME, mockApi, renderRoute, reply } from '../../test-utils';
-import type { FollowedSet, SetDetail, SetSummary } from '../../api/types';
+import type { FollowedSet, SetSummary } from '../../api/types';
 
 afterEach(() => {
   vi.useRealTimers();
@@ -143,177 +143,78 @@ describe('Mes extensions', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('Tu suis déjà le nombre maximal d\'extensions (300).');
     expect(within(results).getByRole('button', { name: 'Suivre' })).toBeInTheDocument();
   });
-});
-
-describe("Page d'une extension", () => {
-  const card = (number: string, names: Record<string, string>, overrides: Partial<SetDetail['cards'][number]> = {}) => ({
-    id: `0197c4e0-0000-7000-9000-${number.padStart(12, '0')}`,
-    number,
-    names,
-    attributes: { family: 'monster', tags: ['effect'] },
-    imageUrl: `/api/catalog/images/yugioh/DEMO1/${number}.jpg`,
-    printings: [
-      {
-        id: `0197c4e0-0000-7000-a000-${number.padStart(12, '0')}`,
-        rarity: { code: 'C', label: 'Commune', shortLabel: 'Commune', prestige: false },
-        finish: 'normal',
+  it('unfollow with holdings asks for confirmation with the fixed text', async () => {
+    const DEMO2 = summary('DEMO2', 'ready', { name: 'Cendres du Volcan' });
+    let follows: FollowedSet[] = [followed({ ...DEMO1, status: 'ready' }), followed(DEMO2)];
+    const api = mockApi({
+      'GET /api/me': reply.json(ME),
+      'GET /api/catalog/games': reply.json(GAMES),
+      'GET /api/catalog/games/yugioh/sets': reply.json([]),
+      'GET /api/collection/followed-sets': () => reply.json(follows),
+      'GET /api/collection/progress': reply.json([
+        { setId: DEMO1.id, cardCount: 12, ownedCards: 2, copies: 3, duplicates: 1 },
+        { setId: DEMO2.id, cardCount: 12, ownedCards: 0, copies: 0, duplicates: 0 },
+      ]),
+      [`DELETE /api/collection/followed-sets/${DEMO1.id}`]: () => {
+        follows = follows.filter((set) => set.id !== DEMO1.id);
+        return reply.empty();
       },
-    ],
-    ...overrides,
+      [`DELETE /api/collection/followed-sets/${DEMO2.id}`]: () => {
+        follows = follows.filter((set) => set.id !== DEMO2.id);
+        return reply.empty();
+      },
+    });
+    renderRoute('/extensions');
+    const user = userEvent.setup();
+    const list = await screen.findByRole('list', { name: 'Extensions suivies' });
+    const row = (code: string) => within(list).getByText(code).closest('li') as HTMLElement;
+    await waitFor(() => expect(api.called('GET /api/collection/progress')).toHaveLength(1));
+
+    // Avec des cartes : la confirmation s'affiche, « Annuler » ne change rien
+    await user.click(within(row('DEMO1')).getByRole('button', { name: 'Ne plus suivre' }));
+    let dialog = await screen.findByRole('dialog', { name: 'Ne plus suivre DEMO1 ?' });
+    expect(within(dialog).getByText('Tes cartes de cette extension restent dans ta collection.')).toBeInTheDocument();
+    await user.click(within(dialog).getByRole('button', { name: 'Annuler' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(api.called(`DELETE /api/collection/followed-sets/${DEMO1.id}`)).toHaveLength(0);
+
+    // Confirmer : l'extension n'est plus suivie
+    await user.click(within(row('DEMO1')).getByRole('button', { name: 'Ne plus suivre' }));
+    dialog = await screen.findByRole('dialog', { name: 'Ne plus suivre DEMO1 ?' });
+    await user.click(within(dialog).getByRole('button', { name: 'Ne plus suivre' }));
+    await waitFor(() => expect(api.called(`DELETE /api/collection/followed-sets/${DEMO1.id}`)).toHaveLength(1));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    await waitFor(() => expect(within(list).queryByText('DEMO1')).not.toBeInTheDocument());
+
+    // Sans carte : pas de confirmation
+    await user.click(within(row('DEMO2')).getByRole('button', { name: 'Ne plus suivre' }));
+    await waitFor(() => expect(api.called(`DELETE /api/collection/followed-sets/${DEMO2.id}`)).toHaveLength(1));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
-  const DETAIL: SetDetail = {
-    ...summary('DEMO1', 'ready', { name: 'Brumes du Marais' }),
-    cards: [
-      card('001', { en: 'Mistwarden Sentinel', fr: 'Sentinelle Gardebrume' }),
-      card('002', { en: 'Mistwarden Archer' }, { imageUrl: null }),
-      card('010', { en: 'Fogbound Drake', fr: 'Drake Embrumé' }, {
-        attributes: { family: 'spell', tags: ['quick-play'] },
-        printings: [
-          {
-            id: '0197c4e0-0000-7000-a000-000000000099',
-            rarity: { code: 'GR', label: 'Ghost Rare', shortLabel: 'Ghost', prestige: true },
-            finish: 'normal',
-          },
-        ],
-      }),
-      card('A01', { en: 'Strange Relic' }, { attributes: { family: 'relic', tags: ['ancient'] } }),
-    ],
-  };
-
-  it('set page shows cards in natural order with name in user card language falling back to english and placeholder when no image', async () => {
+  it('follow error cleared on tab or search change', async () => {
     mockApi({
       'GET /api/me': reply.json(ME),
-      [`GET /api/catalog/sets/${DETAIL.id}`]: reply.json(DETAIL),
+      'GET /api/catalog/games': reply.json([...GAMES, { code: 'pokemon', name: 'Pokémon' }]),
+      'GET /api/catalog/games/yugioh/sets': reply.json([DEMO1]),
+      'GET /api/catalog/games/pokemon/sets': reply.json([]),
+      'GET /api/collection/followed-sets': reply.json([]),
+      'POST /api/collection/followed-sets': reply.problem(409, 'follow_limit_reached'),
     });
-    renderRoute(`/extensions/${DETAIL.id}`);
-
-    expect(await screen.findByRole('heading', { level: 1, name: /Brumes du Marais/ })).toBeInTheDocument();
-    expect(screen.getByText('Prête')).toBeInTheDocument();
-    expect(screen.getByText('4 cartes')).toBeInTheDocument();
-
-    const grid = screen.getByRole('list', { name: 'Cartes' });
-    const tiles = within(grid).getAllByRole('listitem');
-    expect(tiles.map((tile) => within(tile).getByTestId('card-number').textContent)).toEqual(['001', '002', '010', 'A01']);
-
-    // Nom dans la langue des cartes (fr), sinon en anglais
-    expect(within(tiles[0]).getByText('Sentinelle Gardebrume')).toBeInTheDocument();
-    expect(within(tiles[1]).getByText('Mistwarden Archer')).toBeInTheDocument();
-
-    // Image servie par notre API, emplacement vide sinon
-    expect(within(tiles[0]).getByRole('img', { name: 'Sentinelle Gardebrume' })).toHaveAttribute(
-      'src',
-      '/api/catalog/images/yugioh/DEMO1/001.jpg',
-    );
-    expect(within(tiles[1]).queryByRole('img')).not.toBeInTheDocument();
-    expect(within(tiles[1]).getByTestId('card-placeholder')).toBeInTheDocument();
-
-    // Famille et tags traduits, repli sur la valeur brute
-    expect(within(tiles[0]).getByText('Monstre · Effet')).toBeInTheDocument();
-    expect(within(tiles[2]).getByText('Magie · Jeu-rapide')).toBeInTheDocument();
-    expect(within(tiles[3]).getByText('relic · ancient')).toBeInTheDocument();
-
-    // Raretés : libellé court, prestige distinct
-    expect(within(tiles[0]).getByText('Commune')).not.toHaveClass('rarity--prestige');
-    expect(within(tiles[2]).getByText('Ghost')).toHaveClass('rarity--prestige');
-  });
-
-  it('set page shows the placeholder for an image url outside our API', async () => {
-    const external: SetDetail = {
-      ...DETAIL,
-      cards: [
-        card('001', { en: 'Remote' }, { imageUrl: 'https://images.ygoprodeck.com/images/cards/1.jpg' }),
-        card('002', { en: 'Protocol relative' }, { imageUrl: '//evil.example/2.jpg' }),
-      ],
+    renderRoute('/extensions');
+    const user = userEvent.setup();
+    const followDemo1 = async () => {
+      const results = await screen.findByRole('list', { name: 'Résultats de la recherche' });
+      await user.click(within(results).getByRole('button', { name: 'Suivre' }));
+      expect(await screen.findByRole('alert')).toHaveTextContent("Tu suis déjà le nombre maximal d'extensions (300).");
     };
-    mockApi({
-      'GET /api/me': reply.json(ME),
-      [`GET /api/catalog/sets/${DETAIL.id}`]: reply.json(external),
-    });
-    renderRoute(`/extensions/${DETAIL.id}`);
 
-    const grid = await screen.findByRole('list', { name: 'Cartes' });
-    expect(within(grid).queryByRole('img')).not.toBeInTheDocument();
-    expect(within(grid).getAllByTestId('card-placeholder')).toHaveLength(2);
-  });
+    await followDemo1();
+    await user.type(screen.getByLabelText('Rechercher une extension (code ou nom)'), 'D');
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
 
-  it('card count uses the singular for one card', async () => {
-    mockApi({
-      'GET /api/me': reply.json(ME),
-      [`GET /api/catalog/sets/${DETAIL.id}`]: reply.json({ ...DETAIL, cards: [DETAIL.cards[0]] }),
-    });
-    renderRoute(`/extensions/${DETAIL.id}`);
-
-    expect(await screen.findByText('1 carte')).toBeInTheDocument();
-  });
-
-  it('set page polls every 5s while the set is queued or syncing and stops once ready with every image', async () => {
-    vi.useFakeTimers({ shouldAdvanceTime: true });
-    const steps: SetDetail[] = [
-      { ...DETAIL, status: 'queued', cards: [] },
-      { ...DETAIL, status: 'syncing', cards: [] },
-      { ...DETAIL, cards: [DETAIL.cards[0]] },
-    ];
-    let served = 0;
-    const api = mockApi({
-      'GET /api/me': reply.json(ME),
-      [`GET /api/catalog/sets/${DETAIL.id}`]: () => {
-        const step = steps[Math.min(served, steps.length - 1)];
-        served += 1;
-        return reply.json(step);
-      },
-    });
-    renderRoute(`/extensions/${DETAIL.id}`);
-    const polls = () => api.called(`GET /api/catalog/sets/${DETAIL.id}`).length;
-
-    expect(await screen.findByText('En préparation')).toBeInTheDocument();
-    expect(polls()).toBe(1);
-
-    await act(() => vi.advanceTimersByTimeAsync(5000));
-    expect(await screen.findByText('Synchronisation…')).toBeInTheDocument();
-    expect(polls()).toBe(2);
-
-    await act(() => vi.advanceTimersByTimeAsync(5000));
-    expect(await screen.findByText('Prête')).toBeInTheDocument();
-    expect(polls()).toBe(3);
-
-    await act(() => vi.advanceTimersByTimeAsync(15000));
-    expect(polls()).toBe(3);
-  });
-
-  it('set page keeps polling a ready set with missing images for two minutes at most', async () => {
-    vi.useFakeTimers({ shouldAdvanceTime: true });
-    const api = mockApi({
-      'GET /api/me': reply.json(ME),
-      [`GET /api/catalog/sets/${DETAIL.id}`]: reply.json(DETAIL),
-    });
-    renderRoute(`/extensions/${DETAIL.id}`);
-    const polls = () => api.called(`GET /api/catalog/sets/${DETAIL.id}`).length;
-
-    expect(await screen.findByText('Prête')).toBeInTheDocument();
-    expect(polls()).toBe(1);
-
-    await act(() => vi.advanceTimersByTimeAsync(5000));
-    expect(polls()).toBe(2);
-
-    await act(() => vi.advanceTimersByTimeAsync(120000));
-    const afterWindow = polls();
-    expect(afterWindow).toBeGreaterThan(20);
-
-    await act(() => vi.advanceTimersByTimeAsync(30000));
-    expect(polls()).toBe(afterWindow);
-  });
-
-  it('set page does not poll a ready set whose images are all there', async () => {
-    vi.useFakeTimers({ shouldAdvanceTime: true });
-    const api = mockApi({
-      'GET /api/me': reply.json(ME),
-      [`GET /api/catalog/sets/${DETAIL.id}`]: reply.json({ ...DETAIL, cards: [DETAIL.cards[0]] }),
-    });
-    renderRoute(`/extensions/${DETAIL.id}`);
-
-    expect(await screen.findByText('Prête')).toBeInTheDocument();
-    await act(() => vi.advanceTimersByTimeAsync(15000));
-    expect(api.called(`GET /api/catalog/sets/${DETAIL.id}`)).toHaveLength(1);
+    await followDemo1();
+    await user.click(screen.getByRole('tab', { name: 'Pokémon' }));
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 });

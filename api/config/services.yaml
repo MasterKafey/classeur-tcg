@@ -100,6 +100,8 @@ services:
 
     # Collection ports -> adapters
     App\Collection\Domain\Port\FollowedSetRepository: '@App\Collection\Infrastructure\Persistence\Doctrine\DoctrineFollowedSetRepository'
+    App\Collection\Domain\Port\HoldingRepository: '@App\Collection\Infrastructure\Persistence\Doctrine\DoctrineHoldingRepository'
+    App\Collection\Domain\Port\BatchRepository: '@App\Collection\Infrastructure\Persistence\Doctrine\DoctrineBatchRepository'
 
     # Domain service (the Domain directory is not scanned).
     App\Identity\Domain\AdminGuard: ~
@@ -147,5 +149,7 @@ when@test:
         App\Catalog\Domain\Port\SetDemandRepository: { alias: 'App\Catalog\Infrastructure\Persistence\Doctrine\DoctrineSetDemandRepository', public: true }
         App\Catalog\Application\Port\ImageStorage: { alias: 'App\Catalog\Infrastructure\Storage\LocalImageStorage', public: true }
         App\Collection\Domain\Port\FollowedSetRepository: { alias: 'App\Collection\Infrastructure\Persistence\Doctrine\DoctrineFollowedSetRepository', public: true }
+        App\Collection\Domain\Port\HoldingRepository: { alias: 'App\Collection\Infrastructure\Persistence\Doctrine\DoctrineHoldingRepository', public: true }
+        App\Collection\Domain\Port\BatchRepository: { alias: 'App\Collection\Infrastructure\Persistence\Doctrine\DoctrineBatchRepository', public: true }
         # Transport of every HTTP client in tests (framework.yaml): the tests queue responses and read the requests.
         App\Tests\Shared\Http\RecordingResponseFactory: { public: true }

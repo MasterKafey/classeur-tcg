@@ -25,8 +25,9 @@ final class Problem
     /**
      * @param list<array{field: string, code: string}> $violations
      * @param array<string, string>                    $headers
+     * @param array<string, mixed>                     $extensions extension members added to the body (RFC 9457 §3.2)
      */
-    public static function response(int $status, string $code, string $title, array $violations = [], array $headers = [], ?string $detail = null): JsonResponse
+    public static function response(int $status, string $code, string $title, array $violations = [], array $headers = [], ?string $detail = null, array $extensions = []): JsonResponse
     {
         $body = [
             'type' => 'urn:classeur:problem:'.$code,
@@ -40,6 +41,8 @@ final class Problem
         if (null !== $detail) {
             $body['detail'] = $detail;
         }
+        // The standard members always win.
+        $body += $extensions;
 
         $response = new JsonResponse($body, $status, $headers);
         $response->headers->set('Content-Type', self::CONTENT_TYPE);

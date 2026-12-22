@@ -8,9 +8,9 @@ namespace App\Catalog\Application\Query;
  * A set with its cards, sorted by number (natural order), each card's printings sorted by rarity order.
  * The image key is turned into a URL by the Presentation layer.
  *
- * @phpstan-type RarityView array{code: string, label: string, shortLabel: string, prestige: bool}
- * @phpstan-type PrintingView array{id: string, rarity: RarityView, finish: string}
- * @phpstan-type CardView array{id: string, number: string, names: array<string, string>, attributes: array<string, mixed>, imageKey: string|null, printings: list<PrintingView>}
+ * @phpstan-type RarityView array{code: string, label: string, shortLabel: string, prestige: bool, quickHint: string|null}
+ * @phpstan-type SetPrintingView array{id: string, rarity: RarityView, finish: string}
+ * @phpstan-type CardView array{id: string, number: string, names: array<string, string>, attributes: array<string, mixed>, imageKey: string|null, printings: list<SetPrintingView>}
  */
 final readonly class SetDetail
 {

@@ -1,0 +1,69 @@
+import type { ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
+import type { SetDetail } from '../../api/types';
+import { formatReleaseDate } from '../catalog/format';
+import { SetStatusBadge } from '../catalog/SetStatusBadge';
+import type { BinderSummary, RarityCount } from './binderFilters';
+import { ProgressRing } from './ProgressRing';
+import { RarityBars } from './RarityBars';
+
+interface BinderHeaderProps {
+  set: SetDetail;
+  summary: BinderSummary;
+  rarities: RarityCount[];
+  onSelectRarity(code: string): void;
+  /** Actions de l'en-tête (bouton « Ajout rapide »). */
+  actions?: ReactNode;
+  /** État des possessions : sans elles, ni anneau ni compteurs (qui seraient à zéro à tort). */
+  holdings?: 'ready' | 'loading' | 'unavailable';
+}
+
+/** En-tête du classeur : nom, code, statut, mini tableau de bord et barres de progression par rareté. */
+export function BinderHeader({ set, summary, rarities, onSelectRarity, actions, holdings = 'ready' }: BinderHeaderProps) {
+  const { t } = useTranslation();
+  const released = formatReleaseDate(set.releaseDate);
+  return (
+    <header className="binder-head">
+      <div className="binder-head__title">
+        <h1>
+          <span className="set-row__code">{set.code}</span> {set.name}
+        </h1>
+        {actions && <div className="binder-head__actions">{actions}</div>}
+      </div>
+      <div className="set-head__meta">
+        <SetStatusBadge status={set.status} />
+        {released && <span className="note">{t('catalog.released', { date: released })}</span>}
+        <span className="note">{t('catalog.cardCount', { count: set.cards.length })}</span>
+      </div>
+      {set.cards.length > 0 && holdings === 'loading' && (
+        <p className="card note" role="status">
+          {t('binder.loadingHoldings')}
+        </p>
+      )}
+      {set.cards.length > 0 && holdings === 'ready' && (
+        <div className="binder-dash card">
+          <div className="binder-dash__main" role="group" aria-label={t('binder.progress')}>
+            <ProgressRing value={summary.ownedCards} total={summary.cardCount} />
+            <div className="binder-dash__stats">
+              <div>
+                <b>
+                  {summary.ownedCards} / {summary.cardCount}
+                </b>
+                <span>{t('binder.ownedCards')}</span>
+              </div>
+              <div>
+                <b>{summary.copies}</b>
+                <span>{t('binder.copies')}</span>
+              </div>
+              <div>
+                <b>{summary.duplicates}</b>
+                <span>{t('binder.duplicates')}</span>
+              </div>
+            </div>
+          </div>
+          <RarityBars rarities={rarities} onSelect={onSelectRarity} />
+        </div>
+      )}
+    </header>
+  );
+}

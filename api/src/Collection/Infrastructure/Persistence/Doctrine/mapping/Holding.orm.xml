@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<doctrine-mapping xmlns="http://doctrine-project.org/schemas/orm/doctrine-mapping"
+                  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                  xsi:schemaLocation="http://doctrine-project.org/schemas/orm/doctrine-mapping https://www.doctrine-project.org/schemas/orm/doctrine-mapping.xsd">
+    <!-- Written and read with SQL only (DoctrineHoldingRepository): the mapping describes the table to the schema tool.
+         user_id, printing_id, card_id and set_id have no foreign key: Identity and Catalog are other contexts. -->
+    <entity name="App\Collection\Domain\Holding" table="collection_holding">
+        <unique-constraints>
+            <unique-constraint name="uniq_collection_holding_user_printing_language" columns="user_id,printing_id,language"/>
+        </unique-constraints>
+        <indexes>
+            <index name="idx_collection_holding_user_set" columns="user_id,set_id"/>
+        </indexes>
+
+        <id name="id" type="collection_holding_id">
+            <generator strategy="NONE"/>
+        </id>
+
+        <field name="userId" type="guid"/>
+        <field name="printingId" type="guid"/>
+        <field name="language" type="string" length="2" enum-type="App\Collection\Domain\Language"/>
+        <field name="cardId" type="guid"/>
+        <field name="setId" type="guid"/>
+        <field name="quantity" type="integer"/>
+        <field name="updatedAt" type="datetimetz_immutable"/>
+    </entity>
+</doctrine-mapping>

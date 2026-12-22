@@ -7,6 +7,7 @@
     "cardLanguage": "Langue des cartes",
     "save": "Enregistrer",
     "cancel": "Annuler",
+    "close": "Fermer",
     "back_to_login": "Retour à la connexion",
     "previous": "Précédent",
     "next": "Suivant"
@@ -53,7 +54,7 @@
       "newLink": "Recevoir un nouveau lien"
     }
   },
-  "home": { "title": "Accueil", "soon": "Ton classeur arrive bientôt" },
+  "home": { "title": "Accueil", "empty": "Ton classeur est vide.", "chooseSets": "Choisir des extensions" },
   "account": {
     "title": "Mon compte",
     "profile": "Profil",
@@ -100,6 +101,8 @@
     "noResults": "Aucune extension trouvée.",
     "follow": "Suivre",
     "unfollow": "Ne plus suivre",
+    "unfollowTitle": "Ne plus suivre {{code}} ?",
+    "unfollowKeepsCards": "Tes cartes de cette extension restent dans ta collection.",
     "released": "Sortie le {{date}}",
     "back": "← Mes extensions",
     "cards": "Cartes",
@@ -114,8 +117,78 @@
       "failed": "Erreur, nouvel essai prévu"
     }
   },
+  "binder": {
+    "progress": "Progression",
+    "ringLabel": "{{percent}} % des cartes possédées",
+    "ringValue": "{{percent}} %",
+    "ownedCards": "Cartes possédées",
+    "copies": "Exemplaires",
+    "duplicates": "Doubles",
+    "rarityProgress": "Progression par rareté",
+    "showRarity": "Afficher les {{label}} ({{owned}} / {{available}})",
+    "status": { "label": "Statut", "all": "Toutes", "owned": "Possédées", "missing": "Manquantes", "duplicates": "Doubles" },
+    "group": { "label": "Regroupement", "card": "Par carte", "version": "Par version" },
+    "sort": { "label": "Tri", "number": "Numéro", "quantity": "Quantité", "name": "Nom" },
+    "rarities": "Raretés",
+    "allRarities": "Toutes raretés",
+    "family": "Famille",
+    "allFamilies": "Toutes les familles",
+    "search": "Rechercher une carte (numéro ou nom)",
+    "quantity": "×{{count}}",
+    "missing": "Manquante",
+    "noMatch": "Aucune carte ne correspond à ces filtres.",
+    "loadingHoldings": "Chargement de ta collection…"
+  },
+  "zoom": {
+    "language": "Langue",
+    "previous": "Carte précédente",
+    "next": "Carte suivante",
+    "versions": "Versions",
+    "none": "Aucun exemplaire",
+    "add": "Ajouter un exemplaire ({{rarity}})",
+    "remove": "Retirer un exemplaire ({{rarity}})",
+    "quantity": "Quantité en {{language}} ({{rarity}})",
+    "added": "1 {{rarity}} ajoutée",
+    "removed": "1 {{rarity}} retirée",
+    "owned": "{{language}} ×{{count}}"
+  },
+  "quickEntry": {
+    "open": "Ajout rapide",
+    "notReady": "Extension en préparation",
+    "title": "Ajout rapide",
+    "text": "Cartes à ajouter",
+    "language": "Langue des exemplaires",
+    "preview": "Aperçu",
+    "line": "{{number}} {{rarity}} +{{quantity}}",
+    "toAdd_one": "{{count}} exemplaire à ajouter",
+    "toAdd_other": "{{count}} exemplaires à ajouter",
+    "fixRejected": "Corrige les éléments marqués « ? » avant d'ajouter.",
+    "add": "Ajouter",
+    "shortcut": "Ctrl/⌘+Entrée",
+    "added_one": "{{count}} exemplaire ajouté",
+    "added_other": "{{count}} exemplaires ajoutés",
+    "syntax": { "title": "Syntaxe", "one": "1 {{rarity}}", "copies": "3 exemplaires", "sameCard": "même carte" },
+    "reasons": {
+      "unknown_number": "Numéro inconnu dans cette extension",
+      "unknown_rarity": "Rareté inconnue",
+      "rarity_not_in_card": "Cette carte n'existe pas dans cette rareté",
+      "invalid_quantity": "Quantité invalide (de 1 à 999)"
+    }
+  },
+  "history": {
+    "title": "Historique",
+    "empty": "Rien pour l'instant.",
+    "kind": { "quick_entry": "Ajout rapide", "adjustment": "Ajustement", "undo": "Annulation" },
+    "movement": "{{number}} {{rarity}} {{delta}}",
+    "more_one": "+ {{count}} autre",
+    "more_other": "+ {{count}} autres",
+    "undone": "Annulé"
+  },
+  "collection": { "undo": "Annuler", "undone": "Opération annulée." },
+  "toast": { "region": "Notifications", "dismiss": "Fermer la notification" },
   "games": {
     "yugioh": {
+      "quickEntrySyntax": { "one": "{{number}}", "copies": "{{number}}*3", "sameCard": "+1{{hint}}" },
       "family": { "monster": "Monstre", "spell": "Magie", "trap": "Piège" },
       "tags": {
         "normal": "Normal",
@@ -153,6 +226,17 @@
     "not_found": "Élément introuvable.",
     "follow_limit_reached": "Tu suis déjà le nombre maximal d'extensions (300).",
     "invalid_set_id": "Extension invalide.",
+    "quick_entry_too_long": "La saisie est trop longue (4 000 caractères et 200 morceaux au plus).",
+    "quick_entry_invalid": "Corrige les éléments marqués « ? » avant d'ajouter.",
+    "quantity_limit_reached": "Impossible : une quantité dépasserait 99 999 exemplaires.",
+    "nothing_to_remove": "Il n'y a aucun exemplaire à retirer.",
+    "batch_already_undone": "Cette opération a déjà été annulée.",
+    "batch_not_undoable": "Une annulation ne peut pas être annulée.",
+    "invalid_language": "Cette langue n'est pas proposée.",
+    "invalid_delta": "La quantité doit aller de -999 à 999, sans être nulle.",
+    "invalid_printing_id": "Version de carte invalide.",
+    "invalid_client_request_id": "Requête invalide (identifiant de requête attendu).",
+    "invalid_limit": "Le nombre demandé doit aller de 1 à 50.",
     "last_admin": "Impossible : il doit rester au moins un administrateur actif.",
     "cannot_block_self": "Tu ne peux pas bloquer ton propre compte.",
     "account_not_active": "Seul un compte actif (e-mail confirmé, non bloqué) peut devenir administrateur.",

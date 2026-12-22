@@ -103,9 +103,13 @@ describe('RequireAuth', () => {
   });
 
   it('affiche l’accueil à un utilisateur connecté', async () => {
-    mockApi({ 'GET /api/me': reply.json(ME) });
+    mockApi({
+      'GET /api/me': reply.json(ME),
+      'GET /api/collection/followed-sets': reply.json([]),
+      'GET /api/collection/progress': reply.json([]),
+    });
     renderRoute('/');
-    expect(await screen.findByText('Ton classeur arrive bientôt')).toBeInTheDocument();
+    expect(await screen.findByText('Ton classeur est vide.')).toBeInTheDocument();
   });
 });
 

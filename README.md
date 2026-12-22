@@ -2,7 +2,14 @@
 
 Site de gestion de collections de cartes multi-TCG : catalogue d'extensions et de versions, possessions par utilisateur, mouvements et cotes. Backend Symfony (architecture hexagonale) dans `api/`, frontend React/Vite/TypeScript dans `web/`.
 
-Le premier plan livre le socle et les comptes : inscription avec confirmation par e-mail, connexion, mot de passe oublié, page de compte (profil, mot de passe, export et suppression), administration des comptes. Le deuxième ajoute le catalogue Yu-Gi-Oh! et les extensions suivies.
+## Fonctionnalités
+
+- **Comptes** : inscription avec confirmation par e-mail, connexion, mot de passe oublié, page de compte (profil, mot de passe, export et suppression des données), administration des comptes.
+- **Catalogue Yu-Gi-Oh!** : recherche d'extensions par code ou par nom, suivi d'une extension, dont le contenu (cartes, versions, raretés, images) est alors chargé en tâche de fond.
+- **Classeur d'une extension** : la grille de toutes ses cartes, atténuées tant qu'elles manquent, avec un badge de quantité et les effets de rareté. Des barres de progression par rareté. Des filtres (possédées, manquantes, doubles, rareté, famille), le regroupement par carte ou par version, le tri et une recherche tolérante (`FR034`, `MAMO-FR034`, `34` ou un bout de nom trouvent la même carte).
+- **Ajout rapide** : on dicte ses cartes en une ligne (`001*2+002`), avec un aperçu immédiat de ce qui sera ajouté ; une saisie qui contient une erreur n'ajoute rien et montre les morceaux refusés. Le zoom d'une carte propose aussi des boutons +/− par version et par langue.
+- **Historique et annulation** : chaque saisie forme un lot, qu'on annule d'un clic depuis la notification ou l'historique. Les quantités ne sont jamais écrasées : tout passe par des mouvements, et une même saisie envoyée deux fois n'est appliquée qu'une fois.
+- **Tableau de bord** : la page d'accueil montre la progression de chaque extension suivie (cartes possédées, exemplaires, doubles).
 
 ## Démarrage rapide
 
@@ -122,7 +129,7 @@ npx playwright test
 
 Les tests de bout en bout vident le pool des limiteurs (`cache.rate_limiter`) avant de démarrer et utilisent une adresse unique par exécution ; ils lisent les liens des e-mails dans l'API de Mailpit.
 
-Le parcours du catalogue (suivre `DEMO1`, attendre « Prête », voir ses 12 cartes) exige une pile démarrée avec `CATALOG_SOURCE=fixture` : le `globalSetup` lance alors `app:catalog:sync-sets yugioh`. Avec la source par défaut, ce parcours est ignoré et rien n'est demandé à YGOPRODeck. En local, lancer ce parcours uniquement avec la pile en mode fixture : il écrit dans la base de dev. Il y laisse les comptes `e2e-…@exemple.fr` (à supprimer à la main au besoin) et les extensions `DEMO1`/`DEMO2`. En fin de parcours, même en cas d'échec, il ne suit plus `DEMO1` : sinon, revenu à la source YGOPRODeck, `RefreshTrackedSets` la remettrait en file chaque jour pour rien.
+Les parcours du catalogue (suivre `DEMO1`, attendre « Prête », voir ses 12 cartes) et de la collection (ajout rapide `001*2+002` sur `DEMO1`, annulation, tableau de bord à 0 %) exigent une pile démarrée avec `CATALOG_SOURCE=fixture` : le `globalSetup` lance alors `app:catalog:sync-sets yugioh`. Avec la source par défaut, ces parcours sont ignorés et rien n'est demandé à YGOPRODeck. En local, les lancer uniquement avec la pile en mode fixture : ils écrivent dans la base de dev. Ils y laissent les comptes `e2e-…@exemple.fr` (à supprimer à la main au besoin), leurs possessions et les extensions `DEMO1`/`DEMO2`. En fin de parcours, même en cas d'échec, le compte ne suit plus `DEMO1` : sinon, revenu à la source YGOPRODeck, `RefreshTrackedSets` la remettrait en file chaque jour pour rien.
 
 ## Types de l'API
 

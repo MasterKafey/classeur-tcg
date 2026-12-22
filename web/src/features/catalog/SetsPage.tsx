@@ -1,13 +1,15 @@
-import { useId, useState } from 'react';
+import { type ChangeEvent, useId, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { errorText } from '../../api/errors';
 import type { SetSummary } from '../../api/types';
+import { Dialog } from '../../components/Dialog';
 import { useGuarded } from '../../hooks/useGuarded';
 import { formatReleaseDate } from './format';
 import { SetStatusBadge } from './SetStatusBadge';
 import { useFollowedSets, useToggleFollow } from './useFollowedSets';
 import { useGames, useSetSearch } from './useSetSearch';
+import { progressBySet, useProgress } from '../dashboard/useProgress';
 
 interface SetRowProps {
   set: SetSummary;
@@ -47,17 +49,34 @@ export function SetsPage() {
   const games = useGames();
   const followedSets = useFollowedSets();
   const toggle = useToggleFollow();
+  const progress = useProgress();
   const { busy, run } = useGuarded();
   const [error, setError] = useState<unknown>(null);
   const [chosenGame, setChosenGame] = useState<string>();
   const [search, setSearch] = useState('');
+  const [confirming, setConfirming] = useState<SetSummary | null>(null);
 
   const game = chosenGame ?? games.data?.[0]?.code;
   const results = useSetSearch(game, search);
 
   const followedById = new Map((followedSets.data ?? []).map((set) => [set.id, set]));
+  const progressById = progressBySet(progress.data);
 
+  function onSearchChange(event: ChangeEvent<HTMLInputElement>) {
+    setError(null);
+    setSearch(event.target.value);
+  }
+
+  /** Ne plus suivre une extension dont on possède des exemplaires demande une confirmation. */
   function onToggle(set: SetSummary, follow: boolean) {
+    if (!follow && (progressById.get(set.id)?.copies ?? 0) > 0) {
+      setConfirming(set);
+      return;
+    }
+    applyToggle(set, follow);
+  }
+
+  function applyToggle(set: SetSummary, follow: boolean) {
     void run(async () => {
       setError(null);
       try {
@@ -112,7 +131,10 @@ export function SetsPage() {
                 aria-selected={g.code === game}
                 aria-controls={`${ids}-panel`}
                 className="tab"
-                onClick={() => setChosenGame(g.code)}
+                onClick={() => {
+                  setError(null);
+                  setChosenGame(g.code);
+                }}
               >
                 {g.name}
               </button>
@@ -123,7 +145,7 @@ export function SetsPage() {
           <div role="search">
             <label className="field">
               <span>{t('catalog.search')}</span>
-              <input className="input" type="search" value={search} onChange={(e) => setSearch(e.target.value)} />
+              <input className="input" type="search" value={search} onChange={onSearchChange} />
             </label>
           </div>
           {results.data &&
@@ -147,6 +169,32 @@ export function SetsPage() {
             ))}
         </div>
       </section>
+
+      {confirming && (
+        <Dialog
+          className="dialog--confirm"
+          title={t('catalog.unfollowTitle', { code: confirming.code })}
+          onClose={() => setConfirming(null)}
+        >
+          <p>{t('catalog.unfollowKeepsCards')}</p>
+          <div className="dialog__actions">
+            <button type="button" className="btn ghost" onClick={() => setConfirming(null)}>
+              {t('common.cancel')}
+            </button>
+            <button
+              type="button"
+              className="btn danger"
+              disabled={busy}
+              onClick={() => {
+                applyToggle(confirming, false);
+                setConfirming(null);
+              }}
+            >
+              {t('catalog.unfollow')}
+            </button>
+          </div>
+        </Dialog>
+      )}
     </>
   );
 }

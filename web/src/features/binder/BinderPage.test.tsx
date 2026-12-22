@@ -1,0 +1,309 @@
+import { act, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { ME, mockApi, renderRoute, reply, type Handler } from '../../test-utils';
+import type { Holding, SetDetail } from '../../api/types';
+import { card, CARDS, DETAIL, holding } from './testData';
+
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+  localStorage.clear();
+});
+
+const SET_URL = `GET /api/catalog/sets/${DETAIL.id}`;
+const HOLDINGS_URL = `GET /api/collection/sets/${DETAIL.id}/holdings`;
+
+function mockBinder(set: Handler, holdings: Holding[] = []) {
+  return mockApi({
+    'GET /api/me': reply.json(ME),
+    [SET_URL]: set,
+    [HOLDINGS_URL]: reply.json(holdings),
+  });
+}
+
+const grid = () => screen.getByRole('list', { name: 'Cartes' });
+const tileNumbers = () => within(grid()).getAllByTestId('card-number').map((n) => n.textContent);
+
+describe("Classeur d'une extension", () => {
+  it('shows cards in natural order with name in user card language falling back to english and placeholder when no image', async () => {
+    mockBinder(reply.json(DETAIL));
+    renderRoute(`/extensions/${DETAIL.id}`);
+
+    expect(await screen.findByRole('heading', { level: 1, name: /Brumes du Marais/ })).toBeInTheDocument();
+    expect(screen.getByText('Prête')).toBeInTheDocument();
+    expect(screen.getByText('4 cartes')).toBeInTheDocument();
+
+    const tiles = within(grid()).getAllByRole('listitem');
+    expect(tileNumbers()).toEqual(['001', '002', '010', 'A01']);
+    expect(within(tiles[0]).getByText('Sentinelle Gardebrume')).toBeInTheDocument();
+    expect(within(tiles[1]).getByText('Mistwarden Archer')).toBeInTheDocument();
+    expect(within(tiles[0]).getByRole('img', { name: 'Sentinelle Gardebrume' })).toHaveAttribute(
+      'src',
+      '/api/catalog/images/yugioh/DEMO1/001.jpg',
+    );
+    expect(within(tiles[1]).queryByRole('img')).not.toBeInTheDocument();
+    expect(within(tiles[1]).getByTestId('card-placeholder')).toBeInTheDocument();
+  });
+
+  it('shows the placeholder for an image url outside our API', async () => {
+    mockBinder(
+      reply.json({
+        ...DETAIL,
+        cards: [
+          card('001', { en: 'Remote' }, undefined, { imageUrl: 'https://images.ygoprodeck.com/images/cards/1.jpg' }),
+          card('002', { en: 'Protocol relative' }, undefined, { imageUrl: '//evil.example/2.jpg' }),
+        ],
+      }),
+    );
+    renderRoute(`/extensions/${DETAIL.id}`);
+
+    await screen.findByRole('heading', { level: 1 });
+    expect(within(grid()).queryByRole('img')).not.toBeInTheDocument();
+    expect(within(grid()).getAllByTestId('card-placeholder')).toHaveLength(2);
+  });
+
+  it('card count uses the singular for one card', async () => {
+    mockBinder(reply.json({ ...DETAIL, cards: [CARDS[0]] }));
+    renderRoute(`/extensions/${DETAIL.id}`);
+
+    expect(await screen.findByText('1 carte')).toBeInTheDocument();
+  });
+
+  it('shows quantity badge and dims missing cards', async () => {
+    mockBinder(reply.json(DETAIL), [holding('001', 'C', 2), holding('001', 'C', 1, 'en'), holding('010', 'GR', 1)]);
+    renderRoute(`/extensions/${DETAIL.id}`);
+
+    await screen.findByRole('heading', { level: 1 });
+    expect(await within(grid()).findByText('×3')).toBeInTheDocument();
+    const tiles = within(grid()).getAllByRole('listitem');
+    expect(within(tiles[0]).getByText('×3')).toBeInTheDocument();
+    expect(within(tiles[0]).getByTestId('card-tile')).not.toHaveClass('tile--missing');
+    expect(within(tiles[0]).getByTestId('card-tile')).toHaveClass('fx-C');
+    expect(within(tiles[2]).getByText('×1')).toBeInTheDocument();
+    expect(within(tiles[2]).getByTestId('card-tile')).toHaveClass('fx-GR');
+
+    expect(within(tiles[1]).getByTestId('card-tile')).toHaveClass('tile--missing');
+    expect(within(tiles[1]).getByText('Manquante')).toBeInTheDocument();
+    expect(within(tiles[1]).queryByText(/^×/)).not.toBeInTheDocument();
+
+    // Mini tableau de bord : 2 cartes sur 4, 4 exemplaires, 2 doubles
+    const summary = screen.getByRole('group', { name: 'Progression' });
+    expect(within(summary).getByRole('img', { name: '50 % des cartes possédées' })).toBeInTheDocument();
+    expect(within(summary).getByText('2 / 4')).toBeInTheDocument();
+    expect(within(summary).getByText('Exemplaires').previousSibling).toHaveTextContent('4');
+    expect(within(summary).getByText('Doubles').previousSibling).toHaveTextContent('2');
+
+    // Compteurs des statuts
+    expect(screen.getByRole('button', { name: 'Possédées 2' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Manquantes 2' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Doubles 1' })).toBeInTheDocument();
+
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Manquantes 2' }));
+    expect(tileNumbers()).toEqual(['002', 'A01']);
+  });
+
+  it('shows a neutral state, not every card missing, while holdings load or fail', async () => {
+    let release: () => void = () => {};
+    const pending = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    mockApi({
+      'GET /api/me': reply.json(ME),
+      [SET_URL]: reply.json(DETAIL),
+      [HOLDINGS_URL]: async () => {
+        await pending;
+        return reply.json([holding('001', 'C', 1)]);
+      },
+    });
+    const first = renderRoute(`/extensions/${DETAIL.id}`);
+
+    await screen.findByRole('heading', { level: 1 });
+    const expectNeutral = () => {
+      expect(screen.queryByText('Manquante')).not.toBeInTheDocument();
+      expect(within(grid()).getAllByTestId('card-tile').some((tile) => tile.classList.contains('tile--missing'))).toBe(false);
+      expect(screen.queryByRole('img', { name: /des cartes possédées/ })).not.toBeInTheDocument();
+      expect(screen.queryByRole('group', { name: 'Progression par rareté' })).not.toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Manquantes' })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Commune' })).toBeInTheDocument();
+    };
+    expect(screen.getByText('Chargement de ta collection…')).toBeInTheDocument();
+    expectNeutral();
+
+    release();
+    expect(await screen.findByRole('img', { name: '25 % des cartes possédées' })).toBeInTheDocument();
+    expect(screen.getAllByText('Manquante')).toHaveLength(3);
+    first.unmount();
+
+    // Échec du chargement des possessions : message d'erreur, toujours sans compteurs à zéro.
+    mockApi({
+      'GET /api/me': reply.json(ME),
+      [SET_URL]: reply.json(DETAIL),
+      [HOLDINGS_URL]: reply.problem(500, 'internal_error'),
+    });
+    renderRoute(`/extensions/${DETAIL.id}`);
+    expect(await screen.findByRole('alert')).toHaveTextContent('Erreur du serveur. Réessaie plus tard.');
+    expect(screen.queryByText('Chargement de ta collection…')).not.toBeInTheDocument();
+    expectNeutral();
+  });
+
+  it('clicking a rarity bar filters by rarity in version view', async () => {
+    mockBinder(reply.json(DETAIL), [holding('001', 'SCR', 1)]);
+    renderRoute(`/extensions/${DETAIL.id}`);
+    const user = userEvent.setup();
+
+    await screen.findByRole('heading', { level: 1 });
+    const bars = screen.getByRole('group', { name: 'Progression par rareté' });
+    expect(await within(bars).findByText('1 / 1')).toBeInTheDocument();
+    await user.click(within(bars).getByRole('button', { name: /Secret Rare/ }));
+
+    expect(screen.getByRole('button', { name: 'Par version' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('button', { name: 'Secret Rare 1/1' })).toHaveAttribute('aria-pressed', 'true');
+    expect(tileNumbers()).toEqual(['001']);
+    expect(within(grid()).getByText('Secret')).toHaveClass('rarity--prestige');
+
+    await user.click(screen.getByRole('button', { name: 'Toutes raretés' }));
+    expect(tileNumbers()).toEqual(['001', '001', '002', '010', 'A01']);
+  });
+
+  it('filters by family with translated labels and by search', async () => {
+    mockBinder(reply.json(DETAIL));
+    renderRoute(`/extensions/${DETAIL.id}`);
+    const user = userEvent.setup();
+
+    await screen.findByRole('heading', { level: 1 });
+    const family = screen.getByRole('combobox', { name: 'Famille' });
+    expect(within(family).getAllByRole('option').map((o) => o.textContent)).toEqual([
+      'Toutes les familles',
+      'Monstre',
+      'Magie',
+      'relic',
+    ]);
+    await user.selectOptions(family, 'Magie');
+    expect(tileNumbers()).toEqual(['010']);
+    await user.selectOptions(family, 'Toutes les familles');
+
+    await user.type(screen.getByRole('searchbox', { name: 'Rechercher une carte (numéro ou nom)' }), 'DEMO1-002');
+    expect(tileNumbers()).toEqual(['002']);
+  });
+
+  it('polls every 5 s while queued or syncing', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const steps: SetDetail[] = [
+      { ...DETAIL, status: 'queued', cards: [] },
+      { ...DETAIL, status: 'syncing', cards: [] },
+      { ...DETAIL, cards: [CARDS[0]] },
+    ];
+    let served = 0;
+    const api = mockBinder(() => reply.json(steps[Math.min(served++, steps.length - 1)]));
+    renderRoute(`/extensions/${DETAIL.id}`);
+    const polls = () => api.called(SET_URL).length;
+
+    expect(await screen.findByText('En préparation')).toBeInTheDocument();
+    expect(polls()).toBe(1);
+
+    await act(() => vi.advanceTimersByTimeAsync(5000));
+    expect(await screen.findByText('Synchronisation…')).toBeInTheDocument();
+    expect(polls()).toBe(2);
+
+    await act(() => vi.advanceTimersByTimeAsync(5000));
+    expect(await screen.findByText('Prête')).toBeInTheDocument();
+    expect(polls()).toBe(3);
+
+    // Prête avec toutes ses images : on s'arrête.
+    await act(() => vi.advanceTimersByTimeAsync(15000));
+    expect(polls()).toBe(3);
+  });
+
+  it('keeps polling a ready set with missing images for two minutes at most', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const api = mockBinder(reply.json(DETAIL));
+    renderRoute(`/extensions/${DETAIL.id}`);
+    const polls = () => api.called(SET_URL).length;
+
+    expect(await screen.findByText('Prête')).toBeInTheDocument();
+    expect(polls()).toBe(1);
+
+    await act(() => vi.advanceTimersByTimeAsync(5000));
+    expect(polls()).toBe(2);
+
+    await act(() => vi.advanceTimersByTimeAsync(120000));
+    const afterWindow = polls();
+    expect(afterWindow).toBeGreaterThan(20);
+
+    await act(() => vi.advanceTimersByTimeAsync(30000));
+    expect(polls()).toBe(afterWindow);
+  });
+
+  it('image poll window starts when ready is first seen', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    let ready = false;
+    const api = mockBinder(() => reply.json(ready ? DETAIL : { ...DETAIL, status: 'queued', cards: [] }));
+    renderRoute(`/extensions/${DETAIL.id}`);
+    const polls = () => api.called(SET_URL).length;
+
+    expect(await screen.findByText('En préparation')).toBeInTheDocument();
+    await act(() => vi.advanceTimersByTimeAsync(150000));
+    ready = true;
+    await act(() => vi.advanceTimersByTimeAsync(5000));
+    expect(await screen.findByText('Prête')).toBeInTheDocument();
+
+    // Plus de 2 min après le montage, mais l'extension vient d'être vue prête avec des images manquantes.
+    const whenReady = polls();
+    await act(() => vi.advanceTimersByTimeAsync(5000));
+    expect(polls()).toBe(whenReady + 1);
+    await act(() => vi.advanceTimersByTimeAsync(60000));
+    expect(polls()).toBe(whenReady + 13);
+
+    await act(() => vi.advanceTimersByTimeAsync(120000));
+    const afterWindow = polls();
+    await act(() => vi.advanceTimersByTimeAsync(30000));
+    expect(polls()).toBe(afterWindow);
+  });
+
+  it('does not poll a ready set whose images are all there', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const api = mockBinder(reply.json({ ...DETAIL, cards: [CARDS[0]] }));
+    renderRoute(`/extensions/${DETAIL.id}`);
+
+    expect(await screen.findByText('Prête')).toBeInTheDocument();
+    await act(() => vi.advanceTimersByTimeAsync(15000));
+    expect(api.called(SET_URL)).toHaveLength(1);
+  });
+
+  it('prefs survive reload and broken localStorage', async () => {
+    mockBinder(reply.json(DETAIL), [holding('001', 'C', 1)]);
+    const first = renderRoute(`/extensions/${DETAIL.id}`);
+    const user = userEvent.setup();
+
+    await screen.findByRole('heading', { level: 1 });
+    await user.click(screen.getByRole('button', { name: 'Par version' }));
+    await user.click(screen.getByRole('button', { name: /^Possédées/ }));
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Tri' }), 'Nom');
+    first.unmount();
+
+    const second = renderRoute(`/extensions/${DETAIL.id}`);
+    await screen.findByRole('heading', { level: 1 });
+    expect(screen.getByRole('button', { name: 'Par version' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('button', { name: /^Possédées/ })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('combobox', { name: 'Tri' })).toHaveValue('name');
+    expect(await within(grid()).findByText('×1')).toBeInTheDocument();
+    expect(tileNumbers()).toEqual(['001']);
+    second.unmount();
+
+    // Stockage indisponible (navigation privée, quota) : la page s'affiche avec les valeurs par défaut et reste utilisable.
+    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+      throw new Error('denied');
+    });
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new Error('denied');
+    });
+    renderRoute(`/extensions/${DETAIL.id}`);
+    await screen.findByRole('heading', { level: 1 });
+    expect(screen.getByRole('button', { name: 'Par carte' })).toHaveAttribute('aria-pressed', 'true');
+    await user.click(screen.getByRole('button', { name: 'Par version' }));
+    expect(screen.getByRole('button', { name: 'Par version' })).toHaveAttribute('aria-pressed', 'true');
+    expect(tileNumbers()).toEqual(['001', '001', '002', '010', 'A01']);
+  });
+});

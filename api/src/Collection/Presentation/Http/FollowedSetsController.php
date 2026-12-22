@@ -11,6 +11,7 @@ use App\Collection\Application\Query\ListFollowedSets;
 use App\Shared\Application\CommandBus;
 use App\Shared\Application\CurrentUser;
 use App\Shared\Application\QueryBus;
+use App\Shared\Domain\Uuid;
 use App\Shared\Presentation\Http\Problem;
 use App\Shared\Presentation\Http\ProblemDoc;
 use App\Shared\Presentation\Http\RequestBody;
@@ -26,8 +27,6 @@ use Symfony\Component\Routing\Attribute\Route;
 #[ProblemDoc(401, 'Not signed in (unauthenticated).')]
 final readonly class FollowedSetsController
 {
-    private const UUID_PATTERN = '/\A[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\z/i';
-
     public function __construct(
         private CommandBus $commands,
         private QueryBus $queries,
@@ -63,7 +62,7 @@ final readonly class FollowedSetsController
         $this->followSetLimiter->create($this->currentUser->id())->consume()->ensureAccepted();
 
         $setId = RequestBody::fromRequest($request)->string('setId');
-        if (!$this->isUuid($setId)) {
+        if (!Uuid::isValid($setId)) {
             return Problem::violation('setId', 'invalid_set_id');
         }
 
@@ -79,17 +78,12 @@ final readonly class FollowedSetsController
     #[ProblemDoc(404, 'Malformed set id (not_found).')]
     public function unfollow(string $setId): Response
     {
-        if (!$this->isUuid($setId)) {
+        if (!Uuid::isValid($setId)) {
             return Problem::response(404, 'not_found', 'Not found.');
         }
 
         $this->commands->dispatch(new UnfollowSet($this->currentUser->id(), $setId));
 
         return new Response(status: Response::HTTP_NO_CONTENT);
-    }
-
-    private function isUuid(string $value): bool
-    {
-        return 1 === preg_match(self::UUID_PATTERN, $value);
     }
 }

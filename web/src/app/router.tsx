@@ -1,5 +1,4 @@
 import { createBrowserRouter, createMemoryRouter, type RouteObject } from 'react-router-dom';
-import { useTranslation } from 'react-i18next';
 import { AppShell } from './AppShell';
 import { RequireAdmin } from './RequireAdmin';
 import { RequireAuth } from './RequireAuth';
@@ -11,18 +10,9 @@ import { ForgotPasswordPage } from '../features/auth/ForgotPasswordPage';
 import { LoginPage } from '../features/auth/LoginPage';
 import { RegisterPage } from '../features/auth/RegisterPage';
 import { ResetPasswordPage } from '../features/auth/ResetPasswordPage';
-import { SetPage } from '../features/catalog/SetPage';
+import { BinderPage } from '../features/binder/BinderPage';
 import { SetsPage } from '../features/catalog/SetsPage';
-
-function HomePage() {
-  const { t } = useTranslation();
-  return (
-    <>
-      <h1>{t('home.title')}</h1>
-      <p>{t('home.soon')}</p>
-    </>
-  );
-}
+import { DashboardPage } from '../features/dashboard/DashboardPage';
 
 export const routes: RouteObject[] = [
   {
@@ -41,10 +31,10 @@ export const routes: RouteObject[] = [
       {
         element: <AppShell />,
         children: [
-          { path: '/', element: <HomePage /> },
+          { path: '/', element: <DashboardPage /> },
           { path: '/compte', element: <AccountPage /> },
           { path: '/extensions', element: <SetsPage /> },
-          { path: '/extensions/:setId', element: <SetPage /> },
+          { path: '/extensions/:setId', element: <BinderPage /> },
           {
             element: <RequireAdmin />,
             children: [{ path: '/admin/comptes', element: <AdminUsersPage /> }],

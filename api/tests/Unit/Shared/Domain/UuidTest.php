@@ -80,6 +80,18 @@ final class UuidTest extends TestCase
         SampleId::fromString($value);
     }
 
+    #[DataProvider('garbage')]
+    public function test_is_valid_rejects_garbage(string $value): void
+    {
+        self::assertFalse(SampleId::isValid($value));
+    }
+
+    public function test_is_valid_accepts_any_case(): void
+    {
+        self::assertTrue(SampleId::isValid('018F3C2A-1B2C-7D3E-8F4A-5B6C7D8E9F00'));
+        self::assertTrue(SampleId::isValid('018f3c2a-1b2c-7d3e-8f4a-5b6c7d8e9f00'));
+    }
+
     public function test_equality_compares_value(): void
     {
         $a = SampleId::fromString('018f3c2a-1b2c-7d3e-8f4a-5b6c7d8e9f00');

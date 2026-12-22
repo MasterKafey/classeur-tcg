@@ -8,17 +8,22 @@ import { createTestRouter } from './app/router';
 export interface MockReply {
   status?: number;
   body?: unknown;
-  problem?: { code: string; violations?: { field: string; code: string }[] };
+  problem?: { code: string; violations?: { field: string; code: string }[]; [key: string]: unknown };
 }
 
-export type Handler = MockReply | ((body: unknown) => MockReply);
+export type Handler = MockReply | ((body: unknown) => MockReply | Promise<MockReply>);
 
 export const reply = {
   json: (body: unknown, status = 200): MockReply => ({ status, body }),
   empty: (status = 204): MockReply => ({ status }),
-  problem: (status: number, code: string, violations: { field: string; code: string }[] = []): MockReply => ({
+  problem: (
+    status: number,
+    code: string,
+    violations: { field: string; code: string }[] = [],
+    extra: Record<string, unknown> = {},
+  ): MockReply => ({
     status,
-    problem: { code, violations },
+    problem: { code, violations, ...extra },
   }),
 };
 
@@ -47,7 +52,7 @@ export function mockApi(handlers: Record<string, Handler>) {
         headers: { 'Content-Type': 'application/problem+json' },
       });
     }
-    const r = typeof handler === 'function' ? handler(body) : handler;
+    const r = typeof handler === 'function' ? await handler(body) : handler;
     if (r.problem) {
       return new Response(JSON.stringify({ type: 'about:blank', title: r.problem.code, status: r.status, ...r.problem }), {
         status: r.status,

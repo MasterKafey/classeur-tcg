@@ -9,15 +9,17 @@ namespace App\Catalog\Domain;
  */
 final readonly class Rarity
 {
-    /** Bounds of the stored texts (catalog_rarity.label VARCHAR(80), short_label VARCHAR(16)). */
+    /** Bounds of the stored texts (catalog_rarity.label VARCHAR(80), short_label VARCHAR(16), quick_hint VARCHAR(32)). */
     public const LABEL_MAX_LENGTH = 80;
     public const SHORT_LABEL_MAX_LENGTH = 16;
+    public const QUICK_HINT_MAX_LENGTH = 32;
 
     /** Unknown rarities come after every known one. */
     public const UNKNOWN_SORT_ORDER = 900;
 
     /**
-     * @param string $quickAliases regular expression matched against quick-entry text
+     * @param string      $quickAliases regular expression matched against quick-entry text
+     * @param string|null $quickHint    what to type in quick entry for this rarity, none for a rarity created on the fly
      */
     public function __construct(
         public GameCode $game,
@@ -28,6 +30,7 @@ final readonly class Rarity
         public bool $prestige,
         public string $quickAliases,
         public string $ebayKeyword,
+        public ?string $quickHint,
     ) {
     }
 
@@ -52,6 +55,7 @@ final readonly class Rarity
             false,
             '',
             '',
+            null,
         );
     }
 }

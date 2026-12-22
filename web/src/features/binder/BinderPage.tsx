@@ -1,0 +1,216 @@
+import { useEffect, useId, useMemo, useRef, useState, type RefObject } from 'react';
+import { Link, useParams } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
+import { apiFetch } from '../../api/client';
+import { errorText } from '../../api/errors';
+import { CARD_LANGUAGES, type CardLanguage, type SetDetail } from '../../api/types';
+import { useSession } from '../auth/useSession';
+import { isPending, POLL_INTERVAL_MS } from '../catalog/useFollowedSets';
+import {
+  buildItems,
+  DEFAULT_PREFS,
+  families,
+  itemKey,
+  quantitiesByPrinting,
+  readStoredPrefs,
+  storePrefs,
+  summarize,
+  type BinderItem,
+  type BinderPrefs,
+} from './binderFilters';
+import { BinderGrid } from './BinderGrid';
+import { BinderHeader } from './BinderHeader';
+import { BinderToolbar } from './BinderToolbar';
+import { CardZoom } from './CardZoom';
+import { useHoldings } from './useHoldings';
+import { QuickEntryDialog } from './QuickEntryDialog';
+import './binder.css';
+
+/** Une fois l'extension vue prête, durée pendant laquelle on attend encore ses images manquantes. */
+export const MISSING_IMAGES_POLL_WINDOW_MS = 2 * 60 * 1000;
+
+/**
+ * Réinterrogée toutes les 5 s tant que l'extension est en file ou en synchronisation, puis, prête, tant qu'il manque
+ * des images (elles se téléchargent juste après), mais au plus deux minutes après la première réponse « prête ».
+ */
+function setPollInterval(data: SetDetail | undefined, readySince: RefObject<number | null>): number | false {
+  if (!data) {
+    return false;
+  }
+  if (isPending(data.status)) {
+    return POLL_INTERVAL_MS;
+  }
+  if (data.status !== 'ready') {
+    return false;
+  }
+  readySince.current ??= Date.now();
+  const missingImages = data.cards.some((card) => card.imageUrl === null);
+  return missingImages && Date.now() - readySince.current < MISSING_IMAGES_POLL_WINDOW_MS ? POLL_INTERVAL_MS : false;
+}
+
+function useBinderSet(setId: string) {
+  const readySince = useRef<number | null>(null);
+  return useQuery({
+    queryKey: ['catalog-set', setId],
+    queryFn: () => apiFetch<SetDetail>(`/api/catalog/sets/${encodeURIComponent(setId)}`),
+    refetchInterval: (query) => setPollInterval(query.state.data, readySince),
+  });
+}
+
+/** Classeur d'une extension : une page par extension, remise à zéro quand on change d'extension. */
+export function BinderPage() {
+  const { setId = '' } = useParams();
+  return <Binder key={setId} setId={setId} />;
+}
+
+function Binder({ setId }: { setId: string }) {
+  const { t } = useTranslation();
+  const { me } = useSession();
+  const set = useBinderSet(setId);
+  const holdings = useHoldings(setId);
+  const [prefs, setPrefs] = useState<BinderPrefs>(() => ({ ...DEFAULT_PREFS, ...readStoredPrefs() }));
+  const [quickEntryOpen, setQuickEntryOpen] = useState(false);
+  const [zoom, setZoom] = useState<{ item: BinderItem; index: number } | null>(null);
+  const focusAfterClose = useRef<string | null>(null);
+  const notReadyId = useId();
+
+  const data = set.data;
+  const cards = useMemo(() => data?.cards ?? [], [data]);
+  const owned = useMemo(() => holdings.data ?? [], [holdings.data]);
+  const language = me?.cardLanguage;
+  const view = useMemo(
+    () => buildItems(cards, owned, prefs, { setCode: data?.code ?? '', language }),
+    [cards, owned, prefs, data?.code, language],
+  );
+  const summary = useMemo(() => summarize(cards, owned), [cards, owned]);
+  const quantities = useMemo(() => quantitiesByPrinting(owned), [owned]);
+  const cardFamilies = useMemo(() => families(cards), [cards]);
+
+  // Fermé, le zoom rend le focus à la tuile de la carte affichée en dernier.
+  useEffect(() => {
+    const key = focusAfterClose.current;
+    if (zoom === null && key !== null) {
+      focusAfterClose.current = null;
+      document.querySelector<HTMLElement>(`[data-item-key="${CSS.escape(key)}"]`)?.focus();
+    }
+  }, [zoom]);
+
+  function update(patch: Partial<BinderPrefs>) {
+    const next = { ...prefs, ...patch };
+    setPrefs(next);
+    storePrefs(next);
+  }
+
+  const error = set.error ?? holdings.error;
+  // Tant que les possessions ne sont pas là (chargement ou échec), rien n'est affiché comme manquant ni compté à zéro.
+  const holdingsKnown = holdings.data !== undefined;
+  const holdingsState = holdingsKnown ? 'ready' : holdings.isError ? 'unavailable' : 'loading';
+  const ready = data?.status === 'ready' && cards.length > 0;
+  const cardLanguage: CardLanguage = CARD_LANGUAGES.find((code) => code === language) ?? 'en';
+
+  /** Déplace le zoom dans les éléments filtrés (circulaire) ; si l'élément affiché a disparu des filtres, repart de sa place. */
+  function moveZoom(step: 1 | -1) {
+    const count = view.items.length;
+    if (!zoom || count === 0) {
+      return;
+    }
+    const found = view.items.findIndex((item) => itemKey(item) === itemKey(zoom.item));
+    const index =
+      found === -1
+        ? step > 0
+          ? Math.min(zoom.index, count - 1)
+          : (zoom.index - 1 + count) % count
+        : (found + step + count) % count;
+    setZoom({ item: view.items[index], index });
+  }
+
+  return (
+    <div className="binder">
+      <p className="note">
+        <Link to="/extensions">{t('catalog.back')}</Link>
+      </p>
+      {error && (
+        <p className="form-err" role="alert">
+          {errorText(t, error)}
+        </p>
+      )}
+      {data && (
+        <>
+          <BinderHeader
+            set={data}
+            summary={summary}
+            rarities={view.rarities}
+            onSelectRarity={(rarity) => update({ rarity, group: 'version', status: 'all' })}
+            holdings={holdingsState}
+            actions={
+              <>
+                <button
+                  type="button"
+                  className="btn primary"
+                  disabled={!ready}
+                  aria-describedby={ready ? undefined : notReadyId}
+                  onClick={() => setQuickEntryOpen(true)}
+                >
+                  {t('quickEntry.open')}
+                </button>
+                {!ready && (
+                  <span id={notReadyId} className="note">
+                    {t('quickEntry.notReady')}
+                  </span>
+                )}
+              </>
+            }
+          />
+          {cards.length === 0 ? (
+            <p className="note">{t('catalog.noCards')}</p>
+          ) : (
+            <>
+              <BinderToolbar
+                game={data.game}
+                prefs={prefs}
+                statusCounts={holdingsKnown ? view.statusCounts : null}
+                rarities={view.rarities}
+                families={cardFamilies}
+                onChange={update}
+              />
+              {view.items.length === 0 && <p className="note binder-empty">{t('binder.noMatch')}</p>}
+              <BinderGrid
+                items={view.items}
+                group={prefs.group}
+                quantities={quantities}
+                language={language}
+                onOpen={(item, index) => setZoom({ item, index })}
+                holdingsKnown={holdingsKnown}
+              />
+            </>
+          )}
+          {zoom && (
+            <CardZoom
+              card={zoom.item.card}
+              game={data.game}
+              setId={setId}
+              holdings={owned}
+              language={cardLanguage}
+              count={view.items.length}
+              onPrevious={() => moveZoom(-1)}
+              onNext={() => moveZoom(1)}
+              onClose={() => {
+                focusAfterClose.current = itemKey(zoom.item);
+                setZoom(null);
+              }}
+            />
+          )}
+          {quickEntryOpen && ready && (
+            <QuickEntryDialog
+              set={data}
+              rarities={view.rarities}
+              defaultLanguage={cardLanguage}
+              onClose={() => setQuickEntryOpen(false)}
+            />
+          )}
+        </>
+      )}
+    </div>
+  );
+}

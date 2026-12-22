@@ -1,0 +1,85 @@
+import { useId } from 'react';
+import { useTranslation } from 'react-i18next';
+import { errorText } from '../../api/errors';
+import type { BatchView } from '../../api/types';
+import { rarityClass } from './binderFilters';
+import { useBatches } from './useBatches';
+import { useUndoBatch } from './useCollectionMutations';
+
+/** Mouvements résumés dans une ligne de l'historique. */
+const SHOWN_MOVEMENTS = 4;
+
+const signed = (n: number) => (n > 0 ? `+${n}` : n < 0 ? `−${-n}` : '0');
+
+function formatTime(iso: string): string {
+  const date = new Date(iso);
+  return Number.isNaN(date.getTime())
+    ? ''
+    : date.toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+}
+
+/** Historique des derniers lots, avec « Annuler » sur ceux qui peuvent l'être (ni annulés, ni eux-mêmes des annulations). */
+export function BatchHistory() {
+  const { t } = useTranslation();
+  const batches = useBatches();
+  const { undoBatch, pending } = useUndoBatch();
+  const titleId = useId();
+
+  return (
+    <section className="qe-history" aria-labelledby={titleId}>
+      <h3 id={titleId}>{t('history.title')}</h3>
+      {batches.error && (
+        <p className="form-err" role="alert">
+          {errorText(t, batches.error)}
+        </p>
+      )}
+      {batches.data && batches.data.length === 0 && <p className="note">{t('history.empty')}</p>}
+      {batches.data && batches.data.length > 0 && (
+        <ul className="qe-history__list" aria-labelledby={titleId}>
+          {batches.data.map((batch) => (
+            <BatchRow key={batch.id} batch={batch} disabled={pending} onUndo={() => void undoBatch(batch)} />
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+function BatchRow({ batch, disabled, onUndo }: { batch: BatchView; disabled: boolean; onUndo(): void }) {
+  const { t } = useTranslation();
+  const undone = batch.undoneAt !== null;
+  const undoable = !undone && batch.kind !== 'undo';
+  const kind = t(`history.kind.${batch.kind}`);
+  const shown = batch.movements.slice(0, SHOWN_MOVEMENTS);
+  const hidden = batch.movements.length - shown.length;
+
+  return (
+    <li className={undone ? 'qe-batch qe-batch--undone' : 'qe-batch'}>
+      <b className="qe-batch__total">{signed(batch.totalApplied)}</b>
+      <div className="qe-batch__main">
+        <span className="qe-batch__title">{batch.set ? `${kind} · ${batch.set.code}` : kind}</span>
+        <span className="qe-batch__moves">
+          {shown.map((movement, index) => (
+            <span key={`${movement.printingId}:${movement.language}:${index}`} className={`r-${rarityClass(movement.rarityCode)}`}>
+              {t('history.movement', {
+                number: movement.number,
+                rarity: movement.rarityShortLabel,
+                delta: signed(movement.appliedDelta),
+              })}
+            </span>
+          ))}
+          {hidden > 0 && <span>{t('history.more', { count: hidden })}</span>}
+        </span>
+        <time className="note" dateTime={batch.createdAt}>
+          {formatTime(batch.createdAt)}
+        </time>
+      </div>
+      {undone && <span className="badge qe-batch__state">{t('history.undone')}</span>}
+      {undoable && (
+        <button type="button" className="btn ghost qe-batch__undo" disabled={disabled} onClick={onUndo}>
+          {t('collection.undo')}
+        </button>
+      )}
+    </li>
+  );
+}
