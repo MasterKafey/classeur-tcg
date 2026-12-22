@@ -27,6 +27,10 @@ final readonly class GdImageConverter implements ImageConverter
         if (false === $info || !\in_array($info[2], [\IMAGETYPE_PNG, \IMAGETYPE_JPEG], true) || $info[0] < 1 || $info[1] < 1 || $info[0] * $info[1] > self::MAX_PIXELS) {
             throw new ImageUnavailable('not a readable PNG or JPEG');
         }
+        if (!self::fitsInMemory($info[0] * $info[1])) {
+            // gd allocates about 4 bytes per pixel (twice while decoding): running out of memory would kill the whole worker
+            throw new ImageUnavailable('not enough memory to decode the image');
+        }
         $source = @imagecreatefromstring($bytes);
         if (false === $source) {
             throw new ImageUnavailable('image could not be decoded');
@@ -54,5 +58,22 @@ final readonly class GdImageConverter implements ImageConverter
         }
 
         return $jpeg;
+    }
+
+    private static function fitsInMemory(int $pixels): bool
+    {
+        $limit = trim((string) \ini_get('memory_limit'));
+        if ('' === $limit || '-1' === $limit) {
+            return true;
+        }
+        $bytes = (int) $limit;
+        $bytes *= match (strtoupper(substr($limit, -1))) {
+            'G' => 1024 ** 3,
+            'M' => 1024 ** 2,
+            'K' => 1024,
+            default => 1,
+        };
+
+        return memory_get_usage() + $pixels * 8 < $bytes;
     }
 }

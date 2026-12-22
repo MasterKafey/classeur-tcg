@@ -61,6 +61,20 @@ final class GdImageConverterTest extends TestCase
         (new GdImageConverter())->toJpeg(self::png(10, 10), 0);
     }
 
+    public function test_an_image_that_would_exhaust_the_memory_limit_is_refused_instead_of_killing_the_process(): void
+    {
+        $png = self::png(2000, 2000);
+        $previous = \ini_get('memory_limit');
+        ini_set('memory_limit', (string) (memory_get_usage() + 20 * 1024 * 1024));
+        try {
+            $this->expectException(ImageUnavailable::class);
+            $this->expectExceptionMessage('memory');
+            (new GdImageConverter())->toJpeg($png, 420);
+        } finally {
+            ini_set('memory_limit', (string) $previous);
+        }
+    }
+
     public function test_an_image_beyond_eight_million_pixels_is_refused(): void
     {
         $this->expectException(ImageUnavailable::class);
