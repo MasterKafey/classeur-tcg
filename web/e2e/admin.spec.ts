@@ -73,10 +73,11 @@ test('l\'administrateur cherche DEMO1 au catalogue, ouvre « Cotes » et voit le
   const account = { email: `e2e-admin-cotes-${run}@exemple.fr`, displayName: `Admin cotes ${run}`, password };
 
   await registerAndLogin(page, account);
-  grantAdmin(account.email);
-  // Les versions n'existent qu'une fois le contenu de DEMO1 chargé : le compte suit l'extension
+  // Les versions n'existent qu'une fois le contenu de DEMO1 chargé : le compte suit l'extension, avant sa promotion
+  // (le serveur ferme la session dont les rôles ont changé)
   await followDemo1UntilReady(page);
   try {
+    grantAdmin(account.email);
     await logOutAndIn(page, account);
     await page.getByRole('link', { name: 'Administration' }).click();
     await page.getByRole('link', { name: 'Catalogue' }).click();

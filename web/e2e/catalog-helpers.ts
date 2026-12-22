@@ -113,7 +113,7 @@ export function refreshPrices(game = 'yugioh'): void {
 
 /**
  * Promeut un compte déjà confirmé administrateur par la console (`app:user:grant-admin`), comme global-setup lance ses
- * commandes. La session ouverte avant la promotion ne voit pas le rôle : voir `logOutAndIn`.
+ * commandes. Le serveur ferme alors la session ouverte avant la promotion (rôles changés) : voir `logOutAndIn`.
  */
 export function grantAdmin(email: string): void {
   const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
