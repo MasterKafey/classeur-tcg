@@ -2,6 +2,8 @@ import { useState, type FormEvent } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { apiFetch } from '../../api/client';
+import { Loading } from '../../components/loading/Loading';
+import { TableSkeleton } from '../../components/loading/Skeleton';
 import { errorText } from '../../api/errors';
 import type { UserPage, UserView } from '../../api/types';
 import { ConfirmButton } from '../../components/ConfirmButton';
@@ -87,6 +89,13 @@ export function AdminUsersPage() {
         </p>
       )}
 
+      {users.isPending && !users.error && (
+        <section className="card">
+          <Loading label={t('app.loading')}>
+            <TableSkeleton columns={5} />
+          </Loading>
+        </section>
+      )}
       {data && (
         <section className="card">
           <p className="note">{t('admin.total', { count: data.total })}</p>

@@ -1,6 +1,8 @@
 import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { CardLanguage } from '../../api/types';
+import { Loading } from '../../components/loading/Loading';
+import { Skeleton, SkeletonText } from '../../components/loading/Skeleton';
 import { LineChart } from '../../components/LineChart';
 import { formatCents, formatDay } from '../../lib/money';
 import { usePriceHistory, usePrintingLinks, type PriceView } from './usePrices';
@@ -26,7 +28,10 @@ export function PricePanel({ printingId, language }: PricePanelProps) {
         {t('pricing.title')}
       </h3>
       {history.isPending ? (
-        <p className="note">{t('pricing.loading')}</p>
+        <Loading label={t('pricing.loading')}>
+          <SkeletonText lines={3} lastWidth="40%" />
+          <Skeleton variant="block" width="100%" height={120} />
+        </Loading>
       ) : history.isError ? (
         <p className="form-err" role="alert">
           {t('pricing.error')}

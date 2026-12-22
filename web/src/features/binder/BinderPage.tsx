@@ -5,6 +5,8 @@ import { useTranslation } from 'react-i18next';
 import { apiFetch } from '../../api/client';
 import { errorText } from '../../api/errors';
 import { CARD_LANGUAGES, type CardLanguage, type Holding, type SetDetail } from '../../api/types';
+import { Loading } from '../../components/loading/Loading';
+import { CardSkeletonGrid, Skeleton } from '../../components/loading/Skeleton';
 import { useSession } from '../auth/useSession';
 import { useSetPrices, type PriceView } from '../pricing/usePrices';
 import { isPending, POLL_INTERVAL_MS } from '../catalog/useFollowedSets';
@@ -179,6 +181,12 @@ function Binder({ setId }: { setId: string }) {
         <p className="form-err" role="alert">
           {errorText(t, error)}
         </p>
+      )}
+      {set.isPending && !set.error && (
+        <Loading label={t('app.loading')}>
+          <Skeleton variant="line" width="40%" height={28} />
+          <CardSkeletonGrid count={12} game="yugioh" />
+        </Loading>
       )}
       {data && (
         <>

@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ApiError } from '../../api/client';
+import { Loading } from '../../components/loading/Loading';
+import { TableSkeleton } from '../../components/loading/Skeleton';
 import { errorText } from '../../api/errors';
 import {
   useAdminCorrections,
@@ -121,6 +123,13 @@ export function AdminCorrectionsPage() {
         </p>
       )}
 
+      {corrections.isPending && !corrections.error && (
+        <section className="card">
+          <Loading label={t('app.loading')}>
+            <TableSkeleton columns={8} />
+          </Loading>
+        </section>
+      )}
       {data && (
         <section className="card">
           <p className="note">{t('admin.corrections.total', { count: data.total })}</p>

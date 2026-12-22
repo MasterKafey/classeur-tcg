@@ -23,6 +23,11 @@
   to { background-position: -50% 0 }
 }
 
+/* Binder tile image: invisible over the slot while it loads, then a 200 ms fade-in. */
+.binder .tile:has(img.tile__img--loading) { background: var(--slot) }
+.binder .tile.tile--real img.tile__img--loading { opacity: 0 }
+.binder .tile img.tile__img--loaded { transition: opacity .2s ease-out }
+
 /* Spinner (decorative) */
 .spinner {
   display: inline-block; flex: none; border-radius: 50%; vertical-align: middle;
@@ -99,6 +104,7 @@
 /* Reduced motion: everything is still; skeletons become plain --slot shapes. */
 @media (prefers-reduced-motion: reduce) {
   .skeleton { animation: none; background-image: none }
+  .binder .tile img.tile__img--loaded { transition: none }
   .spinner { animation: none }
   .splash__stage { animation: none }
   .splash__flip { animation: none }

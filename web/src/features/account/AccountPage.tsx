@@ -6,6 +6,8 @@ import { apiFetch } from '../../api/client';
 import { errorText, fieldError, generalError } from '../../api/errors';
 import { CARD_LANGUAGES, type Me } from '../../api/types';
 import { Field } from '../../components/Field';
+import { Loading } from '../../components/loading/Loading';
+import { SkeletonText } from '../../components/loading/Skeleton';
 import { useGuarded } from '../../hooks/useGuarded';
 import { useMyNameCorrections } from '../binder/useNameCorrections';
 import { ME_KEY, useSession } from '../auth/useSession';
@@ -150,7 +152,11 @@ function CorrectionsSection() {
           {errorText(t, error)}
         </p>
       )}
-      {!data && error == null && <p className="note">{t('app.loading')}</p>}
+      {!data && error == null && (
+        <Loading label={t('app.loading')}>
+          <SkeletonText lines={3} />
+        </Loading>
+      )}
       {data && data.length === 0 && <p className="note">{t('correction.none')}</p>}
       {data && data.length > 0 && (
         <ul className="stack">

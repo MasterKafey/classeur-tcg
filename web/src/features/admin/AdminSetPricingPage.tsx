@@ -1,6 +1,8 @@
 import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useParams } from 'react-router-dom';
+import { Loading } from '../../components/loading/Loading';
+import { TableSkeleton } from '../../components/loading/Skeleton';
 import { errorText } from '../../api/errors';
 import {
   useExpansionProducts,
@@ -127,6 +129,13 @@ export function AdminSetPricingPage() {
         </p>
       )}
 
+      {pricing.isPending && !pricing.error && (
+        <section className="card">
+          <Loading label={t('app.loading')}>
+            <TableSkeleton columns={7} />
+          </Loading>
+        </section>
+      )}
       {data && (
         <>
           <section className="card">

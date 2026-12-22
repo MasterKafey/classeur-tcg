@@ -2,6 +2,8 @@ import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { errorText } from '../../api/errors';
 import type { FollowedSet, SetProgress, SetValue } from '../../api/types';
+import { Loading } from '../../components/loading/Loading';
+import { Skeleton } from '../../components/loading/Skeleton';
 import { formatCents } from '../../lib/money';
 import { ProgressRing } from '../binder/ProgressRing';
 import { SetStatusBadge } from '../catalog/SetStatusBadge';
@@ -30,7 +32,9 @@ function SetCard({ set, progress, value, progressLoading }: SetCardProps) {
           <span className="set-row__name">{set.name}</span>
         </span>
         <SetStatusBadge status={set.status} />
-        {!progress && progressLoading && <div className="dash-set__body dash-set__reserve" data-testid="progress-reserve" aria-hidden="true" />}
+        {!progress && progressLoading && <div className="dash-set__body dash-set__reserve" data-testid="progress-reserve" aria-hidden="true">
+            <Skeleton variant="block" width="100%" height={92} />
+          </div>}
         {progress && (
           <div className="dash-set__body">
             <ProgressRing value={progress.ownedCards} total={progress.cardCount} />
@@ -83,9 +87,18 @@ export function DashboardPage() {
         </p>
       )}
       {followedSets.isPending && (
-        <p className="note" role="status">
-          {t('app.loading')}
-        </p>
+        <Loading label={t('app.loading')}>
+          <ul className="dash-grid">
+            {Array.from({ length: 3 }, (_, index) => (
+              <li key={index} className="dash-set card">
+                <div className="dash-set__link">
+                  <Skeleton variant="line" width="70%" height={16} />
+                  <Skeleton variant="block" width="100%" height={92} />
+                </div>
+              </li>
+            ))}
+          </ul>
+        </Loading>
       )}
       {followedSets.data &&
         (followedSets.data.length === 0 ? (

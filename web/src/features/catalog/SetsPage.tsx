@@ -4,6 +4,8 @@ import { useTranslation } from 'react-i18next';
 import { errorText } from '../../api/errors';
 import type { SetSummary } from '../../api/types';
 import { Dialog } from '../../components/Dialog';
+import { Loading } from '../../components/loading/Loading';
+import { SetRowsSkeleton } from '../../components/loading/Skeleton';
 import { useGuarded } from '../../hooks/useGuarded';
 import { formatReleaseDate } from './format';
 import { SetStatusBadge } from './SetStatusBadge';
@@ -108,6 +110,11 @@ export function SetsPage() {
 
       <section className="card stack" aria-labelledby={`${ids}-followed`}>
         <h2 id={`${ids}-followed`}>{t('catalog.followed')}</h2>
+        {followedSets.isPending && !followedSets.error && (
+          <Loading label={t('app.loading')}>
+            <SetRowsSkeleton rows={2} />
+          </Loading>
+        )}
         {followedSets.data &&
           (followedSets.data.length === 0 ? (
             <p className="note">{t('catalog.noneFollowed')}</p>
@@ -150,6 +157,11 @@ export function SetsPage() {
               <input className="input" type="search" value={search} onChange={onSearchChange} />
             </label>
           </div>
+          {(games.isPending || (game !== undefined && results.isPending)) && !games.error && !results.error && (
+            <Loading label={t('app.loading')}>
+              <SetRowsSkeleton />
+            </Loading>
+          )}
           {results.data &&
             (results.data.length === 0 ? (
               <p className="note">{t('catalog.noResults')}</p>

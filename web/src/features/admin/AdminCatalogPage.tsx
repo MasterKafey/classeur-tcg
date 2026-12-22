@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useSearchParams } from 'react-router-dom';
+import { Loading } from '../../components/loading/Loading';
+import { TableSkeleton } from '../../components/loading/Skeleton';
 import { errorText } from '../../api/errors';
 import { SetStatusBadge } from '../catalog/SetStatusBadge';
 import { formatReleaseDate } from '../catalog/format';
@@ -135,6 +137,11 @@ export function AdminCatalogPage() {
           <span>{t('admin.catalog.search')}</span>
           <input className="input" type="search" value={search} onChange={(e) => setSearch(e.target.value)} />
         </label>
+        {(games.isPending || (game !== undefined && sets.isPending)) && !error && (
+          <Loading label={t('app.loading')}>
+            <TableSkeleton columns={8} />
+          </Loading>
+        )}
         {sets.data &&
           (sets.data.length === 0 ? (
             <p>{t('admin.catalog.empty')}</p>

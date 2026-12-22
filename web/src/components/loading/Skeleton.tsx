@@ -62,3 +62,44 @@ export function CardSkeletonGrid({ count, game }: CardSkeletonGridProps) {
     </ul>
   );
 }
+
+interface TableSkeletonProps {
+  rows?: number;
+  columns: number;
+}
+
+/** Placeholder rows for an admin table (no header: the real one is not known to be needed yet). */
+export function TableSkeleton({ rows = 5, columns }: TableSkeletonProps) {
+  return (
+    <div className="table-wrap" aria-hidden="true">
+      <table className="users">
+        <tbody>
+          {Array.from({ length: rows }, (_, row) => (
+            <tr key={row}>
+              {Array.from({ length: columns }, (_, column) => (
+                <td key={column}>
+                  <Skeleton variant="line" width={column === 0 ? '70%' : '90%'} />
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+/** Placeholder rows for a set list (code and name, meta, button). */
+export function SetRowsSkeleton({ rows = 4 }: { rows?: number }) {
+  return (
+    <ul className="set-list set-row-skeleton" aria-hidden="true">
+      {Array.from({ length: rows }, (_, index) => (
+        <li key={index} className="set-row">
+          <Skeleton variant="line" width={180} height={14} />
+          <Skeleton variant="line" width={90} />
+          <Skeleton variant="block" width={96} height={34} />
+        </li>
+      ))}
+    </ul>
+  );
+}

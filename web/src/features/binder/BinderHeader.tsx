@@ -1,6 +1,8 @@
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { SetDetail } from '../../api/types';
+import { Loading } from '../../components/loading/Loading';
+import { Skeleton } from '../../components/loading/Skeleton';
 import { formatCents, formatDay } from '../../lib/money';
 import { formatReleaseDate } from '../catalog/format';
 import { SetStatusBadge } from '../catalog/SetStatusBadge';
@@ -47,9 +49,17 @@ export function BinderHeader({
         <span className="note">{t('catalog.cardCount', { count: set.cards.length })}</span>
       </div>
       {set.cards.length > 0 && holdings === 'loading' && (
-        <p className="card note" role="status">
-          {t('binder.loadingHoldings')}
-        </p>
+        <div className="card">
+          <Loading label={t('binder.loadingHoldings')}>
+            <div className="binder-dash__main">
+              <Skeleton variant="block" width={64} height={64} />
+              <div className="binder-dash__stats">
+                <Skeleton variant="line" width={120} height={16} />
+                <Skeleton variant="line" width={90} height={16} />
+              </div>
+            </div>
+          </Loading>
+        </div>
       )}
       {set.cards.length > 0 && holdings === 'ready' && (
         <div className="binder-dash card">
