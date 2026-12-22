@@ -89,7 +89,7 @@ final readonly class GetShowcaseHandler implements QueryHandler
     {
         return [null === $a['price'], -($a['price'] ?? 0), -$a['display']->raritySortOrder]
                 <=> [null === $b['price'], -($b['price'] ?? 0), -$b['display']->raritySortOrder]
-            ?: strnatcmp($a['display']->number, $b['display']->number)
+            ?: strcmp($a['display']->number, $b['display']->number)
             ?: strcmp($a['display']->printingId, $b['display']->printingId);
     }
 }

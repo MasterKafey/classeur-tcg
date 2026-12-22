@@ -72,6 +72,14 @@ final class GetShowcaseHandlerTest extends TestCase
         self::assertSame(['p3', 'p5', 'p1'], $this->ids($this->showcase(self::ALICE)));
     }
 
+    public function test_numbers_are_compared_as_text(): void
+    {
+        $this->printing('p1', 'c1', '9', 'C', 10, 'a.jpg', null, 1);
+        $this->printing('p2', 'c2', '10', 'C', 10, 'b.jpg', null, 1);
+
+        self::assertSame(['p2', 'p1'], $this->ids($this->showcase(self::ALICE)));
+    }
+
     public function test_ignores_printings_without_image_and_zero_quantity(): void
     {
         $this->printing('p1', 'c1', '001', 'C', 10, null, 900, 1);
