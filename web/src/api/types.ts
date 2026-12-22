@@ -24,3 +24,6 @@ export type QuickEntryRejection = QuickEntryResult['rejected'][number];
 export type BatchView = components['schemas']['BatchView'];
 export type CardLanguage = (typeof CARD_LANGUAGES)[number];
 export type SetProgress = components['schemas']['SetProgressView'];
+export type CollectionValue = components['schemas']['CollectionValueView'];
+export type SetValue = CollectionValue['sets'][number];
+export type ValuePoint = components['schemas']['ValuePoint'];

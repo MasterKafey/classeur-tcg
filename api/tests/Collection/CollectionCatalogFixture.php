@@ -53,6 +53,6 @@ final class CollectionCatalogFixture
 
     private static function printing(string $id, string $cardId, string $setId, string $setCode, string $number, string $rarity, string $finish): PrintingView
     {
-        return new PrintingView($id, $cardId, $setId, 'yugioh', $setCode, 'Set '.$setCode, $number, ['en' => 'Card '.$number], $rarity, 'Rarity '.$rarity, $rarity, $finish);
+        return new PrintingView($id, $cardId, $setId, 'yugioh', $setCode, 'Set '.$setCode, $number, ['en' => 'Card '.$number], $rarity, 'Rarity '.$rarity, $rarity, $finish, 0);
     }
 }

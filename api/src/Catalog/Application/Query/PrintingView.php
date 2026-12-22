@@ -12,8 +12,9 @@ use App\Catalog\Domain\PrintingDetails;
 final readonly class PrintingView
 {
     /**
-     * @param array<string, string> $cardNames language => name
-     * @param string                $finish    normal | foil
+     * @param array<string, string> $cardNames       language => name
+     * @param string                $finish          normal | foil
+     * @param int                   $raritySortOrder order of the rarity inside its game (lowest first)
      */
     public function __construct(
         public string $printingId,
@@ -28,6 +29,7 @@ final readonly class PrintingView
         public string $rarityLabel,
         public string $rarityShortLabel,
         public string $finish,
+        public int $raritySortOrder,
     ) {
     }
 
@@ -46,6 +48,7 @@ final readonly class PrintingView
             $details->rarityLabel,
             $details->rarityShortLabel,
             $details->finish->value,
+            $details->raritySortOrder,
         );
     }
 }

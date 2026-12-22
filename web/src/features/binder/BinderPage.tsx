@@ -4,8 +4,9 @@ import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { apiFetch } from '../../api/client';
 import { errorText } from '../../api/errors';
-import { CARD_LANGUAGES, type CardLanguage, type SetDetail } from '../../api/types';
+import { CARD_LANGUAGES, type CardLanguage, type Holding, type SetDetail } from '../../api/types';
 import { useSession } from '../auth/useSession';
+import { useSetPrices, type PriceView } from '../pricing/usePrices';
 import { isPending, POLL_INTERVAL_MS } from '../catalog/useFollowedSets';
 import {
   buildItems,
@@ -58,6 +59,27 @@ function useBinderSet(setId: string) {
   });
 }
 
+/**
+ * Valeur des possessions : Σ quantité (toutes langues, une cote ne distingue pas la langue) × cote de référence.
+ * Une version sans cote compte pour 0 ; null quand aucune version possédée n'a de cote (extension sans cote, cotes
+ * illisibles, ou seulement des versions non cotées), comme la carte du tableau de bord (au moins un exemplaire coté).
+ */
+function ownedValue(owned: Holding[], prices: Record<string, PriceView> | undefined, priceDate: string | null): number | null {
+  if (!prices || priceDate === null) {
+    return null;
+  }
+  let total = 0;
+  let priced = false;
+  for (const holding of owned) {
+    const reference = prices[holding.printingId]?.reference;
+    if (reference !== undefined && reference !== null) {
+      priced = true;
+      total += holding.quantity * reference;
+    }
+  }
+  return priced ? total : null;
+}
+
 /** Classeur d'une extension : une page par extension, remise à zéro quand on change d'extension. */
 export function BinderPage() {
   const { setId = '' } = useParams();
@@ -69,6 +91,7 @@ function Binder({ setId }: { setId: string }) {
   const { me } = useSession();
   const set = useBinderSet(setId);
   const holdings = useHoldings(setId);
+  const prices = useSetPrices(setId);
   const [prefs, setPrefs] = useState<BinderPrefs>(() => ({ ...DEFAULT_PREFS, ...readStoredPrefs() }));
   const [quickEntryOpen, setQuickEntryOpen] = useState(false);
   const [zoom, setZoom] = useState<{ item: BinderItem; index: number } | null>(null);
@@ -86,6 +109,9 @@ function Binder({ setId }: { setId: string }) {
   const summary = useMemo(() => summarize(cards, owned), [cards, owned]);
   const quantities = useMemo(() => quantitiesByPrinting(owned), [owned]);
   const cardFamilies = useMemo(() => families(cards), [cards]);
+  const priceMap = prices.data?.prices;
+  const priceDate = prices.data?.priceDate ?? null;
+  const value = useMemo(() => ({ cents: ownedValue(owned, priceMap, priceDate), priceDate }), [owned, priceMap, priceDate]);
 
   // Fermé, le zoom rend le focus à la tuile de la carte affichée en dernier.
   useEffect(() => {
@@ -143,6 +169,7 @@ function Binder({ setId }: { setId: string }) {
             rarities={view.rarities}
             onSelectRarity={(rarity) => update({ rarity, group: 'version', status: 'all' })}
             holdings={holdingsState}
+            value={value}
             actions={
               <>
                 <button
@@ -191,6 +218,7 @@ function Binder({ setId }: { setId: string }) {
               game={data.game}
               setId={setId}
               holdings={owned}
+              prices={priceMap}
               language={cardLanguage}
               count={view.items.length}
               onPrevious={() => moveZoom(-1)}

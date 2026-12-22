@@ -158,6 +158,28 @@ trait HoldingRepositoryContract
         self::assertSame([], $repository->progress(self::HOLDING_USER_A, []));
     }
 
+    public function test_quantities_by_printing_sum_the_languages_and_keep_positive_quantities_of_that_user(): void
+    {
+        $repository = $this->holdings();
+        $repository->save(
+            $this->holding(self::HOLDING_USER_A, self::PRINTING_1, Language::French, self::CARD_1, self::HOLDING_SET_1, 3),
+            $this->holding(self::HOLDING_USER_A, self::PRINTING_1, Language::English, self::CARD_1, self::HOLDING_SET_1, 2),
+            $this->holding(self::HOLDING_USER_A, self::PRINTING_2, Language::French, self::CARD_2, self::HOLDING_SET_1, 0),
+            $this->holding(self::HOLDING_USER_A, self::PRINTING_4, Language::French, self::CARD_4, self::HOLDING_SET_2, 5),
+            $this->holding(self::HOLDING_USER_B, self::PRINTING_3, Language::French, self::CARD_3, self::HOLDING_SET_1, 9),
+        );
+
+        $all = $repository->quantitiesByPrinting(strtoupper(self::HOLDING_USER_A), null);
+        $ofSet = $repository->quantitiesByPrinting(self::HOLDING_USER_A, strtoupper(self::HOLDING_SET_2));
+
+        self::assertEquals([
+            self::PRINTING_1 => ['setId' => self::HOLDING_SET_1, 'quantity' => 5],
+            self::PRINTING_4 => ['setId' => self::HOLDING_SET_2, 'quantity' => 5],
+        ], $all);
+        self::assertEquals([self::PRINTING_4 => ['setId' => self::HOLDING_SET_2, 'quantity' => 5]], $ofSet);
+        self::assertSame([], $repository->quantitiesByPrinting('0199aaaa-bbbb-7ccc-8ddd-eeeeffff0009', null));
+    }
+
     public function test_delete_all_of_user_keeps_other_users(): void
     {
         $repository = $this->holdings();

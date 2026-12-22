@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { SetDetail } from '../../api/types';
+import { formatCents, formatDay } from '../../lib/money';
 import { formatReleaseDate } from '../catalog/format';
 import { SetStatusBadge } from '../catalog/SetStatusBadge';
 import type { BinderSummary, RarityCount } from './binderFilters';
@@ -16,10 +17,20 @@ interface BinderHeaderProps {
   actions?: ReactNode;
   /** État des possessions : sans elles, ni anneau ni compteurs (qui seraient à zéro à tort). */
   holdings?: 'ready' | 'loading' | 'unavailable';
+  /** Valeur des possessions de l'extension en centimes et date de la cote ; valeur null sans aucune cote. */
+  value?: { cents: number | null; priceDate: string | null };
 }
 
 /** En-tête du classeur : nom, code, statut, mini tableau de bord et barres de progression par rareté. */
-export function BinderHeader({ set, summary, rarities, onSelectRarity, actions, holdings = 'ready' }: BinderHeaderProps) {
+export function BinderHeader({
+  set,
+  summary,
+  rarities,
+  onSelectRarity,
+  actions,
+  holdings = 'ready',
+  value = { cents: null, priceDate: null },
+}: BinderHeaderProps) {
   const { t } = useTranslation();
   const released = formatReleaseDate(set.releaseDate);
   return (
@@ -58,6 +69,13 @@ export function BinderHeader({ set, summary, rarities, onSelectRarity, actions, 
               <div>
                 <b>{summary.duplicates}</b>
                 <span>{t('binder.duplicates')}</span>
+              </div>
+              <div>
+                <b>{formatCents(value.cents)}</b>
+                <span>{t('binder.value')}</span>
+                {value.cents !== null && value.priceDate && (
+                  <small className="binder-dash__note">{t('binder.priceDate', { date: formatDay(value.priceDate) })}</small>
+                )}
               </div>
             </div>
           </div>

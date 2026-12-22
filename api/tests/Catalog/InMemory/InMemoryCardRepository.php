@@ -10,6 +10,7 @@ use App\Catalog\Domain\Port\CardRepository;
 use App\Catalog\Domain\Port\RarityRepository;
 use App\Catalog\Domain\Port\SetRepository;
 use App\Catalog\Domain\PrintingDetails;
+use App\Catalog\Domain\Rarity;
 use App\Catalog\Domain\SetId;
 
 final class InMemoryCardRepository implements CardRepository
@@ -89,9 +90,10 @@ final class InMemoryCardRepository implements CardRepository
             }
             $label = $printing->rarity()->toString();
             $short = $label;
+            $order = Rarity::UNKNOWN_SORT_ORDER;
             foreach ($this->rarities->ofGame($set->game()) as $rarity) {
                 if ($rarity->code->equals($printing->rarity())) {
-                    [$label, $short] = [$rarity->label, $rarity->shortLabel];
+                    [$label, $short, $order] = [$rarity->label, $rarity->shortLabel, $rarity->sortOrder];
                 }
             }
             $details[$id->toString()] = new PrintingDetails(
@@ -107,6 +109,7 @@ final class InMemoryCardRepository implements CardRepository
                 $label,
                 $short,
                 $printing->finish(),
+                $order,
             );
         }
 

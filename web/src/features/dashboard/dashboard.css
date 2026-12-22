@@ -12,3 +12,11 @@
   .dash-grid { grid-template-columns: minmax(0, 1fr) }
   .dash-set__link { padding: 14px }
 }
+
+/* Bloc « Valeur de la collection », au-dessus des extensions. */
+.dash-value { display: grid; gap: 8px; margin-bottom: 14px; min-width: 0 }
+.dash-value__title { margin: 0; font-size: 14px; font-weight: 600; color: var(--muted) }
+.dash-value__hero { margin: 0; display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; min-width: 0 }
+.dash-value__hero b { font: 700 30px var(--f-display); color: var(--gold); font-variant-numeric: tabular-nums }
+.dash-value__variation { font: 600 14px var(--f-mono); font-variant-numeric: tabular-nums; color: var(--muted) }
+.dash-value__note { margin: 0; font-size: 12px }

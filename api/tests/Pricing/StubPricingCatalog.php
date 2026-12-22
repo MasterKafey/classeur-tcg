@@ -1,0 +1,85 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Tests\Pricing;
+
+use App\Catalog\Application\Query\GetPrintings;
+use App\Catalog\Application\Query\GetSetPrintings;
+use App\Catalog\Application\Query\GetSetSummaries;
+use App\Catalog\Application\Query\ListPricedSets;
+use App\Catalog\Application\Query\PricedSetView;
+use App\Catalog\Application\Query\PrintingView;
+use App\Catalog\Application\Query\SetSummary;
+use App\Shared\Application\QueryBus;
+
+/**
+ * Answers the Catalog contract queries used by Pricing from a fixed catalogue.
+ */
+final class StubPricingCatalog implements QueryBus
+{
+    /** @var list<PricedSetView> */
+    private array $pricedSets = [];
+    /** @var array<string, list<PrintingView>> set id => printings */
+    private array $printings = [];
+
+    /**
+     * @param bool $priced whether the set is followed and ready (listed by ListPricedSets)
+     */
+    public function addSet(string $setId, string $game = 'yugioh', bool $priced = true): self
+    {
+        if ($priced) {
+            $this->pricedSets[] = new PricedSetView($setId, $game, 'SET');
+        }
+        $this->printings[$setId] ??= [];
+
+        return $this;
+    }
+
+    public function addPrinting(string $setId, string $printingId, string $cardId, ?string $englishName, string $rarityCode = 'C', int $raritySortOrder = 10, string $finish = 'normal', string $game = 'yugioh'): self
+    {
+        $names = ['fr' => 'Nom FR'];
+        if (null !== $englishName) {
+            $names['en'] = $englishName;
+        }
+        $this->printings[$setId][] = new PrintingView($printingId, $cardId, $setId, $game, 'SET', 'Set', '001', $names, $rarityCode, $rarityCode, $rarityCode, $finish, $raritySortOrder);
+
+        return $this;
+    }
+
+    public function ask(object $query): mixed
+    {
+        return match (true) {
+            $query instanceof ListPricedSets => array_values(array_filter(
+                $this->pricedSets,
+                static fn (PricedSetView $set): bool => null === $query->game || $set->game === $query->game,
+            )),
+            $query instanceof GetSetPrintings => $this->printings[$query->setId] ?? [],
+            $query instanceof GetPrintings => $this->printingsById($query->printingIds),
+            $query instanceof GetSetSummaries => array_values(array_map(
+                static fn (string $id): SetSummary => new SetSummary($id, 'yugioh', 'SET', 'Set', null, 1, 'ready'),
+                array_filter($query->setIds, fn (string $id): bool => isset($this->printings[$id])),
+            )),
+            default => throw new \LogicException('Unexpected query '.$query::class),
+        };
+    }
+
+    /**
+     * @param list<string> $ids
+     *
+     * @return list<PrintingView>
+     */
+    private function printingsById(array $ids): array
+    {
+        $found = [];
+        foreach ($this->printings as $printings) {
+            foreach ($printings as $printing) {
+                if (\in_array($printing->printingId, $ids, true)) {
+                    $found[] = $printing;
+                }
+            }
+        }
+
+        return $found;
+    }
+}

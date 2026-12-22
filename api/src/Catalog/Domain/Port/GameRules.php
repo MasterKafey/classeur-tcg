@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace App\Catalog\Domain\Port;
 
+use App\Catalog\Domain\Exception\InvalidMarketLanguage;
+use App\Catalog\Domain\MarketLinkInput;
+use App\Catalog\Domain\MarketLinks;
 use App\Catalog\Domain\QuickEntry\QuickEntryParse;
 use App\Catalog\Domain\QuickEntry\QuickEntrySet;
 use App\Catalog\Domain\Rarity;
@@ -47,4 +50,11 @@ interface GameRules
 
     /** Reads quick-entry text against the cards of one set, in the game's syntax. */
     public function parseQuickEntry(string $text, QuickEntrySet $set): QuickEntryParse;
+
+    /**
+     * Where to look a printing up on the marketplaces.
+     *
+     * @throws InvalidMarketLanguage
+     */
+    public function marketLinks(MarketLinkInput $input): MarketLinks;
 }

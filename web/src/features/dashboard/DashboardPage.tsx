@@ -1,14 +1,24 @@
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { errorText } from '../../api/errors';
-import type { FollowedSet, SetProgress } from '../../api/types';
+import type { FollowedSet, SetProgress, SetValue } from '../../api/types';
+import { formatCents } from '../../lib/money';
 import { ProgressRing } from '../binder/ProgressRing';
 import { SetStatusBadge } from '../catalog/SetStatusBadge';
 import { useFollowedSets } from '../catalog/useFollowedSets';
 import { progressBySet, useProgress } from './useProgress';
+import { useCollectionValue, useValueHistory, valueBySet } from './useCollectionValue';
+import { ValueSummary } from './ValueSummary';
 import './dashboard.css';
 
-function SetCard({ set, progress }: { set: FollowedSet; progress: SetProgress | undefined }) {
+interface SetCardProps {
+  set: FollowedSet;
+  progress: SetProgress | undefined;
+  /** `undefined` while the collection value is not loaded; `null` when the set has no copy held. */
+  value: SetValue | null | undefined;
+}
+
+function SetCard({ set, progress, value }: SetCardProps) {
   const { t } = useTranslation();
   return (
     <li className="dash-set card">
@@ -36,6 +46,12 @@ function SetCard({ set, progress }: { set: FollowedSet; progress: SetProgress | 
                 <b>{progress.duplicates}</b>
                 <span>{t('binder.duplicates')}</span>
               </div>
+              {value !== undefined && (
+                <div>
+                  <b data-testid="set-value">{formatCents(value && value.pricedCopies > 0 ? value.valueCents : null)}</b>
+                  <span>{t('binder.value')}</span>
+                </div>
+              )}
             </div>
           </div>
         )}
@@ -50,6 +66,9 @@ export function DashboardPage() {
   const followedSets = useFollowedSets();
   const progress = useProgress();
   const bySet = progressBySet(progress.data);
+  const value = useCollectionValue();
+  const history = useValueHistory();
+  const setValues = value.data ? valueBySet(value.data) : null;
   const loadError = followedSets.error ?? progress.error;
 
   return (
@@ -76,11 +95,24 @@ export function DashboardPage() {
             </p>
           </section>
         ) : (
-          <ul className="dash-grid" aria-label={t('catalog.followed')}>
-            {followedSets.data.map((set) => (
-              <SetCard key={set.id} set={set} progress={bySet.get(set.id)} />
-            ))}
-          </ul>
+          <>
+            {value.error && (
+              <p className="form-err" role="alert">
+                {errorText(t, value.error)}
+              </p>
+            )}
+            {value.data && <ValueSummary value={value.data} history={history.data ?? []} />}
+            <ul className="dash-grid" aria-label={t('catalog.followed')}>
+              {followedSets.data.map((set) => (
+                <SetCard
+                  key={set.id}
+                  set={set}
+                  progress={bySet.get(set.id)}
+                  value={setValues ? (setValues.get(set.id) ?? null) : undefined}
+                />
+              ))}
+            </ul>
+          </>
         ))}
     </>
   );

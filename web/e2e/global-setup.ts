@@ -8,7 +8,9 @@ import { dirname, resolve } from 'node:path';
  *
  * Le parcours du catalogue a besoin des extensions synthétiques (DEMO1, DEMO2) : la liste est synchronisée
  * seulement si la pile tourne avec CATALOG_SOURCE=fixture (CI e2e), jamais contre la vraie source. Sinon, en
- * local, le parcours du catalogue est ignoré (E2E_CATALOG_FIXTURE) ; en CI, l'exécution échoue.
+ * local, le parcours du catalogue est ignoré (E2E_CATALOG_FIXTURE) ; en CI, l'exécution échoue. De même, le parcours
+ * des cotes n'est activé (E2E_PRICE_FIXTURE) que si la pile tourne avec PRICE_SOURCE=fixture : sinon il est ignoré
+ * en local et l'exécution échoue en CI.
  */
 export default function globalSetup(): void {
   const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
@@ -17,10 +19,13 @@ export default function globalSetup(): void {
 
   binConsole('cache:pool:clear', 'cache.rate_limiter');
 
-  const source = execFileSync('docker', ['compose', 'exec', '-T', 'php', 'sh', '-c', 'echo "${CATALOG_SOURCE:-}"'], {
-    cwd: root,
-    encoding: 'utf8',
-  }).trim();
+  const phpEnv = (name: string) =>
+    execFileSync('docker', ['compose', 'exec', '-T', 'php', 'sh', '-c', `echo "\${${name}:-}"`], {
+      cwd: root,
+      encoding: 'utf8',
+    }).trim();
+
+  const source = phpEnv('CATALOG_SOURCE');
   if (source === 'fixture') {
     binConsole('app:catalog:sync-sets', 'yugioh');
     process.env.E2E_CATALOG_FIXTURE = '1';
@@ -29,5 +34,15 @@ export default function globalSetup(): void {
     throw new Error(`CATALOG_SOURCE=${source || '(vide)'} : la CI e2e exige une pile démarrée avec CATALOG_SOURCE=fixture.`);
   } else {
     process.stdout.write(`CATALOG_SOURCE=${source} : parcours du catalogue ignoré (relancer la pile avec CATALOG_SOURCE=fixture).\n`);
+  }
+
+  const priceSource = phpEnv('PRICE_SOURCE');
+  if (priceSource === 'fixture') {
+    process.env.E2E_PRICE_FIXTURE = '1';
+  } else if (process.env.CI) {
+    // En CI, le parcours des cotes doit tourner : ne jamais l'ignorer en silence.
+    throw new Error(`PRICE_SOURCE=${priceSource || '(vide)'} : la CI e2e exige une pile démarrée avec PRICE_SOURCE=fixture.`);
+  } else {
+    process.stdout.write(`PRICE_SOURCE=${priceSource} : parcours des cotes ignoré (relancer la pile avec PRICE_SOURCE=fixture).\n`);
   }
 }

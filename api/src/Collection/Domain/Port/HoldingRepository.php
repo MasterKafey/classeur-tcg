@@ -45,6 +45,15 @@ interface HoldingRepository
     public function progress(string $userId, array $setIds): array;
 
     /**
+     * The printings the user holds, languages added together, quantities above 0 only.
+     *
+     * @param string|null $setId restricts the result to the printings of this set
+     *
+     * @return array<string, array{setId: string, quantity: int}> keyed by printing identifier, by ascending identifier
+     */
+    public function quantitiesByPrinting(string $userId, ?string $setId): array;
+
+    /**
      * Idempotent.
      */
     public function deleteAllOf(string $userId): void;

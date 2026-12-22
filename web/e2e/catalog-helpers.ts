@@ -1,3 +1,6 @@
+import { execFileSync } from 'node:child_process';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { expect, type Page } from '@playwright/test';
 import { CONFIRM_LINK, waitForLink } from './mailpit';
 
@@ -75,4 +78,19 @@ export async function followDemo1UntilReady(page: Page) {
   await expect(followed.getByText('Prête')).toBeVisible({ timeout: 60_000 });
   await expect(row.getByRole('button', { name: 'Ne plus suivre' })).toBeVisible();
   return followed;
+}
+
+/**
+ * Lance la mise à jour des cotes Yu-Gi-Oh! par la console, immédiatement (pas de mise en file), comme global-setup
+ * lance ses commandes. Réservé à une pile démarrée avec PRICE_SOURCE=fixture (E2E_PRICE_FIXTURE) : jamais Cardmarket.
+ */
+export function refreshPrices(): void {
+  if (process.env.E2E_PRICE_FIXTURE !== '1') {
+    throw new Error('refreshPrices exige une pile démarrée avec PRICE_SOURCE=fixture.');
+  }
+  const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
+  execFileSync('docker', ['compose', 'exec', '-T', 'php', 'bin/console', 'app:pricing:refresh', 'yugioh'], {
+    cwd: root,
+    stdio: 'inherit',
+  });
 }

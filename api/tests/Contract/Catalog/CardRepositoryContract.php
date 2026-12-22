@@ -213,9 +213,11 @@ trait CardRepositoryContract
         self::assertSame('SR', $first->rarityCode->toString());
         self::assertSame('Super Rare', $first->rarityLabel);
         self::assertSame('Super', $first->rarityShortLabel);
+        self::assertSame(30, $first->raritySortOrder);
         self::assertSame(Finish::Normal, $first->finish);
         // A rarity the game does not list: its code stands for both labels.
         self::assertSame(['X-odd', 'X-odd'], [$details[1]->rarityLabel, $details[1]->rarityShortLabel]);
+        self::assertSame(900, $details[1]->raritySortOrder);
         self::assertSame(Finish::Foil, $details[2]->finish);
         self::assertSame([], $repository->printingDetails([]));
         self::assertSame([], $repository->printingDetails([PrintingId::generate()]));

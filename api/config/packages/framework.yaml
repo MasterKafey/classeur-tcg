@@ -27,6 +27,11 @@ framework:
                 headers:
                     User-Agent: 'Classeur/1.0 (+https://github.com/MasterKafey/classeur-tcg)'
                     Accept: 'application/json'
+            # Public files of Cardmarket (price source), downloaded at most once every 20 hours.
+            cardmarket.client:
+                base_uri: 'https://downloads.s3.cardmarket.com/productCatalog/'
+                headers:
+                    User-Agent: 'Classeur/1.0 (+https://github.com/MasterKafey/classeur-tcg)'
 
     cache:
         pools:

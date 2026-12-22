@@ -55,6 +55,15 @@
     }
   },
   "home": { "title": "Accueil", "empty": "Ton classeur est vide.", "chooseSets": "Choisir des extensions" },
+  "value": {
+    "title": "Valeur de la collection",
+    "variation": "Variation depuis la cote précédente",
+    "source": "Cote Cardmarket du {{date}} · prix tendance × exemplaires",
+    "unpriced_one": "{{count}} exemplaire sans cote",
+    "unpriced_other": "{{count}} exemplaires sans cote",
+    "chart": "Valeur jour par jour",
+    "none": "Pas encore de cote. Elles arrivent chaque matin."
+  },
   "account": {
     "title": "Mon compte",
     "profile": "Profil",
@@ -137,7 +146,9 @@
     "quantity": "×{{count}}",
     "missing": "Manquante",
     "noMatch": "Aucune carte ne correspond à ces filtres.",
-    "loadingHoldings": "Chargement de ta collection…"
+    "loadingHoldings": "Chargement de ta collection…",
+    "value": "Valeur",
+    "priceDate": "Cote du {{date}}"
   },
   "zoom": {
     "language": "Langue",
@@ -184,6 +195,22 @@
     "more_other": "+ {{count}} autres",
     "undone": "Annulé"
   },
+  "pricing": {
+    "title": "Cote",
+    "avg30": "prix moyen de vente · 30 jours",
+    "avg": "prix moyen de vente",
+    "trend": "Tendance",
+    "low": "Plus bas en vente",
+    "avg7": "Moyenne 7 j",
+    "avg1": "Moyenne 1 j",
+    "chart": "Évolution de la cote",
+    "source": "Cote Cardmarket du {{date}}",
+    "none": "Pas encore de cote pour cette version.",
+    "loading": "Chargement de la cote…",
+    "cardmarket": "Voir sur Cardmarket ↗",
+    "ebay": "Ventes eBay ↗"
+  },
+  "chart": { "date": "Date", "value": "Montant", "keyboard": "Flèches ← → pour parcourir les points." },
   "collection": { "undo": "Annuler", "undone": "Opération annulée." },
   "toast": { "region": "Notifications", "dismiss": "Fermer la notification" },
   "games": {
@@ -246,6 +273,12 @@
     "bad_request": "Requête invalide.",
     "method_not_allowed": "Action non autorisée.",
     "internal_error": "Erreur du serveur. Réessaie plus tard.",
-    "too_many_requests": "Trop de tentatives. Réessaie un peu plus tard."
+    "too_many_requests": "Trop de tentatives. Réessaie un peu plus tard.",
+    "printing_not_found": "Version de carte introuvable.",
+    "market_product_not_found": "Produit Cardmarket introuvable pour ce jeu.",
+    "invalid_product_id": "L'identifiant de produit Cardmarket doit être un entier positif.",
+    "invalid_variant": "La variante doit être « normal » ou « foil ».",
+    "invalid_expansion_id": "L'identifiant d'extension Cardmarket doit être un entier positif.",
+    "invalid_days": "Période invalide."
   }
 }

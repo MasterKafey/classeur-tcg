@@ -4,7 +4,10 @@ declare(strict_types=1);
 
 namespace App\Catalog\Infrastructure\Game\YuGiOh;
 
+use App\Catalog\Domain\Exception\InvalidMarketLanguage;
 use App\Catalog\Domain\GameCode;
+use App\Catalog\Domain\MarketLinkInput;
+use App\Catalog\Domain\MarketLinks;
 use App\Catalog\Domain\Port\GameRules;
 use App\Catalog\Domain\QuickEntry\QuickEntryParse;
 use App\Catalog\Domain\QuickEntry\QuickEntrySet;
@@ -17,6 +20,9 @@ final class YuGiOhRules implements GameRules
 
     private const NUMBER_PATTERN = '/\A(?:EN|FR|DE|IT|PT|SP|JP|KR|E|F|G|I|P|S)?([A-Z]?\d.*)\z/';
     private const UNKNOWN_ORDER = 900;
+
+    /** Language => the two letters that precede the number of a card in that language. */
+    private const LANGUAGE_PREFIXES = ['fr' => 'FR', 'en' => 'EN', 'de' => 'DE', 'it' => 'IT', 'es' => 'SP', 'pt' => 'PT'];
     private const MONSTER_TAGS = ['link', 'xyz', 'synchro', 'fusion', 'ritual', 'pendulum', 'toon', 'tuner'];
 
     /** Source set_rarity (lowercase) => code. */
@@ -153,6 +159,17 @@ final class YuGiOhRules implements GameRules
     public function parseQuickEntry(string $text, QuickEntrySet $set): QuickEntryParse
     {
         return new YuGiOhQuickEntryParser()->parse($text, $set);
+    }
+
+    public function marketLinks(MarketLinkInput $input): MarketLinks
+    {
+        $prefix = self::LANGUAGE_PREFIXES[$input->language] ?? throw new InvalidMarketLanguage();
+        $query = trim($input->setCode.'-'.$prefix.$input->number.' '.$input->rarity->ebayKeyword);
+
+        return new MarketLinks(
+            'https://www.cardmarket.com/fr/YuGiOh/Products/Search?searchString='.rawurlencode($input->englishName),
+            'https://www.ebay.fr/sch/i.html?LH_Sold=1&LH_Complete=1&_nkw='.rawurlencode($query),
+        );
     }
 
     private function orderOf(string $code): int

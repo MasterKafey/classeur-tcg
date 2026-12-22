@@ -95,6 +95,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/catalog/printings/{id}/links": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Links to the marketplaces for a printing
+         * @description Cardmarket search and eBay sold listings, built from the card, set and rarity in the given language.
+         */
+        get: operations["get_api_catalog_printing_links"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/catalog/sets/{id}/quick-entry": {
         parameters: {
             query?: never;
@@ -313,6 +333,46 @@ export interface paths {
          * @description The server reads the text again: one refused piece and nothing is applied. All lines go into one quick_entry batch. The same clientRequestId answers the batch already recorded (200) and applies nothing. Shares the budget of 120 collection writes per minute.
          */
         post: operations["post_api_collection_quick_entries"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/collection/value": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What the collection is worth
+         * @description Amounts are integers in euro cents: the sum of quantity x reference of the latest Cardmarket price, the languages of a printing added together. A printing without price is worth 0 and its copies are counted as unpriced.
+         */
+        get: operations["get_api_collection_value"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/collection/value/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What the collection would have been worth, day by day
+         * @description Ascending by date: the current quantities times, for each printing, its latest reference price known that day (carried forward). A printing not yet priced that day does not count.
+         */
+        get: operations["get_api_collection_value_history"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -582,6 +642,110 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/pricing/games/{game}/refresh": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Queue the refresh of the Cardmarket prices of a game
+         * @description Cardmarket is called by a worker, never by the request; each file is downloaded at most once every 20 hours.
+         */
+        post: operations["post_api_admin_pricing_game_refresh"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/pricing/printings/{id}/mapping": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Map a printing to a Cardmarket product by hand
+         * @description Creates or replaces the manual mapping of the printing; no computation touches it any more.
+         */
+        put: operations["put_api_admin_pricing_mapping_put"];
+        post?: never;
+        /**
+         * Remove the manual mapping of a printing
+         * @description Idempotent. The next refresh computes the mapping again.
+         */
+        delete: operations["delete_api_admin_pricing_mapping_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/pricing/sets/{setId}/expansion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Choose the Cardmarket expansion of a set by hand
+         * @description The link becomes manual: no computation replaces it.
+         */
+        put: operations["put_api_admin_pricing_set_expansion"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/pricing/sets/{setId}/prices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The latest Cardmarket price of each priced printing of a set
+         * @description Amounts are integers in euro cents, null when Cardmarket gives nothing. Printings without price are absent; an unknown or unpriced set gives an empty list.
+         */
+        get: operations["get_api_pricing_set_prices"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/pricing/printings/{id}/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The price history of a printing
+         * @description Ascending by date. An unknown or unpriced printing is a normal case: latest and mapping are null and the history is empty.
+         */
+        get: operations["get_api_pricing_printing_history"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/health": {
         parameters: {
             query?: never;
@@ -703,6 +867,108 @@ export interface components {
                 /** @enum {string} */
                 reason: "unknown_number" | "unknown_rarity" | "rarity_not_in_card" | "invalid_quantity";
             }[];
+        };
+        CollectionValueView: {
+            /**
+             * @example EUR
+             * @enum {string}
+             */
+            currency: "EUR";
+            /**
+             * Format: date
+             * @description The most recent date among the prices used; null without any price.
+             * @example 2026-12-20
+             */
+            priceDate: string | null;
+            /**
+             * @description Sum of quantity x reference price, in euro cents.
+             * @example 125000
+             */
+            totalCents: number;
+            /**
+             * @description Copies of printings that have a price.
+             * @example 400
+             */
+            pricedCopies: number;
+            /**
+             * @description Copies of printings without price: they are worth 0.
+             * @example 3
+             */
+            unpricedCopies: number;
+            /** @description One entry per set with copies held, by set id. */
+            sets: {
+                /** Format: uuid */
+                setId: string;
+                /**
+                 * @description Worth of the copies held in the set, in euro cents.
+                 * @example 12500
+                 */
+                valueCents: number;
+                /**
+                 * @description Copies of printings that have a price.
+                 * @example 40
+                 */
+                pricedCopies: number;
+                /**
+                 * @description Copies of printings without price: they are worth 0.
+                 * @example 3
+                 */
+                unpricedCopies: number;
+            }[];
+        };
+        ValuePoint: {
+            /**
+             * Format: date
+             * @example 2026-12-20
+             */
+            date: string;
+            /**
+             * @description Worth of the current holdings that day, in euro cents.
+             * @example 125000
+             */
+            valueCents: number;
+        };
+        PriceView: {
+            /**
+             * Format: date
+             * @example 2026-12-20
+             */
+            date: string;
+            /**
+             * @description Average selling price, in euro cents.
+             * @example 120
+             */
+            avg: number | null;
+            /**
+             * @description Lowest price on sale, in euro cents.
+             * @example 80
+             */
+            low: number | null;
+            /**
+             * @description Trend price, in euro cents.
+             * @example 150
+             */
+            trend: number | null;
+            /**
+             * @description Average selling price over 1 day, in euro cents.
+             * @example 110
+             */
+            avg1: number | null;
+            /**
+             * @description Average selling price over 7 days, in euro cents.
+             * @example 115
+             */
+            avg7: number | null;
+            /**
+             * @description Average selling price over 30 days, in euro cents.
+             * @example 130
+             */
+            avg30: number | null;
+            /**
+             * @description What the printing is worth: trend, else 30-day average, else average.
+             * @example 150
+             */
+            reference: number | null;
         };
         Violation: {
             /** @example password */
@@ -1142,6 +1408,62 @@ export interface operations {
             };
             /** @description Unknown or invalid image path (not_found). */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemResponse"];
+                };
+            };
+        };
+    };
+    get_api_catalog_printing_links: {
+        parameters: {
+            query: {
+                language: "fr" | "en" | "de" | "it" | "es" | "pt";
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The links. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uri */
+                        cardmarketUrl: string;
+                        /** Format: uri */
+                        ebayUrl: string;
+                    };
+                };
+            };
+            /** @description Not signed in (unauthenticated). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemResponse"];
+                };
+            };
+            /** @description Unknown printing (printing_not_found). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemResponse"];
+                };
+            };
+            /** @description Language outside fr, en, de, it, es, pt (invalid_language). */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -1768,6 +2090,86 @@ export interface operations {
             };
             /** @description Too many writes (too_many_requests). */
             429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemResponse"];
+                };
+            };
+        };
+    };
+    get_api_collection_value: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The value, overall and by set. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CollectionValueView"];
+                };
+            };
+            /** @description Not signed in (unauthenticated). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemResponse"];
+                };
+            };
+        };
+    };
+    get_api_collection_value_history: {
+        parameters: {
+            query?: {
+                days?: number;
+                /** @description Restricts the holdings to this set. */
+                setId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The points. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ValuePoint"][];
+                };
+            };
+            /** @description Not signed in (unauthenticated). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemResponse"];
+                };
+            };
+            /** @description Malformed set id (not_found). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemResponse"];
+                };
+            };
+            /** @description days outside 7 to 365 (invalid_days). */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -2448,6 +2850,327 @@ export interface operations {
             };
             /** @description Too many requests for this address or from this IP. */
             429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemResponse"];
+                };
+            };
+        };
+    };
+    post_api_admin_pricing_game_refresh: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                game: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Refresh queued. */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not signed in (unauthenticated). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemResponse"];
+                };
+            };
+            /** @description Administrators only (forbidden). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemResponse"];
+                };
+            };
+            /** @description Game without prices (not_found). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemResponse"];
+                };
+            };
+        };
+    };
+    put_api_admin_pricing_mapping_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @example 712345 */
+                    productId: number;
+                    /** @enum {string} */
+                    variant: "normal" | "foil";
+                };
+            };
+        };
+        responses: {
+            /** @description Mapping recorded. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not signed in (unauthenticated). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemResponse"];
+                };
+            };
+            /** @description Administrators only (forbidden). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemResponse"];
+                };
+            };
+            /** @description Unknown printing (printing_not_found), or product absent from the Cardmarket list of its game (market_product_not_found). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemResponse"];
+                };
+            };
+            /** @description productId must be a positive integer (invalid_product_id), variant normal or foil (invalid_variant). */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemResponse"];
+                };
+            };
+        };
+    };
+    delete_api_admin_pricing_mapping_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Manual mapping removed (or there was none). */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not signed in (unauthenticated). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemResponse"];
+                };
+            };
+            /** @description Administrators only (forbidden). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemResponse"];
+                };
+            };
+        };
+    };
+    put_api_admin_pricing_set_expansion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                setId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @example 5123 */
+                    expansionId: number;
+                };
+            };
+        };
+        responses: {
+            /** @description Link recorded. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not signed in (unauthenticated). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemResponse"];
+                };
+            };
+            /** @description Administrators only (forbidden). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemResponse"];
+                };
+            };
+            /** @description Unknown set (not_found). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemResponse"];
+                };
+            };
+            /** @description expansionId must be a positive integer (invalid_expansion_id). */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemResponse"];
+                };
+            };
+        };
+    };
+    get_api_pricing_set_prices: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                setId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The prices, keyed by printing id. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /**
+                         * Format: date
+                         * @description The most recent price date.
+                         */
+                        priceDate: string | null;
+                        prices: {
+                            [key: string]: components["schemas"]["PriceView"];
+                        };
+                    };
+                };
+            };
+            /** @description Not signed in (unauthenticated). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemResponse"];
+                };
+            };
+            /** @description Malformed set id (not_found). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemResponse"];
+                };
+            };
+        };
+    };
+    get_api_pricing_printing_history: {
+        parameters: {
+            query?: {
+                days?: number;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The history. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description The most recent price, possibly older than the period. */
+                        latest: components["schemas"]["PriceView"] | (never | null);
+                        history: components["schemas"]["PriceView"][];
+                        mapping: {
+                            /** @enum {string} */
+                            origin: "exact" | "heuristic" | "manual";
+                        } | null;
+                    };
+                };
+            };
+            /** @description Not signed in (unauthenticated). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemResponse"];
+                };
+            };
+            /** @description Malformed printing id (not_found). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemResponse"];
+                };
+            };
+            /** @description days outside 7 to 730 (invalid_days). */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };

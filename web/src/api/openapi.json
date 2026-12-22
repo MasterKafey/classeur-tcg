@@ -320,6 +320,99 @@
                 }
             }
         },
+        "/api/catalog/printings/{id}/links": {
+            "get": {
+                "tags": [
+                    "Catalogue"
+                ],
+                "summary": "Links to the marketplaces for a printing",
+                "description": "Cardmarket search and eBay sold listings, built from the card, set and rarity in the given language.",
+                "operationId": "get_api_catalog_printing_links",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    },
+                    {
+                        "name": "language",
+                        "in": "query",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "fr",
+                                "en",
+                                "de",
+                                "it",
+                                "es",
+                                "pt"
+                            ]
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "The links.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "required": [
+                                        "cardmarketUrl",
+                                        "ebayUrl"
+                                    ],
+                                    "properties": {
+                                        "cardmarketUrl": {
+                                            "type": "string",
+                                            "format": "uri"
+                                        },
+                                        "ebayUrl": {
+                                            "type": "string",
+                                            "format": "uri"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Unknown printing (printing_not_found).",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Language outside fr, en, de, it, es, pt (invalid_language).",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Not signed in (unauthenticated).",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/api/catalog/sets/{id}/quick-entry": {
             "post": {
                 "tags": [
@@ -1134,6 +1227,116 @@
                     },
                     "429": {
                         "description": "Too many writes (too_many_requests).",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Not signed in (unauthenticated).",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/collection/value": {
+            "get": {
+                "tags": [
+                    "Collection"
+                ],
+                "summary": "What the collection is worth",
+                "description": "Amounts are integers in euro cents: the sum of quantity x reference of the latest Cardmarket price, the languages of a printing added together. A printing without price is worth 0 and its copies are counted as unpriced.",
+                "operationId": "get_api_collection_value",
+                "responses": {
+                    "200": {
+                        "description": "The value, overall and by set.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/CollectionValueView"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Not signed in (unauthenticated).",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/collection/value/history": {
+            "get": {
+                "tags": [
+                    "Collection"
+                ],
+                "summary": "What the collection would have been worth, day by day",
+                "description": "Ascending by date: the current quantities times, for each printing, its latest reference price known that day (carried forward). A printing not yet priced that day does not count.",
+                "operationId": "get_api_collection_value_history",
+                "parameters": [
+                    {
+                        "name": "days",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "default": 90,
+                            "maximum": 365,
+                            "minimum": 7
+                        }
+                    },
+                    {
+                        "name": "setId",
+                        "in": "query",
+                        "description": "Restricts the holdings to this set.",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "The points.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/ValuePoint"
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Malformed set id (not_found).",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "days outside 7 to 365 (invalid_days).",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -2007,6 +2210,476 @@
                 }
             }
         },
+        "/api/admin/pricing/games/{game}/refresh": {
+            "post": {
+                "tags": [
+                    "Administration"
+                ],
+                "summary": "Queue the refresh of the Cardmarket prices of a game",
+                "description": "Cardmarket is called by a worker, never by the request; each file is downloaded at most once every 20 hours.",
+                "operationId": "post_api_admin_pricing_game_refresh",
+                "parameters": [
+                    {
+                        "name": "game",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "example": "yugioh"
+                        }
+                    }
+                ],
+                "responses": {
+                    "202": {
+                        "description": "Refresh queued."
+                    },
+                    "404": {
+                        "description": "Game without prices (not_found).",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Not signed in (unauthenticated).",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Administrators only (forbidden).",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/admin/pricing/printings/{id}/mapping": {
+            "put": {
+                "tags": [
+                    "Administration"
+                ],
+                "summary": "Map a printing to a Cardmarket product by hand",
+                "description": "Creates or replaces the manual mapping of the printing; no computation touches it any more.",
+                "operationId": "put_api_admin_pricing_mapping_put",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "productId",
+                                    "variant"
+                                ],
+                                "properties": {
+                                    "productId": {
+                                        "type": "integer",
+                                        "example": 712345,
+                                        "minimum": 1
+                                    },
+                                    "variant": {
+                                        "type": "string",
+                                        "enum": [
+                                            "normal",
+                                            "foil"
+                                        ]
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "204": {
+                        "description": "Mapping recorded."
+                    },
+                    "404": {
+                        "description": "Unknown printing (printing_not_found), or product absent from the Cardmarket list of its game (market_product_not_found).",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "productId must be a positive integer (invalid_product_id), variant normal or foil (invalid_variant).",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Not signed in (unauthenticated).",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Administrators only (forbidden).",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "delete": {
+                "tags": [
+                    "Administration"
+                ],
+                "summary": "Remove the manual mapping of a printing",
+                "description": "Idempotent. The next refresh computes the mapping again.",
+                "operationId": "delete_api_admin_pricing_mapping_delete",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "Manual mapping removed (or there was none)."
+                    },
+                    "401": {
+                        "description": "Not signed in (unauthenticated).",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Administrators only (forbidden).",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/admin/pricing/sets/{setId}/expansion": {
+            "put": {
+                "tags": [
+                    "Administration"
+                ],
+                "summary": "Choose the Cardmarket expansion of a set by hand",
+                "description": "The link becomes manual: no computation replaces it.",
+                "operationId": "put_api_admin_pricing_set_expansion",
+                "parameters": [
+                    {
+                        "name": "setId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "expansionId"
+                                ],
+                                "properties": {
+                                    "expansionId": {
+                                        "type": "integer",
+                                        "example": 5123,
+                                        "minimum": 1
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "204": {
+                        "description": "Link recorded."
+                    },
+                    "404": {
+                        "description": "Unknown set (not_found).",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "expansionId must be a positive integer (invalid_expansion_id).",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Not signed in (unauthenticated).",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Administrators only (forbidden).",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/pricing/sets/{setId}/prices": {
+            "get": {
+                "tags": [
+                    "Cotes"
+                ],
+                "summary": "The latest Cardmarket price of each priced printing of a set",
+                "description": "Amounts are integers in euro cents, null when Cardmarket gives nothing. Printings without price are absent; an unknown or unpriced set gives an empty list.",
+                "operationId": "get_api_pricing_set_prices",
+                "parameters": [
+                    {
+                        "name": "setId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "The prices, keyed by printing id.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "required": [
+                                        "priceDate",
+                                        "prices"
+                                    ],
+                                    "properties": {
+                                        "priceDate": {
+                                            "description": "The most recent price date.",
+                                            "type": "string",
+                                            "format": "date",
+                                            "nullable": true
+                                        },
+                                        "prices": {
+                                            "type": "object",
+                                            "additionalProperties": {
+                                                "$ref": "#/components/schemas/PriceView"
+                                            }
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Malformed set id (not_found).",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Not signed in (unauthenticated).",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/pricing/printings/{id}/history": {
+            "get": {
+                "tags": [
+                    "Cotes"
+                ],
+                "summary": "The price history of a printing",
+                "description": "Ascending by date. An unknown or unpriced printing is a normal case: latest and mapping are null and the history is empty.",
+                "operationId": "get_api_pricing_printing_history",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    },
+                    {
+                        "name": "days",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "default": 365,
+                            "maximum": 730,
+                            "minimum": 7
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "The history.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "required": [
+                                        "latest",
+                                        "history",
+                                        "mapping"
+                                    ],
+                                    "properties": {
+                                        "latest": {
+                                            "oneOf": [
+                                                {
+                                                    "$ref": "#/components/schemas/PriceView"
+                                                },
+                                                {
+                                                    "type": "object",
+                                                    "nullable": true,
+                                                    "enum": [
+                                                        null
+                                                    ]
+                                                }
+                                            ],
+                                            "description": "The most recent price, possibly older than the period."
+                                        },
+                                        "history": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/PriceView"
+                                            }
+                                        },
+                                        "mapping": {
+                                            "required": [
+                                                "origin"
+                                            ],
+                                            "properties": {
+                                                "origin": {
+                                                    "type": "string",
+                                                    "enum": [
+                                                        "exact",
+                                                        "heuristic",
+                                                        "manual"
+                                                    ]
+                                                }
+                                            },
+                                            "type": "object",
+                                            "nullable": true
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Malformed printing id (not_found).",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "days outside 7 to 730 (invalid_days).",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Not signed in (unauthenticated).",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/api/health": {
             "get": {
                 "operationId": "get_api_health",
@@ -2280,6 +2953,163 @@
                             },
                             "type": "object"
                         }
+                    }
+                },
+                "type": "object"
+            },
+            "CollectionValueView": {
+                "required": [
+                    "currency",
+                    "priceDate",
+                    "totalCents",
+                    "pricedCopies",
+                    "unpricedCopies",
+                    "sets"
+                ],
+                "properties": {
+                    "currency": {
+                        "type": "string",
+                        "example": "EUR",
+                        "enum": [
+                            "EUR"
+                        ]
+                    },
+                    "priceDate": {
+                        "description": "The most recent date among the prices used; null without any price.",
+                        "type": "string",
+                        "format": "date",
+                        "example": "2026-12-20",
+                        "nullable": true
+                    },
+                    "totalCents": {
+                        "description": "Sum of quantity x reference price, in euro cents.",
+                        "type": "integer",
+                        "example": 125000
+                    },
+                    "pricedCopies": {
+                        "description": "Copies of printings that have a price.",
+                        "type": "integer",
+                        "example": 400
+                    },
+                    "unpricedCopies": {
+                        "description": "Copies of printings without price: they are worth 0.",
+                        "type": "integer",
+                        "example": 3
+                    },
+                    "sets": {
+                        "description": "One entry per set with copies held, by set id.",
+                        "type": "array",
+                        "items": {
+                            "required": [
+                                "setId",
+                                "valueCents",
+                                "pricedCopies",
+                                "unpricedCopies"
+                            ],
+                            "properties": {
+                                "setId": {
+                                    "type": "string",
+                                    "format": "uuid"
+                                },
+                                "valueCents": {
+                                    "description": "Worth of the copies held in the set, in euro cents.",
+                                    "type": "integer",
+                                    "example": 12500
+                                },
+                                "pricedCopies": {
+                                    "description": "Copies of printings that have a price.",
+                                    "type": "integer",
+                                    "example": 40
+                                },
+                                "unpricedCopies": {
+                                    "description": "Copies of printings without price: they are worth 0.",
+                                    "type": "integer",
+                                    "example": 3
+                                }
+                            },
+                            "type": "object"
+                        }
+                    }
+                },
+                "type": "object"
+            },
+            "ValuePoint": {
+                "required": [
+                    "date",
+                    "valueCents"
+                ],
+                "properties": {
+                    "date": {
+                        "type": "string",
+                        "format": "date",
+                        "example": "2026-12-20"
+                    },
+                    "valueCents": {
+                        "description": "Worth of the current holdings that day, in euro cents.",
+                        "type": "integer",
+                        "example": 125000
+                    }
+                },
+                "type": "object"
+            },
+            "PriceView": {
+                "required": [
+                    "date",
+                    "avg",
+                    "low",
+                    "trend",
+                    "avg1",
+                    "avg7",
+                    "avg30",
+                    "reference"
+                ],
+                "properties": {
+                    "date": {
+                        "type": "string",
+                        "format": "date",
+                        "example": "2026-12-20"
+                    },
+                    "avg": {
+                        "description": "Average selling price, in euro cents.",
+                        "type": "integer",
+                        "example": 120,
+                        "nullable": true
+                    },
+                    "low": {
+                        "description": "Lowest price on sale, in euro cents.",
+                        "type": "integer",
+                        "example": 80,
+                        "nullable": true
+                    },
+                    "trend": {
+                        "description": "Trend price, in euro cents.",
+                        "type": "integer",
+                        "example": 150,
+                        "nullable": true
+                    },
+                    "avg1": {
+                        "description": "Average selling price over 1 day, in euro cents.",
+                        "type": "integer",
+                        "example": 110,
+                        "nullable": true
+                    },
+                    "avg7": {
+                        "description": "Average selling price over 7 days, in euro cents.",
+                        "type": "integer",
+                        "example": 115,
+                        "nullable": true
+                    },
+                    "avg30": {
+                        "description": "Average selling price over 30 days, in euro cents.",
+                        "type": "integer",
+                        "example": 130,
+                        "nullable": true
+                    },
+                    "reference": {
+                        "description": "What the printing is worth: trend, else 30-day average, else average.",
+                        "type": "integer",
+                        "example": 150,
+                        "nullable": true
                     }
                 },
                 "type": "object"
@@ -2825,6 +3655,9 @@
         },
         {
             "name": "Authentication"
+        },
+        {
+            "name": "Cotes"
         }
     ]
 }

@@ -9,7 +9,7 @@ Le code est écrit en anglais ; ce glossaire relie chaque terme français du doc
 | Version | `Printing` |
 | Possession | `Holding` |
 | Mouvement | `Movement` |
-| Cote | `Price` |
+| Cote | `Price` / `DailyPrice` |
 | Jeton | `VerificationToken` |
 | Jeu | `Game` |
 | Carte | `Card` |
@@ -25,3 +25,8 @@ Le code est écrit en anglais ; ce glossaire relie chaque terme français du doc
 | Langue des exemplaires | `Language` (Collection) |
 | Classeur | `Binder` (interface) |
 | Progression d'une extension | `SetProgress` |
+| Correspondance | `PriceMapping` |
+| Origine (exacte / heuristique / manuelle) | `MappingOrigin` (`exact` / `heuristic` / `manual`) |
+| Produit Cardmarket | `MarketProduct` |
+| Extension Cardmarket | `expansionId` |
+| Source de prix | `PriceSource` |

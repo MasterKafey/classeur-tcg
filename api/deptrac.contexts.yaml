@@ -50,6 +50,19 @@ deptrac:
           must_not:
             - type: directory
               value: src/Collection/(Application|Domain/Event|Domain/Exception)/.*
+    - name: PricingContract
+      collectors:
+        - type: directory
+          value: src/Pricing/(Application|Domain/Event|Domain/Exception)/.*
+    - name: PricingInternals
+      collectors:
+        - type: bool
+          must:
+            - type: directory
+              value: src/Pricing/.*
+          must_not:
+            - type: directory
+              value: src/Pricing/(Application|Domain/Event|Domain/Exception)/.*
   ruleset:
     Shared: ~
     IdentityContract:
@@ -70,9 +83,21 @@ deptrac:
       - Shared
       - IdentityContract
       - CatalogContract
+      - PricingContract
       - CollectionInternals
     CollectionInternals:
       - Shared
       - IdentityContract
       - CatalogContract
+      - PricingContract
       - CollectionContract
+    PricingContract:
+      - Shared
+      - IdentityContract
+      - CatalogContract
+      - PricingInternals
+    PricingInternals:
+      - Shared
+      - IdentityContract
+      - CatalogContract
+      - PricingContract

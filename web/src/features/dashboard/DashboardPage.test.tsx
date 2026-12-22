@@ -34,6 +34,15 @@ describe('Tableau de bord', () => {
         progress(DEMO1, { cardCount: 3, ownedCards: 2, copies: 5, duplicates: 2 }),
         progress(DEMO2, { cardCount: 12, ownedCards: 0, copies: 0, duplicates: 0 }),
       ]),
+      'GET /api/collection/value': reply.json({
+        currency: 'EUR',
+        priceDate: null,
+        totalCents: 0,
+        pricedCopies: 0,
+        unpricedCopies: 5,
+        sets: [],
+      }),
+      'GET /api/collection/value/history': reply.json([]),
     });
     renderRoute('/');
 
@@ -53,6 +62,43 @@ describe('Tableau de bord', () => {
     expect(within(items[1]).getByRole('img', { name: '0 % des cartes possédées' })).toBeInTheDocument();
     expect(within(items[1]).getByRole('link', { name: /DEMO2/ })).toHaveAttribute('href', `/extensions/${DEMO2.id}`);
     expect(screen.queryByText('Ton classeur arrive bientôt')).not.toBeInTheDocument();
+  });
+
+  it('each set card shows its value, or a dash without price, under the collection value', async () => {
+    mockApi({
+      'GET /api/me': reply.json(ME),
+      'GET /api/collection/followed-sets': reply.json([DEMO1, DEMO2]),
+      'GET /api/collection/progress': reply.json([
+        progress(DEMO1, { cardCount: 3, ownedCards: 2, copies: 5, duplicates: 2 }),
+        progress(DEMO2, { cardCount: 12, ownedCards: 1, copies: 1, duplicates: 0 }),
+      ]),
+      'GET /api/collection/value': reply.json({
+        currency: 'EUR',
+        priceDate: '2026-12-20',
+        totalCents: 1234,
+        pricedCopies: 5,
+        unpricedCopies: 1,
+        sets: [
+          { setId: DEMO1.id, valueCents: 1234, pricedCopies: 5, unpricedCopies: 0 },
+          { setId: DEMO2.id, valueCents: 0, pricedCopies: 0, unpricedCopies: 1 },
+        ],
+      }),
+      'GET /api/collection/value/history': reply.json([
+        { date: '2026-12-19', valueCents: 1000 },
+        { date: '2026-12-20', valueCents: 1234 },
+      ]),
+    });
+    renderRoute('/');
+
+    const summary = await screen.findByRole('region', { name: 'Valeur de la collection' });
+    expect(await within(summary).findByTestId('value-total')).toHaveTextContent('12,34 €');
+
+    const list = screen.getByRole('list', { name: 'Extensions suivies' });
+    const [first, second] = within(list).getAllByRole('listitem');
+    expect(within(first).getByTestId('set-value')).toHaveTextContent('12,34 €');
+    expect(within(first).getByText('Valeur')).toBeInTheDocument();
+    expect(within(second).getByTestId('set-value')).toHaveTextContent('—');
+    expect(summary.compareDocumentPosition(list) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it('empty dashboard links to /extensions', async () => {

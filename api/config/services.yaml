@@ -11,6 +11,8 @@ parameters:
     app.async_command_transport: async
     # Card images are kept outside the public directory (git-ignored).
     app.image_storage_root: '%kernel.project_dir%/var/storage/images'
+    # Cardmarket files, each kept 20 hours (git-ignored).
+    app.pricing_cache_directory: '%kernel.project_dir%/var/pricing'
 
 services:
     # default configuration for services in *this* file
@@ -35,6 +37,9 @@ services:
         # Each game is a module (rules + source + rarities), see ADR 0003.
         App\Catalog\Domain\Port\GameModule:
             tags: ['app.game_module']
+        # Each game with prices is a pricing module (Cardmarket game + mapping strategy).
+        App\Pricing\Application\Port\PricingModule:
+            tags: ['app.pricing_module']
 
     # makes classes in src/ available to be used as services
     # this creates a service per class whose id is the fully-qualified class name
@@ -51,6 +56,12 @@ services:
     App\Shared\Domain\Clock: '@App\Shared\Infrastructure\SystemClock'
     App\Shared\Application\TransactionalSession: '@App\Shared\Infrastructure\Persistence\DoctrineTransactionalSession'
     App\Shared\Application\CurrentUser: '@App\Identity\Infrastructure\Security\SecurityCurrentUser'
+
+    # One delay per host for every HTTP client of the app (respect of the sources).
+    App\Shared\Infrastructure\Http\ThrottledHttpClient:
+        decorates: http_client.transport
+        arguments: ['@.inner']
+    App\Shared\Infrastructure\Http\Sleeper: '@App\Shared\Infrastructure\Http\SystemSleeper'
 
     # Application services cannot carry framework attributes: the tagged contributors are wired here.
     App\Shared\Application\PersonalData\ExportPersonalDataHandler:
@@ -92,16 +103,36 @@ services:
         arguments:
             $directory: '%kernel.project_dir%/fixtures/catalog/yugioh'
 
-    # One delay per host for every HTTP client of the app (respect of the sources).
-    App\Catalog\Infrastructure\Http\ThrottledHttpClient:
-        decorates: http_client.transport
-        arguments: ['@.inner']
-    App\Catalog\Infrastructure\Http\Sleeper: '@App\Catalog\Infrastructure\Http\SystemSleeper'
-
     # Collection ports -> adapters
     App\Collection\Domain\Port\FollowedSetRepository: '@App\Collection\Infrastructure\Persistence\Doctrine\DoctrineFollowedSetRepository'
     App\Collection\Domain\Port\HoldingRepository: '@App\Collection\Infrastructure\Persistence\Doctrine\DoctrineHoldingRepository'
     App\Collection\Domain\Port\BatchRepository: '@App\Collection\Infrastructure\Persistence\Doctrine\DoctrineBatchRepository'
+
+    # Pricing ports -> adapters
+    App\Pricing\Domain\Port\PriceMappingRepository: '@App\Pricing\Infrastructure\Persistence\Doctrine\DbalPriceMappingRepository'
+    App\Pricing\Domain\Port\PriceRepository: '@App\Pricing\Infrastructure\Persistence\Doctrine\DbalPriceRepository'
+    App\Pricing\Domain\Port\MarketProductRepository: '@App\Pricing\Infrastructure\Persistence\Doctrine\DbalMarketProductRepository'
+    App\Pricing\Domain\Port\SetMarketLinkRepository: '@App\Pricing\Infrastructure\Persistence\Doctrine\DbalSetMarketLinkRepository'
+    App\Pricing\Domain\Port\PricingStateRepository: '@App\Pricing\Infrastructure\Persistence\Doctrine\DbalPricingStateRepository'
+
+    App\Pricing\Application\Port\PricingModules: '@App\Pricing\Infrastructure\Game\ContainerPricingModules'
+    App\Pricing\Infrastructure\Game\ContainerPricingModules:
+        arguments: [!tagged_iterator app.pricing_module]
+    App\Pricing\Application\Port\PricingLogger: '@App\Pricing\Infrastructure\Logging\PsrPricingLogger'
+
+    # Price source: chosen by PRICE_SOURCE (cardmarket | fixture), see PriceSourceSelector.
+    App\Pricing\Application\Port\PriceSource: '@app.pricing.price_source'
+    app.pricing.price_source:
+        class: App\Pricing\Application\Port\PriceSource
+        factory: ['@App\Pricing\Infrastructure\Cardmarket\PriceSourceSelector', 'select']
+        arguments: ['%env(PRICE_SOURCE)%']
+    App\Pricing\Infrastructure\Cardmarket\CardmarketPriceSource:
+        arguments:
+            $client: '@cardmarket.client'
+            $cacheDirectory: '%app.pricing_cache_directory%'
+    App\Pricing\Infrastructure\Cardmarket\FixtureCardmarketSource:
+        arguments:
+            $directory: '%kernel.project_dir%/tests/Fixtures/cardmarket'
 
     # Domain service (the Domain directory is not scanned).
     App\Identity\Domain\AdminGuard: ~
@@ -128,6 +159,8 @@ when@test:
         app.async_command_transport: sync
         # Tests never touch the real image storage.
         app.image_storage_root: '%kernel.project_dir%/var/test-storage/images'
+        # Tests never touch the real Cardmarket cache.
+        app.pricing_cache_directory: '%kernel.project_dir%/var/test-storage/pricing'
 
     services:
         # Public in tests only, so that wiring tests can fetch them from the container.
@@ -151,5 +184,11 @@ when@test:
         App\Collection\Domain\Port\FollowedSetRepository: { alias: 'App\Collection\Infrastructure\Persistence\Doctrine\DoctrineFollowedSetRepository', public: true }
         App\Collection\Domain\Port\HoldingRepository: { alias: 'App\Collection\Infrastructure\Persistence\Doctrine\DoctrineHoldingRepository', public: true }
         App\Collection\Domain\Port\BatchRepository: { alias: 'App\Collection\Infrastructure\Persistence\Doctrine\DoctrineBatchRepository', public: true }
+        App\Pricing\Domain\Port\PriceMappingRepository: { alias: 'App\Pricing\Infrastructure\Persistence\Doctrine\DbalPriceMappingRepository', public: true }
+        App\Pricing\Domain\Port\PriceRepository: { alias: 'App\Pricing\Infrastructure\Persistence\Doctrine\DbalPriceRepository', public: true }
+        App\Pricing\Domain\Port\MarketProductRepository: { alias: 'App\Pricing\Infrastructure\Persistence\Doctrine\DbalMarketProductRepository', public: true }
+        App\Pricing\Domain\Port\SetMarketLinkRepository: { alias: 'App\Pricing\Infrastructure\Persistence\Doctrine\DbalSetMarketLinkRepository', public: true }
+        App\Pricing\Domain\Port\PricingStateRepository: { alias: 'App\Pricing\Infrastructure\Persistence\Doctrine\DbalPricingStateRepository', public: true }
+        App\Pricing\Application\Port\PriceSource: { alias: 'app.pricing.price_source', public: true }
         # Transport of every HTTP client in tests (framework.yaml): the tests queue responses and read the requests.
         App\Tests\Shared\Http\RecordingResponseFactory: { public: true }
