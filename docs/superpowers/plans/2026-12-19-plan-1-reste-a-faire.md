@@ -13,8 +13,8 @@ Relevés pendant les relectures du plan 1 et volontairement reportés. Chaque pl
 - ~~Purge planifiée des jetons expirés et des comptes jamais confirmés.~~ — fait au plan 7 (`app:identity:purge`, chaque jour à 4 h)
 - ~~En-têtes de sécurité (CSP, HSTS), images Docker de production.~~ — fait au plan 8 (image `frankenphp_prod`, `security-headers.caddy`)
 - ~~`Retry-After` sur les réponses 429.~~ — fait au plan 7
-- Choisir une licence (composer.json indique `proprietary` en attendant).
-- Lenteur du montage de fichiers sous Windows : volumes nommés pour `vendor/` (`var/` est déjà hors du montage). Sans effet en production ; `vendor/` reste monté pour que l'éditeur et l'analyse de l'hôte le voient.
+- ~~Choisir une licence (composer.json indique `proprietary` en attendant).~~ — fait au plan 8 (MIT : `LICENSE`, `composer.json`, `package.json`)
+- Lenteur du montage de fichiers sous Windows : volumes nommés pour `vendor/` (`var/` est déjà hors du montage). — gardé volontairement : dev seulement, sans effet en production ; `vendor/` reste monté pour que l'éditeur et l'analyse de l'hôte le voient.
 - ~~Le planificateur suppose un seul worker : un verrou est nécessaire dès qu'il y en a plusieurs.~~ — fait au plan 8 (verrous consultatifs PostgreSQL, `LOCK_DSN`)
 
 ## Qualité / outillage

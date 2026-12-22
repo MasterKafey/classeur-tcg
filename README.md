@@ -154,6 +154,17 @@ Le rapport donne, par extension, les exemplaires de l'ancienne base et ceux repr
 
 Une fois la reprise faite, vide `LEGACY_DATABASE_URL` dans `api/.env.local`.
 
+## Déployer
+
+Une seule image de production et `compose.prod.yaml` (FrankenPHP/Caddy avec TLS automatique, worker, PostgreSQL) :
+
+```bash
+cp .env.prod.dist .env.prod        # remplacer toutes les valeurs factices
+docker compose -f compose.prod.yaml --env-file .env.prod up -d --build --wait
+```
+
+Variables, premier administrateur, reverse proxy, mises à jour, sauvegardes (`scripts/backup.sh`) et limites connues : [docs/deploiement.md](docs/deploiement.md). Licence : [MIT](LICENSE).
+
 ## Commandes
 
 Le `Makefile` sert sous Linux et en CI. Sous Windows, `make` est souvent absent : lance directement les commandes `docker compose` équivalentes.

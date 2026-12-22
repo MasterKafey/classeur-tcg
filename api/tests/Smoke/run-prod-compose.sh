@@ -5,6 +5,7 @@
 #   down                 only removes a stack left up by KEEP_UP=1
 # Optional environment (used by CI to chain a Playwright run on the same stack):
 #   KEEP_UP=1            leave the stack and .env.prod.smoke.tmp in place (run "down" afterwards)
+#   SKIP_BACKUP=1        skip the backup round trip (scripts/backup.sh: dump, drop, restore)
 #   COMPOSE_EXTRA_FILE   additional compose file (e.g. compose.prod.ci.yaml, adds Mailpit)
 #   SMOKE_MAILER_DSN     MAILER_DSN of the stack (default null://null)
 #   CATALOG_SOURCE, MAGIC_CATALOG_SOURCE, PRICE_SOURCE  override the sources of .env.prod.dist (e.g. fixture)
@@ -70,6 +71,32 @@ if "${COMPOSE[@]}" ps worker | grep -qE 'running|Up'; then pass 'worker is runni
 code="$(curl -sS -o /dev/null -w '%{http_code}' --max-time 15 -X POST "http://localhost:$PORT/api/auth/login" \
 	-H 'Content-Type: application/json' -d '{"email":"nobody@classeur.example","password":"wrong-password"}')"
 [ "$code" = 401 ] && pass 'login with wrong credentials -> 401' || fail "login with wrong credentials -> expected 401, got $code"
+
+# Backup round trip: dump, drop and recreate the database, restore, then the application answers again.
+if [ "${SKIP_BACKUP:-0}" != 1 ]; then
+	backup_dir="$(mktemp -d)"
+	backup() { COMPOSE_ENV_FILE="$ENV_FILE" COMPOSE_PROJECT="$PROJECT" bash "$ROOT/scripts/backup.sh" "$@"; }
+	"${COMPOSE[@]}" exec -T database sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "CREATE TABLE smoke_marker AS SELECT 42 AS answer"' >/dev/null
+	if dump="$(backup "$backup_dir")" && [ -s "$dump" ]; then
+		pass "backup written ($(basename "$dump"))"
+		"${COMPOSE[@]}" stop php worker >/dev/null
+		"${COMPOSE[@]}" exec -T database sh -c 'dropdb --force -U "$POSTGRES_USER" "$POSTGRES_DB" && createdb -U "$POSTGRES_USER" "$POSTGRES_DB"' 			&& pass 'database dropped and recreated' || fail 'drop and recreate of the database'
+		backup restore "$dump" && pass 'backup restored' || fail 'restore'
+		"${COMPOSE[@]}" start php worker >/dev/null
+		marker="$("${COMPOSE[@]}" exec -T database sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -tA -c "SELECT answer FROM smoke_marker"' | tr -d '')"
+		[ "$marker" = 42 ] && pass 'restored database holds the data written before the dump' || fail "marker table after restore: '$marker'"
+		ok=0
+		for _ in $(seq 1 30); do
+			if [ "$(curl -sS -o /dev/null -w '%{http_code}' --max-time 5 "http://localhost:$PORT/api/health" 2>/dev/null)" = 200 ]; then ok=1; break; fi
+			sleep 2
+		done
+		[ "$ok" = 1 ] && pass '/api/health answers 200 after restore' || fail '/api/health does not answer 200 after restore'
+		"${COMPOSE[@]}" exec -T php php bin/console doctrine:migrations:up-to-date 			&& pass 'migrations are up to date after restore' || fail 'migrations are not up to date after restore'
+	else
+		fail 'backup.sh did not produce a dump'
+	fi
+	rm -rf "$backup_dir"
+fi
 
 if [ "$failures" -eq 0 ]; then
 	echo 'All compose checks passed'
