@@ -177,7 +177,7 @@ function Binder({ setId }: { setId: string }) {
 
   return (
     <div className="binder" data-game={data?.game}>
-      <Breadcrumbs items={[{ label: t('nav.sets'), to: '/extensions' }, { label: data?.name ?? followed?.name ?? '…' }]} />
+      <Breadcrumbs items={[{ label: t('nav.sets'), to: '/extensions' }, { label: data?.name ?? followed?.name ?? t('app.loading') }]} />
       {error && (
         <p className="form-err" role="alert">
           {errorText(t, error)}

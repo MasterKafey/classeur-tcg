@@ -1,12 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { useSession } from '../../features/auth/useSession';
+import { useLogout } from '../../features/auth/useLogout';
 
 export function AccountMenu() {
   const { t } = useTranslation();
-  const { logout } = useSession();
-  const navigate = useNavigate();
+  const logout = useLogout();
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
@@ -44,17 +43,17 @@ export function AccountMenu() {
         className="account-menu__button"
         aria-label={t('nav.accountMenu')}
         aria-expanded={open}
-        aria-haspopup="true"
+        aria-haspopup="menu"
         onClick={() => setOpen((v) => !v)}
       >
-        <span className="account-menu__avatar" aria-hidden="true" />
+        <span className="account-menu__caret" aria-hidden="true" />
       </button>
       {open && (
         <div className="account-menu__panel">
           <Link ref={firstItem} to="/compte" onClick={() => setOpen(false)}>
             {t('nav.myAccount')}
           </Link>
-          <button type="button" onClick={() => void logout().finally(() => navigate('/connexion'))}>
+          <button type="button" onClick={logout}>
             {t('nav.logout')}
           </button>
         </div>

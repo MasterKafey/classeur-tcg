@@ -1,12 +1,14 @@
 import { useState } from 'react';
-import { NavLink } from 'react-router-dom';
+import { Link, NavLink } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
+import { useLogout } from '../../features/auth/useLogout';
 import { useSession } from '../../features/auth/useSession';
 import { AccountMenu } from './AccountMenu';
 
 export function TopNav() {
   const { t } = useTranslation();
   const { me } = useSession();
+  const logout = useLogout();
   const [mobileOpen, setMobileOpen] = useState(false);
   const isAdmin = me?.roles.includes('ROLE_ADMIN') ?? false;
   const links = [
@@ -18,18 +20,20 @@ export function TopNav() {
 
   return (
     <header className="topnav">
-      <div className="brand">
+      <Link to="/" className="brand">
         <span className="logo" aria-hidden="true" />
         <b>{t('app.name')}</b>
-      </div>
+      </Link>
       <nav className="topnav__links" aria-label={t('nav.label')}>
         {links.map((l) => (
-          <NavLink key={l.to} to={l.to} end={l.end} className="topnav__link">
-            {l.label}
-          </NavLink>
+          <span key={l.to} className="topnav__item">
+            <NavLink to={l.to} end={l.end} className="topnav__link">
+              {l.label}
+            </NavLink>
+            {l.to === '/compte' && <AccountMenu />}
+          </span>
         ))}
       </nav>
-      <AccountMenu />
       <button
         type="button"
         className="topnav__burger"
@@ -45,6 +49,9 @@ export function TopNav() {
               {l.label}
             </NavLink>
           ))}
+          <button type="button" className="topnav__link topnav__logout" onClick={logout}>
+            {t('nav.logout')}
+          </button>
         </nav>
       )}
     </header>

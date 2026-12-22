@@ -1,7 +1,8 @@
 /* Barre de navigation, menu du compte, menu mobile et fil d'Ariane. */
 .topnav { position: relative; display: flex; align-items: center; gap: 24px; padding: 0 24px; min-height: var(--top-h);
   background: var(--panel); border-bottom: 1px solid var(--line) }
-.topnav .brand { margin-right: 8px }
+.topnav .brand { margin-right: 8px; color: var(--ink); text-decoration: none }
+.topnav__item { position: relative; display: inline-flex; align-items: center; gap: 2px }
 .topnav .brand b { font-family: 'Chakra Petch', var(--f-display); font-size: 18px }
 .topnav__links { display: flex; align-items: center; gap: 28px; flex: 1; font-size: 14px }
 .topnav__link { position: relative; padding: 6px 0; color: var(--muted); text-decoration: none; font-weight: 500 }
@@ -12,13 +13,15 @@
 .topnav__mobile { position: absolute; top: 100%; left: 0; right: 0; z-index: 20; display: grid; gap: 4px; padding: 12px 24px 16px;
   background: var(--panel); border-bottom: 1px solid var(--line); box-shadow: var(--shadow) }
 .topnav__mobile .topnav__link { padding: 10px 0 }
+.topnav__logout { border: 0; background: transparent; text-align: left; cursor: pointer; font: inherit; font-size: 14px }
 .topnav__mobile .topnav__link[aria-current="page"]::after { bottom: 4px; right: auto; width: 24px }
 
 .account-menu { position: relative }
-.account-menu__button { width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--line); background: var(--panel-2); cursor: pointer; padding: 0;
+.account-menu__button { width: 24px; height: 24px; border-radius: 6px; border: 0; background: transparent; cursor: pointer; padding: 0; color: var(--muted);
   display: inline-flex; align-items: center; justify-content: center }
-.account-menu__button:hover, .account-menu__button[aria-expanded="true"] { border-color: var(--gold) }
-.account-menu__avatar { width: 14px; height: 14px; border-radius: 50%; background: var(--gold) }
+.account-menu__button:hover, .account-menu__button[aria-expanded="true"] { color: var(--ink) }
+.account-menu__caret { width: 6px; height: 6px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: translateY(-2px) rotate(45deg) }
+.account-menu__button[aria-expanded="true"] .account-menu__caret { transform: translateY(1px) rotate(-135deg) }
 .account-menu__panel { position: absolute; right: 0; top: calc(100% + 8px); z-index: 30; min-width: 180px; display: grid; padding: 6px;
   background: var(--panel); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow) }
 .account-menu__panel a, .account-menu__panel button { display: block; text-align: left; padding: 8px 12px; border: 0; border-radius: 8px;
@@ -31,7 +34,7 @@
 .breadcrumbs a:hover { color: var(--ink); text-decoration: underline }
 .breadcrumbs [aria-current="page"] { color: var(--ink) }
 
-@media (max-width: 760px) {
+@media (max-width: 640px) {
   .topnav { padding: 0 16px; gap: 12px; justify-content: space-between }
   .topnav__links { display: none }
   .topnav .brand { flex: 1 }

@@ -48,7 +48,7 @@ test('ajout rapide « 001*2 », cotes lancées par la console, valeur au tableau
   refreshPrices();
 
   // Tableau de bord : valeur de la collection et de DEMO1 non nulles
-  await page.getByRole('link', { name: 'Accueil', exact: true }).click();
+  await page.getByRole('navigation', { name: 'Navigation' }).getByRole('link', { name: 'Accueil', exact: true }).click();
   const summary = page.getByRole('region', { name: 'Valeur de la collection' });
   await expect(summary.getByTestId('value-total')).toHaveText(/^\d[\d\s]*,\d{2}\s€$/);
   await expect(summary.getByTestId('value-total')).not.toHaveText(/^0,00\s€$/);

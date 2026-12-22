@@ -27,6 +27,14 @@ describe('TopNav, lien actif', () => {
   });
 });
 
+describe('TopNav, marque', () => {
+  it('le logo et « Classeur » mènent à l’accueil', async () => {
+    mockApi({ 'GET /api/me': reply.json(ME) });
+    renderRoute('/compte');
+    expect(await screen.findByRole('link', { name: 'Classeur' })).toHaveAttribute('href', '/');
+  });
+});
+
 describe('TopNav, administration', () => {
   it('est absent pour un non-admin', async () => {
     mockApi({ 'GET /api/me': reply.json(ME) });
@@ -55,6 +63,7 @@ describe('Menu du compte', () => {
   it('s’ouvre au clic, met le focus sur « Mon compte » et passe aria-expanded à true', async () => {
     const { user, button } = await open();
     expect(button).toHaveAttribute('aria-expanded', 'false');
+    expect(button).toHaveAttribute('aria-haspopup', 'menu');
     expect(screen.queryByRole('link', { name: 'Mon compte' })).toBeNull();
     await user.click(button);
     expect(button).toHaveAttribute('aria-expanded', 'true');
@@ -110,6 +119,25 @@ describe('Menu mobile', () => {
     }
     await user.click(button);
     expect(button).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByTestId('mobile-menu')).toBeNull();
+  });
+
+  it('contient « Se déconnecter », qui déconnecte puis redirige vers /connexion', async () => {
+    const user = userEvent.setup();
+    const api = mockApi({ 'GET /api/me': reply.json(ME), 'POST /api/auth/logout': reply.empty() });
+    renderRoute('/');
+    await user.click(await screen.findByRole('button', { name: 'Menu' }));
+    await user.click(within(screen.getByTestId('mobile-menu')).getByRole('button', { name: 'Se déconnecter' }));
+    await waitFor(() => expect(api.called('POST /api/auth/logout')).toHaveLength(1));
+    expect(await screen.findByRole('heading', { name: 'Connexion' })).toBeInTheDocument();
+  });
+
+  it('se ferme au clic sur un lien du panneau', async () => {
+    const user = userEvent.setup();
+    mockApi({ 'GET /api/me': reply.json(ME) });
+    renderRoute('/');
+    await user.click(await screen.findByRole('button', { name: 'Menu' }));
+    await user.click(within(screen.getByTestId('mobile-menu')).getByRole('link', { name: 'Extensions' }));
     expect(screen.queryByTestId('mobile-menu')).toBeNull();
   });
 });

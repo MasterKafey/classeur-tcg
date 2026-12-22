@@ -73,7 +73,7 @@ export function unfollowDemo1(page: Page): Promise<void> {
  * contenu soit chargé (« Prête »). `gameTab` est le nom de l'onglet du jeu ; sans lui, l'onglet par défaut est utilisé.
  */
 export async function followSetUntilReady(page: Page, code: string, gameTab?: string | RegExp) {
-  await page.getByRole('link', { name: 'Extensions', exact: true }).click();
+  await page.getByRole('navigation', { name: 'Navigation' }).getByRole('link', { name: 'Extensions', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Mes extensions', level: 1 })).toBeVisible();
   if (gameTab) {
     await page.getByRole('tab', { name: gameTab }).click();
@@ -131,5 +131,5 @@ export async function logOutAndIn(page: Page, account: { email: string; password
   await page.getByLabel('Adresse e-mail').fill(account.email);
   await page.getByLabel('Mot de passe').fill(account.password);
   await page.getByRole('button', { name: 'Se connecter' }).click();
-  await expect(page.getByRole('link', { name: 'Administration' })).toBeVisible();
+  await expect(page.getByRole('navigation', { name: 'Navigation' }).getByRole('link', { name: 'Administration' })).toBeVisible();
 }
