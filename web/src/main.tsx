@@ -14,6 +14,7 @@ import '@fontsource/ibm-plex-mono/latin-600.css';
 import './i18n';
 import './styles/tokens.css';
 import './styles/app.css';
+import './styles/nav.css';
 import './styles/loading.css';
 import { createAppRouter } from './app/router';
 

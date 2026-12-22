@@ -45,7 +45,7 @@ test('un utilisateur propose un nom depuis le zoom, un administrateur l\'accepte
       grantAdmin(admin.email);
       await logOutAndIn(adminPage, admin);
 
-      await adminPage.getByRole('link', { name: 'Administration' }).click();
+      await adminPage.getByRole('navigation', { name: 'Navigation' }).getByRole('link', { name: 'Administration' }).click();
       await adminPage.getByRole('link', { name: 'Corrections' }).click();
       await expect(adminPage.getByRole('heading', { name: 'Corrections de noms', level: 1 })).toBeVisible();
       const row = adminPage.getByRole('row').filter({ hasText: proposed });
@@ -79,8 +79,8 @@ test('l\'administrateur cherche DEMO1 au catalogue, ouvre « Cotes » et voit le
   try {
     grantAdmin(account.email);
     await logOutAndIn(page, account);
-    await page.getByRole('link', { name: 'Administration' }).click();
-    await page.getByRole('link', { name: 'Catalogue' }).click();
+    await page.getByRole('navigation', { name: 'Navigation' }).getByRole('link', { name: 'Administration' }).click();
+    await page.getByRole('navigation', { name: 'Administration' }).getByRole('link', { name: 'Catalogue' }).click();
     await expect(page.getByRole('heading', { name: 'Catalogue', level: 1 })).toBeVisible();
 
     await page.getByLabel('Rechercher (code ou nom)').fill('DEMO1');

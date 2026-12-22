@@ -479,6 +479,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/collection/showcase": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The three best cards of the user
+         * @description One entry per card, shown by its best printing: priced before unpriced, then dearer, then rarer, then lower number. Printings without a stored image are ignored.
+         */
+        get: operations["get_api_collection_showcase"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/collection/value": {
         parameters: {
             query?: never;
@@ -1357,6 +1377,36 @@ export interface components {
                 token: string;
                 /** @enum {string} */
                 reason: "unknown_number" | "unknown_rarity" | "rarity_not_in_card" | "unknown_finish" | "finish_not_in_card" | "invalid_quantity";
+            }[];
+        };
+        ShowcaseResponse: {
+            /** @description Zero to three cards, the best first. */
+            cards: {
+                /** Format: uuid */
+                printingId: string;
+                /** Format: uuid */
+                setId: string;
+                /** @example MAMO */
+                setCode: string;
+                setName: string;
+                /** @example 001 */
+                number: string;
+                /** @description Name of the card by language. */
+                names: {
+                    [key: string]: string;
+                };
+                /**
+                 * @description Code of the rarity.
+                 * @example SR
+                 */
+                rarity: string;
+                /** @example /api/catalog/images/yugioh/MAMO/001.jpg */
+                imageUrl: string;
+                /**
+                 * @description Reference price in euro cents; null when the printing has no price.
+                 * @example 150
+                 */
+                priceCents: number | null;
             }[];
         };
         MeResponse: {
@@ -2783,6 +2833,35 @@ export interface operations {
             };
             /** @description Too many writes (too_many_requests). */
             429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemResponse"];
+                };
+            };
+        };
+    };
+    get_api_collection_showcase: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The cards, the best first (empty when the user holds none). */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShowcaseResponse"];
+                };
+            };
+            /** @description Not signed in (unauthenticated). */
+            401: {
                 headers: {
                     [name: string]: unknown;
                 };

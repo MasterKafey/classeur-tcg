@@ -1,7 +1,7 @@
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { ME, mockApi, renderRoute, reply } from '../../test-utils';
-import type { FollowedSet, SetProgress } from '../../api/types';
+import { ME, mockApi, renderRoute, reply, type Handler } from '../../test-utils';
+import type { FollowedSet, SetProgress, ShowcaseCard } from '../../api/types';
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -161,5 +161,158 @@ describe('Tableau de bord', () => {
     const summary = await screen.findByRole('region', { name: 'Valeur de la collection' });
     expect(await within(summary).findByRole('alert')).toHaveTextContent("L'évolution de la valeur n'a pas pu être chargée.");
     expect(within(summary).getByTestId('value-total')).toHaveTextContent('12,34 €');
+  });
+});
+
+function showcaseCard(number: string, names: Record<string, string>, rarity: string, priceCents: number | null): ShowcaseCard {
+  return {
+    printingId: `0197c4e0-0000-7000-8000-000000000${number}`,
+    setId: DEMO1.id,
+    setCode: 'DEMO1',
+    setName: 'Brumes du Marais',
+    number,
+    names,
+    rarity,
+    imageUrl: `/api/catalog/images/yugioh/DEMO1/${number}.jpg`,
+    priceCents,
+  };
+}
+
+const BEST = [
+  showcaseCard('007', { fr: 'Dragon des Brumes', en: 'Mist Dragon' }, 'SCR', 4250),
+  showcaseCard('003', { en: 'Marsh Witch' }, 'UR', 1200),
+  showcaseCard('011', {}, 'SR', null),
+];
+
+const VALUE = {
+  currency: 'EUR',
+  priceDate: '2026-12-20',
+  totalCents: 5450,
+  pricedCopies: 2,
+  unpricedCopies: 1,
+  sets: [{ setId: DEMO1.id, valueCents: 5450, pricedCopies: 2, unpricedCopies: 1 }],
+};
+
+/** Dashboard with the given followed sets (DEMO1 2/3 and DEMO2 1/12 cards held by default) and showcase handler. */
+function mockDashboard(showcase: Handler, sets: FollowedSet[] = [DEMO1, DEMO2], held = true) {
+  const all = [
+    progress(DEMO1, { cardCount: 3, ownedCards: held ? 2 : 0, copies: held ? 5 : 0, duplicates: held ? 2 : 0 }),
+    progress(DEMO2, { cardCount: 12, ownedCards: held ? 1 : 0, copies: held ? 1 : 0, duplicates: 0 }),
+  ];
+  return mockApi({
+    'GET /api/me': reply.json(ME),
+    'GET /api/collection/followed-sets': reply.json(sets),
+    'GET /api/collection/progress': reply.json(all.filter((entry) => sets.some((set) => set.id === entry.setId))),
+    'GET /api/collection/value': reply.json(VALUE),
+    'GET /api/collection/value/history': reply.json([]),
+    'GET /api/collection/showcase': showcase,
+  });
+}
+
+const stat = (group: HTMLElement, label: string) => within(group).getByText(label).previousElementSibling;
+
+describe('Accueil en vitrine', () => {
+  it('trois cartes : bandeau en tête avec l’éventail, la meilleure et les chiffres, puis la valeur et les extensions', async () => {
+    mockDashboard(reply.json({ cards: BEST }));
+    renderRoute('/');
+
+    const hero = await screen.findByRole('region', { name: 'Tes plus belles cartes' });
+    const images = within(hero).getAllByRole('img');
+    expect(images.map((img) => img.getAttribute('alt'))).toEqual(['Dragon des Brumes', 'Marsh Witch', '011']);
+    expect(images[0].closest('.card-fan__item')).toHaveClass('card-fan__item--center');
+    expect(within(hero).getByRole('heading', { name: 'Dragon des Brumes' })).toBeInTheDocument();
+    expect(within(hero).getByText('DEMO1')).toBeInTheDocument();
+    expect(within(hero).getByText('SCR')).toBeInTheDocument();
+    expect(within(hero).getByTestId('showcase-price')).toHaveTextContent('42,50 €');
+
+    const numbers = await within(hero).findByRole('group', { name: 'Ta collection en chiffres' });
+    expect(stat(numbers, 'Cartes possédées')).toHaveTextContent(/^3$/);
+    await waitFor(() => expect(stat(numbers, 'Valeur')).toHaveTextContent('54,50 €'));
+    // 3 cards held out of 15: 20 %.
+    expect(stat(numbers, 'Complétion')).toHaveTextContent('20 %');
+
+    const summary = await screen.findByRole('region', { name: 'Valeur de la collection' });
+    const list = screen.getByRole('list', { name: 'Extensions suivies' });
+    expect(hero.compareDocumentPosition(summary) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(summary.compareDocumentPosition(list) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.queryByText('Ton classeur est vide.')).not.toBeInTheDocument();
+  });
+
+  it('complétion arrondie au pourcent le plus proche', async () => {
+    mockDashboard(reply.json({ cards: BEST }), [DEMO1]);
+    renderRoute('/');
+    const numbers = await screen.findByRole('group', { name: 'Ta collection en chiffres' });
+    // 2 cards held out of 3: 66.7 % rounds to 67 %.
+    expect(stat(numbers, 'Complétion')).toHaveTextContent('67 %');
+  });
+
+  it('une carte : une seule image', async () => {
+    mockDashboard(reply.json({ cards: [BEST[1]] }));
+    renderRoute('/');
+    const hero = await screen.findByRole('region', { name: 'Tes plus belles cartes' });
+    expect(within(hero).getAllByRole('img')).toHaveLength(1);
+    expect(within(hero).getByRole('heading', { name: 'Marsh Witch' })).toBeInTheDocument();
+  });
+
+  it('cartes possédées, vitrine vide : les chiffres restent, ni bandeau ni invitation', async () => {
+    mockDashboard(reply.json({ cards: [] }));
+    renderRoute('/');
+    const numbers = await screen.findByRole('group', { name: 'Ta collection en chiffres' });
+    expect(stat(numbers, 'Cartes possédées')).toHaveTextContent(/^3$/);
+    expect(screen.queryByText('Ton classeur est vide.')).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Choisir des extensions' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Tes plus belles cartes' })).not.toBeInTheDocument();
+    expect(document.querySelector('.card-fan')).toBeNull();
+  });
+
+  it('aucune carte possédée : invitation sans éventail, les extensions suivies et les chiffres restent', async () => {
+    mockDashboard(reply.json({ cards: [] }), [DEMO1, DEMO2], false);
+    renderRoute('/');
+    expect(await screen.findByText('Ton classeur est vide.')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Choisir des extensions' })).toHaveAttribute('href', '/extensions');
+    expect(screen.queryByRole('region', { name: 'Tes plus belles cartes' })).not.toBeInTheDocument();
+    expect(document.querySelector('.card-fan')).toBeNull();
+    expect(await screen.findByRole('list', { name: 'Extensions suivies' })).toBeInTheDocument();
+    expect(await screen.findByRole('group', { name: 'Ta collection en chiffres' })).toBeInTheDocument();
+  });
+
+  it('aucune extension suivie ni carte : une seule invitation, aucun chiffre', async () => {
+    mockDashboard(reply.json({ cards: [] }), []);
+    renderRoute('/');
+    expect(await screen.findByText('Ton classeur est vide.')).toBeInTheDocument();
+    expect(screen.getAllByRole('link', { name: 'Choisir des extensions' })).toHaveLength(1);
+    expect(screen.queryByRole('group', { name: 'Ta collection en chiffres' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('list', { name: 'Extensions suivies' })).not.toBeInTheDocument();
+  });
+
+  it('cartes possédées sans extension suivie : le bandeau, puis le lien pour choisir des extensions', async () => {
+    mockDashboard(reply.json({ cards: BEST }), []);
+    renderRoute('/');
+    expect(await screen.findByRole('region', { name: 'Tes plus belles cartes' })).toBeInTheDocument();
+    expect(await screen.findByRole('link', { name: 'Choisir des extensions' })).toHaveAttribute('href', '/extensions');
+    expect(screen.queryByText('Ton classeur est vide.')).not.toBeInTheDocument();
+    expect(screen.queryByRole('group', { name: 'Ta collection en chiffres' })).not.toBeInTheDocument();
+  });
+
+  it('pendant le chargement de la vitrine : zone Loading avec une silhouette d’éventail', async () => {
+    mockDashboard(() => new Promise<never>(() => {}));
+    renderRoute('/');
+    await waitFor(() => expect(document.querySelector('.loading .card-fan .skeleton--card')).not.toBeNull());
+    const status = document.querySelector('.loading .card-fan')?.closest('[role="status"]');
+    expect(status).toHaveTextContent('Chargement…');
+    expect(screen.queryByRole('region', { name: 'Tes plus belles cartes' })).not.toBeInTheDocument();
+  });
+
+  it('erreur de la vitrine : pas de bandeau, le reste de l’Accueil s’affiche', async () => {
+    mockDashboard(reply.problem(500, 'internal_error'));
+    renderRoute('/');
+    const summary = await screen.findByRole('region', { name: 'Valeur de la collection' });
+    expect(within(summary).getByTestId('value-total')).toHaveTextContent('54,50 €');
+    expect(screen.getByRole('list', { name: 'Extensions suivies' })).toBeInTheDocument();
+    const numbers = await screen.findByRole('group', { name: 'Ta collection en chiffres' });
+    expect(stat(numbers, 'Cartes possédées')).toHaveTextContent(/^3$/);
+    expect(screen.queryByRole('region', { name: 'Tes plus belles cartes' })).not.toBeInTheDocument();
+    expect(document.querySelector('.card-fan')).toBeNull();
+    expect(screen.queryByText('Ton classeur est vide.')).not.toBeInTheDocument();
   });
 });

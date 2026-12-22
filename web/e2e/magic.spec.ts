@@ -59,7 +59,7 @@ test('Magic : suivre DMG1, ajout rapide avec finitions, classeur par finition pu
 
     // Cotes du jour (fichiers Cardmarket de test) : 0,15 + 2 × 1,10 + 1,90 + 2,30 (la gravée est cotée sur les champs foil)
     refreshPrices('magic');
-    await page.getByRole('link', { name: 'Accueil', exact: true }).click();
+    await page.getByRole('navigation', { name: 'Navigation' }).getByRole('link', { name: 'Accueil', exact: true }).click();
     const summary = page.getByRole('region', { name: 'Valeur de la collection' });
     await expect(summary.getByTestId('value-total')).toHaveText(/^6,55\s€$/);
   } finally {

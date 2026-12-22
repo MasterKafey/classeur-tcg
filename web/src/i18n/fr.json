@@ -18,7 +18,18 @@
     "next": "Suivant"
   },
   "languages": { "fr": "Français", "en": "Anglais", "de": "Allemand", "it": "Italien", "es": "Espagnol", "pt": "Portugais" },
-  "nav": { "home": "Accueil", "sets": "Mes extensions", "account": "Mon compte", "admin": "Administration", "logout": "Se déconnecter" },
+  "nav": {
+    "label": "Navigation",
+    "home": "Accueil",
+    "sets": "Extensions",
+    "account": "Compte",
+    "admin": "Administration",
+    "logout": "Se déconnecter",
+    "accountMenu": "Menu du compte",
+    "myAccount": "Mon compte",
+    "menu": "Menu",
+    "breadcrumb": "Fil d'Ariane"
+  },
   "auth": {
     "login": {
       "title": "Connexion",
@@ -60,6 +71,16 @@
     }
   },
   "home": { "title": "Accueil", "empty": "Ton classeur est vide.", "chooseSets": "Choisir des extensions" },
+  "dashboard": {
+    "showcase": {
+      "tag": "Tes plus belles cartes",
+      "stats": "Ta collection en chiffres",
+      "cards": "Cartes possédées",
+      "value": "Valeur",
+      "completion": "Complétion",
+      "percent": "{{value}} %"
+    }
+  },
   "value": {
     "title": "Valeur de la collection",
     "variation": "Variation depuis la cote précédente",
@@ -136,7 +157,6 @@
     },
     "pricing": {
       "title": "Cotes",
-      "back": "← Catalogue",
       "currentLink": "Lien actuel",
       "expansion": "Extension Cardmarket {{id}}",
       "originLabel": "Origine : {{origin}}",
@@ -176,7 +196,6 @@
     "unfollowTitle": "Ne plus suivre {{code}} ?",
     "unfollowKeepsCards": "Tes cartes de cette extension restent dans ta collection.",
     "released": "Sortie le {{date}}",
-    "back": "← Mes extensions",
     "cards": "Cartes",
     "cardCount_one": "{{count}} carte",
     "cardCount_other": "{{count}} cartes",

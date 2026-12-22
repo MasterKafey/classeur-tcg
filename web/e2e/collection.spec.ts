@@ -57,7 +57,7 @@ test('ajout rapide « 001*2+002 » sur DEMO1, annulation, puis tableau de bord �
   await expect(zoom).toHaveCount(0);
 
   // Tableau de bord : DEMO1 à 0 %
-  await page.getByRole('link', { name: 'Accueil', exact: true }).click();
+  await page.getByRole('navigation', { name: 'Navigation' }).getByRole('link', { name: 'Accueil', exact: true }).click();
   const dashboard = page.getByRole('list', { name: 'Extensions suivies' }).getByRole('listitem').filter({ hasText: 'DEMO1' });
   await expect(dashboard.getByRole('img', { name: '0 % des cartes possédées' })).toBeVisible();
   await expect(dashboard.getByText('0 / 12')).toBeVisible();

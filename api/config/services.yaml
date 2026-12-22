@@ -85,6 +85,7 @@ services:
     App\Catalog\Domain\Port\SetDemandRepository: '@App\Catalog\Infrastructure\Persistence\Doctrine\DoctrineSetDemandRepository'
     App\Catalog\Domain\Port\NameCorrectionRepository: '@App\Catalog\Infrastructure\Persistence\Doctrine\DoctrineNameCorrectionRepository'
     App\Catalog\Application\Port\PrintingImageRepository: '@App\Catalog\Infrastructure\Persistence\Doctrine\DbalPrintingImageRepository'
+    App\Catalog\Application\Port\PrintingDisplayReader: '@App\Catalog\Infrastructure\Persistence\Doctrine\DbalPrintingDisplayReader'
     App\Catalog\Application\Port\ImageStorage: '@App\Catalog\Infrastructure\Storage\LocalImageStorage'
     App\Catalog\Infrastructure\Storage\LocalImageStorage:
         arguments:
@@ -237,6 +238,7 @@ when@test:
         App\Catalog\Domain\Port\SetDemandRepository: { alias: 'App\Catalog\Infrastructure\Persistence\Doctrine\DoctrineSetDemandRepository', public: true }
         App\Catalog\Domain\Port\NameCorrectionRepository: { alias: 'App\Catalog\Infrastructure\Persistence\Doctrine\DoctrineNameCorrectionRepository', public: true }
         App\Catalog\Application\Port\PrintingImageRepository: { alias: 'App\Catalog\Infrastructure\Persistence\Doctrine\DbalPrintingImageRepository', public: true }
+        App\Catalog\Application\Port\PrintingDisplayReader: { alias: 'App\Catalog\Infrastructure\Persistence\Doctrine\DbalPrintingDisplayReader', public: true }
         App\Catalog\Application\Port\ImageStorage: { alias: 'App\Catalog\Infrastructure\Storage\LocalImageStorage', public: true }
         App\Collection\Domain\Port\FollowedSetRepository: { alias: 'App\Collection\Infrastructure\Persistence\Doctrine\DoctrineFollowedSetRepository', public: true }
         App\Collection\Domain\Port\HoldingRepository: { alias: 'App\Collection\Infrastructure\Persistence\Doctrine\DoctrineHoldingRepository', public: true }

@@ -31,7 +31,7 @@ async function expectLoading(name: string, silhouette = '.skeleton', scope: HTML
 
 describe('silhouettes de chargement', () => {
   it('tableau de bord', async () => {
-    mockApi({ 'GET /api/me': reply.json(ME), 'GET /api/collection/followed-sets': hang });
+    mockApi({ 'GET /api/me': reply.json(ME), 'GET /api/collection/followed-sets': hang, 'GET /api/collection/showcase': hang });
     renderRoute('/');
     await expectLoading('Chargement…');
     expect(screen.queryByText('Chargement…', { selector: 'p' })).not.toBeInTheDocument();
