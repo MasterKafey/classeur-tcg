@@ -20,6 +20,8 @@ Elles se règlent dans `.env.prod`, copié de `.env.prod.dist` (dont toutes les 
 | `SERVER_NAME` | Domaine servi (certificat TLS automatique) ; `:80` pour du HTTP seul | `classeur.example` |
 | `HTTP_PORT` | Port HTTP publié sur l'hôte | `80` |
 | `HTTPS_PORT` | Port HTTPS publié sur l'hôte | `443` |
+| `HTTP_BIND`, `HTTPS_BIND` | Adresse de l'hôte sur laquelle écoutent ces ports ; `127.0.0.1` derrière un reverse proxy | vide (toutes, IPv4 et IPv6) |
+| `PROD_SUBNET` | Sous-réseau du réseau Docker de la pile (adresse connue du proxy) | `172.30.42.0/24` |
 | `APP_SECRET` | Secret de l'application (sessions, jetons) | `openssl rand -hex 32` |
 | `POSTGRES_DB` | Base créée au premier démarrage | `app` |
 | `POSTGRES_USER` | Compte PostgreSQL créé au premier démarrage | `app` |
@@ -29,12 +31,12 @@ Elles se règlent dans `.env.prod`, copié de `.env.prod.dist` (dont toutes les 
 | `MAILER_DSN` | Serveur d'envoi des e-mails | `smtp://user:pass@smtp.example:587` |
 | `MAILER_FROM` | Expéditeur des e-mails | `"Classeur <no-reply@classeur.example>"` |
 | `APP_WEB_URL` | Adresse publique, sans `/` final (liens des e-mails) | `https://classeur.example` |
-| `TRUSTED_PROXIES` | IP ou CIDR du proxy placé devant l'application, séparés par des virgules ; vide sans proxy | vide |
+| `TRUSTED_PROXIES` | IP ou CIDR du proxy placé devant l'application, séparés par des virgules ; vide sans proxy (voir « Derrière un reverse proxy ») | vide |
 | `CATALOG_SOURCE` | Source du catalogue Yu-Gi-Oh! : `ygoprodeck` ou `fixture` | `ygoprodeck` |
 | `MAGIC_CATALOG_SOURCE` | Source du catalogue Magic : `scryfall` ou `fixture` | `scryfall` |
 | `PRICE_SOURCE` | Source des cotes : `cardmarket` ou `fixture` | `cardmarket` |
 
-Le mot de passe PostgreSQL est repris tel quel dans les deux adresses : n'y mets que des caractères hexadécimaux (ou d'autres caractères sûrs dans une URL). Le démarrage échoue, avec le nom de la variable, si l'une des variables obligatoires manque. Les valeurs factices de `.env.prod.dist` ne sont pas refusées : pense à les remplacer toutes.
+Le mot de passe PostgreSQL est repris tel quel dans les deux adresses : n'y mets que des caractères hexadécimaux (ou d'autres caractères sûrs dans une URL). Le démarrage échoue, avec le nom de la variable, si l'une des variables obligatoires manque. `php` et `worker` refusent aussi de démarrer si `APP_SECRET`, `DATABASE_URL` ou `LOCK_DSN` contient encore une valeur factice de `.env.prod.dist` (`replace-me-…`) ; les autres valeurs factices (`MAILER_DSN`, domaine…) ne sont pas détectées : pense à les remplacer toutes.
 
 ## Premier démarrage
 
@@ -70,13 +72,49 @@ Le lien « Administration » apparaît alors dans le menu.
 
 ## Derrière un reverse proxy
 
-Par défaut, Caddy termine le TLS lui-même (ports 80 et 443). Si un proxy placé devant s'en charge (autre Caddy, nginx, Traefik, répartiteur de charge) :
+Par défaut, Caddy termine le TLS lui-même (ports 80 et 443, sur toutes les adresses de l'hôte) et `TRUSTED_PROXIES` reste vide. Si un proxy placé devant s'en charge (autre Caddy, nginx, Traefik, répartiteur de charge), règle `.env.prod` ainsi :
 
-1. Mets `SERVER_NAME=:80` : Caddy sert en HTTP seul et ne demande aucun certificat. Choisis `HTTP_PORT` (par exemple `8080`) et laisse `APP_WEB_URL` à l'adresse publique en `https://`.
-2. Renseigne `TRUSTED_PROXIES` avec l'adresse (ou le CIDR) du proxy, par exemple `TRUSTED_PROXIES=172.18.0.0/16`.
-3. Fais transmettre `X-Forwarded-For`, `X-Forwarded-Proto` et `X-Forwarded-Host`.
+```dotenv
+SERVER_NAME=:80
+APP_WEB_URL=https://classeur.example
+HTTP_BIND=127.0.0.1
+HTTP_PORT=8080
+HTTPS_BIND=127.0.0.1
+HTTPS_PORT=8443
+TRUSTED_PROXIES=172.30.42.1
+```
 
-`TRUSTED_PROXIES` indique à Symfony de croire ces en-têtes, mais seulement s'ils viennent de ces adresses. Sans cela, l'adresse du client est celle du proxy (tous les visiteurs partagent alors les mêmes limiteurs de tentatives) et l'application se croit en HTTP, donc le cookie de session ne serait pas `Secure`. Ne mets jamais une plage plus large que le proxy : un client pourrait falsifier son adresse.
+1. `SERVER_NAME=:80` : Caddy sert en HTTP seul et ne demande aucun certificat. `APP_WEB_URL` reste l'adresse publique en `https://` (liens des e-mails).
+2. `HTTP_BIND=127.0.0.1` : le HTTP en clair n'écoute que sur l'hôte, le proxy le joint à `http://127.0.0.1:8080`. Sans cela, le port 8080 serait ouvert à tous, sans TLS, et contournerait le proxy.
+3. `HTTPS_BIND=127.0.0.1` et `HTTPS_PORT=8443` (ou tout autre port libre) : le 443 du conteneur ne sert plus, mais compose le publie toujours. Il ne doit ni être exposé ni prendre le 443 du proxy (sinon `docker compose up` échoue avec « port is already allocated »).
+4. `TRUSTED_PROXIES` : l'adresse d'où le proxy arrive, connue d'avance parce que le réseau de la pile a un sous-réseau fixe (`PROD_SUBNET`, `172.30.42.0/24` par défaut) :
+   - proxy sur l'hôte (il joint `http://127.0.0.1:8080`) : les connexions arrivent de la passerelle du réseau, `TRUSTED_PROXIES=172.30.42.1` ;
+   - proxy dans un conteneur relié au réseau de la pile (`docker network connect classeur-prod_default <conteneur>`, il joint `http://php:80`) : son adresse est dans le sous-réseau, `TRUSTED_PROXIES=172.30.42.0/24`.
+
+   Si le sous-réseau est déjà pris sur l'hôte, change `PROD_SUBNET` et adapte `TRUSTED_PROXIES`. `docker network inspect classeur-prod_default --format '{{range .IPAM.Config}}{{.Subnet}} {{.Gateway}}{{end}}'` affiche le sous-réseau et la passerelle réels.
+5. Le proxy doit **remplacer** `X-Forwarded-For` (par l'adresse du client qu'il voit) et `X-Forwarded-Proto` (`https`), jamais recopier ceux envoyés par le client. Avec nginx : `proxy_set_header X-Forwarded-For $remote_addr;` et `proxy_set_header X-Forwarded-Proto $scheme;` (pas `$proxy_add_x_forwarded_for`, qui garde la valeur du client). Caddy (`reverse_proxy`) et Traefik le font d'eux-mêmes. L'application ne croit que ces deux en-têtes : ni `X-Forwarded-Host` ni `X-Forwarded-Port`.
+
+`TRUSTED_PROXIES` indique à Symfony de croire ces en-têtes, mais seulement s'ils viennent de ces adresses. Sans cela, l'adresse du client est celle du proxy : tous les visiteurs partagent alors les mêmes limiteurs de tentatives (5 inscriptions par heure pour tout le site, par exemple). Ne le renseigne **jamais** quand Caddy termine lui-même le TLS, ni avec un `HTTP_BIND` autre que `127.0.0.1` : un visiteur qui joint directement le port publié arrive lui aussi de la passerelle et pourrait falsifier son adresse. Le cookie de session est toujours `Secure` en production, quel que soit le proxy.
+
+### Vérifier la configuration du proxy
+
+Le cookie de session, à la connexion par le proxy (avec un compte confirmé) : la ligne doit contenir `secure` (et `httponly`, `samesite=lax`).
+
+```bash
+curl -si -X POST https://classeur.example/api/auth/login -H 'Content-Type: application/json' \
+  -d '{"email":"<adresse>","password":"<mot de passe>"}' | grep -i '^set-cookie: classeur_session'
+```
+
+L'adresse du client vue par l'application : une demande de réinitialisation (réponse 202, aucun e-mail pour une adresse inconnue) est comptée par le limiteur sous la clé `reset:<adresse IP du client>`. Depuis un poste dont tu connais l'adresse IP publique :
+
+```bash
+curl -s -o /dev/null -w '%{http_code}\n' -X POST https://classeur.example/api/auth/password-reset/request \
+  -H 'Content-Type: application/json' -d '{"email":"verification@classeur.example"}'
+docker compose -f compose.prod.yaml --env-file .env.prod exec database psql -U app -d app -tA \
+  -c "SELECT COUNT(*) FROM cache_items WHERE position(convert_to('reset:<adresse IP publique du poste>', 'UTF8') in item_data) > 0"
+```
+
+`1` : l'application voit le vrai client. `0` : elle voit le proxy (la même requête avec `reset:172.30.42.1` donne `1`) ; vérifie `TRUSTED_PROXIES` et les en-têtes envoyés par le proxy. (`-U` et `-d` : `POSTGRES_USER` et `POSTGRES_DB`.) Le test de fumée `api/tests/Smoke/run-prod-compose.sh` fait cette vérification avec un proxy simulé sur l'hôte.
 
 L'interface et l'API doivent rester sur le même domaine (le cookie de session est `SameSite=Lax`).
 
@@ -98,7 +136,7 @@ scripts/backup.sh                    # ./backups/classeur-AAAAMMJJ-HHMMSS.dump
 scripts/backup.sh /srv/sauvegardes   # autre dossier
 ```
 
-Le script lit `.env.prod` (variable `COMPOSE_ENV_FILE` pour un autre fichier). Pour une sauvegarde quotidienne, une entrée cron suffit, par exemple `15 3 * * * cd /srv/classeur && scripts/backup.sh /srv/sauvegardes`. Copie les fichiers hors de l'hôte et purge les anciens : le script n'en supprime aucun.
+Le script lit `.env.prod` (variable `COMPOSE_ENV_FILE` pour un autre fichier). Pour une sauvegarde quotidienne, une entrée cron suffit, par exemple `15 3 * * * cd /srv/classeur && scripts/backup.sh /srv/sauvegardes`. Copie les fichiers hors de l'hôte et purge les anciens : le script n'en supprime aucun. Les sauvegardes contiennent des données personnelles : le script les crée lisibles par leur seul propriétaire (`umask 077`, fichiers en `600`).
 
 Les images des cartes (volume `card_images`) n'ont pas besoin d'être sauvegardées : ce sont des copies de la source, retéléchargées par la synchronisation d'une extension (`app:catalog:sync-set`). Le volume `caddy_data` garde les certificats TLS ; le perdre ne coûte qu'un renouvellement.
 
@@ -122,7 +160,8 @@ Une sauvegarde qu'on n'a jamais restaurée ne vaut rien : fais cet essai sur une
 
 - `GET /api/health` répond 200 avec un JSON quand l'application tourne. L'image a aussi un `HEALTHCHECK` : `docker compose ps` affiche `healthy`.
 - Journaux : `docker compose -f compose.prod.yaml --env-file .env.prod logs -f php worker`.
-- Le `worker` fait les envois d'e-mails, la synchronisation du catalogue, le téléchargement des images, les cotes (6 h, Paris) et la purge quotidienne des comptes (4 h). Il s'arrête volontairement toutes les heures (`--time-limit=3600`) et `restart: unless-stopped` le relance : ces redémarrages sont normaux. S'il est arrêté, les extensions suivies restent « En préparation » et plus aucun e-mail ne part.
+- Le `worker` fait les envois d'e-mails, la synchronisation du catalogue (4 h et 4 h 30, Paris), le téléchargement des images, les cotes (6 h, et 14 h pour rattraper un échec du matin) et la purge quotidienne (4 h : jetons expirés, comptes jamais confirmés, états expirés des limiteurs, qui contiennent des adresses e-mail et IP). Il s'arrête volontairement toutes les heures (`--time-limit=3600`) et `restart: unless-stopped` le relance : ces redémarrages sont normaux. S'il est arrêté, les extensions suivies restent « En préparation » et plus aucun e-mail ne part.
+- Un redémarrage de `database` seul ne demande pas de redémarrer `php` : la connexion des verrous est rouverte à chaque requête.
 - Messages en échec (reprises épuisées) : `exec php bin/console messenger:failed:show`. Ils contiennent des données personnelles (adresse, lien avec jeton) : rejoue-les (`messenger:failed:retry`) ou purge-les (`messenger:failed:remove --all --force`), voir le README.
 
 ## Limites connues
@@ -136,4 +175,4 @@ Relevées aux plans 7 et 8 et gardées à dessein pour la v1 (détails dans `doc
 - **Un seul hôte.** La pile n'est pas conçue pour plusieurs instances `php` : le volume `card_images` est local et seul `php` applique les migrations.
 - **Images de cartes.** Aucune n'est livrée : elles sont téléchargées depuis la source par le worker.
 
-Les autres reports du plan 8 (en-têtes de sécurité modifiables par `CADDY_SERVER_EXTRA_DIRECTIVES`, valeurs factices non refusées au démarrage, etc.) sont dans `docs/superpowers/plans/2026-12-22-plan-8-reste-a-faire.md`.
+Les autres reports du plan 8 (en-têtes de sécurité modifiables par `CADDY_SERVER_EXTRA_DIRECTIVES`, etc.) sont dans `docs/superpowers/plans/2026-12-22-plan-8-reste-a-faire.md`.

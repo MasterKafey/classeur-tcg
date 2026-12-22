@@ -226,7 +226,11 @@ jobs:
 
       - name: Run Playwright against the production stack
         working-directory: web
-        run: npx playwright test e2e/auth.spec.ts
+        # auth.spec.ts and csp.spec.ts fail on any Content-Security-Policy violation (e2e/csp.ts); csp.spec.ts also
+        # checks that the header is served and visits the main pages, card images included.
+        env:
+          E2E_EXPECT_CSP: '1'
+        run: npx playwright test e2e/auth.spec.ts e2e/csp.spec.ts
 
       - name: Show the stack logs on failure
         if: failure()

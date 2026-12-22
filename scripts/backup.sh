@@ -7,6 +7,8 @@
 #   COMPOSE_ENV_FILE   fichier de variables (défaut : .env.prod)
 #   COMPOSE_PROJECT    nom du projet compose (défaut : celui de compose.prod.yaml)
 set -euo pipefail
+# Les sauvegardes contiennent des données personnelles : fichiers et dossiers lisibles par leur seul propriétaire.
+umask 077
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"

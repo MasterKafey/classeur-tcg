@@ -30,11 +30,18 @@ if [ "${KEEP_UP:-0}" != 1 ]; then trap cleanup EXIT; fi
 rand() { head -c "$1" /dev/urandom | od -An -tx1 | tr -d ' \n'; }
 DB_PASSWORD="$(rand 24)"
 
-# Throwaway configuration: .env.prod.dist with random secrets, HTTP only on $PORT.
+# Throwaway configuration: .env.prod.dist with random secrets, HTTP only on $PORT, set up like the documented
+# reverse-proxy mode (ports bound to 127.0.0.1, the gateway of the stack network trusted). Its own subnet, so that it
+# never collides with a real stack on the same host.
+SUBNET_PREFIX=172.30.43
 sed \
 	-e "s|^SERVER_NAME=.*|SERVER_NAME=:80|" \
 	-e "s|^HTTP_PORT=.*|HTTP_PORT=$PORT|" \
 	-e "s|^HTTPS_PORT=.*|HTTPS_PORT=8498|" \
+	-e "s|^HTTP_BIND=.*|HTTP_BIND=127.0.0.1|" \
+	-e "s|^HTTPS_BIND=.*|HTTPS_BIND=127.0.0.1|" \
+	-e "s|^PROD_SUBNET=.*|PROD_SUBNET=$SUBNET_PREFIX.0/24|" \
+	-e "s|^TRUSTED_PROXIES=.*|TRUSTED_PROXIES=$SUBNET_PREFIX.1|" \
 	-e "s|^APP_SECRET=.*|APP_SECRET=$(rand 32)|" \
 	-e "s|replace-me-with-48-random-hex-characters|$DB_PASSWORD|g" \
 	-e "s|^MAILER_DSN=.*|MAILER_DSN=${SMOKE_MAILER_DSN:-null://null}|" \
@@ -72,6 +79,40 @@ code="$(curl -sS -o /dev/null -w '%{http_code}' --max-time 15 -X POST "http://lo
 	-H 'Content-Type: application/json' -d '{"email":"nobody@classeur.example","password":"wrong-password"}')"
 [ "$code" = 401 ] && pass 'login with wrong credentials -> 401' || fail "login with wrong credentials -> expected 401, got $code"
 
+# A placeholder of .env.prod.dist left in place: the container refuses to start, naming the variable.
+if out="$("${COMPOSE[@]}" run --rm --no-deps -T -e APP_SECRET=replace-me-with-64-random-hex-characters php true 2>&1)"; then
+	fail "placeholder APP_SECRET was not refused: $out"
+elif printf '%s' "$out" | grep -q 'Refusing to start: APP_SECRET'; then
+	pass 'placeholder APP_SECRET is refused at startup'
+else
+	fail "placeholder APP_SECRET: unexpected failure: $out"
+fi
+
+# The session cookie is always Secure in production, whatever the proxy says.
+"${COMPOSE[@]}" exec -T php php bin/console debug:container --parameter=session.storage.options --format=json 2>/dev/null \
+	| tr -d ' \n' | grep -q '"cookie_secure":true' \
+	&& pass 'session cookie is Secure in prod' || fail 'session cookie_secure is not true in prod'
+
+# Through a trusted proxy (here curl through the published port, which reaches php from the gateway of the stack
+# network, like a proxy on the host), the limiters see the forwarded client address: the key of the reset IP limiter.
+code="$(curl -sS -o /dev/null -w '%{http_code}' --max-time 15 -X POST "http://localhost:$PORT/api/auth/password-reset/request" \
+	-H 'Content-Type: application/json' -H 'X-Forwarded-For: 203.0.113.7' -H 'X-Forwarded-Proto: https' \
+	-d '{"email":"nobody@classeur.example"}')"
+[ "$code" = 202 ] && pass 'forwarded password-reset request -> 202' || fail "forwarded password-reset request -> expected 202, got $code"
+seen="$("${COMPOSE[@]}" exec -T database sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -tA -c "SELECT COUNT(*) FROM cache_items WHERE position(convert_to('"'reset:203.0.113.7'"', '"'UTF8'"') in item_data) > 0"' | tr -d '\r')"
+[ "$seen" = 1 ] && pass 'limiter keyed on the forwarded client address' || fail "limiter not keyed on the forwarded client address (rows: '$seen')"
+
+# The long-lived connections of the FrankenPHP workers (sessions, limiter cache, LOCK_DSN advisory locks) survive a
+# restart of PostgreSQL: wrong credentials still give 401, not 500.
+if "${COMPOSE[@]}" restart database >/dev/null 2>&1 && "${COMPOSE[@]}" up -d --wait database >/dev/null 2>&1; then
+	code="$(curl -sS -o /dev/null -w '%{http_code}' --max-time 15 -X POST "http://localhost:$PORT/api/auth/login" \
+		-H 'Content-Type: application/json' -d '{"email":"nobody@classeur.example","password":"wrong-password"}')"
+	[ "$code" = 401 ] && pass 'login with wrong credentials after a database restart -> 401' \
+		|| fail "login with wrong credentials after a database restart -> expected 401, got $code"
+else
+	fail 'restart of the database'
+fi
+
 # Backup round trip: dump, drop and recreate the database, restore, then the application answers again.
 if [ "${SKIP_BACKUP:-0}" != 1 ]; then
 	backup_dir="$(mktemp -d)"
@@ -79,6 +120,11 @@ if [ "${SKIP_BACKUP:-0}" != 1 ]; then
 	"${COMPOSE[@]}" exec -T database sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "CREATE TABLE smoke_marker AS SELECT 42 AS answer"' >/dev/null
 	if dump="$(backup "$backup_dir")" && [ -s "$dump" ]; then
 		pass "backup written ($(basename "$dump"))"
+		# Personal data: readable by its owner only (file modes mean nothing on a Windows host).
+		if [ "$(uname -s)" = Linux ]; then
+			mode="$(stat -c %a "$dump")"
+			[ "$mode" = 600 ] && pass 'backup is readable by its owner only (600)' || fail "backup mode is $mode, expected 600"
+		fi
 		"${COMPOSE[@]}" stop php worker >/dev/null
 		"${COMPOSE[@]}" exec -T database sh -c 'dropdb --force -U "$POSTGRES_USER" "$POSTGRES_DB" && createdb -U "$POSTGRES_USER" "$POSTGRES_DB"' 			&& pass 'database dropped and recreated' || fail 'drop and recreate of the database'
 		backup restore "$dump" && pass 'backup restored' || fail 'restore'

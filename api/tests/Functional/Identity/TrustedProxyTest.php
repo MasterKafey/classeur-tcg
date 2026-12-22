@@ -52,6 +52,10 @@ final class TrustedProxyTest extends ApiTestCase
         self::assertSame('203.0.113.7', $this->client->getRequest()->getClientIp());
         self::assertTrue($this->client->getRequest()->isSecure());
         self::assertTrue($this->sessionCookieIsSecureOutsideTests());
+        // Only the client address and the scheme are trusted: the host and port are never taken from the proxy
+        // (e-mail links use APP_WEB_URL), so a client value passed through by the proxy changes nothing.
+        self::assertSame('localhost', $this->client->getRequest()->getHost());
+        self::assertSame(443, $this->client->getRequest()->getPort());
     }
 
     public function test_without_trusted_proxies_the_forwarded_headers_are_ignored(): void
@@ -95,6 +99,8 @@ final class TrustedProxyTest extends ApiTestCase
             'REMOTE_ADDR' => '127.0.0.1',
             'HTTP_X_FORWARDED_FOR' => '203.0.113.7',
             'HTTP_X_FORWARDED_PROTO' => 'https',
+            'HTTP_X_FORWARDED_HOST' => 'attacker.example',
+            'HTTP_X_FORWARDED_PORT' => '8443',
             'CONTENT_TYPE' => 'application/json',
         ], content: json_encode(['email' => 'jean@exemple.fr', 'password' => self::PASSWORD], \JSON_THROW_ON_ERROR));
     }

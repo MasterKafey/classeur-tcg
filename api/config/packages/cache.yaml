@@ -6,7 +6,8 @@ framework:
         pools:
             # State of every rate limiter (framework.rate_limiter and the login throttling of security.yaml), shared by
             # all the instances of the application: table "cache_items" of the default connection (created by a
-            # migration; DoctrineBundle's schema listener keeps it out of the schema comparison). Overrides Symfony's local pool.
+            # migration; DoctrineBundle's schema listener adds it to the compared schema, so no diff drops it).
+            # Overrides Symfony's local pool. Expired states are pruned every day by app:identity:purge.
             cache.rate_limiter:
                 adapter: cache.adapter.doctrine_dbal
                 provider: doctrine.dbal.default_connection

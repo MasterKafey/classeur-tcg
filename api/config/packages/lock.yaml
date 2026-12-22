@@ -3,6 +3,8 @@
 # postgresql+advisory://user:password@host:5432/db), on a connection of their own: an advisory lock belongs to the
 # database session, so it must not share the connection that the worker closes after each message.
 # Used by the schedules (one worker plays them) and by the rate limiters (consumptions are serialised).
+# Each HTTP request starts by closing that connection unless it holds a lock (CloseLockConnectionOnRequest), so a
+# restart of PostgreSQL never leaves a FrankenPHP worker with a dead connection.
 lock: '%env(LOCK_DSN)%'
 
 when@test:

@@ -13,8 +13,8 @@ use Symfony\Component\Scheduler\ScheduleProviderInterface;
 use Symfony\Contracts\Cache\CacheInterface;
 
 /**
- * Daily purge (same work as bin/console app:identity:purge), consumed by the worker (transport scheduler_identity):
- * 04:00 Paris.
+ * Daily purge (same work as bin/console app:identity:purge: expired tokens, unconfirmed accounts, expired rate-limiter
+ * states), consumed by the worker (transport scheduler_identity): 04:00 Paris.
  *
  * The schedule is stateful (cache.app): a run missed while the worker was down is played once on restart.
  * Several workers may consume the transport: the schedule holds a lock (PostgreSQL advisory lock, see lock.yaml), so

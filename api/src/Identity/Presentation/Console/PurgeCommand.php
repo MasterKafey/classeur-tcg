@@ -15,7 +15,7 @@ use Symfony\Component\Console\Output\OutputInterface;
 /**
  * Run every day at 04:00 Paris by the worker (IdentitySchedule); available by hand too.
  */
-#[AsCommand(name: 'app:identity:purge', description: 'Removes the tokens expired for more than 24 hours and the accounts left unconfirmed for more than 7 days')]
+#[AsCommand(name: 'app:identity:purge', description: 'Removes the tokens expired for more than 24 hours, the accounts left unconfirmed for more than 7 days and the expired rate-limiter states')]
 final class PurgeCommand extends Command
 {
     public function __construct(private readonly CommandBus $commands)

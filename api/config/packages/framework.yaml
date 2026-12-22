@@ -4,10 +4,12 @@ framework:
     secret: '%env(APP_SECRET)%'
 
     # Behind a TLS reverse proxy (load balancer, hosting platform): its addresses (IPs or CIDR, comma-separated, or
-    # "PRIVATE_SUBNETS") in TRUSTED_PROXIES. The client IP seen by the limiters and the scheme deciding the Secure
-    # session cookie then come from X-Forwarded-*. Empty (default): these headers are ignored.
+    # "PRIVATE_SUBNETS") in TRUSTED_PROXIES. The client IP seen by the limiters and the scheme then come from
+    # X-Forwarded-For and X-Forwarded-Proto, which the proxy must set (replace), never pass through from the client.
+    # Host and port are never trusted: nothing needs them (e-mail links use APP_WEB_URL). Empty (default): these
+    # headers are ignored.
     trusted_proxies: '%env(default::TRUSTED_PROXIES)%'
-    trusted_headers: ['x-forwarded-for', 'x-forwarded-proto', 'x-forwarded-host', 'x-forwarded-port']
+    trusted_headers: ['x-forwarded-for', 'x-forwarded-proto']
 
     # Sessions are stored in PostgreSQL (table "sessions", created by a migration), see services.yaml.
     # SameSite=Lax is half of the CSRF defence, the other half is the JSON-only rule (ADR 0002).
@@ -18,6 +20,7 @@ framework:
         gc_maxlifetime: 2592000
         cookie_httponly: true
         cookie_samesite: lax
+        # Secure when the request is HTTPS (directly or through a trusted proxy); always Secure in prod, below.
         cookie_secure: auto
         isolate_attributes: true
 
@@ -57,6 +60,13 @@ framework:
 
     #esi: true
     #fragments: true
+
+when@prod:
+    framework:
+        session:
+            # Never a non-Secure session cookie in production, even behind a misconfigured proxy (TRUSTED_PROXIES).
+            # Browsers accept a Secure cookie on http://localhost (the smoke stack and the CI e2e on port 8099).
+            cookie_secure: true
 
 when@test:
     framework:
