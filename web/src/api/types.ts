@@ -26,4 +26,6 @@ export type CardLanguage = (typeof CARD_LANGUAGES)[number];
 export type SetProgress = components['schemas']['SetProgressView'];
 export type CollectionValue = components['schemas']['CollectionValueView'];
 export type SetValue = CollectionValue['sets'][number];
+export type Showcase = components['schemas']['ShowcaseResponse'];
+export type ShowcaseCard = Showcase['cards'][number];
 export type ValuePoint = components['schemas']['ValuePoint'];

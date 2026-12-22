@@ -1879,6 +1879,38 @@
                 }
             }
         },
+        "/api/collection/showcase": {
+            "get": {
+                "tags": [
+                    "Collection"
+                ],
+                "summary": "The three best cards of the user",
+                "description": "One entry per card, shown by its best printing: priced before unpriced, then dearer, then rarer, then lower number. Printings without a stored image are ignored.",
+                "operationId": "get_api_collection_showcase",
+                "responses": {
+                    "200": {
+                        "description": "The cards, the best first (empty when the user holds none).",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ShowcaseResponse"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Not signed in (unauthenticated).",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/api/collection/value": {
             "get": {
                 "tags": [
@@ -4604,6 +4636,75 @@
                                         "finish_not_in_card",
                                         "invalid_quantity"
                                     ]
+                                }
+                            },
+                            "type": "object"
+                        }
+                    }
+                },
+                "type": "object"
+            },
+            "ShowcaseResponse": {
+                "required": [
+                    "cards"
+                ],
+                "properties": {
+                    "cards": {
+                        "description": "Zero to three cards, the best first.",
+                        "type": "array",
+                        "items": {
+                            "required": [
+                                "printingId",
+                                "setId",
+                                "setCode",
+                                "setName",
+                                "number",
+                                "names",
+                                "rarity",
+                                "imageUrl",
+                                "priceCents"
+                            ],
+                            "properties": {
+                                "printingId": {
+                                    "type": "string",
+                                    "format": "uuid"
+                                },
+                                "setId": {
+                                    "type": "string",
+                                    "format": "uuid"
+                                },
+                                "setCode": {
+                                    "type": "string",
+                                    "example": "MAMO"
+                                },
+                                "setName": {
+                                    "type": "string"
+                                },
+                                "number": {
+                                    "type": "string",
+                                    "example": "001"
+                                },
+                                "names": {
+                                    "description": "Name of the card by language.",
+                                    "type": "object",
+                                    "additionalProperties": {
+                                        "type": "string"
+                                    }
+                                },
+                                "rarity": {
+                                    "description": "Code of the rarity.",
+                                    "type": "string",
+                                    "example": "SR"
+                                },
+                                "imageUrl": {
+                                    "type": "string",
+                                    "example": "/api/catalog/images/yugioh/MAMO/001.jpg"
+                                },
+                                "priceCents": {
+                                    "description": "Reference price in euro cents; null when the printing has no price.",
+                                    "type": "integer",
+                                    "example": 150,
+                                    "nullable": true
                                 }
                             },
                             "type": "object"
