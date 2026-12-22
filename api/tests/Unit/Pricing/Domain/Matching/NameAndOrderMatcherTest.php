@@ -13,6 +13,7 @@ use App\Pricing\Domain\PriceMapping;
 use App\Pricing\Domain\PriceVariant;
 use App\Pricing\Domain\ProductId;
 use App\Pricing\Domain\SetMarketLink;
+use App\Tests\Pricing\InMemory\InMemoryMarketProductRepository;
 use PHPUnit\Framework\TestCase;
 
 final class NameAndOrderMatcherTest extends TestCase
@@ -233,75 +234,45 @@ final class NameAndOrderMatcherTest extends TestCase
     }
 
     /**
-     * In-memory products of one game, enough for the matcher. The shared doubles come with the persistence.
+     * In-memory products of one game.
      *
      * @param array{int, string, int} ...$rows product identifier, name, expansion identifier
      */
     private function products(array ...$rows): MarketProductRepository
     {
-        $products = array_values(array_map(
+        $repository = new InMemoryMarketProductRepository();
+        $repository->replaceAll(self::GAME, array_map(
             static fn (array $row): MarketProduct => new MarketProduct(self::GAME, ProductId::fromInt($row[0]), $row[1], $row[2]),
             $rows,
         ));
 
-        return new class($products) implements MarketProductRepository {
-            /**
-             * @param list<MarketProduct> $products
-             */
-            public function __construct(private array $products)
-            {
-            }
+        return $repository;
+    }
 
-            public function bestExpansionFor(string $game, array $names): ?array
-            {
-                $coverage = [];
-                foreach ($this->products as $product) {
-                    if ($product->game === $game && \in_array($product->name, $names, true)) {
-                        $coverage[$product->expansionId][$product->name] = true;
-                    }
-                }
-                ksort($coverage);
-                $best = null;
-                foreach ($coverage as $expansionId => $matched) {
-                    if (null === $best || \count($matched) > $best['matchedNames']) {
-                        $best = ['expansionId' => $expansionId, 'matchedNames' => \count($matched)];
-                    }
-                }
+    public function test_tie_prefers_the_expansion_whose_size_matches_the_set(): void
+    {
+        $rows = [];
+        $printings = [];
+        for ($i = 1; $i <= 5; ++$i) {
+            $rows[] = [$i, 'Card '.$i, 2066];
+            $rows[] = [100 + $i, 'Card '.$i, 2067];
+            $printings[] = $this->printing('p'.$i, 'c'.$i, 'Card '.$i, 'C', 10);
+        }
+        for ($i = 1; $i <= 25; ++$i) {
+            $rows[] = [200 + $i, 'Other '.$i, 2066];
+        }
 
-                return $best;
-            }
+        $result = $this->match($printings, $this->products(...$rows));
 
-            public function productsOf(string $game, int $expansionId, array $names): array
-            {
-                $byName = [];
-                foreach ($this->products as $product) {
-                    if ($product->game === $game && $product->expansionId === $expansionId && \in_array($product->name, $names, true)) {
-                        $byName[$product->name][] = $product->productId->toInt();
-                    }
-                }
-                foreach ($byName as $name => $ids) {
-                    sort($ids);
-                    $byName[$name] = $ids;
-                }
+        self::assertSame(2067, $result->expansionId);
+    }
 
-                return $byName;
-            }
+    public function test_a_perfect_tie_takes_the_smallest_expansion_id(): void
+    {
+        $products = $this->products([1, 'Alpha', 30], [2, 'Alpha', 20]);
 
-            public function exists(string $game, int $productId): bool
-            {
-                foreach ($this->products as $product) {
-                    if ($product->game === $game && $product->productId->toInt() === $productId) {
-                        return true;
-                    }
-                }
+        $result = $this->match([$this->printing('p1', 'c1', 'Alpha', 'C', 10)], $products);
 
-                return false;
-            }
-
-            public function replaceAll(string $game, iterable $products): int
-            {
-                throw new \LogicException('Not needed by the matcher.');
-            }
-        };
+        self::assertSame(20, $result->expansionId);
     }
 }

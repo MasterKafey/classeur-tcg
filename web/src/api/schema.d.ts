@@ -24,6 +24,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/catalog/games/{game}/sets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the sets of a game for the administration
+         * @description Without q: the sets followed by someone or enabled, newest release first. With q (2 characters or more): any set whose code or name contains it, whatever its status, at most 50.
+         */
+        get: operations["get_api_admin_catalog_game_sets"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/catalog/sets/{id}/sync": {
         parameters: {
             query?: never;
@@ -35,6 +55,26 @@ export interface paths {
         put?: never;
         /** Queue the synchronisation of a set, even a ready one */
         post: operations["post_api_admin_catalog_set_sync"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/catalog/cards/{id}/names/{language}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Correct the name of a card in a language
+         * @description Direct correction: the name is kept across synchronisations.
+         */
+        put: operations["put_api_admin_catalog_card_name"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -55,6 +95,66 @@ export interface paths {
          * @description Enabling a set whose content is not loaded queues its synchronisation.
          */
         post: operations["post_api_admin_catalog_set_enabled"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/catalog/name-corrections": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The name proposals of every user
+         * @description Most recent first, 20 per page. Only the pending ones unless a status is given.
+         */
+        get: operations["get_api_admin_name_corrections"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/catalog/name-corrections/{id}/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Accept a proposal
+         * @description The card takes the proposed name, or the name given when the administrator adjusts it.
+         */
+        post: operations["post_api_admin_name_correction_accept"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/catalog/name-corrections/{id}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reject a proposal
+         * @description The catalogue is not changed.
+         */
+        post: operations["post_api_admin_name_correction_reject"];
         delete?: never;
         options?: never;
         head?: never;
@@ -87,6 +187,46 @@ export interface paths {
         };
         /** A card image (JPEG) */
         get: operations["get_api_catalog_image"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/catalog/cards/{id}/name-corrections": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Propose the name of a card in a language
+         * @description Nothing changes in the catalogue until an administrator accepts the proposal. 20 attempts per hour.
+         */
+        post: operations["post_api_catalog_card_name_correction"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/me/name-corrections": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The name proposals of the user
+         * @description Most recent first.
+         */
+        get: operations["get_api_me_name_corrections"];
         put?: never;
         post?: never;
         delete?: never;
@@ -700,6 +840,50 @@ export interface paths {
          */
         put: operations["put_api_admin_pricing_set_expansion"];
         post?: never;
+        /**
+         * Give the Cardmarket expansion of a set back to the computation
+         * @description A manual link is removed; a computed (heuristic) link stays. In both cases the prices of the set are queued for a new computation.
+         */
+        delete: operations["delete_api_admin_pricing_set_expansion_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/pricing/sets/{setId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The Cardmarket link, the candidate expansions and the mappings of a set
+         * @description Candidates are the 5 expansions sharing the most card names with the set, best first. Printings are by card number then rarity order.
+         */
+        get: operations["get_api_admin_pricing_set"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/pricing/games/{game}/expansions/{expansionId}/products": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The Cardmarket products of an expansion
+         * @description By product identifier; an expansion without product gives an empty list.
+         */
+        get: operations["get_api_admin_pricing_expansion_products"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -999,6 +1183,76 @@ export interface components {
                 reason: "unknown_number" | "unknown_rarity" | "rarity_not_in_card" | "invalid_quantity";
             }[];
         };
+        AdminSetResponse: {
+            /**
+             * Format: uuid
+             * @example 0197c4e0-5f3a-7b2c-9d1e-8a4b6c2d1e0f
+             */
+            id: string;
+            /** @example MAMO */
+            code: string;
+            /** @example Mystic Armory */
+            name: string;
+            /**
+             * Format: date
+             * @example 2026-01-16
+             */
+            releaseDate: string | null;
+            /** @enum {string} */
+            status: "listed" | "queued" | "syncing" | "ready" | "failed";
+            enabledByAdmin: boolean;
+            /** @description People following the set. */
+            followers: number;
+            /** Format: date-time */
+            contentSyncedAt: string | null;
+            /** @enum {string|null} */
+            syncError: "source_unavailable" | "source_empty" | "invalid_source_data" | null;
+        };
+        NameCorrectionResponse: {
+            /**
+             * Format: uuid
+             * @example 0197c4e0-5f3a-7b2c-9d1e-8a4b6c2d1e0f
+             */
+            id: string;
+            /**
+             * Format: uuid
+             * @example 0197c4e0-5f3a-7b2c-9d1e-8a4b6c2d1e0f
+             */
+            cardId: string;
+            /**
+             * Format: uuid
+             * @example 0197c4e0-5f3a-7b2c-9d1e-8a4b6c2d1e0f
+             */
+            setId: string;
+            /** @example MAMO */
+            setCode: string;
+            /** @example 001 */
+            cardNumber: string;
+            /** @enum {string} */
+            language: "fr" | "en" | "de" | "it" | "es" | "pt";
+            /** @description The name now shown in this language. */
+            currentName: string | null;
+            englishName: string | null;
+            proposedName: string;
+            /** @enum {string} */
+            status: "pending" | "accepted" | "rejected";
+            /**
+             * Format: uuid
+             * @description The author. Deleting an account deletes its proposals, so it is filled in practice; nullable only because the column is.
+             */
+            proposedBy: string | null;
+            /** @description Only filled for administrators. */
+            proposedByName: string | null;
+            /**
+             * Format: date-time
+             * @example 2026-02-03T10:00:00+00:00
+             */
+            proposedAt: string;
+            /** Format: date-time */
+            decidedAt: string | null;
+            /** @description The name the card received, when accepted (the administrator may have adjusted it). */
+            acceptedName: string | null;
+        };
         SetSummaryResponse: {
             /**
              * Format: uuid
@@ -1232,6 +1486,67 @@ export interface operations {
             };
         };
     };
+    get_api_admin_catalog_game_sets: {
+        parameters: {
+            query?: {
+                /** @description Set code or fragment of its name. */
+                q?: string;
+            };
+            header?: never;
+            path: {
+                game: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The sets. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminSetResponse"][];
+                };
+            };
+            /** @description Not signed in (unauthenticated). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemResponse"];
+                };
+            };
+            /** @description Administrators only (forbidden). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemResponse"];
+                };
+            };
+            /** @description Unknown game (not_found). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemResponse"];
+                };
+            };
+            /** @description A query of a single character (invalid_query). */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemResponse"];
+                };
+            };
+        };
+    };
     post_api_admin_catalog_set_sync: {
         parameters: {
             query?: never;
@@ -1270,6 +1585,69 @@ export interface operations {
             };
             /** @description Unknown set (not_found). */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemResponse"];
+                };
+            };
+        };
+    };
+    put_api_admin_catalog_card_name: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                language: "fr" | "en" | "de" | "it" | "es" | "pt";
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    name: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Name corrected. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not signed in (unauthenticated). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemResponse"];
+                };
+            };
+            /** @description Administrators only (forbidden). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemResponse"];
+                };
+            };
+            /** @description Unknown card (not_found). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemResponse"];
+                };
+            };
+            /** @description Invalid name (invalid_name) or unsupported language (invalid_language). */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -1332,6 +1710,188 @@ export interface operations {
             };
             /** @description The enabled field must be a boolean (invalid_boolean). */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemResponse"];
+                };
+            };
+        };
+    };
+    get_api_admin_name_corrections: {
+        parameters: {
+            query?: {
+                status?: "pending" | "accepted" | "rejected" | "all";
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A page of proposals. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["NameCorrectionResponse"][];
+                        total: number;
+                        page: number;
+                        perPage: number;
+                    };
+                };
+            };
+            /** @description Not signed in (unauthenticated). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemResponse"];
+                };
+            };
+            /** @description Administrators only (forbidden). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemResponse"];
+                };
+            };
+            /** @description Unknown status (invalid_status) or page that is not a positive integer (invalid_page). */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemResponse"];
+                };
+            };
+        };
+    };
+    post_api_admin_name_correction_accept: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    name?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Proposal accepted. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not signed in (unauthenticated). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemResponse"];
+                };
+            };
+            /** @description Administrators only (forbidden). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemResponse"];
+                };
+            };
+            /** @description Unknown proposal (not_found). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemResponse"];
+                };
+            };
+            /** @description The proposal is already decided (correction_decided). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemResponse"];
+                };
+            };
+            /** @description Invalid name (invalid_name). */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemResponse"];
+                };
+            };
+        };
+    };
+    post_api_admin_name_correction_reject: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Proposal rejected. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not signed in (unauthenticated). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemResponse"];
+                };
+            };
+            /** @description Administrators only (forbidden). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemResponse"];
+                };
+            };
+            /** @description Unknown proposal (not_found). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemResponse"];
+                };
+            };
+            /** @description The proposal is already decided (correction_decided). */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -1408,6 +1968,113 @@ export interface operations {
             };
             /** @description Unknown or invalid image path (not_found). */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemResponse"];
+                };
+            };
+        };
+    };
+    post_api_catalog_card_name_correction: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    language: "fr" | "en" | "de" | "it" | "es" | "pt";
+                    name: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Proposal recorded. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                    };
+                };
+            };
+            /** @description Not signed in (unauthenticated). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemResponse"];
+                };
+            };
+            /** @description Unknown card (not_found). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemResponse"];
+                };
+            };
+            /** @description The user already has a pending proposal for this card and language (correction_pending). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemResponse"];
+                };
+            };
+            /** @description Invalid name (invalid_name), unsupported language (invalid_language) or the card already has this name (same_name). */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemResponse"];
+                };
+            };
+            /** @description Too many attempts (too_many_requests). */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemResponse"];
+                };
+            };
+        };
+    };
+    get_api_me_name_corrections: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The proposals. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NameCorrectionResponse"][];
+                };
+            };
+            /** @description Not signed in (unauthenticated). */
+            401: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -3063,6 +3730,185 @@ export interface operations {
             };
             /** @description expansionId must be a positive integer (invalid_expansion_id). */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemResponse"];
+                };
+            };
+        };
+    };
+    delete_api_admin_pricing_set_expansion_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                setId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Done; the refresh of the set is queued. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not signed in (unauthenticated). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemResponse"];
+                };
+            };
+            /** @description Administrators only (forbidden). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemResponse"];
+                };
+            };
+            /** @description Unknown set (not_found). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemResponse"];
+                };
+            };
+        };
+    };
+    get_api_admin_pricing_set: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                setId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The pricing of the set. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        link: {
+                            expansionId: number;
+                            /** @enum {string} */
+                            origin: "heuristic" | "manual";
+                        } | null;
+                        candidates: {
+                            expansionId: number;
+                            matchedNames: number;
+                            productCount: number;
+                            sampleNames: string[];
+                        }[];
+                        printings: {
+                            /** Format: uuid */
+                            printingId: string;
+                            cardNumber: string;
+                            englishName: string;
+                            rarityCode: string;
+                            /** @enum {string} */
+                            finish: "normal" | "foil";
+                            mapping: {
+                                productId: number;
+                                /** @description Null when the product left the Cardmarket list. */
+                                productName: string | null;
+                                /** @enum {string} */
+                                variant: "normal" | "foil";
+                                /** @enum {string} */
+                                origin: "exact" | "heuristic" | "manual";
+                            } | null;
+                        }[];
+                    };
+                };
+            };
+            /** @description Not signed in (unauthenticated). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemResponse"];
+                };
+            };
+            /** @description Administrators only (forbidden). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemResponse"];
+                };
+            };
+            /** @description Unknown set (not_found). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemResponse"];
+                };
+            };
+        };
+    };
+    get_api_admin_pricing_expansion_products: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                game: string;
+                expansionId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The products. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        productId: number;
+                        name: string;
+                    }[];
+                };
+            };
+            /** @description Not signed in (unauthenticated). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemResponse"];
+                };
+            };
+            /** @description Administrators only (forbidden). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemResponse"];
+                };
+            };
+            /** @description Game without prices (not_found). */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -7,6 +7,7 @@ import { errorText, fieldError, generalError } from '../../api/errors';
 import { CARD_LANGUAGES, type Me } from '../../api/types';
 import { Field } from '../../components/Field';
 import { useGuarded } from '../../hooks/useGuarded';
+import { useMyNameCorrections } from '../binder/useNameCorrections';
 import { ME_KEY, useSession } from '../auth/useSession';
 
 function ProfileForm({ me }: { me: Me }) {
@@ -138,6 +139,35 @@ function PasswordForm() {
   );
 }
 
+function CorrectionsSection() {
+  const { t } = useTranslation();
+  const { data } = useMyNameCorrections();
+  if (!data) {
+    return null;
+  }
+  return (
+    <section className="card stack">
+      <h2>{t('correction.mineTitle')}</h2>
+      {data.length === 0 ? (
+        <p className="note">{t('correction.none')}</p>
+      ) : (
+        <ul className="stack">
+          {data.map((item) => (
+            <li key={item.id}>
+              <strong>
+                {item.setCode} {item.cardNumber} — {item.englishName}
+              </strong>
+              <br />
+              {t(`languages.${item.language}`)} · {item.proposedName} ·{' '}
+              <span className="note">{t(`admin.corrections.status.${item.status}`)}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
 function ExportSection() {
   const { t } = useTranslation();
   const [error, setError] = useState<unknown>(null);
@@ -261,6 +291,7 @@ export function AccountPage() {
       <h1>{t('account.title')}</h1>
       <ProfileForm me={me} />
       <PasswordForm />
+      <CorrectionsSection />
       <ExportSection />
       <DeleteSection />
     </>

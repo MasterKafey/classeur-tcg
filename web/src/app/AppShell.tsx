@@ -22,7 +22,7 @@ export function AppShell() {
           <Link to="/">{t('nav.home')}</Link>
           <Link to="/extensions">{t('nav.sets')}</Link>
           <Link to="/compte">{t('nav.account')}</Link>
-          {isAdmin && <Link to="/admin/comptes">{t('nav.admin')}</Link>}
+          {isAdmin && <Link to="/admin">{t('nav.admin')}</Link>}
         </nav>
         <button
           type="button"

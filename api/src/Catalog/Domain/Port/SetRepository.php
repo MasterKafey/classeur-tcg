@@ -27,6 +27,16 @@ interface SetRepository
     public function search(GameCode $game, string $q, int $limit): array;
 
     /**
+     * The sets of a game for the administration, newest release first (undated last), then by code, with the number
+     * of people following each. Without a query ($q blank): only the followed sets (a demand exists) and those
+     * enabled by an administrator. With one: every set whose code or name contains it, ignoring case, whatever its
+     * status ($q is plain text: no wildcard).
+     *
+     * @return list<array{set: Set, followers: int}> at most $limit rows
+     */
+    public function adminList(GameCode $game, string $q, int $limit): array;
+
+    /**
      * The known sets among $ids, in the order of $ids, each once; unknown ids are ignored. One query.
      *
      * @param list<SetId> $ids

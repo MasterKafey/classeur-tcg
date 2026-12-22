@@ -6,6 +6,7 @@ namespace App\Tests\Functional\Pricing;
 
 use App\Catalog\Application\Query\GetSetPrintings;
 use App\Catalog\Application\Query\PrintingView;
+use App\Pricing\Application\Command\RefreshPrices;
 use App\Pricing\Domain\MappingOrigin;
 use App\Pricing\Domain\MarketProduct;
 use App\Pricing\Domain\Port\MarketProductRepository;
@@ -15,8 +16,11 @@ use App\Pricing\Domain\Port\SetMarketLinkRepository;
 use App\Pricing\Domain\PriceVariant;
 use App\Pricing\Domain\ProductId;
 use App\Pricing\Domain\SetMarketLink;
+use App\Shared\Application\AsyncCommandBus;
 use App\Shared\Application\QueryBus;
+use App\Shared\Infrastructure\Messenger\MessengerAsyncCommandBus;
 use App\Tests\Functional\Catalog\CatalogApiTestCase;
+use Symfony\Component\Messenger\Transport\InMemory\InMemoryTransport;
 
 final class AdminPricingControllerTest extends CatalogApiTestCase
 {
@@ -120,6 +124,153 @@ final class AdminPricingControllerTest extends CatalogApiTestCase
         self::assertSame([['field' => 'expansionId', 'code' => 'invalid_expansion_id']], $this->responseJson()['violations']);
     }
 
+    public function test_set_pricing_read_lists_link_candidates_and_mappings(): void
+    {
+        $demo1 = $this->loadDemoSets();
+        $printings = $this->printingsOf($demo1);
+        $first = $printings[0];
+        $name = $first->cardNames['en'];
+        $this->loginAsAdmin();
+        // The link is chosen first: queued refreshes run inline in tests and reload the fixture product list.
+        $this->send('PUT', '/api/admin/pricing/sets/'.$demo1.'/expansion', ['expansionId' => 9902]);
+        $products = static::getContainer()->get(MarketProductRepository::class);
+        $products->replaceAll('yugioh', [
+            new MarketProduct('yugioh', ProductId::fromInt(990001), $name, 9901),
+            new MarketProduct('yugioh', ProductId::fromInt(990002), 'Other', 9901),
+            new MarketProduct('yugioh', ProductId::fromInt(990003), $name, 9902),
+            new MarketProduct('yugioh', ProductId::fromInt(990004), 'Zed', 9902),
+        ]);
+        $this->send('PUT', '/api/admin/pricing/printings/'.$first->printingId.'/mapping', ['productId' => 990003, 'variant' => 'foil']);
+
+        $this->client->request('GET', '/api/admin/pricing/sets/'.$demo1);
+
+        self::assertResponseStatusCodeSame(200);
+        $json = $this->responseJson();
+        self::assertSame(['expansionId' => 9902, 'origin' => 'manual'], $json['link']);
+        self::assertSame(
+            [
+                ['expansionId' => 9901, 'matchedNames' => 1, 'productCount' => 2, 'sampleNames' => [$name, 'Other']],
+                ['expansionId' => 9902, 'matchedNames' => 1, 'productCount' => 2, 'sampleNames' => [$name, 'Zed']],
+            ],
+            $json['candidates'],
+        );
+        /** @var list<array{printingId: string, cardNumber: string, englishName: string, rarityCode: string, finish: string, mapping: array<string, mixed>|null}> $rows */
+        $rows = $json['printings'];
+        self::assertCount(\count($printings), $rows);
+        $byId = array_column($rows, null, 'printingId');
+        self::assertSame(['productId' => 990003, 'productName' => $name, 'variant' => 'foil', 'origin' => 'manual'], $byId[$first->printingId]['mapping']);
+        self::assertSame(['printingId', 'cardNumber', 'englishName', 'rarityCode', 'finish', 'mapping'], array_keys($rows[0]));
+        $numbers = array_column($rows, 'cardNumber');
+        $sorted = $numbers;
+        sort($sorted, \SORT_STRING);
+        self::assertSame($sorted, $numbers);
+    }
+
+    public function test_set_pricing_read_without_product_loaded_has_no_link_and_no_candidate(): void
+    {
+        $demo1 = $this->loadDemoSets();
+        $this->loginAsAdmin();
+
+        $this->client->request('GET', '/api/admin/pricing/sets/'.$demo1);
+
+        self::assertResponseStatusCodeSame(200);
+        $json = $this->responseJson();
+        self::assertNull($json['link']);
+        self::assertSame([], $json['candidates']);
+        /** @var list<array<string, mixed>> $rows */
+        $rows = $json['printings'];
+        self::assertNotSame([], $rows);
+        self::assertSame([null], array_values(array_unique(array_column($rows, 'mapping'), \SORT_REGULAR)));
+    }
+
+    public function test_set_pricing_read_of_an_unknown_set_is_not_found(): void
+    {
+        $this->loginAsAdmin();
+
+        $this->client->request('GET', '/api/admin/pricing/sets/'.self::UNKNOWN);
+        $this->assertProblem(404, 'not_found');
+        $this->client->request('GET', '/api/admin/pricing/sets/not-a-uuid');
+        $this->assertProblem(404, 'not_found');
+    }
+
+    public function test_expansion_products_are_listed_by_id_and_empty_when_unknown(): void
+    {
+        static::getContainer()->get(MarketProductRepository::class)->replaceAll('yugioh', [
+            new MarketProduct('yugioh', ProductId::fromInt(990002), 'Beta', 9901),
+            new MarketProduct('yugioh', ProductId::fromInt(990001), 'Alpha', 9901),
+        ]);
+        $this->loginAsAdmin();
+
+        $this->client->request('GET', '/api/admin/pricing/games/yugioh/expansions/9901/products');
+        self::assertResponseStatusCodeSame(200);
+        self::assertSame([['productId' => 990001, 'name' => 'Alpha'], ['productId' => 990002, 'name' => 'Beta']], $this->responseList());
+        $this->client->request('GET', '/api/admin/pricing/games/yugioh/expansions/1/products');
+        self::assertResponseStatusCodeSame(200);
+        self::assertSame([], $this->responseList());
+        $this->client->request('GET', '/api/admin/pricing/games/nope/expansions/9901/products');
+        $this->assertProblem(404, 'not_found');
+    }
+
+    public function test_changing_the_expansion_link_queues_a_refresh_of_the_set_and_unlinking_only_removes_a_manual_link(): void
+    {
+        $demo1 = $this->loadDemoSets();
+        $links = static::getContainer()->get(SetMarketLinkRepository::class);
+        $this->loginAsAdmin();
+        $uri = '/api/admin/pricing/sets/'.$demo1.'/expansion';
+        $transport = $this->queueOnTheAsyncTransport();
+
+        $this->send('PUT', $uri, ['expansionId' => 9901]);
+        self::assertResponseStatusCodeSame(204);
+        self::assertEquals(SetMarketLink::manual($demo1, 9901), $links->get($demo1));
+        self::assertSame([[$demo1]], $this->queuedRefreshes($transport));
+
+        $this->send('DELETE', $uri);
+        self::assertResponseStatusCodeSame(204);
+        self::assertNull($links->get($demo1));
+        self::assertSame([[$demo1]], $this->queuedRefreshes($transport));
+
+        $links->save(SetMarketLink::heuristic($demo1, 9902));
+        $this->send('DELETE', $uri);
+        self::assertResponseStatusCodeSame(204);
+        self::assertEquals(SetMarketLink::heuristic($demo1, 9902), $links->get($demo1));
+        self::assertSame([[$demo1]], $this->queuedRefreshes($transport));
+
+        $this->send('DELETE', '/api/admin/pricing/sets/'.self::UNKNOWN.'/expansion');
+        $this->assertProblem(404, 'not_found');
+        self::assertSame([], $this->queuedRefreshes($transport));
+    }
+
+    /**
+     * Tests run queued commands inline (transport "sync"): this one queues for real on the in-memory "async"
+     * transport, and keeps the container between requests so that the queue can be read (it is emptied by each request).
+     */
+    private function queueOnTheAsyncTransport(): InMemoryTransport
+    {
+        $container = static::getContainer();
+        $this->client->disableReboot();
+        $container->set(AsyncCommandBus::class, new MessengerAsyncCommandBus($container->get('command.bus'), 'async'));
+        $transport = $container->get('messenger.transport.async');
+        self::assertInstanceOf(InMemoryTransport::class, $transport);
+
+        return $transport;
+    }
+
+    /**
+     * @return list<list<string>|null> the set ids of each RefreshPrices message queued
+     */
+    private function queuedRefreshes(InMemoryTransport $transport): array
+    {
+        $queued = [];
+        foreach ($transport->getSent() as $envelope) {
+            $message = $envelope->getMessage();
+            if ($message instanceof RefreshPrices) {
+                $queued[] = $message->setIds;
+            }
+        }
+
+        return $queued;
+    }
+
     /**
      * @return list<array{string, string, array<string, mixed>|null}>
      */
@@ -130,6 +281,9 @@ final class AdminPricingControllerTest extends CatalogApiTestCase
             ['PUT', '/api/admin/pricing/printings/'.self::UNKNOWN.'/mapping', ['productId' => 1, 'variant' => 'normal']],
             ['DELETE', '/api/admin/pricing/printings/'.self::UNKNOWN.'/mapping', null],
             ['PUT', '/api/admin/pricing/sets/'.self::UNKNOWN.'/expansion', ['expansionId' => 1]],
+            ['DELETE', '/api/admin/pricing/sets/'.self::UNKNOWN.'/expansion', null],
+            ['GET', '/api/admin/pricing/sets/'.self::UNKNOWN, null],
+            ['GET', '/api/admin/pricing/games/yugioh/expansions/1/products', null],
         ];
     }
 

@@ -79,6 +79,14 @@ final class DetachedSetRepository implements SetRepository
         return array_map(static fn (Set $set): Set => clone $set, $this->inner->search($game, $q, $limit));
     }
 
+    public function adminList(GameCode $game, string $q, int $limit): array
+    {
+        return array_map(
+            static fn (array $row): array => ['set' => clone $row['set'], 'followers' => $row['followers']],
+            $this->inner->adminList($game, $q, $limit),
+        );
+    }
+
     public function ofIds(array $ids): array
     {
         $this->ofIdsCalls[] = $ids;

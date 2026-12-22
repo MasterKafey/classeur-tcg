@@ -13,26 +13,70 @@ final class InMemoryMarketProductRepository implements MarketProductRepository
     private array $products = [];
 
     #[\Override]
-    public function bestExpansionFor(string $game, array $names): ?array
+    public function bestExpansionFor(string $game, array $names, int $printingCount): ?array
+    {
+        $best = $this->expansionCandidates($game, $names, 1, $printingCount)[0] ?? null;
+
+        return null === $best ? null : ['expansionId' => $best['expansionId'], 'matchedNames' => $best['matchedNames']];
+    }
+
+    #[\Override]
+    public function expansionCandidates(string $game, array $names, int $limit, int $printingCount): array
     {
         $wanted = array_flip($names);
         /** @var array<int, array<string, true>> $matched */
         $matched = [];
+        /** @var array<int, array<int, string>> $byExpansion expansion => product id => name */
+        $byExpansion = [];
         foreach ($this->products[$game] ?? [] as $product) {
+            $byExpansion[$product->expansionId][$product->productId->toInt()] = $product->name;
             if (isset($wanted[$product->name])) {
                 $matched[$product->expansionId][$product->name] = true;
             }
         }
 
-        $best = null;
+        $candidates = [];
         foreach ($matched as $expansionId => $found) {
-            $count = \count($found);
-            if (null === $best || $count > $best['matchedNames'] || ($count === $best['matchedNames'] && $expansionId < $best['expansionId'])) {
-                $best = ['expansionId' => $expansionId, 'matchedNames' => $count];
+            ksort($byExpansion[$expansionId]);
+            $candidates[] = [
+                'expansionId' => $expansionId,
+                'matchedNames' => \count($found),
+                'productCount' => \count($byExpansion[$expansionId]),
+                'sampleNames' => \array_slice(array_values($byExpansion[$expansionId]), 0, 3),
+            ];
+        }
+        usort($candidates, static fn (array $a, array $b): int => [$b['matchedNames'], abs($a['productCount'] - $printingCount), $a['expansionId']]
+            <=> [$a['matchedNames'], abs($b['productCount'] - $printingCount), $b['expansionId']]);
+
+        return \array_slice($candidates, 0, max(0, $limit));
+    }
+
+    #[\Override]
+    public function productsOfExpansion(string $game, int $expansionId): array
+    {
+        $products = [];
+        foreach ($this->products[$game] ?? [] as $product) {
+            if ($product->expansionId === $expansionId) {
+                $products[$product->productId->toInt()] = ['productId' => $product->productId->toInt(), 'name' => $product->name];
             }
         }
+        ksort($products);
 
-        return $best;
+        return array_values($products);
+    }
+
+    #[\Override]
+    public function namesOf(string $game, array $productIds): array
+    {
+        $names = [];
+        foreach ($productIds as $productId) {
+            if (isset($this->products[$game][$productId])) {
+                $names[$productId] = $this->products[$game][$productId]->name;
+            }
+        }
+        ksort($names);
+
+        return $names;
     }
 
     #[\Override]

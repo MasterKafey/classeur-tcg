@@ -1,4 +1,4 @@
-import { screen, waitFor } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ME, mockApi, renderRoute, reply } from '../../test-utils';
@@ -32,6 +32,42 @@ describe('Compte', () => {
     expect(api.called('POST /api/me/delete')[0].body).toEqual({ currentPassword: 'un-mot-de-passe-long' });
     expect(confirm).not.toHaveBeenCalled();
     await waitFor(() => expect(router.state.location.pathname).toBe('/connexion'));
+  });
+
+  it('liste mes propositions de noms', async () => {
+    const row = {
+      id: '0197c4e0-1111-7000-a000-000000000001',
+      cardId: '0197c4e0-0000-7000-9000-000000000001',
+      setId: '0197c4e0-0000-7000-8000-000000000001',
+      setCode: 'MAMO',
+      cardNumber: '001',
+      language: 'fr',
+      currentName: null,
+      englishName: 'Mistwarden Sentinel',
+      proposedName: 'Sentinelle de la Brume',
+      status: 'accepted',
+      proposedBy: ME.id,
+      proposedByName: null,
+      proposedAt: '2026-12-20T10:00:00+00:00',
+      decidedAt: '2026-12-21T10:00:00+00:00',
+      acceptedName: 'Sentinelle de la Brume',
+    };
+    mockApi({ 'GET /api/me': reply.json(ME), 'GET /api/me/name-corrections': reply.json([row]) });
+    renderRoute('/compte');
+
+    const section = (await screen.findByRole('heading', { name: 'Mes propositions' })).closest('section') as HTMLElement;
+    const item = await within(section).findByRole('listitem');
+    expect(item).toHaveTextContent('MAMO 001 — Mistwarden Sentinel');
+    expect(item).toHaveTextContent('Français');
+    expect(item).toHaveTextContent('Sentinelle de la Brume');
+    expect(item).toHaveTextContent('Acceptée');
+  });
+
+  it('affiche « Aucune proposition » sans proposition', async () => {
+    mockApi({ 'GET /api/me': reply.json(ME), 'GET /api/me/name-corrections': reply.json([]) });
+    renderRoute('/compte');
+
+    expect(await screen.findByText('Aucune proposition')).toBeInTheDocument();
   });
 
   it('un nouveau mot de passe invalide s’affiche sous son champ, sans message général', async () => {

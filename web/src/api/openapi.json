@@ -62,6 +62,91 @@
                 }
             }
         },
+        "/api/admin/catalog/games/{game}/sets": {
+            "get": {
+                "tags": [
+                    "Administration"
+                ],
+                "summary": "List the sets of a game for the administration",
+                "description": "Without q: the sets followed by someone or enabled, newest release first. With q (2 characters or more): any set whose code or name contains it, whatever its status, at most 50.",
+                "operationId": "get_api_admin_catalog_game_sets",
+                "parameters": [
+                    {
+                        "name": "game",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "example": "yugioh"
+                        }
+                    },
+                    {
+                        "name": "q",
+                        "in": "query",
+                        "description": "Set code or fragment of its name.",
+                        "schema": {
+                            "type": "string",
+                            "minLength": 2
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "The sets.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/AdminSetResponse"
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Unknown game (not_found).",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "A query of a single character (invalid_query).",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Not signed in (unauthenticated).",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Administrators only (forbidden).",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/api/admin/catalog/sets/{id}/sync": {
             "post": {
                 "tags": [
@@ -86,6 +171,107 @@
                     },
                     "404": {
                         "description": "Unknown set (not_found).",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Not signed in (unauthenticated).",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Administrators only (forbidden).",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/admin/catalog/cards/{id}/names/{language}": {
+            "put": {
+                "tags": [
+                    "Administration"
+                ],
+                "summary": "Correct the name of a card in a language",
+                "description": "Direct correction: the name is kept across synchronisations.",
+                "operationId": "put_api_admin_catalog_card_name",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    },
+                    {
+                        "name": "language",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "fr",
+                                "en",
+                                "de",
+                                "it",
+                                "es",
+                                "pt"
+                            ]
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "name"
+                                ],
+                                "properties": {
+                                    "name": {
+                                        "type": "string",
+                                        "maxLength": 100
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "204": {
+                        "description": "Name corrected."
+                    },
+                    "404": {
+                        "description": "Unknown card (not_found).",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Invalid name (invalid_name) or unsupported language (invalid_language).",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -170,6 +356,266 @@
                     },
                     "422": {
                         "description": "The enabled field must be a boolean (invalid_boolean).",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Not signed in (unauthenticated).",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Administrators only (forbidden).",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/admin/catalog/name-corrections": {
+            "get": {
+                "tags": [
+                    "Administration"
+                ],
+                "summary": "The name proposals of every user",
+                "description": "Most recent first, 20 per page. Only the pending ones unless a status is given.",
+                "operationId": "get_api_admin_name_corrections",
+                "parameters": [
+                    {
+                        "name": "status",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "default": "pending",
+                            "enum": [
+                                "pending",
+                                "accepted",
+                                "rejected",
+                                "all"
+                            ]
+                        }
+                    },
+                    {
+                        "name": "page",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "default": 1,
+                            "minimum": 1
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "A page of proposals.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "required": [
+                                        "items",
+                                        "total",
+                                        "page",
+                                        "perPage"
+                                    ],
+                                    "properties": {
+                                        "items": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/NameCorrectionResponse"
+                                            }
+                                        },
+                                        "total": {
+                                            "type": "integer"
+                                        },
+                                        "page": {
+                                            "type": "integer"
+                                        },
+                                        "perPage": {
+                                            "type": "integer"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Unknown status (invalid_status) or page that is not a positive integer (invalid_page).",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Not signed in (unauthenticated).",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Administrators only (forbidden).",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/admin/catalog/name-corrections/{id}/accept": {
+            "post": {
+                "tags": [
+                    "Administration"
+                ],
+                "summary": "Accept a proposal",
+                "description": "The card takes the proposed name, or the name given when the administrator adjusts it.",
+                "operationId": "post_api_admin_name_correction_accept",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": false,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "properties": {
+                                    "name": {
+                                        "type": "string",
+                                        "maxLength": 100
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "204": {
+                        "description": "Proposal accepted."
+                    },
+                    "404": {
+                        "description": "Unknown proposal (not_found).",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "The proposal is already decided (correction_decided).",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Invalid name (invalid_name).",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Not signed in (unauthenticated).",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Administrators only (forbidden).",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/admin/catalog/name-corrections/{id}/reject": {
+            "post": {
+                "tags": [
+                    "Administration"
+                ],
+                "summary": "Reject a proposal",
+                "description": "The catalogue is not changed.",
+                "operationId": "post_api_admin_name_correction_reject",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "Proposal rejected."
+                    },
+                    "404": {
+                        "description": "Unknown proposal (not_found).",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "The proposal is already decided (correction_decided).",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -303,6 +749,164 @@
                             "application/problem+json": {
                                 "schema": {
                                     "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Not signed in (unauthenticated).",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/catalog/cards/{id}/name-corrections": {
+            "post": {
+                "tags": [
+                    "Catalog"
+                ],
+                "summary": "Propose the name of a card in a language",
+                "description": "Nothing changes in the catalogue until an administrator accepts the proposal. 20 attempts per hour.",
+                "operationId": "post_api_catalog_card_name_correction",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "language",
+                                    "name"
+                                ],
+                                "properties": {
+                                    "language": {
+                                        "type": "string",
+                                        "enum": [
+                                            "fr",
+                                            "en",
+                                            "de",
+                                            "it",
+                                            "es",
+                                            "pt"
+                                        ]
+                                    },
+                                    "name": {
+                                        "type": "string",
+                                        "maxLength": 100
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "Proposal recorded.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "required": [
+                                        "id"
+                                    ],
+                                    "properties": {
+                                        "id": {
+                                            "type": "string",
+                                            "format": "uuid"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Unknown card (not_found).",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "The user already has a pending proposal for this card and language (correction_pending).",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Invalid name (invalid_name), unsupported language (invalid_language) or the card already has this name (same_name).",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many attempts (too_many_requests).",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Not signed in (unauthenticated).",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/me/name-corrections": {
+            "get": {
+                "tags": [
+                    "Catalog"
+                ],
+                "summary": "The name proposals of the user",
+                "description": "Most recent first.",
+                "operationId": "get_api_me_name_corrections",
+                "responses": {
+                    "200": {
+                        "description": "The proposals.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/NameCorrectionResponse"
+                                    }
                                 }
                             }
                         }
@@ -2488,6 +3092,339 @@
                         }
                     }
                 }
+            },
+            "delete": {
+                "tags": [
+                    "Administration"
+                ],
+                "summary": "Give the Cardmarket expansion of a set back to the computation",
+                "description": "A manual link is removed; a computed (heuristic) link stays. In both cases the prices of the set are queued for a new computation.",
+                "operationId": "delete_api_admin_pricing_set_expansion_delete",
+                "parameters": [
+                    {
+                        "name": "setId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "Done; the refresh of the set is queued."
+                    },
+                    "404": {
+                        "description": "Unknown set (not_found).",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Not signed in (unauthenticated).",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Administrators only (forbidden).",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/admin/pricing/sets/{setId}": {
+            "get": {
+                "tags": [
+                    "Administration"
+                ],
+                "summary": "The Cardmarket link, the candidate expansions and the mappings of a set",
+                "description": "Candidates are the 5 expansions sharing the most card names with the set, best first. Printings are by card number then rarity order.",
+                "operationId": "get_api_admin_pricing_set",
+                "parameters": [
+                    {
+                        "name": "setId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "The pricing of the set.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "required": [
+                                        "link",
+                                        "candidates",
+                                        "printings"
+                                    ],
+                                    "properties": {
+                                        "link": {
+                                            "required": [
+                                                "expansionId",
+                                                "origin"
+                                            ],
+                                            "properties": {
+                                                "expansionId": {
+                                                    "type": "integer"
+                                                },
+                                                "origin": {
+                                                    "type": "string",
+                                                    "enum": [
+                                                        "heuristic",
+                                                        "manual"
+                                                    ]
+                                                }
+                                            },
+                                            "type": "object",
+                                            "nullable": true
+                                        },
+                                        "candidates": {
+                                            "type": "array",
+                                            "items": {
+                                                "required": [
+                                                    "expansionId",
+                                                    "matchedNames",
+                                                    "productCount",
+                                                    "sampleNames"
+                                                ],
+                                                "properties": {
+                                                    "expansionId": {
+                                                        "type": "integer"
+                                                    },
+                                                    "matchedNames": {
+                                                        "type": "integer"
+                                                    },
+                                                    "productCount": {
+                                                        "type": "integer"
+                                                    },
+                                                    "sampleNames": {
+                                                        "type": "array",
+                                                        "items": {
+                                                            "type": "string"
+                                                        },
+                                                        "maxItems": 3
+                                                    }
+                                                },
+                                                "type": "object"
+                                            }
+                                        },
+                                        "printings": {
+                                            "type": "array",
+                                            "items": {
+                                                "required": [
+                                                    "printingId",
+                                                    "cardNumber",
+                                                    "englishName",
+                                                    "rarityCode",
+                                                    "finish",
+                                                    "mapping"
+                                                ],
+                                                "properties": {
+                                                    "printingId": {
+                                                        "type": "string",
+                                                        "format": "uuid"
+                                                    },
+                                                    "cardNumber": {
+                                                        "type": "string"
+                                                    },
+                                                    "englishName": {
+                                                        "type": "string"
+                                                    },
+                                                    "rarityCode": {
+                                                        "type": "string"
+                                                    },
+                                                    "finish": {
+                                                        "type": "string",
+                                                        "enum": [
+                                                            "normal",
+                                                            "foil"
+                                                        ]
+                                                    },
+                                                    "mapping": {
+                                                        "required": [
+                                                            "productId",
+                                                            "productName",
+                                                            "variant",
+                                                            "origin"
+                                                        ],
+                                                        "properties": {
+                                                            "productId": {
+                                                                "type": "integer"
+                                                            },
+                                                            "productName": {
+                                                                "description": "Null when the product left the Cardmarket list.",
+                                                                "type": "string",
+                                                                "nullable": true
+                                                            },
+                                                            "variant": {
+                                                                "type": "string",
+                                                                "enum": [
+                                                                    "normal",
+                                                                    "foil"
+                                                                ]
+                                                            },
+                                                            "origin": {
+                                                                "type": "string",
+                                                                "enum": [
+                                                                    "exact",
+                                                                    "heuristic",
+                                                                    "manual"
+                                                                ]
+                                                            }
+                                                        },
+                                                        "type": "object",
+                                                        "nullable": true
+                                                    }
+                                                },
+                                                "type": "object"
+                                            }
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Unknown set (not_found).",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Not signed in (unauthenticated).",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Administrators only (forbidden).",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/admin/pricing/games/{game}/expansions/{expansionId}/products": {
+            "get": {
+                "tags": [
+                    "Administration"
+                ],
+                "summary": "The Cardmarket products of an expansion",
+                "description": "By product identifier; an expansion without product gives an empty list.",
+                "operationId": "get_api_admin_pricing_expansion_products",
+                "parameters": [
+                    {
+                        "name": "game",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "example": "yugioh"
+                        }
+                    },
+                    {
+                        "name": "expansionId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer",
+                            "pattern": "\\d+",
+                            "example": 5123
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "The products.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "required": [
+                                            "productId",
+                                            "name"
+                                        ],
+                                        "properties": {
+                                            "productId": {
+                                                "type": "integer"
+                                            },
+                                            "name": {
+                                                "type": "string"
+                                            }
+                                        },
+                                        "type": "object"
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Game without prices (not_found).",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Not signed in (unauthenticated).",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Administrators only (forbidden).",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    }
+                }
             }
         },
         "/api/pricing/sets/{setId}/prices": {
@@ -3192,6 +4129,174 @@
                 },
                 "type": "object"
             },
+            "AdminSetResponse": {
+                "required": [
+                    "id",
+                    "code",
+                    "name",
+                    "releaseDate",
+                    "status",
+                    "enabledByAdmin",
+                    "followers",
+                    "contentSyncedAt",
+                    "syncError"
+                ],
+                "properties": {
+                    "id": {
+                        "type": "string",
+                        "format": "uuid",
+                        "example": "0197c4e0-5f3a-7b2c-9d1e-8a4b6c2d1e0f"
+                    },
+                    "code": {
+                        "type": "string",
+                        "example": "MAMO"
+                    },
+                    "name": {
+                        "type": "string",
+                        "example": "Mystic Armory"
+                    },
+                    "releaseDate": {
+                        "type": "string",
+                        "format": "date",
+                        "example": "2026-01-16",
+                        "nullable": true
+                    },
+                    "status": {
+                        "type": "string",
+                        "enum": [
+                            "listed",
+                            "queued",
+                            "syncing",
+                            "ready",
+                            "failed"
+                        ]
+                    },
+                    "enabledByAdmin": {
+                        "type": "boolean"
+                    },
+                    "followers": {
+                        "description": "People following the set.",
+                        "type": "integer"
+                    },
+                    "contentSyncedAt": {
+                        "type": "string",
+                        "format": "date-time",
+                        "nullable": true
+                    },
+                    "syncError": {
+                        "type": "string",
+                        "nullable": true,
+                        "enum": [
+                            "source_unavailable",
+                            "source_empty",
+                            "invalid_source_data"
+                        ]
+                    }
+                },
+                "type": "object"
+            },
+            "NameCorrectionResponse": {
+                "required": [
+                    "id",
+                    "cardId",
+                    "setId",
+                    "setCode",
+                    "cardNumber",
+                    "language",
+                    "currentName",
+                    "englishName",
+                    "proposedName",
+                    "status",
+                    "proposedBy",
+                    "proposedByName",
+                    "proposedAt",
+                    "decidedAt",
+                    "acceptedName"
+                ],
+                "properties": {
+                    "id": {
+                        "type": "string",
+                        "format": "uuid",
+                        "example": "0197c4e0-5f3a-7b2c-9d1e-8a4b6c2d1e0f"
+                    },
+                    "cardId": {
+                        "type": "string",
+                        "format": "uuid",
+                        "example": "0197c4e0-5f3a-7b2c-9d1e-8a4b6c2d1e0f"
+                    },
+                    "setId": {
+                        "type": "string",
+                        "format": "uuid",
+                        "example": "0197c4e0-5f3a-7b2c-9d1e-8a4b6c2d1e0f"
+                    },
+                    "setCode": {
+                        "type": "string",
+                        "example": "MAMO"
+                    },
+                    "cardNumber": {
+                        "type": "string",
+                        "example": "001"
+                    },
+                    "language": {
+                        "type": "string",
+                        "enum": [
+                            "fr",
+                            "en",
+                            "de",
+                            "it",
+                            "es",
+                            "pt"
+                        ]
+                    },
+                    "currentName": {
+                        "description": "The name now shown in this language.",
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "englishName": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "proposedName": {
+                        "type": "string"
+                    },
+                    "status": {
+                        "type": "string",
+                        "enum": [
+                            "pending",
+                            "accepted",
+                            "rejected"
+                        ]
+                    },
+                    "proposedBy": {
+                        "description": "The author. Deleting an account deletes its proposals, so it is filled in practice; nullable only because the column is.",
+                        "type": "string",
+                        "format": "uuid",
+                        "nullable": true
+                    },
+                    "proposedByName": {
+                        "description": "Only filled for administrators.",
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "proposedAt": {
+                        "type": "string",
+                        "format": "date-time",
+                        "example": "2026-02-03T10:00:00+00:00"
+                    },
+                    "decidedAt": {
+                        "type": "string",
+                        "format": "date-time",
+                        "nullable": true
+                    },
+                    "acceptedName": {
+                        "description": "The name the card received, when accepted (the administrator may have adjusted it).",
+                        "type": "string",
+                        "nullable": true
+                    }
+                },
+                "type": "object"
+            },
             "SetSummaryResponse": {
                 "required": [
                     "id",
@@ -3647,6 +4752,9 @@
         },
         {
             "name": "Catalogue"
+        },
+        {
+            "name": "Catalog"
         },
         {
             "name": "Collection"

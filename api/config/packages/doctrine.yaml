@@ -16,6 +16,7 @@ doctrine:
             identity_display_name: App\Identity\Infrastructure\Persistence\Doctrine\Type\DisplayNameType
             identity_hashed_password: App\Identity\Infrastructure\Persistence\Doctrine\Type\HashedPasswordType
             catalog_set_id: App\Catalog\Infrastructure\Persistence\Doctrine\Type\SetIdType
+            catalog_name_correction_id: App\Catalog\Infrastructure\Persistence\Doctrine\Type\NameCorrectionIdType
             catalog_card_id: App\Catalog\Infrastructure\Persistence\Doctrine\Type\CardIdType
             catalog_printing_id: App\Catalog\Infrastructure\Persistence\Doctrine\Type\PrintingIdType
             catalog_game_code: App\Catalog\Infrastructure\Persistence\Doctrine\Type\GameCodeType

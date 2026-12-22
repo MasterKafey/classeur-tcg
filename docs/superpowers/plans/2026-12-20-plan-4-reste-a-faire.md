@@ -4,7 +4,7 @@ Relevés pendant les relectures du plan 4 et volontairement reportés.
 
 ## Avant le plan 6 (mise en ligne)
 - `FixtureCardmarketSource` lit `api/tests/Fixtures/cardmarket`, exclu de l'image par `.dockerignore` : déplacer vers `api/fixtures/cardmarket`, comme les fixtures du catalogue.
-- Le lien d'extension heuristique (`SetMarketLink`) reste en base quand aucune extension Cardmarket n'est plus trouvée : à retirer si les écrans d'administration l'affichent.
+- Le lien d'extension heuristique (`SetMarketLink`) reste en base quand aucune extension Cardmarket n'est plus trouvée : à retirer si les écrans d'administration l'affichent. — fait au plan 5 (Task 5)
 - Une mise à jour de 6 h qui échoue après ses 3 tentatives (environ 21 s) laisse les cotes de la veille jusqu'au prochain déclencheur : envisager une stratégie de relance plus longue ou un rattrapage en milieu de journée.
 
 ## Robustesse

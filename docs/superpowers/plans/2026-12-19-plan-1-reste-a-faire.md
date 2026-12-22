@@ -32,5 +32,5 @@ Relevés pendant les relectures du plan 1 et volontairement reportés. Chaque pl
 - `Security::login()` met à jour `lastLoginAt` lors d'un changement de mot de passe.
 - `rollBack()` peut masquer l'exception d'origine si la connexion est perdue.
 - Détection de la violation d'unicité par recherche de texte ; `TIMESTAMP(0)` tronque les microsecondes.
-- Écrans : bouton de connexion reste occupé après succès ; `sent` non réinitialisé dans « Mot de passe oublié » ; pas d'`aria-live` sur le bouton de confirmation ; formulaire de profil initialisé une seule fois ; écran d'administration sans test de bout en bout.
+- Écrans : bouton de connexion reste occupé après succès ; `sent` non réinitialisé dans « Mot de passe oublié » ; pas d'`aria-live` sur le bouton de confirmation ; formulaire de profil initialisé une seule fois ; écran d'administration sans test de bout en bout — fait au plan 5 (Task 10).
 - Tests manquants : cas de conception de `AdminGuardTest`, espaces Unicode dans les noms, format du hash des jetons.

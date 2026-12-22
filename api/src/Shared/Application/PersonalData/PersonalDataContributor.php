@@ -15,7 +15,7 @@ interface PersonalDataContributor
     public function key(): string;
 
     /**
-     * @return array<string, mixed>
+     * @return array<array-key, mixed> an object, or a list when the context only has one kind of record
      */
     public function export(string $userId): array;
 }

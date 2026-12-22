@@ -94,3 +94,25 @@ export function refreshPrices(): void {
     stdio: 'inherit',
   });
 }
+
+/**
+ * Promeut un compte déjà confirmé administrateur par la console (`app:user:grant-admin`), comme global-setup lance ses
+ * commandes. Le serveur ferme alors la session ouverte avant la promotion (rôles changés) : voir `logOutAndIn`.
+ */
+export function grantAdmin(email: string): void {
+  const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
+  execFileSync('docker', ['compose', 'exec', '-T', 'php', 'bin/console', 'app:user:grant-admin', email], {
+    cwd: root,
+    stdio: 'inherit',
+  });
+}
+
+/** Se déconnecte puis se reconnecte (pour qu'une session ouverte voie un rôle accordé entre-temps). */
+export async function logOutAndIn(page: Page, account: { email: string; password: string }): Promise<void> {
+  await page.getByRole('button', { name: 'Se déconnecter' }).click();
+  await expect(page).toHaveURL(/\/connexion/);
+  await page.getByLabel('Adresse e-mail').fill(account.email);
+  await page.getByLabel('Mot de passe').fill(account.password);
+  await page.getByRole('button', { name: 'Se connecter' }).click();
+  await expect(page.getByRole('link', { name: 'Administration' })).toBeVisible();
+}

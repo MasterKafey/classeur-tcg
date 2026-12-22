@@ -29,6 +29,15 @@ final class DbalSetMarketLinkRepository implements SetMarketLinkRepository
     }
 
     #[\Override]
+    public function remove(string $setId): void
+    {
+        $this->connection()->executeStatement(
+            'DELETE FROM pricing_set_link WHERE set_id = CAST(:set AS uuid)',
+            ['set' => strtolower($setId)],
+        );
+    }
+
+    #[\Override]
     public function save(SetMarketLink $link): void
     {
         $this->connection()->executeStatement(

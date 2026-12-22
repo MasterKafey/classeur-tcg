@@ -278,6 +278,102 @@ describe("Zoom d'une carte", () => {
     await waitFor(() => expect(requested()).toContain(`/api/catalog/printings/${id}/links?language=en`));
   });
 
+  describe('proposition de nom', () => {
+    const CARD_ID = card('001', {}).id;
+    const SUBMIT = `POST /api/catalog/cards/${CARD_ID}/name-corrections`;
+    const MINE = 'GET /api/me/name-corrections';
+    const pending = (language: string, proposedName: string) => ({
+      id: `0197c4e0-1111-7000-a000-${language.padStart(12, '0')}`,
+      cardId: CARD_ID,
+      setId: DETAIL.id,
+      setCode: 'DEMO1',
+      cardNumber: '001',
+      language,
+      currentName: null,
+      englishName: 'Mistwarden Sentinel',
+      proposedName,
+      status: 'pending',
+      proposedBy: ME.id,
+      proposedByName: null,
+      proposedAt: '2026-12-20T10:00:00+00:00',
+      decidedAt: null,
+      acceptedName: null,
+    });
+
+    async function openForm(overrides: Record<string, Handler> = {}) {
+      const api = mockZoom([], { [MINE]: reply.json([]), ...overrides });
+      const opened = await openTile(/Sentinelle/);
+      await opened.user.click(within(opened.dialog).getByRole('button', { name: 'Proposer une correction du nom' }));
+      return { api, ...opened };
+    }
+
+    it('keeps the form collapsed, then prefills the language of the cards and the current name', async () => {
+      mockZoom([], { [MINE]: reply.json([]) });
+      const { user, dialog } = await openTile(/Sentinelle/);
+      expect(within(dialog).queryByRole('textbox', { name: 'Nom proposé' })).not.toBeInTheDocument();
+
+      await user.click(within(dialog).getByRole('button', { name: 'Proposer une correction du nom' }));
+
+      expect(within(dialog).getByRole('combobox', { name: 'Langue du nom' })).toHaveValue('fr');
+      expect(within(dialog).getByRole('textbox', { name: 'Nom proposé' })).toHaveValue('Sentinelle Gardebrume');
+    });
+
+    it('changing the language re-prefills the name, empty when the card has none', async () => {
+      const { user, dialog } = await openForm();
+      const select = within(dialog).getByRole('combobox', { name: 'Langue du nom' });
+
+      await user.selectOptions(select, 'Anglais');
+      expect(within(dialog).getByRole('textbox', { name: 'Nom proposé' })).toHaveValue('Mistwarden Sentinel');
+      await user.selectOptions(select, 'Portugais');
+      expect(within(dialog).getByRole('textbox', { name: 'Nom proposé' })).toHaveValue('');
+    });
+
+    it('sends the proposal, closes the form, shows the thanks and reloads my proposals', async () => {
+      const { api, user, dialog } = await openForm({ [SUBMIT]: reply.json({ id: 'x' }, 201) });
+      const input = within(dialog).getByRole('textbox', { name: 'Nom proposé' });
+      await user.clear(input);
+      await user.type(input, 'Sentinelle de la Brume');
+      await user.click(within(dialog).getByRole('button', { name: 'Envoyer' }));
+
+      await waitFor(() => expect(api.called(SUBMIT)).toHaveLength(1));
+      expect(api.called(SUBMIT)[0].body).toEqual({ language: 'fr', name: 'Sentinelle de la Brume' });
+      const thanks = await within(dialog).findByText('Merci, ta proposition sera relue');
+      expect(thanks.closest('[role="status"]')).not.toBeNull();
+      expect(within(dialog).queryByRole('textbox', { name: 'Nom proposé' })).not.toBeInTheDocument();
+      await waitFor(() => expect(api.called(MINE).length).toBeGreaterThanOrEqual(2));
+    });
+
+    it.each([
+      [409, 'correction_pending', 'Tu as déjà une proposition en attente pour cette langue'],
+      [422, 'same_name', "C'est déjà le nom affiché"],
+      [429, 'too_many_requests', 'Trop de tentatives. Réessaie un peu plus tard.'],
+    ])('%i %s shows its message and keeps the form open', async (status, code, message) => {
+      const { user, dialog } = await openForm({ [SUBMIT]: reply.problem(status, code) });
+      await user.type(within(dialog).getByRole('textbox', { name: 'Nom proposé' }), 'x');
+      await user.click(within(dialog).getByRole('button', { name: 'Envoyer' }));
+
+      expect(await within(dialog).findByRole('alert')).toHaveTextContent(message);
+      expect(within(dialog).getByRole('textbox', { name: 'Nom proposé' })).toBeInTheDocument();
+    });
+
+    it('shows my pending proposals for this card only, one line per language', async () => {
+      mockZoom([], {
+        [MINE]: reply.json([
+          pending('fr', 'Sentinelle de la Brume'),
+          pending('en', 'Mist Sentinel'),
+          { ...pending('de', 'Autre carte'), cardId: '0197c4e0-0000-7000-9000-000000000099' },
+          { ...pending('it', 'Déjà refusée'), status: 'rejected' },
+        ]),
+      });
+      const { dialog } = await openTile(/Sentinelle/);
+
+      expect(await within(dialog).findByText('Proposition en attente : Sentinelle de la Brume')).toBeInTheDocument();
+      expect(within(dialog).getByText('Proposition en attente : Mist Sentinel')).toBeInTheDocument();
+      expect(within(dialog).queryByText(/Autre carte/)).not.toBeInTheDocument();
+      expect(within(dialog).queryByText(/Déjà refusée/)).not.toBeInTheDocument();
+    });
+  });
+
   it('arrow keys inside the price chart move the crosshair, not the card', async () => {
     const history = [priceView('2026-12-19', { trend: 100 }), priceView('2026-12-20', { trend: 120 })];
     mockZoom([], {

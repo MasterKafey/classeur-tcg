@@ -13,7 +13,7 @@
     "next": "Suivant"
   },
   "languages": { "fr": "Français", "en": "Anglais", "de": "Allemand", "it": "Italien", "es": "Espagnol", "pt": "Portugais" },
-  "nav": { "home": "Accueil", "sets": "Mes extensions", "account": "Mon compte", "admin": "Comptes", "logout": "Se déconnecter" },
+  "nav": { "home": "Accueil", "sets": "Mes extensions", "account": "Mon compte", "admin": "Administration", "logout": "Se déconnecter" },
   "auth": {
     "login": {
       "title": "Connexion",
@@ -97,7 +97,62 @@
     "revoke": "Retirer admin",
     "block": "Bloquer",
     "unblock": "Débloquer",
-    "confirm": "Confirmer ?"
+    "confirm": "Confirmer ?",
+    "tabs": { "label": "Administration", "users": "Comptes", "catalog": "Catalogue", "corrections": "Corrections" },
+    "corrections": {
+      "title": "Corrections de noms",
+      "filter": "Filtre",
+      "filters": { "pending": "En attente", "all": "Toutes" },
+      "status": { "pending": "En attente", "accepted": "Acceptée", "rejected": "Refusée" },
+      "total": "{{count}} proposition(s)",
+      "empty": "Aucune proposition.",
+      "col": { "card": "Carte", "english": "Nom anglais", "change": "Nom actuel → proposé", "language": "Langue", "author": "Auteur", "date": "Date" },
+      "noCurrent": "(aucun)",
+      "deletedAccount": "Compte supprimé",
+      "nameLabel": "Nom proposé",
+      "accept": "Accepter",
+      "reject": "Refuser",
+      "alreadyDecided": "Déjà traitée"
+    },
+    "catalog": {
+      "title": "Catalogue",
+      "syncGame": "Resynchroniser la liste des extensions",
+      "refreshPrices": "Rafraîchir les cotes du jeu",
+      "queued": "Mise en file",
+      "search": "Rechercher (code ou nom)",
+      "empty": "Aucune extension.",
+      "enabled": "activée",
+      "resync": "Resynchroniser",
+      "enable": "Activer",
+      "disable": "Désactiver",
+      "pricing": "Cotes",
+      "col": { "code": "Code", "name": "Nom", "release": "Sortie", "followers": "Suiveurs", "synced": "Dernière synchro", "error": "Erreur" }
+    },
+    "pricing": {
+      "title": "Cotes",
+      "back": "← Catalogue",
+      "currentLink": "Lien actuel",
+      "expansion": "Extension Cardmarket {{id}}",
+      "originLabel": "Origine : {{origin}}",
+      "origin": { "manual": "manuel", "heuristic": "automatique", "exact": "exacte" },
+      "backToAuto": "Revenir à l'automatique",
+      "none": "Aucune extension Cardmarket trouvée",
+      "noLink": "Aucun lien pour cette extension.",
+      "candidates": "Extensions candidates",
+      "link": "Lier",
+      "freeId": "Identifiant d'extension",
+      "linkFree": "Lier cet identifiant",
+      "linkChanged": "Les cotes seront mises à jour par la prochaine tâche",
+      "printings": "Versions",
+      "linkFirst": "Liez d'abord une extension",
+      "productLabel": "Produit Cardmarket",
+      "chooseProduct": "Choisir un produit",
+      "fix": "Fixer",
+      "remove": "Retirer",
+      "noMapping": "(aucun)",
+      "finish": { "normal": "Normale", "foil": "Foil" },
+      "col": { "expansion": "Identifiant", "matched": "Noms en commun", "products": "Produits", "samples": "Exemples", "number": "Numéro", "name": "Nom", "rarity": "Rareté", "finish": "Finition", "product": "Produit lié", "origin": "Origine" }
+    }
   },
   "catalog": {
     "title": "Mes extensions",
@@ -162,6 +217,16 @@
     "added": "1 {{rarity}} ajoutée",
     "removed": "1 {{rarity}} retirée",
     "owned": "{{language}} ×{{count}}"
+  },
+  "correction": {
+    "open": "Proposer une correction du nom",
+    "language": "Langue du nom",
+    "name": "Nom proposé",
+    "send": "Envoyer",
+    "sent": "Merci, ta proposition sera relue",
+    "pending": "Proposition en attente : {{name}}",
+    "mineTitle": "Mes propositions",
+    "none": "Aucune proposition"
   },
   "quickEntry": {
     "open": "Ajout rapide",
@@ -264,6 +329,10 @@
     "invalid_printing_id": "Version de carte invalide.",
     "invalid_client_request_id": "Requête invalide (identifiant de requête attendu).",
     "invalid_limit": "Le nombre demandé doit aller de 1 à 50.",
+    "correction_decided": "Déjà traitée",
+    "correction_pending": "Tu as déjà une proposition en attente pour cette langue",
+    "same_name": "C'est déjà le nom affiché",
+    "invalid_name": "Le nom doit faire entre 1 et 100 caractères, sans caractère de contrôle.",
     "last_admin": "Impossible : il doit rester au moins un administrateur actif.",
     "cannot_block_self": "Tu ne peux pas bloquer ton propre compte.",
     "account_not_active": "Seul un compte actif (e-mail confirmé, non bloqué) peut devenir administrateur.",

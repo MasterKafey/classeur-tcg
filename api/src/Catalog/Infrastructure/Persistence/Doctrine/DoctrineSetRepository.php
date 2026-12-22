@@ -108,6 +108,39 @@ final readonly class DoctrineSetRepository implements SetRepository
     }
 
     #[\Override]
+    public function adminList(GameCode $game, string $q, int $limit): array
+    {
+        $q = trim($q);
+        $parameters = ['game' => $game->toString(), 'limit' => max(0, $limit)];
+        if ('' === $q) {
+            $where = '(s.enabled_by_admin OR f.followers > 0)';
+        } else {
+            $where = "(s.code ILIKE :like ESCAPE '\\' OR s.name ILIKE :like ESCAPE '\\')";
+            $parameters['like'] = '%'.addcslashes($q, '\\%_').'%';
+        }
+
+        /** @var list<array{id: string, followers: int|string}> $rows */
+        $rows = $this->entityManager()->getConnection()->fetchAllAssociative(
+            'SELECT s.id, COALESCE(f.followers, 0) AS followers
+             FROM catalog_set s
+             LEFT JOIN (SELECT set_id, COUNT(*) AS followers FROM catalog_set_demand GROUP BY set_id) f ON f.set_id = s.id
+             WHERE s.game = :game AND '.$where.'
+             ORDER BY s.release_date DESC NULLS LAST, s.code ASC
+             LIMIT :limit',
+            $parameters,
+            ['limit' => ParameterType::INTEGER],
+        );
+
+        $followers = array_column($rows, 'followers', 'id');
+        $result = [];
+        foreach ($this->loadInOrder(array_column($rows, 'id')) as $set) {
+            $result[] = ['set' => $set, 'followers' => (int) $followers[$set->id()->toString()]];
+        }
+
+        return $result;
+    }
+
+    #[\Override]
     public function ofIds(array $ids): array
     {
         return $this->loadInOrder(array_values(array_unique(array_map(static fn (SetId $id): string => $id->toString(), $ids))));

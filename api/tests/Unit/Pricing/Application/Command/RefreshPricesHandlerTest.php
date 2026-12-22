@@ -212,6 +212,23 @@ final class RefreshPricesHandlerTest extends TestCase
         self::assertSame([], $this->pairs(self::SET_B));
     }
 
+    public function test_a_heuristic_link_is_removed_when_no_expansion_passes_the_threshold_but_a_manual_one_stays(): void
+    {
+        $this->links->save(SetMarketLink::heuristic(self::SET_B, 999));
+        $this->links->save(SetMarketLink::heuristic(self::SET_C, 998));
+        $source = new FakePriceSource(products: [$this->product(1, 'Unrelated', 1)], entries: []);
+        $this->source = $source;
+
+        $this->refresh(new RefreshPrices(self::GAME, [self::SET_B]));
+        self::assertNull($this->links->get(self::SET_B));
+
+        $this->links->save(SetMarketLink::manual(self::SET_B, 999));
+        $this->products->replaceAll(self::GAME, []);
+        $this->refresh(new RefreshPrices(self::GAME, [self::SET_B]));
+        self::assertEquals(SetMarketLink::manual(self::SET_B, 999), $this->links->get(self::SET_B));
+        self::assertEquals(SetMarketLink::heuristic(self::SET_C, 998), $this->links->get(self::SET_C));
+    }
+
     public function test_given_set_ids_touch_only_those_sets(): void
     {
         $this->refresh(new RefreshPrices(self::GAME, [self::SET_A, self::UNFOLLOWED]));

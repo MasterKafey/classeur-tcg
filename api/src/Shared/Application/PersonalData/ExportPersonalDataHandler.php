@@ -16,7 +16,7 @@ final readonly class ExportPersonalDataHandler implements QueryHandler
     }
 
     /**
-     * @return array<string, array<string, mixed>>
+     * @return array<string, array<array-key, mixed>>
      */
     public function __invoke(ExportPersonalData $query): array
     {

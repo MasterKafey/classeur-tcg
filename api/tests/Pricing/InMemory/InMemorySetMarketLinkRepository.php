@@ -19,6 +19,12 @@ final class InMemorySetMarketLinkRepository implements SetMarketLinkRepository
     }
 
     #[\Override]
+    public function remove(string $setId): void
+    {
+        unset($this->links[strtolower($setId)]);
+    }
+
+    #[\Override]
     public function save(SetMarketLink $link): void
     {
         $this->links[$link->setId()] = $link;
