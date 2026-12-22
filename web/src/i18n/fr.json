@@ -71,6 +71,16 @@
     }
   },
   "home": { "title": "Accueil", "empty": "Ton classeur est vide.", "chooseSets": "Choisir des extensions" },
+  "dashboard": {
+    "showcase": {
+      "tag": "Tes plus belles cartes",
+      "stats": "Ta collection en chiffres",
+      "cards": "Cartes possédées",
+      "value": "Valeur",
+      "completion": "Complétion",
+      "percent": "{{value}} %"
+    }
+  },
   "value": {
     "title": "Valeur de la collection",
     "variation": "Variation depuis la cote précédente",

@@ -7,12 +7,39 @@ import { SetProgress as SetProgressSteps } from '../../components/loading/SetPro
 import { Skeleton } from '../../components/loading/Skeleton';
 import { useDelayedFlag } from '../../components/loading/useDelayedFlag';
 import { formatCents } from '../../lib/money';
+import { useSession } from '../auth/useSession';
 import { ProgressRing } from '../binder/ProgressRing';
 import { useFollowedSets } from '../catalog/useFollowedSets';
 import { progressBySet, useProgress } from './useProgress';
 import { useCollectionValue, useValueHistory, valueBySet } from './useCollectionValue';
+import { ShowcaseHero } from './ShowcaseHero';
+import { useShowcase } from './useShowcase';
 import { ValueSummary } from './ValueSummary';
 import './dashboard.css';
+
+/** Chiffres de la collection : cartes possédées, valeur et complétion des extensions suivies. */
+function CollectionFigures({ progress, totalCents }: { progress: SetProgress[]; totalCents: number | null }) {
+  const { t } = useTranslation();
+  const owned = progress.reduce((sum, entry) => sum + entry.ownedCards, 0);
+  const total = progress.reduce((sum, entry) => sum + entry.cardCount, 0);
+  const completion = total > 0 ? Math.round((owned / total) * 100) : 0;
+  return (
+    <div className="dash-stats" role="group" aria-label={t('dashboard.showcase.stats')}>
+      <div>
+        <b>{owned}</b>
+        <span>{t('dashboard.showcase.cards')}</span>
+      </div>
+      <div>
+        <b>{formatCents(totalCents)}</b>
+        <span>{t('dashboard.showcase.value')}</span>
+      </div>
+      <div>
+        <b>{t('dashboard.showcase.percent', { value: completion })}</b>
+        <span>{t('dashboard.showcase.completion')}</span>
+      </div>
+    </div>
+  );
+}
 
 interface SetCardProps {
   set: FollowedSet;
@@ -72,9 +99,11 @@ function SetCard({ set, progress, value, progressLoading }: SetCardProps) {
   );
 }
 
-/** Accueil : une carte par extension suivie avec sa progression ; un clic ouvre le classeur. */
+/** Accueil : la vitrine des plus belles cartes, les chiffres, puis une carte par extension suivie ; un clic ouvre le classeur. */
 export function DashboardPage() {
   const { t } = useTranslation();
+  const { me } = useSession();
+  const showcase = useShowcase();
   const followedSets = useFollowedSets();
   const progress = useProgress();
   const bySet = progressBySet(progress.data);
@@ -82,6 +111,13 @@ export function DashboardPage() {
   const history = useValueHistory();
   const setValues = value.data ? valueBySet(value.data) : null;
   const loadError = followedSets.error ?? progress.error;
+  const noSets = followedSets.data?.length === 0;
+  const figures =
+    followedSets.data && followedSets.data.length > 0 && progress.data ? (
+      <CollectionFigures progress={progress.data} totalCents={value.data ? value.data.totalCents : null} />
+    ) : null;
+  // Without the showcase, the invitation still shows when no set is followed.
+  const showcaseCards = showcase.data?.cards ?? (showcase.isError && noSets ? [] : undefined);
 
   return (
     <>
@@ -90,6 +126,13 @@ export function DashboardPage() {
         <p className="form-err" role="alert">
           {errorText(t, loadError)}
         </p>
+      )}
+      {showcase.isError && !noSets ? (
+        figures && <div className="card dash-stats-card">{figures}</div>
+      ) : (
+        <ShowcaseHero cards={showcaseCards} language={me?.cardLanguage}>
+          {figures}
+        </ShowcaseHero>
       )}
       {followedSets.isPending && (
         <Loading label={t('app.loading')}>
@@ -107,14 +150,17 @@ export function DashboardPage() {
       )}
       {followedSets.data &&
         (followedSets.data.length === 0 ? (
-          <section className="card stack dash-empty">
-            <p>{t('home.empty')}</p>
-            <p>
-              <Link className="btn primary" to="/extensions">
-                {t('home.chooseSets')}
-              </Link>
-            </p>
-          </section>
+          // Cards held but no set followed: the banner stays, followed by the way to choose sets.
+          showcase.data &&
+          showcase.data.cards.length > 0 && (
+            <section className="card stack dash-empty">
+              <p>
+                <Link className="btn primary" to="/extensions">
+                  {t('home.chooseSets')}
+                </Link>
+              </p>
+            </section>
+          )
         ) : (
           <>
             {value.error && (
