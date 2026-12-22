@@ -92,10 +92,14 @@ export function NameCorrectionForm({ card, language }: NameCorrectionFormProps) 
             <button type="submit" className="btn primary" disabled={propose.isPending}>
               {t('correction.send')}
             </button>
-            <button type="button" className="btn ghost" onClick={() => {
+            <button
+              type="button"
+              className="btn ghost"
+              onClick={() => {
                 setOpen(false);
                 setError(null);
-              }}>
+              }}
+            >
               {t('common.cancel')}
             </button>
           </div>

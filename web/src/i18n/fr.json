@@ -109,7 +109,7 @@
       "title": "Corrections de noms",
       "filter": "Filtre",
       "filters": { "pending": "En attente", "all": "Toutes" },
-            "total": "{{count}} proposition(s)",
+      "total": "{{count}} proposition(s)",
       "empty": "Aucune proposition.",
       "col": { "card": "Carte", "english": "Nom anglais", "change": "Nom actuel → proposé", "language": "Langue", "author": "Auteur", "date": "Date" },
       "noCurrent": "(aucun)",
@@ -234,7 +234,6 @@
     "sent": "Merci, ta proposition sera relue",
     "pending": "Proposition en attente ({{language}}) : {{name}}",
     "mineTitle": "Mes propositions",
-    "mineError": "Tes propositions n'ont pas pu être chargées.",
     "status": { "pending": "En attente", "accepted": "Acceptée", "rejected": "Refusée" },
     "none": "Aucune proposition"
   },
