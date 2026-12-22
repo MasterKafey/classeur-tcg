@@ -1,0 +1,32 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Identity\Infrastructure\Persistence\Doctrine\Type;
+
+use App\Identity\Domain\Email;
+
+final class EmailType extends StringValueObjectType
+{
+    public const NAME = 'identity_email';
+
+    #[\Override]
+    protected function valueObjectClass(): string
+    {
+        return Email::class;
+    }
+
+    #[\Override]
+    protected function toDatabase(object $value): string
+    {
+        \assert($value instanceof Email);
+
+        return $value->toString();
+    }
+
+    #[\Override]
+    protected function toPhp(string $value): object
+    {
+        return Email::fromString($value);
+    }
+}

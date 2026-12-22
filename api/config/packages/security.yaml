@@ -1,0 +1,50 @@
+# yaml-language-server: $schema=../schema.json
+security:
+    password_hashers:
+        Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface: 'auto'
+
+    providers:
+        app_users:
+            id: App\Identity\Infrastructure\Security\SecurityUserProvider
+
+    firewalls:
+        dev:
+            pattern: ^/(_profiler(/|$)|(_wdt|assets|build)/)
+            security: false
+        main:
+            lazy: true
+            provider: app_users
+            user_checker: App\Identity\Infrastructure\Security\UserChecker
+            user_checker_on_refresh: true
+            entry_point: App\Identity\Presentation\Http\Security\ApiAuthenticationEntryPoint
+            access_denied_handler: App\Identity\Presentation\Http\Security\ApiAccessDeniedHandler
+            json_login:
+                check_path: api_auth_login
+                username_path: email
+                password_path: password
+                success_handler: App\Identity\Presentation\Http\Security\LoginSuccessHandler
+                failure_handler: App\Identity\Presentation\Http\Security\LoginFailureHandler
+            # 5 failed attempts per 15 minutes, counted per e-mail + IP (and globally per IP).
+            login_throttling:
+                max_attempts: 5
+                interval: '15 minutes'
+            logout:
+                path: api_auth_logout
+
+    access_control:
+        # Public routes, listed explicitly and anchored: anything else under /api (even under /api/auth/) needs a session.
+        - { path: '^/api/(auth/(register|confirm-email|resend-confirmation|login|logout|password-reset/(request|confirm))|health|doc\.json)$', roles: PUBLIC_ACCESS }
+        # Administration: administrators only (anonymous gets 401, a plain user 403).
+        - { path: ^/api/admin(/|$), roles: ROLE_ADMIN }
+        # Everything else under /api needs a session.
+        - { path: ^/api, roles: IS_AUTHENTICATED_FULLY }
+
+when@test:
+    security:
+        password_hashers:
+            # Cheap parameters: hashing dominates the duration of tests otherwise.
+            Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface:
+                algorithm: auto
+                cost: 4
+                time_cost: 3
+                memory_cost: 10

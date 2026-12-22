@@ -1,0 +1,92 @@
+name: classeur
+
+services:
+  php:
+    build:
+      context: ./api
+      target: frankenphp_dev
+    restart: unless-stopped
+    environment:
+      SERVER_NAME: ${SERVER_NAME:-localhost}, php:80
+      DEFAULT_URI: ${DEFAULT_URI:-https://localhost:${HTTPS_PORT:-8453}}
+      DATABASE_URL: postgresql://${POSTGRES_USER:-app}:${POSTGRES_PASSWORD:-app_dev_password}@database:5432/${POSTGRES_DB:-app}?serverVersion=17&charset=utf8
+      APP_SECRET: ${APP_SECRET:-dev_only_not_a_secret}
+      MAILER_DSN: smtp://mailer:1025
+      APP_WEB_URL: ${APP_WEB_URL:-http://localhost:5173}
+    volumes:
+      - caddy_data:/data
+      - caddy_config:/config
+    ports:
+      - name: http
+        target: 80
+        host_ip: 127.0.0.1
+        published: ${HTTP_PORT:-8090}
+        protocol: tcp
+      - name: https
+        target: 443
+        host_ip: 127.0.0.1
+        published: ${HTTPS_PORT:-8453}
+        protocol: tcp
+      - name: http3
+        target: 443
+        host_ip: 127.0.0.1
+        published: ${HTTP3_PORT:-8453}
+        protocol: udp
+    depends_on:
+      database:
+        condition: service_healthy
+
+  # Consomme les messages asynchrones (envoi des e-mails). Redémarré toutes les heures par --time-limit.
+  worker:
+    build:
+      context: ./api
+      target: frankenphp_dev
+    restart: unless-stopped
+    command: ["php", "bin/console", "messenger:consume", "async", "--time-limit=3600", "--memory-limit=256M", "-vv"]
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-app}:${POSTGRES_PASSWORD:-app_dev_password}@database:5432/${POSTGRES_DB:-app}?serverVersion=17&charset=utf8
+      APP_SECRET: ${APP_SECRET:-dev_only_not_a_secret}
+      MAILER_DSN: smtp://mailer:1025
+      APP_WEB_URL: ${APP_WEB_URL:-http://localhost:5173}
+      # composer install et migrations sont faits par le service php (même bind mount en dev).
+      SKIP_BOOTSTRAP: "1"
+    healthcheck:
+      disable: true
+    depends_on:
+      php:
+        condition: service_healthy
+      database:
+        condition: service_healthy
+      mailer:
+        condition: service_started
+
+  database:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-app}
+      POSTGRES_USER: ${POSTGRES_USER:-app}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-app_dev_password}
+    healthcheck:
+      test: ["CMD", "pg_isready", "-d", "${POSTGRES_DB:-app}", "-U", "${POSTGRES_USER:-app}"]
+      timeout: 5s
+      retries: 5
+      start_period: 60s
+    volumes:
+      - database_data:/var/lib/postgresql/data
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5452}:5432"
+
+  mailer:
+    image: axllent/mailpit:v1.35.1
+    restart: unless-stopped
+    environment:
+      MP_SMTP_AUTH_ACCEPT_ANY: 1
+      MP_SMTP_AUTH_ALLOW_INSECURE: 1
+    ports:
+      - "127.0.0.1:${MAILER_UI_PORT:-8035}:8025"
+
+volumes:
+  caddy_data:
+  caddy_config:
+  database_data:

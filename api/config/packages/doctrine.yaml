@@ -1,0 +1,54 @@
+# yaml-language-server: $schema=../schema.json
+doctrine:
+    dbal:
+        url: '%env(resolve:DATABASE_URL)%'
+
+        # IMPORTANT: You MUST configure your server version,
+        # either here or in the DATABASE_URL env var (see .env file)
+        #server_version: '16'
+
+        profiling_collect_backtrace: '%kernel.debug%'
+
+        types:
+            identity_user_id: App\Identity\Infrastructure\Persistence\Doctrine\Type\UserIdType
+            identity_verification_token_id: App\Identity\Infrastructure\Persistence\Doctrine\Type\VerificationTokenIdType
+            identity_email: App\Identity\Infrastructure\Persistence\Doctrine\Type\EmailType
+            identity_display_name: App\Identity\Infrastructure\Persistence\Doctrine\Type\DisplayNameType
+            identity_hashed_password: App\Identity\Infrastructure\Persistence\Doctrine\Type\HashedPasswordType
+
+        # The "sessions" table belongs to Symfony's PdoSessionHandler, not to the ORM:
+        # keep it out of the schema comparison (it is created by a migration).
+        schema_filter: '~^(?!sessions$)~'
+    orm:
+        validate_xml_mapping: true
+        naming_strategy: doctrine.orm.naming_strategy.underscore
+        identity_generation_preferences:
+            Doctrine\DBAL\Platforms\PostgreSQLPlatform: identity
+        # Mappings XML par contexte (src/<Contexte>/Infrastructure/Persistence/Doctrine/mapping/)
+        auto_mapping: false
+        mappings:
+            Identity:
+                type: xml
+                is_bundle: false
+                dir: '%kernel.project_dir%/src/Identity/Infrastructure/Persistence/Doctrine/mapping'
+                prefix: 'App\Identity\Domain'
+
+when@test:
+    doctrine:
+        dbal:
+            # "TEST_TOKEN" is typically set by ParaTest
+            dbname_suffix: '_test%env(default::TEST_TOKEN)%'
+
+when@prod:
+    doctrine:
+        orm:
+            query_cache_driver:
+                pool: doctrine.system_cache_pool
+            result_cache_driver:
+                pool: doctrine.result_cache_pool
+
+    cache:
+        pools:
+            doctrine.result_cache_pool: null
+            doctrine.system_cache_pool:
+                adapter: cache.system

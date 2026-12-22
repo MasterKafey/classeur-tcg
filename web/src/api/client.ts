@@ -1,0 +1,66 @@
+export interface Violation {
+  field: string;
+  code: string;
+}
+
+export class ApiError extends Error {
+  readonly status: number;
+  readonly code: string;
+  readonly violations: Violation[];
+
+  constructor(status: number, code: string, violations: Violation[] = []) {
+    super(code);
+    this.name = 'ApiError';
+    this.status = status;
+    this.code = code;
+    this.violations = violations;
+  }
+}
+
+interface Problem {
+  code?: string;
+  violations?: Violation[];
+}
+
+async function readProblem(response: Response): Promise<Problem | null> {
+  const contentType = response.headers.get('Content-Type') ?? '';
+  if (!contentType.includes('application/problem+json')) {
+    return null;
+  }
+  try {
+    return (await response.json()) as Problem;
+  } catch {
+    return null;
+  }
+}
+
+export async function apiFetch<T>(
+  path: string,
+  init: { method?: string; body?: unknown } = {},
+): Promise<T> {
+  const hasBody = init.body !== undefined;
+  const headers: Record<string, string> = { Accept: 'application/json' };
+  if (hasBody) {
+    headers['Content-Type'] = 'application/json';
+  }
+
+  let response: Response;
+  try {
+    response = await fetch(path, {
+      method: init.method ?? 'GET',
+      credentials: 'include',
+      headers,
+      body: hasBody ? JSON.stringify(init.body) : undefined,
+    });
+  } catch {
+    throw new ApiError(0, 'network_error');
+  }
+
+  if (response.ok) {
+    const text = await response.text();
+    return (text === '' ? undefined : JSON.parse(text)) as T;
+  }
+
+  const problem = await readProblem(response);
+  throw new ApiError(response.status, problem?.code ?? 'unknown_error', problem?.violations ?? []);
+}

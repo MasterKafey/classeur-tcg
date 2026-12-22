@@ -1,0 +1,85 @@
+# yaml-language-server: $schema=../vendor/symfony/dependency-injection/Loader/schema/services.schema.json
+
+# This file is the entry point to configure your own services.
+# Files in the packages/ subdirectory configure your dependencies.
+# See also https://symfony.com/doc/current/service_container/import.html
+
+# Put parameters here that don't need to change on each machine where the app is deployed
+# https://symfony.com/doc/current/best_practices.html#use-parameters-for-application-configuration
+parameters:
+    # Transport that carries the commands queued with AsyncCommandBus (a worker consumes it).
+    app.async_command_transport: async
+
+services:
+    # default configuration for services in *this* file
+    _defaults:
+        autowire: true      # Automatically injects dependencies in your services.
+        autoconfigure: true # Automatically registers your services as commands, event subscribers, etc.
+
+    # Handlers are registered on their bus through marker interfaces (Application stays framework-free).
+    _instanceof:
+        App\Shared\Application\CommandHandler:
+            tags:
+                - { name: messenger.message_handler, bus: command.bus }
+        App\Shared\Application\QueryHandler:
+            tags:
+                - { name: messenger.message_handler, bus: query.bus }
+        # Each bounded context contributes its share of the personal data export.
+        App\Shared\Application\PersonalData\PersonalDataContributor:
+            tags: ['app.personal_data']
+
+    # makes classes in src/ available to be used as services
+    # this creates a service per class whose id is the fully-qualified class name
+    App\:
+        resource: '../src/'
+        exclude:
+            - '../src/*/Domain/'
+
+    App\Shared\Application\CommandBus: '@App\Shared\Infrastructure\Messenger\MessengerCommandBus'
+    App\Shared\Application\AsyncCommandBus: '@App\Shared\Infrastructure\Messenger\MessengerAsyncCommandBus'
+    App\Shared\Application\QueryBus: '@App\Shared\Infrastructure\Messenger\MessengerQueryBus'
+    App\Shared\Application\EventPublisher: '@App\Shared\Infrastructure\Messenger\MessengerEventPublisher'
+    App\Shared\Domain\Clock: '@App\Shared\Infrastructure\SystemClock'
+    App\Shared\Application\TransactionalSession: '@App\Shared\Infrastructure\Persistence\DoctrineTransactionalSession'
+
+    # Application services cannot carry framework attributes: the tagged contributors are wired here.
+    App\Shared\Application\PersonalData\ExportPersonalDataHandler:
+        arguments: [!tagged_iterator app.personal_data]
+
+    # Domain service (the Domain directory is not scanned).
+    App\Identity\Domain\AdminGuard: ~
+
+    # Identity ports -> adapters
+    App\Identity\Domain\Port\UserRepository: '@App\Identity\Infrastructure\Persistence\Doctrine\DoctrineUserRepository'
+    App\Identity\Domain\Port\VerificationTokenRepository: '@App\Identity\Infrastructure\Persistence\Doctrine\DoctrineVerificationTokenRepository'
+    App\Identity\Domain\Port\PasswordHasher: '@App\Identity\Infrastructure\Security\SymfonyPasswordHasher'
+    App\Identity\Domain\Port\TokenGenerator: '@App\Identity\Infrastructure\Security\RandomTokenGenerator'
+    App\Identity\Domain\Port\IdentityMailer: '@App\Identity\Infrastructure\Mailer\SymfonyIdentityMailer'
+
+    # Sessions in PostgreSQL (own connection: independent from the Doctrine unit of work and its transactions).
+    Symfony\Component\HttpFoundation\Session\Storage\Handler\PdoSessionHandler:
+        arguments:
+            - '%env(DATABASE_URL)%'
+            - { db_table: sessions }
+
+    # add more service definitions when explicit configuration is needed
+    # please note that last definitions always *replace* previous ones
+
+when@test:
+    parameters:
+        # Queued commands run inline in tests, so functional tests see their effect (e-mails) in the same request.
+        app.async_command_transport: sync
+
+    services:
+        # Public in tests only, so that wiring tests can fetch them from the container.
+        App\Shared\Application\CommandBus: { alias: 'App\Shared\Infrastructure\Messenger\MessengerCommandBus', public: true }
+        App\Shared\Application\AsyncCommandBus: { alias: 'App\Shared\Infrastructure\Messenger\MessengerAsyncCommandBus', public: true }
+        App\Shared\Application\QueryBus: { alias: 'App\Shared\Infrastructure\Messenger\MessengerQueryBus', public: true }
+        App\Shared\Application\EventPublisher: { alias: 'App\Shared\Infrastructure\Messenger\MessengerEventPublisher', public: true }
+        App\Shared\Domain\Clock: { alias: 'App\Shared\Infrastructure\SystemClock', public: true }
+        App\Shared\Application\TransactionalSession: { alias: 'App\Shared\Infrastructure\Persistence\DoctrineTransactionalSession', public: true }
+        App\Identity\Domain\Port\UserRepository: { alias: 'App\Identity\Infrastructure\Persistence\Doctrine\DoctrineUserRepository', public: true }
+        App\Identity\Domain\Port\VerificationTokenRepository: { alias: 'App\Identity\Infrastructure\Persistence\Doctrine\DoctrineVerificationTokenRepository', public: true }
+        App\Identity\Domain\Port\PasswordHasher: { alias: 'App\Identity\Infrastructure\Security\SymfonyPasswordHasher', public: true }
+        App\Identity\Domain\Port\TokenGenerator: { alias: 'App\Identity\Infrastructure\Security\RandomTokenGenerator', public: true }
+        App\Identity\Domain\Port\IdentityMailer: { alias: 'App\Identity\Infrastructure\Mailer\SymfonyIdentityMailer', public: true }

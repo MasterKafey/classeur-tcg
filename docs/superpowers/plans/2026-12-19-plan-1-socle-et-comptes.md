@@ -71,7 +71,7 @@
 **Interfaces:**
 - Produces: `docker compose up --wait` démarre `php` (FrankenPHP), `database` (postgres:17-alpine), `mailer` (axllent/mailpit) ; `make test`, `make qa`, `make sh` ; `GET /api/health` → `200 {"status":"ok"}`.
 
-- [ ] **Step 1:** `git init` dans `C:\Users\maste\yu gi oh\classeur`, branche `main`. `.gitignore` couvre `api/var/`, `api/vendor/`, `web/node_modules/`, `web/dist/`, `.env.local`, `**/storage/`, `*.jpg`, `*.png` hors `docs/`.
+- [ ] **Step 1:** `git init` dans le dossier `classeur/` (à côté de l'ancien `site/`), branche `main`. `.gitignore` couvre `api/var/`, `api/vendor/`, `web/node_modules/`, `web/dist/`, `.env.local`, `**/storage/`, `*.jpg`, `*.png` hors `docs/`.
 - [ ] **Step 2:** Récupérer le modèle symfony-docker dans `api/`, créer le projet Symfony (`webapp` non, `skeleton` + `orm-pack`, `messenger`, `mailer`, `security`, `rate-limiter`, `uid`, `twig`). Compose : ports de la section Global Constraints, `DATABASE_URL` vers `database`, `MAILER_DSN=smtp://mailer:1025`, Mailpit UI sur `8035`.
 - [ ] **Step 3: Write the failing test** `HealthTest::test_health_endpoint_answers_ok` : `GET /api/health` → statut 200, JSON `{"status":"ok"}`.
 - [ ] **Step 4:** `make test` → FAIL (route absente).

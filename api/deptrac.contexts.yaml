@@ -1,0 +1,34 @@
+# Bounded-context boundaries (ADR 0001), checked separately from the layers (deptrac.yaml).
+# - Shared depends on no context.
+# - A context reaches another one only through its Application layer (commands, queries, DTOs)
+#   or its integration events (Domain/Event). Its internals stay private.
+# A new context adds "<Context>Internals" + "<Context>Contract" layers and lists the contracts it uses.
+deptrac:
+  paths:
+    - ./src
+  layers:
+    - name: Shared
+      collectors:
+        - type: directory
+          value: src/Shared/.*
+    - name: IdentityContract
+      collectors:
+        - type: directory
+          value: src/Identity/(Application|Domain/Event)/.*
+    - name: IdentityInternals
+      collectors:
+        - type: bool
+          must:
+            - type: directory
+              value: src/Identity/.*
+          must_not:
+            - type: directory
+              value: src/Identity/(Application|Domain/Event)/.*
+  ruleset:
+    Shared: ~
+    IdentityContract:
+      - Shared
+      - IdentityInternals
+    IdentityInternals:
+      - Shared
+      - IdentityContract

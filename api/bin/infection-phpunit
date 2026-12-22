@@ -1,0 +1,12 @@
+#!/bin/sh
+# PHPUnit launcher used by Infection (see infection.json5).
+# Infection validates the PHPUnit configuration with a hard-coded 2 s timeout, which is
+# too short on a bind-mounted source tree (Docker Desktop on Windows/macOS). The
+# configuration is already validated by the regular test run, so skip that step here.
+for arg in "$@"; do
+    if [ "$arg" = '--validate-configuration' ]; then
+        exit 0
+    fi
+done
+
+exec php "$(dirname "$0")/../vendor/phpunit/phpunit/phpunit" "$@"

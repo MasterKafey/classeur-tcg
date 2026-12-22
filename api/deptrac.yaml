@@ -1,0 +1,38 @@
+deptrac:
+  paths:
+    - ./src
+  layers:
+    - name: Domain
+      collectors:
+        - type: directory
+          value: src/.*/Domain/.*
+    - name: Application
+      collectors:
+        - type: directory
+          value: src/.*/Application/.*
+    - name: Infrastructure
+      collectors:
+        - type: directory
+          value: src/.*/Infrastructure/.*
+    - name: Presentation
+      collectors:
+        - type: directory
+          value: src/.*/Presentation/.*
+    - name: Vendor
+      collectors:
+        - type: classLike
+          value: '^(Symfony|Doctrine|Psr)\\'
+  ruleset:
+    # Domain depends on nothing but itself (own context and Shared\Domain), never on the framework.
+    Domain: ~
+    Application:
+      - Domain
+    Infrastructure:
+      - Domain
+      - Application
+      - Vendor
+    Presentation:
+      - Domain
+      - Application
+      - Infrastructure
+      - Vendor
