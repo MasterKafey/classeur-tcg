@@ -45,6 +45,27 @@ final class ImagesTest extends CatalogApiTestCase
         self::assertSame($this->bytes, $this->client->getInternalResponse()->getContent());
     }
 
+    public function test_a_printing_image_is_served(): void
+    {
+        $key = 'yugioh/TESTIMG/001-EA.jpg';
+        $storage = static::getContainer()->get(ImageStorage::class);
+        $storage->put($key, $this->bytes);
+        $this->loginAsMember();
+
+        try {
+            $this->client->request('GET', '/api/catalog/images/'.$key);
+
+            self::assertResponseStatusCodeSame(200);
+            self::assertResponseHeaderSame('Content-Type', 'image/jpeg');
+            self::assertSame($this->bytes, $this->client->getInternalResponse()->getContent());
+        } finally {
+            $path = $storage->absolutePath($key);
+            if (null !== $path) {
+                @unlink($path);
+            }
+        }
+    }
+
     public function test_tampered_image_paths_are_404(): void
     {
         $this->loginAsMember();

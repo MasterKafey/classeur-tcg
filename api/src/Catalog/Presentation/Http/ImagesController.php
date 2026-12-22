@@ -12,7 +12,7 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\Routing\Attribute\Route;
 
 /**
- * Serves the card images kept by the API. The path is strictly validated by the route requirements
+ * Serves the card and printing images kept by the API. The path is strictly validated by the route requirements
  * (no traversal is possible), then once more by the storage.
  */
 #[OA\Tag(name: 'Catalogue')]
@@ -26,13 +26,13 @@ final readonly class ImagesController
     #[Route(
         '/api/catalog/images/{game}/{setCode}/{file}',
         name: 'api_catalog_image',
-        requirements: ['game' => '[a-z0-9-]{2,20}', 'setCode' => '[A-Z0-9-]{1,12}', 'file' => '[A-Za-z0-9-]{1,10}\.jpg'],
+        requirements: ['game' => '[a-z0-9-]{2,20}', 'setCode' => '[A-Z0-9-]{1,12}', 'file' => '[A-Za-z0-9-]{1,16}\.jpg'],
         methods: ['GET'],
     )]
-    #[OA\Get(summary: 'A card image (JPEG)')]
+    #[OA\Get(summary: 'A card or printing image (JPEG)')]
     #[OA\Parameter(name: 'game', in: 'path', required: true, schema: new OA\Schema(type: 'string', pattern: '^[a-z0-9-]{2,20}$'))]
     #[OA\Parameter(name: 'setCode', in: 'path', required: true, schema: new OA\Schema(type: 'string', pattern: '^[A-Z0-9-]{1,12}$'))]
-    #[OA\Parameter(name: 'file', in: 'path', required: true, schema: new OA\Schema(type: 'string', pattern: '^[A-Za-z0-9-]{1,10}\.jpg$'))]
+    #[OA\Parameter(name: 'file', in: 'path', required: true, schema: new OA\Schema(type: 'string', pattern: '^[A-Za-z0-9-]{1,16}\.jpg$'))]
     #[OA\Response(response: 200, description: 'The image.', content: new OA\MediaType(mediaType: 'image/jpeg', schema: new OA\Schema(type: 'string', format: 'binary')))]
     #[ProblemDoc(404, 'Unknown or invalid image path (not_found).')]
     public function __invoke(string $game, string $setCode, string $file): BinaryFileResponse

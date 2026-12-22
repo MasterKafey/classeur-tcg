@@ -25,7 +25,7 @@ export function card(
     names,
     attributes: { family: 'monster', tags: ['effect'] },
     imageUrl: `/api/catalog/images/yugioh/DEMO1/${number}.jpg`,
-    printings: rarities.map((rarity) => ({ id: printingId(number, rarity.code), rarity, finish: 'normal' })),
+    printings: rarities.map((rarity) => ({ id: printingId(number, rarity.code), rarity, finish: 'normal', imageUrl: null })),
     ...overrides,
   };
 }

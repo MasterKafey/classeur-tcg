@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace App\Tests\Functional\Catalog;
 
+use App\Catalog\Application\Port\PrintingImageRepository;
+use App\Catalog\Domain\PrintingId;
+
 final class CatalogReadTest extends CatalogApiTestCase
 {
     public function test_anonymous_gets_401_on_catalog_routes(): void
@@ -107,6 +110,50 @@ final class CatalogReadTest extends CatalogApiTestCase
         self::assertIsArray($card['printings'][0]['rarity']);
         self::assertEqualsCanonicalizing(['code', 'label', 'shortLabel', 'prestige', 'quickHint'], array_keys($card['printings'][0]['rarity']));
         self::assertArrayHasKey('finish', $card['printings'][0]);
+    }
+
+    public function test_set_printings_carry_a_null_image_url_until_their_image_is_attached(): void
+    {
+        $id = $this->loadDemoSets();
+        $this->loginAsMember();
+
+        $this->client->request('GET', '/api/catalog/sets/'.$id);
+        $printings = $this->printingsOf($this->responseJson());
+        foreach ($printings as $printing) {
+            self::assertArrayHasKey('imageUrl', $printing);
+            self::assertNull($printing['imageUrl']);
+        }
+        self::assertNotSame([], $printings);
+        $first = array_key_first($printings);
+
+        static::getContainer()->get(PrintingImageRepository::class)->attach(PrintingId::fromString($first), 'yugioh/DEMO1/001-EA.jpg');
+        $this->client->request('GET', '/api/catalog/sets/'.$id);
+
+        $urls = array_map(static fn (array $printing): mixed => $printing['imageUrl'], $this->printingsOf($this->responseJson()));
+        self::assertSame('/api/catalog/images/yugioh/DEMO1/001-EA.jpg', $urls[$first]);
+        self::assertCount(1, array_filter($urls, static fn (mixed $url): bool => null !== $url));
+    }
+
+    /**
+     * @param array<mixed> $set
+     *
+     * @return array<string, array<mixed>> the printings of the set detail, by id
+     */
+    private function printingsOf(array $set): array
+    {
+        $printings = [];
+        self::assertIsArray($set['cards']);
+        foreach ($set['cards'] as $card) {
+            self::assertIsArray($card);
+            self::assertIsArray($card['printings']);
+            foreach ($card['printings'] as $printing) {
+                self::assertIsArray($printing);
+                self::assertIsString($printing['id']);
+                $printings[$printing['id']] = $printing;
+            }
+        }
+
+        return $printings;
     }
 
     public function test_get_unknown_set_is_404_not_found(): void

@@ -40,7 +40,7 @@ final readonly class SetDetailResponse
                 new OA\Property(property: 'attributes', type: 'object', additionalProperties: true),
                 new OA\Property(property: 'imageUrl', type: 'string', nullable: true, example: '/api/catalog/images/yugioh/MAMO/001.jpg'),
                 new OA\Property(property: 'printings', type: 'array', items: new OA\Items(
-                    required: ['id', 'rarity', 'finish'],
+                    required: ['id', 'rarity', 'finish', 'imageUrl'],
                     properties: [
                         new OA\Property(property: 'id', type: 'string', format: 'uuid'),
                         new OA\Property(property: 'rarity', required: ['code', 'label', 'shortLabel', 'prestige', 'quickHint'], properties: [
@@ -51,6 +51,7 @@ final readonly class SetDetailResponse
                             new OA\Property(property: 'quickHint', type: 'string', nullable: true, example: 'super', description: 'What to type in quick entry to get this rarity; null when the rarity has no example.'),
                         ], type: 'object'),
                         new OA\Property(property: 'finish', type: 'string', example: 'normal'),
+                        new OA\Property(property: 'imageUrl', type: 'string', nullable: true, example: '/api/catalog/images/yugioh/MAMO/001-EA.jpg', description: 'The image of this printing; null until it is downloaded.'),
                     ],
                     type: 'object',
                 )),
@@ -76,10 +77,22 @@ final readonly class SetDetailResponse
             array_map(static function (array $card): array {
                 $imageKey = $card['imageKey'];
                 unset($card['imageKey']);
-                $card['imageUrl'] = null === $imageKey ? null : self::IMAGE_URL_PREFIX.$imageKey;
+                $card['imageUrl'] = self::imageUrl($imageKey);
+                $card['printings'] = array_map(static function (array $printing): array {
+                    $printingKey = $printing['imageKey'];
+                    unset($printing['imageKey']);
+                    $printing['imageUrl'] = self::imageUrl($printingKey);
+
+                    return $printing;
+                }, $card['printings']);
 
                 return $card;
             }, $detail->cards),
         );
+    }
+
+    private static function imageUrl(?string $imageKey): ?string
+    {
+        return null === $imageKey ? null : self::IMAGE_URL_PREFIX.$imageKey;
     }
 }
