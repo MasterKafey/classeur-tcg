@@ -13,6 +13,8 @@ parameters:
     app.image_storage_root: '%kernel.project_dir%/var/storage/images'
     # Cardmarket files, each kept 20 hours (git-ignored).
     app.pricing_cache_directory: '%kernel.project_dir%/var/pricing'
+    # Window of the login throttling (security.yaml), also the longest Retry-After of a refused login.
+    app.login_throttling_interval: '15 minutes'
 
 services:
     # default configuration for services in *this* file

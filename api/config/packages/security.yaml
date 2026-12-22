@@ -27,7 +27,7 @@ security:
             # 5 failed attempts per 15 minutes, counted per e-mail + IP (and globally per IP).
             login_throttling:
                 max_attempts: 5
-                interval: '15 minutes'
+                interval: '%app.login_throttling_interval%'
                 # Shared by all the instances (PostgreSQL, see cache.yaml).
                 cache_pool: cache.rate_limiter
             logout:
