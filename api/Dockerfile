@@ -73,6 +73,17 @@ COPY --link frankenphp/conf.d/20-app.dev.ini $PHP_INI_DIR/app.conf.d/
 
 CMD [ "frankenphp", "run", "--config", "/etc/frankenphp/Caddyfile", "--watch" ]
 
+# Build of the single-page application (named build context: --build-context web=./web)
+FROM node:22-alpine AS web_build
+
+WORKDIR /web
+
+COPY --from=web package.json package-lock.json ./
+RUN npm ci
+
+COPY --from=web . ./
+RUN npm run build
+
 # Builder for the prod FrankenPHP image
 FROM frankenphp_base AS frankenphp_prod_builder
 
@@ -102,7 +113,6 @@ RUN <<-EOF
 	fi
 	chmod +x bin/console
 	chmod -R g=u var
-	sync
 EOF
 
 # Collect shared libraries needed by FrankenPHP and PHP extensions
@@ -161,6 +171,13 @@ COPY --link --exclude=var --from=frankenphp_prod_builder /app /app
 # Group 0 + g=u for arbitrary-UID runtimes (e.g. OpenShift).
 COPY --chown=www-data:0 --from=frankenphp_prod_builder /app/var /app/var
 RUN chmod g=u /app/var
+
+# Single-page application, served by Caddy next to the API front controller
+COPY --link --from=web_build /web/dist/ /app/public/
+
+# Security headers, active in this image only
+COPY --link frankenphp/security-headers.caddy /etc/frankenphp/security-headers.caddy
+ENV CADDY_SERVER_EXTRA_DIRECTIVES="import /etc/frankenphp/security-headers.caddy"
 
 COPY --link --chmod=755 frankenphp/docker-entrypoint.sh /usr/local/bin/docker-entrypoint
 
