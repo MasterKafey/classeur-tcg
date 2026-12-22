@@ -25,6 +25,7 @@ use App\Collection\Domain\Exception\InvalidLanguage;
 use App\Collection\Domain\Exception\NothingToRemove;
 use App\Collection\Domain\Exception\PrintingNotFound;
 use App\Collection\Domain\Exception\QuantityLimitReached;
+use App\Collection\Domain\Exception\RequestIdConflict;
 use App\Collection\Domain\Holding;
 use App\Collection\Domain\Language;
 use App\Collection\Domain\Movement;
@@ -190,13 +191,9 @@ final class CollectionWritesTest extends TestCase
         self::assertFalse($first->replayed);
 
         $replay = ($this->quickEntry)(new RecordQuickEntry(self::ALICE, Catalog::SET, 'fr', '001*2', strtoupper(self::REQUEST_1)));
-        // Whatever the replayed request carries, the batch already recorded for the identifier answers.
-        $adjustmentReplay = ($this->adjust)(new AdjustHolding(self::ALICE, Catalog::P2_C, 'en', 5, self::REQUEST_1));
 
         self::assertTrue($replay->replayed);
         self::assertTrue($replay->batchId->equals($first->batchId));
-        self::assertTrue($adjustmentReplay->replayed);
-        self::assertTrue($adjustmentReplay->batchId->equals($first->batchId));
         self::assertSame(2, $this->quantity(self::ALICE, Catalog::P1_C, Language::French));
         self::assertSame(0, $this->quantity(self::ALICE, Catalog::P2_C, Language::English));
         self::assertCount(1, $this->batches->recent(self::ALICE, 50));
@@ -213,6 +210,45 @@ final class CollectionWritesTest extends TestCase
         self::assertFalse($bobs->replayed);
         self::assertFalse($bobs->batchId->equals($first->batchId));
         self::assertSame(2, $this->quantity(self::BOB, Catalog::P1_C, Language::French));
+    }
+
+    public function test_an_identifier_recorded_by_another_kind_of_command_is_a_conflict_and_applies_nothing(): void
+    {
+        $this->catalog->willParse(Catalog::SET, '001*2', new QuickEntryResult([Catalog::line(Catalog::P1_C, Catalog::CARD_1, '001', 'C', 2)], []));
+        ($this->quickEntry)(new RecordQuickEntry(self::ALICE, Catalog::SET, 'fr', '001*2', self::REQUEST_1));
+        ($this->adjust)(new AdjustHolding(self::ALICE, Catalog::P1_C, 'fr', 1, self::REQUEST_2));
+
+        foreach ([
+            fn () => ($this->adjust)(new AdjustHolding(self::ALICE, Catalog::P2_C, 'en', 5, self::REQUEST_1)),
+            fn () => ($this->quickEntry)(new RecordQuickEntry(self::ALICE, Catalog::SET, 'fr', '001*2', self::REQUEST_2)),
+        ] as $conflicting) {
+            try {
+                $conflicting();
+                self::fail('RequestIdConflict expected');
+            } catch (RequestIdConflict) {
+                self::addToAssertionCount(1);
+            }
+        }
+
+        self::assertSame(3, $this->quantity(self::ALICE, Catalog::P1_C, Language::French));
+        self::assertSame(0, $this->quantity(self::ALICE, Catalog::P2_C, Language::English));
+        self::assertCount(2, $this->batches->recent(self::ALICE, 50));
+    }
+
+    public function test_a_replay_is_found_before_the_command_is_validated(): void
+    {
+        $this->catalog->willParse(Catalog::SET, '001*2', new QuickEntryResult([Catalog::line(Catalog::P1_C, Catalog::CARD_1, '001', 'C', 2)], []));
+        $quickEntry = ($this->quickEntry)(new RecordQuickEntry(self::ALICE, Catalog::SET, 'fr', '001*2', self::REQUEST_1));
+        $adjustment = ($this->adjust)(new AdjustHolding(self::ALICE, Catalog::P1_C, 'fr', 1, self::REQUEST_2));
+
+        // An invalid language, or a null delta, no longer matters: the identifier was already recorded.
+        $quickEntryReplay = ($this->quickEntry)(new RecordQuickEntry(self::ALICE, Catalog::SET, 'xx', '001*2', self::REQUEST_1));
+        $adjustmentReplay = ($this->adjust)(new AdjustHolding(self::ALICE, Catalog::P1_C, 'xx', 0, self::REQUEST_2));
+
+        self::assertTrue($quickEntryReplay->replayed);
+        self::assertTrue($quickEntryReplay->batchId->equals($quickEntry->batchId));
+        self::assertTrue($adjustmentReplay->replayed);
+        self::assertTrue($adjustmentReplay->batchId->equals($adjustment->batchId));
     }
 
     public function test_adjust_adds_one_copy_in_an_adjustment_batch(): void

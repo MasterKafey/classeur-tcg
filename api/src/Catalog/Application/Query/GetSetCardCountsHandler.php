@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Catalog\Application\Query;
 
+use App\Catalog\Application\Identifiers;
 use App\Catalog\Domain\Port\CardRepository;
-use App\Catalog\Domain\SetId;
 use App\Shared\Application\QueryHandler;
 
 /**
@@ -22,15 +22,7 @@ final readonly class GetSetCardCountsHandler implements QueryHandler
      */
     public function __invoke(GetSetCardCounts $query): array
     {
-        $ids = [];
-        foreach ($query->setIds as $value) {
-            try {
-                $id = SetId::fromString($value);
-            } catch (\InvalidArgumentException) {
-                continue;
-            }
-            $ids[$id->toString()] = $id;
-        }
+        $ids = Identifiers::distinctSetIds($query->setIds);
 
         $counts = $this->cards->countBySets(array_values($ids));
         $result = [];

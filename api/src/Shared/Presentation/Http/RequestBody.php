@@ -59,6 +59,14 @@ final readonly class RequestBody
         return isset($this->data[$key]) && \is_int($this->data[$key]) ? $this->data[$key] : null;
     }
 
+    /**
+     * Whether the field is present and a JSON string (the empty string is one).
+     */
+    public function hasString(string $key): bool
+    {
+        return \is_string($this->data[$key] ?? null);
+    }
+
     public function string(string $key, string $default = ''): string
     {
         if (!\array_key_exists($key, $this->data)) {

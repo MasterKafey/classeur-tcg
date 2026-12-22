@@ -72,6 +72,7 @@ final class ListBatchesHandlerTest extends TestCase
                 'number' => '001',
                 'rarityShortLabel' => 'UR',
                 'rarityCode' => 'UR',
+                'finish' => 'foil',
                 'language' => 'de',
                 'requestedDelta' => -3,
                 'appliedDelta' => -1,
@@ -81,8 +82,8 @@ final class ListBatchesHandlerTest extends TestCase
         self::assertSame('quick_entry', $views[1]->kind);
         self::assertSame(3, $views[1]->totalApplied);
         self::assertSame(
-            [[Catalog::P1_C, '001', 'C', 'fr', 2, 2], [Catalog::P1_SR, '001', 'SR', 'en', 1, 1]],
-            array_map(static fn (array $m): array => [$m['printingId'], $m['number'], $m['rarityCode'], $m['language'], $m['requestedDelta'], $m['appliedDelta']], $views[1]->movements),
+            [[Catalog::P1_C, '001', 'C', 'normal', 'fr', 2, 2], [Catalog::P1_SR, '001', 'SR', 'foil', 'en', 1, 1]],
+            array_map(static fn (array $m): array => [$m['printingId'], $m['number'], $m['rarityCode'], $m['finish'], $m['language'], $m['requestedDelta'], $m['appliedDelta']], $views[1]->movements),
         );
     }
 

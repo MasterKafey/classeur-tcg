@@ -44,6 +44,7 @@ export function batch(n: number, overrides: Partial<BatchView> = {}): BatchView 
         number: '001',
         rarityShortLabel: 'Commune',
         rarityCode: 'C',
+        finish: 'normal',
         language: 'fr',
         requestedDelta: 2,
         appliedDelta: 2,

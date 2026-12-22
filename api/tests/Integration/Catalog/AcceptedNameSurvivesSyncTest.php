@@ -30,6 +30,7 @@ use App\Shared\Domain\Clock;
 use App\Tests\Catalog\FakeCatalogSource;
 use App\Tests\Catalog\FakeGameModule;
 use App\Tests\Catalog\SpyCatalogLogger;
+use App\Tests\Catalog\SpyQuickEntryContents;
 use App\Tests\Shared\SpyAsyncCommandBus;
 use App\Tests\Shared\SpyEventPublisher;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -73,6 +74,7 @@ final class AcceptedNameSurvivesSyncTest extends KernelTestCase
             $clock,
             new SpyCatalogLogger(),
             new SpyEventPublisher(),
+            new SpyQuickEntryContents(),
         );
         $sync(new SyncSetContent($set->id()->toString()));
 

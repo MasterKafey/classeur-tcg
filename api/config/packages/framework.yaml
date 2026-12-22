@@ -44,6 +44,10 @@ framework:
             cache.catalog_source:
                 adapter: cache.app
                 default_lifetime: 86400
+            # Content of the sets read by the quick-entry preview, see CachedQuickEntryContents.
+            cache.quick_entry:
+                adapter: cache.app
+                default_lifetime: 60
 
     #esi: true
     #fragments: true

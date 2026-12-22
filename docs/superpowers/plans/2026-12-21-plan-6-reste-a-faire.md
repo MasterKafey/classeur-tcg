@@ -7,12 +7,12 @@ Relevés pendant les relectures du plan 6 (Magic, deuxième jeu) et volontaireme
 - Le parcours e2e Magic (`web/e2e/magic.spec.ts`) n'a jamais tourné en local, par prudence pour la base de développement : il s'exécute pour la première fois en CI.
 
 ## Saisie rapide
-- La limite de morceaux est vérifiée après la recherche de l'extension (sans conséquence, mais l'ordre pourrait être inversé).
+- ~~La limite de morceaux est vérifiée après la recherche de l'extension (sans conséquence, mais l'ordre pourrait être inversé).~~ — fait au plan 7
 - Le test des séparateurs de saisie ne vérifie qu'à moitié le comportement (il constate surtout l'absence d'exception).
 - La recherche d'une carte par son numéro (`numberMatching`) n'a pas de test unitaire direct.
-- Quand une finition est refusée, le morceau signalé est le numéro de la carte plutôt que la saisie complète.
+- ~~Quand une finition est refusée, le morceau signalé est le numéro de la carte plutôt que la saisie complète.~~ — fait au plan 7
 - Cas limite de lecture de la quantité : `2 x 3` est lu comme la carte 2 en quantité 3 (la grammaire canonique est `numéro [finition] [*quantité]`).
-- L'historique des saisies (BatchHistory) n'affiche pas la finition : une saisie normale et une foil de la même carte se lisent pareil.
+- ~~L'historique des saisies (BatchHistory) n'affiche pas la finition : une saisie normale et une foil de la même carte se lisent pareil.~~ — fait au plan 7
 
 ## Catalogue et images
 - Collision possible, très improbable, du hachage sur 32 bits servant aux noms de fichiers d'images des numéros spéciaux.

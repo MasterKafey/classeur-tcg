@@ -35,11 +35,13 @@ export const MISSING_IMAGES_POLL_WINDOW_MS = 2 * 60 * 1000;
  * Réinterrogée toutes les 5 s tant que l'extension est en file ou en synchronisation, puis, prête, tant qu'il manque
  * des images (elles se téléchargent juste après), mais au plus deux minutes après la première réponse « prête ».
  */
-function setPollInterval(data: SetDetail | undefined, readySince: RefObject<number | null>): number | false {
+export function setPollInterval(data: SetDetail | undefined, readySince: RefObject<number | null>): number | false {
   if (!data) {
     return false;
   }
   if (isPending(data.status)) {
+    // L'extension repasse en synchronisation : la fenêtre des images manquantes repartira à sa prochaine arrivée « prête ».
+    readySince.current = null;
     return POLL_INTERVAL_MS;
   }
   if (data.status !== 'ready') {

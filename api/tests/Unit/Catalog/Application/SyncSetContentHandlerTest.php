@@ -33,6 +33,7 @@ use App\Tests\Catalog\FakeCatalogSource;
 use App\Tests\Catalog\FakeGameModule;
 use App\Tests\Catalog\InMemory\InMemoryRarityRepository;
 use App\Tests\Catalog\SpyCatalogLogger;
+use App\Tests\Catalog\SpyQuickEntryContents;
 use App\Tests\Shared\FrozenClock;
 use App\Tests\Shared\ImmediateTransactionalSession;
 use App\Tests\Shared\SpyAsyncCommandBus;
@@ -50,6 +51,7 @@ final class SyncSetContentHandlerTest extends TestCase
     private ImmediateTransactionalSession $transaction;
     private SpyCatalogLogger $logger;
     private SpyEventPublisher $events;
+    private SpyQuickEntryContents $quickEntryContents;
     private YuGiOhRules $rules;
     private SyncSetContentHandler $handler;
 
@@ -64,6 +66,7 @@ final class SyncSetContentHandlerTest extends TestCase
         $this->transaction = new ImmediateTransactionalSession();
         $this->logger = new SpyCatalogLogger();
         $this->events = new SpyEventPublisher();
+        $this->quickEntryContents = new SpyQuickEntryContents();
         $this->rules = new YuGiOhRules();
         $this->handler = new SyncSetContentHandler(
             new TaggedGameRegistry([new FakeGameModule(rules: $this->rules, source: $this->source)]),
@@ -75,7 +78,28 @@ final class SyncSetContentHandlerTest extends TestCase
             $this->clock,
             $this->logger,
             $this->events,
+            $this->quickEntryContents,
         );
+    }
+
+    public function test_the_quick_entry_content_is_forgotten_once_the_content_is_merged(): void
+    {
+        $set = $this->queuedSet('LOB', 'Legend of Blue Eyes White Dragon');
+        $this->source->cards['Legend of Blue Eyes White Dragon'] = [$this->sourceCard('001', ['en' => 'Card'], ['Rare'])];
+
+        ($this->handler)(new SyncSetContent($set->id()->toString()));
+
+        self::assertSame([$set->id()->toString()], $this->quickEntryContents->forgotten);
+    }
+
+    public function test_the_quick_entry_content_is_kept_when_nothing_was_merged(): void
+    {
+        $set = $this->queuedSet('LOB', 'Legend of Blue Eyes White Dragon');
+        $this->source->cards['Legend of Blue Eyes White Dragon'] = [];
+
+        ($this->handler)(new SyncSetContent($set->id()->toString()));
+
+        self::assertSame([], $this->quickEntryContents->forgotten);
     }
 
     public function test_sync_content_creates_cards_and_printings_then_ready_and_queues_images(): void
@@ -365,7 +389,7 @@ final class SyncSetContentHandlerTest extends TestCase
         };
         $handler = new SyncSetContentHandler(
             new TaggedGameRegistry([new FakeGameModule(rules: $this->rules, source: $this->source)]),
-            $this->sets, $this->cards, $rarities, $this->transaction, $this->bus, $this->clock, $this->logger, $this->events,
+            $this->sets, $this->cards, $rarities, $this->transaction, $this->bus, $this->clock, $this->logger, $this->events, $this->quickEntryContents,
         );
 
         try {

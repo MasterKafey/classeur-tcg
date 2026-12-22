@@ -8,7 +8,7 @@ use App\Collection\Domain\BatchId;
 
 /**
  * The batch a write answers with: the one it created, or, when its client request identifier was already
- * recorded (replayed), the batch recorded then (which may be of another kind).
+ * recorded (replayed), the batch recorded then (always of the same kind).
  */
 final readonly class BatchRecorded
 {

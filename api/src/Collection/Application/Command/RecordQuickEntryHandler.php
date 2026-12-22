@@ -14,6 +14,7 @@ use App\Collection\Domain\Batch;
 use App\Collection\Domain\BatchKind;
 use App\Collection\Domain\Exception\InvalidLanguage;
 use App\Collection\Domain\Exception\QuantityLimitReached;
+use App\Collection\Domain\Exception\RequestIdConflict;
 use App\Collection\Domain\Holding;
 use App\Collection\Domain\Language;
 use App\Collection\Domain\Port\BatchRepository;
@@ -40,6 +41,7 @@ final readonly class RecordQuickEntryHandler implements CommandHandler
     }
 
     /**
+     * @throws RequestIdConflict    when the identifier was recorded by an adjustment
      * @throws InvalidLanguage
      * @throws SetNotFound
      * @throws QuickEntryTooLong
@@ -50,13 +52,17 @@ final readonly class RecordQuickEntryHandler implements CommandHandler
     {
         $userId = $command->userId;
         $setId = strtolower($command->setId);
-        $language = Language::fromString($command->language);
 
-        return $this->transaction->transactional(function () use ($command, $userId, $setId, $language): BatchRecorded {
+        return $this->transaction->transactional(function () use ($command, $userId, $setId): BatchRecorded {
+            // First: an identifier already recorded answers with its batch, whatever the retry carries.
             $replayed = $this->batches->byClientRequestId($userId, $command->clientRequestId);
             if (null !== $replayed) {
+                $replayed->assertReplayableAs(BatchKind::QuickEntry);
+
                 return new BatchRecorded($replayed->id(), true);
             }
+
+            $language = Language::fromString($command->language);
 
             /** @var QuickEntryResult $parse */
             $parse = $this->queries->ask(new ParseQuickEntry($setId, $command->text));

@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Catalog\Application\Query;
 
+use App\Catalog\Application\Identifiers;
 use App\Catalog\Domain\Port\CardRepository;
-use App\Catalog\Domain\PrintingId;
 use App\Shared\Application\QueryHandler;
 
 /**
@@ -22,15 +22,7 @@ final readonly class GetPrintingsHandler implements QueryHandler
      */
     public function __invoke(GetPrintings $query): array
     {
-        $ids = [];
-        foreach ($query->printingIds as $value) {
-            try {
-                $id = PrintingId::fromString($value);
-            } catch (\InvalidArgumentException) {
-                continue;
-            }
-            $ids[$id->toString()] = $id;
-        }
+        $ids = Identifiers::distinctPrintingIds($query->printingIds);
 
         return array_map(PrintingView::fromDetails(...), $this->cards->printingDetails(array_values($ids)));
     }

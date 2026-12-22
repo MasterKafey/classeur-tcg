@@ -42,3 +42,9 @@ framework:
             policy: sliding_window
             limit: 120
             interval: '1 minute'
+        # Quick-entry previews of a user (the interface asks one after each pause in typing): 120 per minute,
+        # counted on every attempt.
+        quick_entry_preview:
+            policy: sliding_window
+            limit: 120
+            interval: '1 minute'

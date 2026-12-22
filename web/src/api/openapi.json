@@ -1023,7 +1023,7 @@
                     "Catalogue"
                 ],
                 "summary": "Read a quick-entry text against the cards of a set",
-                "description": "Reading only, nothing is recorded. Lines come in text order and are not merged; each piece that cannot be read is listed in rejected with its reason.",
+                "description": "Reading only, nothing is recorded. 120 previews per minute and per user. Lines come in text order and are not merged; each piece that cannot be read is listed in rejected with its reason.",
                 "operationId": "post_api_catalog_set_quick_entry",
                 "parameters": [
                     {
@@ -1077,7 +1077,17 @@
                         }
                     },
                     "422": {
-                        "description": "More than 4000 characters or 200 pieces (quick_entry_too_long).",
+                        "description": "More than 4000 characters or 200 pieces (quick_entry_too_long); a text that is not a string (violation on text: invalid_text).",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many previews (too_many_requests).",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -1301,7 +1311,7 @@
                         }
                     },
                     "409": {
-                        "description": "Removing from a quantity of 0 (nothing_to_remove); no batch is created.",
+                        "description": "Removing from a quantity of 0 (nothing_to_remove), no batch is created; the clientRequestId was already used by a quick entry (request_id_conflict).",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -1523,7 +1533,7 @@
                     "Collection"
                 ],
                 "summary": "Follow a set",
-                "description": "Idempotent. Asks the catalogue to load the set when it is not loaded yet. At most 300 sets, 30 attempts per hour.",
+                "description": "Idempotent. Asks the catalogue to load the set when it is not loaded yet. At most 300 sets, 30 attempts per hour (following again a set already followed is not counted).",
                 "operationId": "post_api_collection_follow_set",
                 "requestBody": {
                     "required": true,
@@ -1820,7 +1830,24 @@
                         }
                     },
                     "422": {
-                        "description": "Refused pieces, listed in rejected (quick_entry_invalid); more than 4000 characters or 200 pieces (quick_entry_too_long); a quantity over 99999 (quantity_limit_reached); invalid setId, language or clientRequestId (validation_failed).",
+                        "description": "Refused pieces, listed in rejected (quick_entry_invalid); more than 4000 characters or 200 pieces (quick_entry_too_long); a quantity over 99999 (quantity_limit_reached); invalid setId, language, text or clientRequestId (validation_failed).",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "allOf": [
+                                        {
+                                            "$ref": "#/components/schemas/ProblemResponse"
+                                        },
+                                        {
+                                            "$ref": "#/components/schemas/QuickEntryProblemResponse"
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "The clientRequestId was already used by an adjustment (request_id_conflict).",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -3704,6 +3731,7 @@
                                 "number",
                                 "rarityShortLabel",
                                 "rarityCode",
+                                "finish",
                                 "language",
                                 "requestedDelta",
                                 "appliedDelta"
@@ -3724,6 +3752,14 @@
                                 "rarityCode": {
                                     "type": "string",
                                     "example": "SCR"
+                                },
+                                "finish": {
+                                    "type": "string",
+                                    "enum": [
+                                        "normal",
+                                        "foil",
+                                        "etched"
+                                    ]
                                 },
                                 "language": {
                                     "type": "string",
@@ -4111,33 +4147,6 @@
                         "type": "array",
                         "items": {
                             "$ref": "#/components/schemas/Violation"
-                        },
-                        "default": []
-                    },
-                    "rejected": {
-                        "description": "quick_entry_invalid only: the pieces of the text that were not recognised.",
-                        "type": "array",
-                        "items": {
-                            "required": [
-                                "token",
-                                "reason"
-                            ],
-                            "properties": {
-                                "token": {
-                                    "type": "string",
-                                    "example": "999 c"
-                                },
-                                "reason": {
-                                    "type": "string",
-                                    "enum": [
-                                        "unknown_number",
-                                        "unknown_rarity",
-                                        "rarity_not_in_card",
-                                        "invalid_quantity"
-                                    ]
-                                }
-                            },
-                            "type": "object"
                         },
                         "default": []
                     }
@@ -4556,6 +4565,42 @@
                         "type": "string",
                         "format": "date-time",
                         "example": "2026-02-03T10:00:00+00:00"
+                    }
+                },
+                "type": "object"
+            },
+            "QuickEntryProblemResponse": {
+                "required": [
+                    "rejected"
+                ],
+                "properties": {
+                    "rejected": {
+                        "description": "The pieces of the text that were not recognised (empty when the text has nothing to add).",
+                        "type": "array",
+                        "items": {
+                            "required": [
+                                "token",
+                                "reason"
+                            ],
+                            "properties": {
+                                "token": {
+                                    "type": "string",
+                                    "example": "999 c"
+                                },
+                                "reason": {
+                                    "type": "string",
+                                    "enum": [
+                                        "unknown_number",
+                                        "unknown_rarity",
+                                        "rarity_not_in_card",
+                                        "unknown_finish",
+                                        "finish_not_in_card",
+                                        "invalid_quantity"
+                                    ]
+                                }
+                            },
+                            "type": "object"
+                        }
                     }
                 },
                 "type": "object"

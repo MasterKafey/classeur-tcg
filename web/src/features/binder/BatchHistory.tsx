@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { errorText } from '../../api/errors';
 import type { BatchView } from '../../api/types';
 import { rarityClass } from './binderFilters';
+import { FinishLabel } from './RarityChip';
 import { useBatches } from './useBatches';
 import { useUndoBatch } from './useCollectionMutations';
 
@@ -67,6 +68,12 @@ function BatchRow({ batch, disabled, onUndo }: { batch: BatchView; disabled: boo
                 rarity: movement.rarityShortLabel,
                 delta: signed(movement.appliedDelta),
               })}
+              {movement.finish !== 'normal' && (
+                <>
+                  {' · '}
+                  <FinishLabel finish={movement.finish} />
+                </>
+              )}
             </span>
           ))}
           {hidden > 0 && <span>{t('history.more', { count: hidden })}</span>}

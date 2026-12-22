@@ -7,6 +7,7 @@ namespace App\Collection\Domain;
 use App\Collection\Domain\Exception\BatchAlreadyUndone;
 use App\Collection\Domain\Exception\BatchNotUndoable;
 use App\Collection\Domain\Exception\InvalidDelta;
+use App\Collection\Domain\Exception\RequestIdConflict;
 
 /**
  * The origin of a group of movements (a quick entry, an adjustment, an undo, an import). The client request
@@ -69,6 +70,16 @@ final class Batch
 
         $this->undoneAt = $at;
         $this->undoBatchId = $undo;
+    }
+
+    /**
+     * @throws RequestIdConflict when the batch is of another kind: its client request identifier was used by another write
+     */
+    public function assertReplayableAs(BatchKind $kind): void
+    {
+        if ($this->kind !== $kind) {
+            throw new RequestIdConflict();
+        }
     }
 
     public function canBeUndone(): bool

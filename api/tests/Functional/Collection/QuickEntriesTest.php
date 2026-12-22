@@ -27,7 +27,7 @@ final class QuickEntriesTest extends CollectionApiTestCase
         self::assertCount(3, $batch['movements']);
         self::assertIsArray($batch['movements'][0]);
         self::assertEqualsCanonicalizing(
-            ['printingId', 'number', 'rarityShortLabel', 'rarityCode', 'language', 'requestedDelta', 'appliedDelta'],
+            ['printingId', 'number', 'rarityShortLabel', 'rarityCode', 'finish', 'language', 'requestedDelta', 'appliedDelta'],
             array_keys($batch['movements'][0]),
         );
         self::assertSame(
@@ -94,6 +94,54 @@ final class QuickEntriesTest extends CollectionApiTestCase
         self::assertSame(2, $this->quantityOf($demo1, $this->printingOf($demo1, '001'), 'fr'));
         $this->client->request('GET', self::BATCHES);
         self::assertCount(1, $this->responseList());
+    }
+
+    public function test_a_text_that_is_not_a_string_is_422_invalid_text_and_nothing_is_recorded(): void
+    {
+        $demo1 = $this->loadDemoSets();
+        $this->loginAsMember();
+
+        foreach ([12, null, ['001'], true] as $text) {
+            $this->postJson(self::QUICK_ENTRIES, ['setId' => $demo1, 'language' => 'fr', 'text' => $text, 'clientRequestId' => BatchId::generate()->toString()]);
+
+            self::assertResponseStatusCodeSame(422);
+            self::assertSame(['field' => 'text', 'code' => 'invalid_text'], $this->firstViolation());
+        }
+        $this->postJson(self::QUICK_ENTRIES, ['setId' => $demo1, 'language' => 'fr', 'clientRequestId' => BatchId::generate()->toString()]);
+        self::assertResponseStatusCodeSame(422);
+        self::assertSame(['field' => 'text', 'code' => 'invalid_text'], $this->firstViolation());
+        $this->client->request('GET', self::BATCHES);
+        self::assertSame([], $this->responseList());
+    }
+
+    public function test_replaying_the_id_of_an_adjustment_is_409_request_id_conflict(): void
+    {
+        $demo1 = $this->loadDemoSets();
+        $this->loginAsMember();
+        $requestId = BatchId::generate()->toString();
+        $this->adjust($this->printingOf($demo1, '001'), 1, 'fr', $requestId);
+        self::assertResponseStatusCodeSame(201);
+
+        $this->quickEntry($demo1, '002*3', 'fr', $requestId);
+
+        $this->assertProblem(409, 'request_id_conflict');
+        self::assertSame(0, $this->quantityOf($demo1, $this->printingOf($demo1, '002'), 'fr'));
+        $this->client->request('GET', self::BATCHES);
+        self::assertCount(1, $this->responseList());
+    }
+
+    public function test_a_replay_is_looked_up_before_the_request_is_validated(): void
+    {
+        $demo1 = $this->loadDemoSets();
+        $this->loginAsMember();
+        $requestId = BatchId::generate()->toString();
+        $first = $this->quickEntry($demo1, '001*2', 'fr', $requestId);
+
+        // Whatever the retry now says, the answer is the batch recorded the first time.
+        $replay = $this->quickEntry($demo1, 'zzz', 'xx', $requestId);
+
+        self::assertResponseStatusCodeSame(200);
+        self::assertSame($first, $replay);
     }
 
     public function test_quick_entry_on_an_unknown_set_is_404_and_too_long_is_422(): void

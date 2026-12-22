@@ -348,6 +348,8 @@
     "invalid_delta": "La quantité doit aller de -999 à 999, sans être nulle.",
     "invalid_printing_id": "Version de carte invalide.",
     "invalid_client_request_id": "Requête invalide (identifiant de requête attendu).",
+    "invalid_text": "La saisie doit être un texte.",
+    "request_id_conflict": "Cet identifiant de requête a déjà servi pour une autre opération. Recommence l'action.",
     "invalid_limit": "Le nombre demandé doit aller de 1 à 50.",
     "correction_decided": "Déjà traitée",
     "correction_pending": "Tu as déjà une proposition en attente pour cette langue",

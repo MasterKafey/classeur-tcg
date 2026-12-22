@@ -22,6 +22,7 @@ use App\Shared\Domain\Clock;
 use App\Tests\Catalog\FakeCatalogSource;
 use App\Tests\Catalog\FakeGameModule;
 use App\Tests\Catalog\SpyCatalogLogger;
+use App\Tests\Catalog\SpyQuickEntryContents;
 use App\Tests\Shared\SpyAsyncCommandBus;
 use App\Tests\Shared\SpyEventPublisher;
 use Doctrine\DBAL\Connection;
@@ -58,6 +59,7 @@ final class SyncSetContentCrashTest extends KernelTestCase
             $container->get(Clock::class),
             $logger,
             new SpyEventPublisher(),
+            new SpyQuickEntryContents(),
         );
 
         try {

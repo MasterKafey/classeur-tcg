@@ -7,6 +7,7 @@ namespace App\Collection\Presentation\Http;
 use App\Collection\Application\Command\FollowSet;
 use App\Collection\Application\Command\UnfollowSet;
 use App\Collection\Application\Query\FollowedSetView;
+use App\Collection\Application\Query\IsSetFollowed;
 use App\Collection\Application\Query\ListFollowedSets;
 use App\Shared\Application\CommandBus;
 use App\Shared\Application\CurrentUser;
@@ -47,7 +48,7 @@ final readonly class FollowedSetsController
     }
 
     #[Route('/api/collection/followed-sets', name: 'api_collection_follow_set', methods: ['POST'])]
-    #[OA\Post(summary: 'Follow a set', description: 'Idempotent. Asks the catalogue to load the set when it is not loaded yet. At most 300 sets, 30 attempts per hour.')]
+    #[OA\Post(summary: 'Follow a set', description: 'Idempotent. Asks the catalogue to load the set when it is not loaded yet. At most 300 sets, 30 attempts per hour (following again a set already followed is not counted).')]
     #[OA\RequestBody(required: true, content: new OA\JsonContent(required: ['setId'], properties: [
         new OA\Property(property: 'setId', type: 'string', format: 'uuid'),
     ]))]
@@ -58,10 +59,12 @@ final readonly class FollowedSetsController
     #[ProblemDoc(429, 'Too many attempts (too_many_requests).')]
     public function follow(Request $request): Response
     {
-        // Counted on every attempt, valid or not.
-        $this->followSetLimiter->create($this->currentUser->id())->consume()->ensureAccepted();
-
         $setId = RequestBody::fromRequest($request)->string('setId');
+        // Counted on every attempt, valid or not, except following again a set that is already followed
+        // (nothing is asked of the catalogue then).
+        if (!$this->alreadyFollowed($setId)) {
+            $this->followSetLimiter->create($this->currentUser->id())->consume()->ensureAccepted();
+        }
         if (!Uuid::isValid($setId)) {
             return Problem::violation('setId', 'invalid_set_id');
         }
@@ -69,6 +72,18 @@ final readonly class FollowedSetsController
         $this->commands->dispatch(new FollowSet($this->currentUser->id(), $setId));
 
         return new Response(status: Response::HTTP_NO_CONTENT);
+    }
+
+    private function alreadyFollowed(string $setId): bool
+    {
+        if (!Uuid::isValid($setId)) {
+            return false;
+        }
+
+        /** @var bool $followed */
+        $followed = $this->queries->ask(new IsSetFollowed($this->currentUser->id(), $setId));
+
+        return $followed;
     }
 
     #[Route('/api/collection/followed-sets/{setId}', name: 'api_collection_unfollow_set', methods: ['DELETE'])]

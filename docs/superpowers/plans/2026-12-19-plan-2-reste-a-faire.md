@@ -4,7 +4,7 @@ Relevés pendant les relectures du plan 2 et volontairement reportés. Chaque pl
 
 ## Plan 3 (collection)
 - ~~`SetPage` : la fenêtre de 2 min pendant laquelle la page réinterroge l'API pour les images manquantes démarre au montage, pas au passage à `ready`. Une extension ouverte pendant sa préparation et prête plus de 2 min après garde ses images génériques jusqu'au rechargement.~~ Fait au plan 3 : le classeur (`BinderPage`) démarre la fenêtre à la première réponse « prête ».
-- Le suivi d'une extension compte chaque tentative dans le limiteur, même un re-suivi idempotent (règle du plan, à réévaluer à l'usage).
+- ~~Le suivi d'une extension compte chaque tentative dans le limiteur, même un re-suivi idempotent (règle du plan, à réévaluer à l'usage).~~ — fait au plan 7
 - ~~L'erreur de suivi n'est pas effacée au changement d'onglet ou de recherche.~~ Fait au plan 3.
 
 ## Synchronisation du catalogue

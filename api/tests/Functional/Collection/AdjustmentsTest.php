@@ -28,6 +28,7 @@ final class AdjustmentsTest extends CollectionApiTestCase
             'number' => '005',
             'rarityShortLabel' => 'UR',
             'rarityCode' => 'UR',
+            'finish' => 'normal',
             'language' => 'de',
             'requestedDelta' => 3,
             'appliedDelta' => 3,
@@ -67,6 +68,36 @@ final class AdjustmentsTest extends CollectionApiTestCase
         self::assertResponseStatusCodeSame(200);
         self::assertSame($first, $replay);
         self::assertSame(1, $this->quantityOf($demo1, $common, 'fr'));
+    }
+
+    public function test_replaying_the_id_of_a_quick_entry_is_409_request_id_conflict(): void
+    {
+        $demo1 = $this->loadDemoSets();
+        $this->loginAsMember();
+        $common = $this->printingOf($demo1, '001');
+        $requestId = BatchId::generate()->toString();
+        $this->quickEntry($demo1, '001*2', 'fr', $requestId);
+        self::assertResponseStatusCodeSame(201);
+
+        $this->adjust($common, 5, 'fr', $requestId);
+
+        $this->assertProblem(409, 'request_id_conflict');
+        self::assertSame(2, $this->quantityOf($demo1, $common, 'fr'));
+    }
+
+    public function test_a_replay_is_looked_up_before_the_request_is_validated(): void
+    {
+        $demo1 = $this->loadDemoSets();
+        $this->loginAsMember();
+        $common = $this->printingOf($demo1, '001');
+        $requestId = BatchId::generate()->toString();
+        $first = $this->adjust($common, 1, 'fr', $requestId);
+
+        // A null delta and an unknown language would be refused, but the request was already recorded.
+        $replay = $this->adjust($common, 0, 'xx', $requestId);
+
+        self::assertResponseStatusCodeSame(200);
+        self::assertSame($first, $replay);
     }
 
     public function test_adjustment_of_an_unknown_printing_is_404(): void

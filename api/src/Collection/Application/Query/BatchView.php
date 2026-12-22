@@ -11,9 +11,9 @@ namespace App\Collection\Application\Query;
 final readonly class BatchView
 {
     /**
-     * @param string                                                                                                                                                  $kind      quick_entry | adjustment | undo
-     * @param array{id: string, code: string, name: string}|null                                                                                                      $set
-     * @param list<array{printingId: string, number: string, rarityShortLabel: string, rarityCode: string, language: string, requestedDelta: int, appliedDelta: int}> $movements in the order they were recorded
+     * @param string                                                                                                                                                                  $kind      quick_entry | adjustment | undo
+     * @param array{id: string, code: string, name: string}|null                                                                                                                      $set
+     * @param list<array{printingId: string, number: string, rarityShortLabel: string, rarityCode: string, finish: string, language: string, requestedDelta: int, appliedDelta: int}> $movements in the order they were recorded
      */
     public function __construct(
         public string $id,

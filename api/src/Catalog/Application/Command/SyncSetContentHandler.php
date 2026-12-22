@@ -7,6 +7,7 @@ namespace App\Catalog\Application\Command;
 use App\Catalog\Application\Identifiers;
 use App\Catalog\Application\Port\CatalogLogger;
 use App\Catalog\Application\Port\GameRegistry;
+use App\Catalog\Application\Port\QuickEntryContents;
 use App\Catalog\Domain\Card;
 use App\Catalog\Domain\CardId;
 use App\Catalog\Domain\Event\SetContentSynced;
@@ -59,6 +60,7 @@ final readonly class SyncSetContentHandler implements CommandHandler
         private Clock $clock,
         private CatalogLogger $logger,
         private EventPublisher $events,
+        private QuickEntryContents $quickEntryContents,
     ) {
     }
 
@@ -115,6 +117,8 @@ final readonly class SyncSetContentHandler implements CommandHandler
             },
             'catalog.set_content.'.$set->id()->toString(),
         );
+        // What the quick-entry preview kept of the set is outdated.
+        $this->quickEntryContents->forget($set->id());
 
         $set->markReady($this->clock->now());
         $this->sets->save($set);

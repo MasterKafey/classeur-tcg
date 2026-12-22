@@ -19,6 +19,8 @@ final readonly class QuickEntryLine
         public RarityCode $rarity,
         public int $quantity,
         public Finish $finish = Finish::Normal,
+        /** The piece of text this line was read from, named when the line is refused afterwards. */
+        public ?string $token = null,
     ) {
     }
 }

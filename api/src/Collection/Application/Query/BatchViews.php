@@ -46,6 +46,7 @@ final readonly class BatchViews
                     'number' => $printing->number,
                     'rarityShortLabel' => $printing->rarityShortLabel,
                     'rarityCode' => $printing->rarityCode,
+                    'finish' => $printing->finish,
                     'language' => $movement->language()->value,
                     'requestedDelta' => $movement->requestedDelta(),
                     'appliedDelta' => $movement->appliedDelta(),

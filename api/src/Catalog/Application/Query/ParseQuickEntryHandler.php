@@ -6,14 +6,13 @@ namespace App\Catalog\Application\Query;
 
 use App\Catalog\Application\Identifiers;
 use App\Catalog\Application\Port\GameRegistry;
-use App\Catalog\Domain\Card;
+use App\Catalog\Application\Port\QuickEntryContents;
 use App\Catalog\Domain\Exception\QuickEntryTooLong;
 use App\Catalog\Domain\Exception\SetNotFound;
 use App\Catalog\Domain\Finish;
-use App\Catalog\Domain\Port\CardRepository;
+use App\Catalog\Domain\Port\GameModule;
 use App\Catalog\Domain\Port\RarityRepository;
 use App\Catalog\Domain\Port\SetRepository;
-use App\Catalog\Domain\Printing;
 use App\Catalog\Domain\QuickEntry\QuickEntrySet;
 use App\Catalog\Domain\QuickEntry\RejectionReason;
 use App\Catalog\Domain\Rarity;
@@ -27,7 +26,7 @@ final readonly class ParseQuickEntryHandler implements QueryHandler
 {
     public function __construct(
         private SetRepository $sets,
-        private CardRepository $cards,
+        private QuickEntryContents $contents,
         private RarityRepository $rarities,
         private GameRegistry $games,
     ) {
@@ -44,9 +43,13 @@ final readonly class ParseQuickEntryHandler implements QueryHandler
             throw new QuickEntryTooLong();
         }
 
+        // The limits come first: a text over them is refused whatever the set. The separators belong to the game,
+        // which is not known yet: the fewest pieces any game finds is a floor, checked again with the set's game.
+        $this->assertWithinPieceLimit($text, array_map(static fn (GameModule $game): string => $game->rules()->quickEntrySeparators(), $this->games->all()));
+
         $set = $this->sets->get(Identifiers::setId($query->setId));
         $rules = $this->games->get($set->game())->rules();
-        $this->assertWithinPieceLimit($text, $rules->quickEntrySeparators());
+        $this->assertWithinPieceLimit($text, [$rules->quickEntrySeparators()]);
 
         $rarities = $this->rarities->ofGame($set->game());
         $byCode = [];
@@ -55,16 +58,9 @@ final readonly class ParseQuickEntryHandler implements QueryHandler
         }
         $sortOrder = static fn (RarityCode $code): int => isset($byCode[$code->toString()]) ? $byCode[$code->toString()]->sortOrder : Rarity::UNKNOWN_SORT_ORDER;
 
-        /** @var array<string, Card> $cardsByNumber */
-        $cardsByNumber = [];
-        /** @var array<string, array<string, array<string, Printing>>> $printings number, then rarity code, then finish */
-        $printings = [];
-        foreach ($this->cards->ofSet($set->id()) as $card) {
-            $cardsByNumber[$card->number()] = $card;
-            foreach ($card->printings() as $printing) {
-                $printings[$card->number()][$printing->rarity()->toString()][$printing->finish()->value] = $printing;
-            }
-        }
+        $content = $this->contents->of($set->id());
+        $cardsByNumber = $content->cards;
+        $printings = $content->printings;
 
         $raritiesByNumber = [];
         $finishesByNumber = [];
@@ -95,20 +91,20 @@ final readonly class ParseQuickEntryHandler implements QueryHandler
             };
             if (null !== $reason) {
                 // A game's rules named a version the set does not have: refused like any unknown piece.
-                $rejected[] = ['token' => $line->number, 'reason' => $reason->value];
+                $rejected[] = ['token' => $line->token ?? $line->number, 'reason' => $reason->value];
                 continue;
             }
 
             $card = $cardsByNumber[$line->number];
             $lines[] = [
-                'printingId' => $printings[$line->number][$code][$line->finish->value]->id()->toString(),
-                'cardId' => $card->id()->toString(),
+                'printingId' => $printings[$line->number][$code][$line->finish->value],
+                'cardId' => $card['cardId'],
                 'number' => $line->number,
                 'rarityCode' => $code,
                 'rarityShortLabel' => isset($byCode[$code]) ? $byCode[$code]->shortLabel : $code,
                 'quantity' => $line->quantity,
                 'finish' => $line->finish->value,
-                'cardNames' => $card->names()->toArray(),
+                'cardNames' => $card['names'],
             ];
         }
 
@@ -119,13 +115,25 @@ final readonly class ParseQuickEntryHandler implements QueryHandler
         return new QuickEntryResult($lines, $rejected);
     }
 
-    private function assertWithinPieceLimit(string $text, string $separators): void
+    /**
+     * @param list<string> $separators the expressions of the games to try: refused when each of them finds too many pieces
+     *
+     * @throws QuickEntryTooLong
+     */
+    private function assertWithinPieceLimit(string $text, array $separators): void
     {
-        $pieces = 0;
-        foreach ((array) preg_split($separators, $text) as $piece) {
-            if ('' !== trim((string) $piece) && ++$pieces > QuickEntryTooLong::MAX_TOKENS) {
-                throw new QuickEntryTooLong();
+        $fewest = null;
+        foreach ($separators as $expression) {
+            $pieces = 0;
+            foreach ((array) preg_split($expression, $text) as $piece) {
+                if ('' !== trim((string) $piece)) {
+                    ++$pieces;
+                }
             }
+            $fewest = null === $fewest ? $pieces : min($fewest, $pieces);
+        }
+        if (null !== $fewest && $fewest > QuickEntryTooLong::MAX_TOKENS) {
+            throw new QuickEntryTooLong();
         }
     }
 }

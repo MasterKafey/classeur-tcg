@@ -54,6 +54,7 @@ final class DetachedSetRepository implements SetRepository
         $this->inner->save(clone $set);
     }
 
+    #[\Override]
     public function save(Set $set): void
     {
         if (null !== $this->failNextSaveOf && $set->status() === $this->failNextSaveStatus) {
@@ -66,6 +67,7 @@ final class DetachedSetRepository implements SetRepository
         $this->inner->save(clone $set);
     }
 
+    #[\Override]
     public function add(Set $set): bool
     {
         if (null !== $this->insertedBeforeNextAdd) {
@@ -81,6 +83,7 @@ final class DetachedSetRepository implements SetRepository
         return $inserted;
     }
 
+    #[\Override]
     public function get(SetId $id): Set
     {
         ++$this->gets;
@@ -88,6 +91,7 @@ final class DetachedSetRepository implements SetRepository
         return clone $this->inner->get($id);
     }
 
+    #[\Override]
     public function findByCode(GameCode $game, string $code): ?Set
     {
         $set = $this->inner->findByCode($game, $code);
@@ -95,11 +99,13 @@ final class DetachedSetRepository implements SetRepository
         return null === $set ? null : clone $set;
     }
 
+    #[\Override]
     public function search(GameCode $game, string $q, int $limit): array
     {
         return array_map(static fn (Set $set): Set => clone $set, $this->inner->search($game, $q, $limit));
     }
 
+    #[\Override]
     public function adminList(GameCode $game, string $q, int $limit): array
     {
         return array_map(
@@ -108,6 +114,7 @@ final class DetachedSetRepository implements SetRepository
         );
     }
 
+    #[\Override]
     public function ofIds(array $ids): array
     {
         $this->ofIdsCalls[] = $ids;
@@ -115,6 +122,7 @@ final class DetachedSetRepository implements SetRepository
         return array_map(static fn (Set $set): Set => clone $set, $this->inner->ofIds($ids));
     }
 
+    #[\Override]
     public function transitionToQueued(SetId $id, bool $force, \DateTimeImmutable $now): bool
     {
         if ($this->refuseTransitions) {
@@ -124,22 +132,26 @@ final class DetachedSetRepository implements SetRepository
         return $this->inner->transitionToQueued($id, $force, $now);
     }
 
+    #[\Override]
     public function requeueIfDue(SetId $id, \DateTimeImmutable $staleBefore, \DateTimeImmutable $stuckBefore, \DateTimeImmutable $now): bool
     {
         return $this->inner->requeueIfDue($id, $staleBefore, $stuckBefore, $now);
     }
 
+    #[\Override]
     public function failIfSyncing(SetId $id, SyncError $error, \DateTimeImmutable $now): void
     {
         $this->failedIfSyncing[] = [$id->toString(), $error];
         $this->inner->failIfSyncing($id, $error, $now);
     }
 
+    #[\Override]
     public function trackedSetsToRefresh(\DateTimeImmutable $staleBefore, \DateTimeImmutable $stuckBefore): array
     {
         return array_map(static fn (Set $set): Set => clone $set, $this->inner->trackedSetsToRefresh($staleBefore, $stuckBefore));
     }
 
+    #[\Override]
     public function trackedReadySetIds(): array
     {
         return $this->inner->trackedReadySetIds();

@@ -25,6 +25,7 @@ use App\Tests\Catalog\FakeCatalogSource;
 use App\Tests\Catalog\FakeGameModule;
 use App\Tests\Catalog\InMemory\InMemoryRarityRepository;
 use App\Tests\Catalog\SpyCatalogLogger;
+use App\Tests\Catalog\SpyQuickEntryContents;
 use App\Tests\Shared\FrozenClock;
 use App\Tests\Shared\ImmediateTransactionalSession;
 use App\Tests\Shared\SpyAsyncCommandBus;
@@ -56,6 +57,7 @@ final class SyncSetNowHandlerTest extends TestCase
             $clock,
             new SpyCatalogLogger(),
             new SpyEventPublisher(),
+            new SpyQuickEntryContents(),
         );
         $this->handler = new SyncSetNowHandler($this->sets, $clock, $content);
     }

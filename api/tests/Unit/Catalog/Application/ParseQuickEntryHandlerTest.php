@@ -20,6 +20,7 @@ use App\Catalog\Domain\Set;
 use App\Catalog\Domain\SetId;
 use App\Catalog\Infrastructure\Game\TaggedGameRegistry;
 use App\Catalog\Infrastructure\Game\YuGiOh\YuGiOhRules;
+use App\Catalog\Infrastructure\Persistence\RepositoryQuickEntryContents;
 use App\Tests\Catalog\FakeGameModule;
 use App\Tests\Catalog\InMemory\InMemoryCardRepository;
 use App\Tests\Catalog\InMemory\InMemoryRarityRepository;
@@ -45,7 +46,7 @@ final class ParseQuickEntryHandlerTest extends TestCase
 
     private function handlerWith(FakeGameModule $module): ParseQuickEntryHandler
     {
-        return new ParseQuickEntryHandler($this->sets, $this->cards, $this->rarities, new TaggedGameRegistry([$module]));
+        return new ParseQuickEntryHandler($this->sets, new RepositoryQuickEntryContents($this->cards), $this->rarities, new TaggedGameRegistry([$module]));
     }
 
     private function set(): Set
@@ -155,7 +156,7 @@ final class ParseQuickEntryHandlerTest extends TestCase
         $set = $this->set();
         $this->card($set, '001', [['R', Finish::Normal], ['C', Finish::Normal]]);
         $rules = new ScriptedRules(static fn (): QuickEntryParse => new QuickEntryParse([
-            new QuickEntryLine('001', RarityCode::fromString('R'), 1, Finish::Etched),
+            new QuickEntryLine('001', RarityCode::fromString('R'), 1, Finish::Etched, '001 etched'),
             new QuickEntryLine('001', RarityCode::fromString('SR'), 1),
             new QuickEntryLine('999', RarityCode::fromString('R'), 1),
             new QuickEntryLine('001', RarityCode::fromString('C'), 2),
@@ -164,7 +165,7 @@ final class ParseQuickEntryHandlerTest extends TestCase
         $result = $this->handlerWith(new FakeGameModule(rules: $rules))(new ParseQuickEntry($set->id()->toString(), 'x'));
 
         self::assertSame([
-            ['token' => '001', 'reason' => 'finish_not_in_card'],
+            ['token' => '001 etched', 'reason' => 'finish_not_in_card'],
             ['token' => '001', 'reason' => 'rarity_not_in_card'],
             ['token' => '999', 'reason' => 'unknown_number'],
         ], $result->rejected);
@@ -244,6 +245,13 @@ final class ParseQuickEntryHandlerTest extends TestCase
                 $this->addToAssertionCount(1);
             }
         }
+    }
+
+    public function test_too_many_pieces_are_refused_before_the_set_is_looked_up(): void
+    {
+        $this->expectException(QuickEntryTooLong::class);
+
+        ($this->handler)(new ParseQuickEntry(SetId::generate()->toString(), implode('+', array_fill(0, 201, '001'))));
     }
 
     public function test_too_long_text_is_refused_before_the_set_is_looked_up(): void

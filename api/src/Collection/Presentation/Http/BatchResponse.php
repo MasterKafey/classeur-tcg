@@ -11,8 +11,8 @@ use OpenApi\Attributes as OA;
 final readonly class BatchResponse
 {
     /**
-     * @param array{id: string, code: string, name: string}|null                                                                                                      $set
-     * @param list<array{printingId: string, number: string, rarityShortLabel: string, rarityCode: string, language: string, requestedDelta: int, appliedDelta: int}> $movements
+     * @param array{id: string, code: string, name: string}|null                                                                                                                      $set
+     * @param list<array{printingId: string, number: string, rarityShortLabel: string, rarityCode: string, finish: string, language: string, requestedDelta: int, appliedDelta: int}> $movements
      */
     private function __construct(
         #[OA\Property(format: 'uuid')]
@@ -37,12 +37,13 @@ final readonly class BatchResponse
         #[OA\Property(description: 'Sum of the deltas actually applied.', example: 3)]
         public int $totalApplied,
         #[OA\Property(type: 'array', items: new OA\Items(
-            required: ['printingId', 'number', 'rarityShortLabel', 'rarityCode', 'language', 'requestedDelta', 'appliedDelta'],
+            required: ['printingId', 'number', 'rarityShortLabel', 'rarityCode', 'finish', 'language', 'requestedDelta', 'appliedDelta'],
             properties: [
                 new OA\Property(property: 'printingId', type: 'string', format: 'uuid'),
                 new OA\Property(property: 'number', type: 'string', example: '034'),
                 new OA\Property(property: 'rarityShortLabel', type: 'string', example: 'Secrète'),
                 new OA\Property(property: 'rarityCode', type: 'string', example: 'SCR'),
+                new OA\Property(property: 'finish', type: 'string', enum: ['normal', 'foil', 'etched']),
                 new OA\Property(property: 'language', type: 'string', enum: ['fr', 'en', 'de', 'it', 'es', 'pt']),
                 new OA\Property(property: 'requestedDelta', type: 'integer', example: -2),
                 new OA\Property(property: 'appliedDelta', type: 'integer', example: -1, description: 'The delta once the quantity stopped at 0.'),
