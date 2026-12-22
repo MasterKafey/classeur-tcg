@@ -20,7 +20,7 @@ Relevés pendant les relectures du plan 2 et volontairement reportés. Chaque pl
 - Déplacer `ThrottledHttpClient` dans `Shared` quand un deuxième contexte appellera l'extérieur.
 
 ## Plan 6 (mise en ligne)
-- Mention « produit non officiel » (spec §3) maintenant que des images de cartes sont affichées.
+- ~~Mention « produit non officiel » (spec §3) maintenant que des images de cartes sont affichées.~~ — fait au plan 7
 - Le planificateur suppose un seul worker (pas de verrou).
 
 ## Qualité / outillage

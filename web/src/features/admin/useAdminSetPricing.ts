@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiFetch } from '../../api/client';
 import type { operations } from '../../api/schema';
 import type { SetDetail } from '../../api/types';
+import { adminGameUrl } from './adminUrls';
 
 export type SetPricing = operations['get_api_admin_pricing_set']['responses'][200]['content']['application/json'];
 export type PricingPrinting = SetPricing['printings'][number];
@@ -32,7 +33,7 @@ export function useExpansionProducts(game: string | undefined, expansionId: numb
     queryKey: ['admin-expansion-products', game, expansionId],
     queryFn: () =>
       apiFetch<ExpansionProduct[]>(
-        `/api/admin/pricing/games/${encodeURIComponent(game ?? '')}/expansions/${expansionId}/products`,
+        `${adminGameUrl('pricing', game)}/expansions/${expansionId}/products`,
       ),
     enabled: game !== undefined && expansionId !== undefined,
   });

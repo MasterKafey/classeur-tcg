@@ -16,7 +16,7 @@ Relevés pendant les relectures du plan 1 et volontairement reportés. Chaque pl
 - Choisir une licence (composer.json indique `proprietary` en attendant).
 
 ## Qualité / outillage
-- La liste `API_CODES` de `web/src/api/errors.test.ts` est maintenue à la main : la dériver de l'API.
+- ~~La liste `API_CODES` de `web/src/api/errors.test.ts` est maintenue à la main : la dériver de l'API.~~ — fait au plan 7
 - ~~Mutant survivant : la suppression de `users->save` dans `ChangePasswordHandler` n'est pas détectée.~~ — fait au plan 7
 - ~~Le message `invalid_password` mentionne « 10 à 4096 caractères » alors qu'une limite de 4096 octets s'applique aussi.~~ — fait au plan 7
 - La règle Deptrac `Vendor` est une liste blanche.
@@ -33,5 +33,5 @@ Relevés pendant les relectures du plan 1 et volontairement reportés. Chaque pl
 - ~~`rollBack()` peut masquer l'exception d'origine si la connexion est perdue.~~ — fait au plan 7
 - ~~Détection de la violation d'unicité par recherche de texte~~ — fait au plan 7
 - `TIMESTAMP(0)` tronque les microsecondes.
-- Écrans : bouton de connexion reste occupé après succès ; `sent` non réinitialisé dans « Mot de passe oublié » ; pas d'`aria-live` sur le bouton de confirmation ; formulaire de profil initialisé une seule fois ; écran d'administration sans test de bout en bout — fait au plan 5 (Task 10).
+- ~~Écrans : bouton de connexion reste occupé après succès ; `sent` non réinitialisé dans « Mot de passe oublié » ; pas d'`aria-live` sur le bouton de confirmation ; formulaire de profil initialisé une seule fois ; écran d'administration sans test de bout en bout~~ — fait au plan 5 (Task 10) et au plan 7 (Task 6)
 - ~~Tests manquants : cas de conception de `AdminGuardTest`, espaces Unicode dans les noms, format du hash des jetons.~~ — fait au plan 7

@@ -109,8 +109,9 @@ describe('Historique des lots', () => {
     expect(within(row).getByText('001 Commune +2')).toBeInTheDocument();
     expect(within(row).getByText(/^001 Rare \+1/)).toBeInTheDocument();
     // Only the foil movement carries a finish label.
-    expect(within(row).getAllByLabelText('Foil')).toHaveLength(1);
-    expect(within(row).getByLabelText('Foil')).toHaveTextContent('F');
+    expect(within(row).getAllByTitle('Foil')).toHaveLength(1);
+    expect(within(row).getByTitle('Foil')).toHaveTextContent('F');
+    expect(within(row).getByTitle('Foil').tagName).toBe('ABBR');
   });
 
   it('shows an empty history', async () => {

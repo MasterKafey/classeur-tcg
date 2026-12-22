@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Link, useSearchParams } from 'react-router-dom';
 import { errorText } from '../../api/errors';
 import { SetStatusBadge } from '../catalog/SetStatusBadge';
+import { formatReleaseDate } from '../catalog/format';
 import { useGames } from '../catalog/useSetSearch';
 import { useAdminSets, useCatalogActions, type AdminSet } from './useAdminCatalog';
 
@@ -26,7 +27,7 @@ function SetRow({
         <b>{set.code}</b>
       </td>
       <td>{set.name}</td>
-      <td>{set.releaseDate ? dateFormat.format(new Date(set.releaseDate)) : '—'}</td>
+      <td>{formatReleaseDate(set.releaseDate) ?? '—'}</td>
       <td>
         <SetStatusBadge status={set.status} />
         {set.enabledByAdmin && <span className="badge"> {t('admin.catalog.enabled')}</span>}
@@ -58,7 +59,9 @@ export function AdminCatalogPage() {
   const games = useGames();
   const [params, setParams] = useSearchParams();
   // Jeu choisi (gardé dans l'adresse), sinon le premier jeu proposé.
-  const game = params.get('game') ?? games.data?.[0]?.code;
+  // Un jeu inconnu de l'adresse ramène au premier jeu.
+  const requested = params.get('game');
+  const game = games.data?.some((g) => g.code === requested) ? (requested ?? undefined) : games.data?.[0]?.code;
   const sets = useAdminSets(game, search);
   const actions = useCatalogActions(game);
 
@@ -67,6 +70,8 @@ export function AdminCatalogPage() {
     .find(Boolean);
   const busy = Object.values(actions).some((m) => m.isPending);
   const queue = { onSuccess: () => setQueued(true) };
+  // Le message de mise en file ne vaut que pour l'action qui vient de réussir.
+  const start = () => setQueued(false);
 
   return (
     <>
@@ -91,14 +96,25 @@ export function AdminCatalogPage() {
         </label>
       )}
       <div className="row-actions">
-        <button className="btn" type="button" disabled={busy || game === undefined} onClick={() => actions.syncGame.mutate(undefined, queue)}>
+        <button
+          className="btn"
+          type="button"
+          disabled={busy || game === undefined}
+          onClick={() => {
+            start();
+            actions.syncGame.mutate(undefined, queue);
+          }}
+        >
           {t('admin.catalog.syncGame')}
         </button>
         <button
           className="btn ghost"
           type="button"
           disabled={busy || game === undefined}
-          onClick={() => actions.refreshPrices.mutate(undefined, queue)}
+          onClick={() => {
+            start();
+            actions.refreshPrices.mutate(undefined, queue);
+          }}
         >
           {t('admin.catalog.refreshPrices')}
         </button>
@@ -143,8 +159,14 @@ export function AdminCatalogPage() {
                       key={set.id}
                       set={set}
                       busy={busy}
-                      onSync={() => actions.syncSet.mutate(set.id, queue)}
-                      onToggle={() => actions.setEnabled.mutate({ id: set.id, enabled: !set.enabledByAdmin })}
+                      onSync={() => {
+                        start();
+                        actions.syncSet.mutate(set.id, queue);
+                      }}
+                      onToggle={() => {
+                        start();
+                        actions.setEnabled.mutate({ id: set.id, enabled: !set.enabledByAdmin });
+                      }}
                     />
                   ))}
                 </tbody>

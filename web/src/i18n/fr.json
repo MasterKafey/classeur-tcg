@@ -1,5 +1,10 @@
 {
-  "app": { "name": "Classeur", "tagline": "Collection de cartes", "loading": "Chargement…" },
+  "app": {
+    "name": "Classeur",
+    "tagline": "Collection de cartes",
+    "loading": "Chargement…",
+    "legal": "Classeur est un projet personnel non officiel, sans lien avec Konami ni Wizards of the Coast. Les images de cartes appartiennent à leurs ayants droit."
+  },
   "common": {
     "email": "Adresse e-mail",
     "password": "Mot de passe",
@@ -104,8 +109,7 @@
       "title": "Corrections de noms",
       "filter": "Filtre",
       "filters": { "pending": "En attente", "all": "Toutes" },
-      "status": { "pending": "En attente", "accepted": "Acceptée", "rejected": "Refusée" },
-      "total": "{{count}} proposition(s)",
+            "total": "{{count}} proposition(s)",
       "empty": "Aucune proposition.",
       "col": { "card": "Carte", "english": "Nom anglais", "change": "Nom actuel → proposé", "language": "Langue", "author": "Auteur", "date": "Date" },
       "noCurrent": "(aucun)",
@@ -228,8 +232,10 @@
     "name": "Nom proposé",
     "send": "Envoyer",
     "sent": "Merci, ta proposition sera relue",
-    "pending": "Proposition en attente : {{name}}",
+    "pending": "Proposition en attente ({{language}}) : {{name}}",
     "mineTitle": "Mes propositions",
+    "mineError": "Tes propositions n'ont pas pu être chargées.",
+    "status": { "pending": "En attente", "accepted": "Acceptée", "rejected": "Refusée" },
     "none": "Aucune proposition"
   },
   "quickEntry": {
@@ -326,6 +332,9 @@
   },
   "errors": {
     "unknown_error": "Une erreur inattendue est survenue.",
+    "invalid_page": "Numéro de page invalide.",
+    "invalid_query": "Recherche invalide.",
+    "invalid_status": "Filtre invalide.",
     "network_error": "Impossible de joindre le serveur. Vérifie ta connexion.",
     "validation_failed": "Certains champs sont invalides.",
     "invalid_email": "Cette adresse e-mail n'est pas valide.",

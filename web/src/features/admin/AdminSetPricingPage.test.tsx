@@ -171,4 +171,21 @@ describe("Cotes d'une extension", () => {
     renderRoute('/admin/catalogue/set-1');
     expect(await screen.findByText('Aucune extension Cardmarket trouvée')).toBeInTheDocument();
   });
+
+  it("le message de changement de lien s'efface à l'action suivante", async () => {
+    mockApi({
+      ...base(),
+      ['PUT ' + EXPANSION]: reply.empty(),
+      ['DELETE ' + EXPANSION]: reply.problem(500, 'internal_error'),
+    });
+    renderRoute('/admin/catalogue/set-1');
+    const user = userEvent.setup();
+    const candidate = (await screen.findByText('Alpha, Beta, Gamma')).closest('tr') as HTMLElement;
+    await user.click(within(candidate).getByRole('button', { name: 'Lier' }));
+    expect(await screen.findByText('Les cotes seront mises à jour par la prochaine tâche')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: "Revenir à l'automatique" }));
+    expect(await screen.findByRole('alert')).toBeInTheDocument();
+    expect(screen.queryByText('Les cotes seront mises à jour par la prochaine tâche')).not.toBeInTheDocument();
+  });
 });

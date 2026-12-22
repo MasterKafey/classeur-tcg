@@ -25,7 +25,7 @@ Relevés pendant les relectures du plan 6 (Magic, deuxième jeu) et volontaireme
 - Migration de la colonne d'identifiant Cardmarket : code répétitif généré, à alléger.
 
 ## Administration
-- Le paramètre d'adresse `?game=` de l'écran d'administration « Catalogue » n'est pas validé par rapport aux jeux connus.
-- Un `aria-label` est posé sur un simple `span`.
-- L'initialisation par `?game=` n'a pas de test.
-- `encodeURIComponent` est répété à plusieurs endroits.
+- ~~Le paramètre d'adresse `?game=` de l'écran d'administration « Catalogue » n'est pas validé par rapport aux jeux connus.~~ — fait au plan 7
+- ~~Un `aria-label` est posé sur un simple `span`.~~ — fait au plan 7
+- ~~L'initialisation par `?game=` n'a pas de test.~~ — fait au plan 7
+- ~~`encodeURIComponent` est répété à plusieurs endroits.~~ — fait au plan 7

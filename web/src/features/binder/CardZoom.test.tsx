@@ -362,6 +362,18 @@ describe("Zoom d'une carte", () => {
       expect(within(dialog).getByRole('textbox', { name: 'Nom proposé' })).toBeInTheDocument();
     });
 
+    it('cancelling the form clears a stale error', async () => {
+      const { user, dialog } = await openForm({ [SUBMIT]: reply.problem(429, 'too_many_requests') });
+      await user.type(within(dialog).getByRole('textbox', { name: 'Nom proposé' }), 'x');
+      await user.click(within(dialog).getByRole('button', { name: 'Envoyer' }));
+      expect(await within(dialog).findByRole('alert')).toBeInTheDocument();
+
+      await user.click(within(dialog).getByRole('button', { name: 'Annuler' }));
+      await user.click(within(dialog).getByRole('button', { name: 'Proposer une correction du nom' }));
+
+      expect(within(dialog).queryByRole('alert')).not.toBeInTheDocument();
+    });
+
     it('shows my pending proposals for this card only, one line per language', async () => {
       mockZoom([], {
         [MINE]: reply.json([
@@ -373,8 +385,8 @@ describe("Zoom d'une carte", () => {
       });
       const { dialog } = await openTile(/Sentinelle/);
 
-      expect(await within(dialog).findByText('Proposition en attente : Sentinelle de la Brume')).toBeInTheDocument();
-      expect(within(dialog).getByText('Proposition en attente : Mist Sentinel')).toBeInTheDocument();
+      expect(await within(dialog).findByText('Proposition en attente (Français) : Sentinelle de la Brume')).toBeInTheDocument();
+      expect(within(dialog).getByText('Proposition en attente (Anglais) : Mist Sentinel')).toBeInTheDocument();
       expect(within(dialog).queryByText(/Autre carte/)).not.toBeInTheDocument();
       expect(within(dialog).queryByText(/Déjà refusée/)).not.toBeInTheDocument();
     });

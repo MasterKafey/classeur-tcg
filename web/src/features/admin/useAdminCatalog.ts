@@ -1,6 +1,7 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiFetch } from '../../api/client';
 import type { components } from '../../api/schema';
+import { adminGameUrl, gameSetsUrl } from './adminUrls';
 import { SEARCH_DEBOUNCE_MS, useDebounced } from '../catalog/useSetSearch';
 
 export type AdminSet = components['schemas']['AdminSetResponse'];
@@ -17,7 +18,7 @@ export function useAdminSets(game: string | undefined, search: string) {
     queryKey: [...KEY, game, q],
     enabled: game !== undefined,
     queryFn: () =>
-      apiFetch<AdminSet[]>(`/api/admin/catalog/games/${encodeURIComponent(game ?? '')}/sets${q ? `?q=${encodeURIComponent(q)}` : ''}`),
+      apiFetch<AdminSet[]>(`${gameSetsUrl(game)}${q ? `?q=${encodeURIComponent(q)}` : ''}`),
     placeholderData: keepPreviousData,
   });
 }
@@ -28,11 +29,11 @@ export function useCatalogActions(game: string | undefined) {
   const settled = { onSettled: () => queryClient.invalidateQueries({ queryKey: KEY }) };
   return {
     syncGame: useMutation({
-      mutationFn: () => apiFetch<void>(`/api/admin/catalog/games/${encodeURIComponent(game ?? '')}/sync`, { method: 'POST' }),
+      mutationFn: () => apiFetch<void>(`${adminGameUrl('catalog', game)}/sync`, { method: 'POST' }),
       ...settled,
     }),
     refreshPrices: useMutation({
-      mutationFn: () => apiFetch<void>(`/api/admin/pricing/games/${encodeURIComponent(game ?? '')}/refresh`, { method: 'POST' }),
+      mutationFn: () => apiFetch<void>(`${adminGameUrl('pricing', game)}/refresh`, { method: 'POST' }),
       ...settled,
     }),
     syncSet: useMutation({

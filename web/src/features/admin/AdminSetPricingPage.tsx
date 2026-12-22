@@ -91,11 +91,14 @@ export function AdminSetPricingPage() {
     .map((q) => q.error)
     .find(Boolean);
   const changed = { onSuccess: () => setLinkChanged(true) };
+  // Le message de changement de lien ne vaut que pour l'action qui vient de réussir.
+  const start = () => setLinkChanged(false);
 
   function submitFree(event: FormEvent) {
     event.preventDefault();
     const id = Number(freeId);
     if (Number.isInteger(id) && id > 0) {
+      start();
       actions.link.mutate(id, changed);
       setFreeId('');
     }
@@ -139,7 +142,10 @@ export function AdminSetPricingPage() {
                     className="btn ghost"
                     type="button"
                     disabled={busy}
-                    onClick={() => actions.unlink.mutate(undefined, changed)}
+                    onClick={() => {
+                      start();
+                      actions.unlink.mutate(undefined, changed);
+                    }}
                   >
                     {t('admin.pricing.backToAuto')}
                   </button>
@@ -176,7 +182,10 @@ export function AdminSetPricingPage() {
                             className="btn"
                             type="button"
                             disabled={busy}
-                            onClick={() => actions.link.mutate(c.expansionId, changed)}
+                            onClick={() => {
+                              start();
+                              actions.link.mutate(c.expansionId, changed);
+                            }}
                           >
                             {t('admin.pricing.link')}
                           </button>
@@ -228,8 +237,14 @@ export function AdminSetPricingPage() {
                         printing={p}
                         products={link ? products.data : undefined}
                         busy={busy}
-                        onFix={(productId) => actions.fix.mutate({ printingId: p.printingId, productId })}
-                        onRemove={() => actions.remove.mutate(p.printingId)}
+                        onFix={(productId) => {
+                          start();
+                          actions.fix.mutate({ printingId: p.printingId, productId });
+                        }}
+                        onRemove={() => {
+                          start();
+                          actions.remove.mutate(p.printingId);
+                        }}
                       />
                     ))}
                   </tbody>

@@ -1,5 +1,6 @@
 import { Outlet } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
+import { LegalNotice } from '../../components/LegalNotice';
 
 /** Cadre commun des pages d'authentification (look de l'ancienne page de connexion). */
 export function AuthLayout() {
@@ -16,6 +17,7 @@ export function AuthLayout() {
         </div>
         <Outlet />
       </main>
+      <LegalNotice />
     </div>
   );
 }

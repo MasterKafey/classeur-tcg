@@ -17,6 +17,7 @@ export function ForgotPasswordPage() {
     event.preventDefault();
     await run(async () => {
       setError(null);
+      setSent(false);
       try {
         await apiFetch('/api/auth/password-reset/request', { method: 'POST', body: { email } });
         setSent(true);
@@ -46,11 +47,9 @@ export function ForgotPasswordPage() {
           {errorText(t, error)}
         </p>
       )}
-      {sent && (
-        <p className="form-ok" role="status">
-          {t('auth.forgot.sent')}
-        </p>
-      )}
+      <p className="form-ok" role="status" aria-live="polite">
+        {sent && t('auth.forgot.sent')}
+      </p>
       <button className="btn primary wide" type="submit" disabled={busy}>
         {t('auth.forgot.submit')}
       </button>

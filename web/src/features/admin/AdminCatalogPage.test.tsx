@@ -136,4 +136,72 @@ describe('Administration du catalogue', () => {
     await user.click(screen.getByRole('button', { name: /Resynchroniser la liste/ }));
     await waitFor(() => expect(api.called('POST /api/admin/catalog/games/magic/sync')).toHaveLength(1));
   });
+
+  it("lit la date de sortie comme une date locale, sans décalage", async () => {
+    mockApi({ 'GET /api/me': reply.json(ADMIN), [GAMES]: reply.json(GAME_LIST), [LIST]: reply.json([SET]) });
+    renderRoute('/admin/catalogue');
+    const row = (await screen.findByText('Mystic Armory')).closest('tr') as HTMLElement;
+    expect(within(row).getByText('16/01/2026')).toBeInTheDocument();
+  });
+
+  it("démarre sur le jeu de l'adresse quand il existe", async () => {
+    const api = mockApi({
+      'GET /api/me': reply.json(ADMIN),
+      [GAMES]: reply.json(GAME_LIST),
+      'GET /api/admin/catalog/games/magic/sets': reply.json([]),
+    });
+    renderRoute('/admin/catalogue?game=magic');
+    await waitFor(() => expect(api.called('GET /api/admin/catalog/games/magic/sets')).toHaveLength(1));
+    expect(await screen.findByLabelText('Jeu')).toHaveValue('magic');
+    expect(api.called(LIST)).toHaveLength(0);
+  });
+
+  it("un jeu inconnu dans l'adresse ramène au premier jeu", async () => {
+    const api = mockApi({
+      'GET /api/me': reply.json(ADMIN),
+      [GAMES]: reply.json(GAME_LIST),
+      [LIST]: reply.json([SET]),
+    });
+    renderRoute('/admin/catalogue?game=inconnu');
+    expect(await screen.findByText('Mystic Armory')).toBeInTheDocument();
+    expect(screen.getByLabelText('Jeu')).toHaveValue('yugioh');
+    expect(api.called('GET /api/admin/catalog/games/inconnu/sets')).toHaveLength(0);
+  });
+
+  it("le message « Mise en file » s'efface à l'action suivante", async () => {
+    let release!: () => void;
+    mockApi({
+      'GET /api/me': reply.json(ADMIN),
+      [GAMES]: reply.json(GAME_LIST),
+      [LIST]: reply.json([SET]),
+      [SET_SYNC]: reply.empty(202),
+      [ENABLED]: () => new Promise((resolve) => { release = () => resolve(reply.empty()); }),
+    });
+    renderRoute('/admin/catalogue');
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: 'Resynchroniser' }));
+    expect(await screen.findByText('Mise en file')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Activer' }));
+    await waitFor(() => expect(screen.queryByText('Mise en file')).not.toBeInTheDocument());
+    release();
+  });
+
+  it("le message « Mise en file » s'efface si l'action suivante échoue", async () => {
+    mockApi({
+      'GET /api/me': reply.json(ADMIN),
+      [GAMES]: reply.json(GAME_LIST),
+      [LIST]: reply.json([SET]),
+      [SET_SYNC]: reply.empty(202),
+      [GAME_SYNC]: reply.problem(500, 'internal_error'),
+    });
+    renderRoute('/admin/catalogue');
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: 'Resynchroniser' }));
+    expect(await screen.findByText('Mise en file')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Resynchroniser la liste des extensions' }));
+    expect(await screen.findByRole('alert')).toBeInTheDocument();
+    expect(screen.queryByText('Mise en file')).not.toBeInTheDocument();
+  });
 });

@@ -1,6 +1,6 @@
 import { screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { mockApi, renderRoute } from '../test-utils';
+import { ME, mockApi, renderRoute, reply } from '../test-utils';
 import { apiFetch, ApiError } from '../api/client';
 
 afterEach(() => vi.unstubAllGlobals());
@@ -10,6 +10,24 @@ describe('AppShell', () => {
     mockApi({});
     renderRoute('/connexion');
     expect(screen.getByRole('heading', { name: 'Connexion' })).toBeInTheDocument();
+  });
+});
+
+describe('Mention légale', () => {
+  const NOTICE =
+    'Classeur est un projet personnel non officiel, sans lien avec Konami ni Wizards of the Coast. Les images de cartes appartiennent à leurs ayants droit.';
+
+  it('s’affiche en pied de page des écrans connectés', async () => {
+    mockApi({ 'GET /api/me': reply.json(ME) });
+    renderRoute('/compte');
+    await screen.findByLabelText('Nom affiché');
+    expect(screen.getByRole('contentinfo')).toHaveTextContent(NOTICE);
+  });
+
+  it('s’affiche aussi sur les pages de connexion', () => {
+    mockApi({});
+    renderRoute('/connexion');
+    expect(screen.getByRole('contentinfo')).toHaveTextContent(NOTICE);
   });
 });
 

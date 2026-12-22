@@ -10,9 +10,9 @@ export function FinishLabel({ finish }: { finish: string }) {
   }
   const long = t(`catalog.finish.${finish}`, { defaultValue: finish });
   return (
-    <span className="rarity__finish" title={long} aria-label={long}>
+    <abbr className="rarity__finish" title={long}>
       {t(`catalog.finishShort.${finish}`, { defaultValue: finish.charAt(0).toUpperCase() })}
-    </span>
+    </abbr>
   );
 }
 

@@ -1,7 +1,8 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ME, mockApi, renderRoute, reply } from '../../test-utils';
+import { ME_KEY } from '../auth/useSession';
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -113,5 +114,46 @@ describe('Compte', () => {
     await user.click(screen.getByRole('button', { name: 'Confirmer la suppression définitive' }));
 
     expect(await screen.findByText('Identifiants incorrects.')).toBeInTheDocument();
+  });
+
+  it('le formulaire de profil se réinitialise quand l’utilisateur change, pas quand il enregistre', async () => {
+    mockApi({
+      'GET /api/me': reply.json(ME),
+      'PATCH /api/me': (body) => reply.json({ ...ME, ...(body as object) }),
+      'GET /api/me/name-corrections': reply.json([]),
+    });
+    const { queryClient } = renderRoute('/compte');
+    const user = userEvent.setup();
+
+    const name = await screen.findByLabelText('Nom affiché');
+    await user.clear(name);
+    await user.type(name, 'Jeanne');
+    await user.click(screen.getByRole('button', { name: 'Enregistrer' }));
+    await screen.findByText('Profil enregistré.');
+    expect(screen.getByLabelText('Nom affiché')).toHaveValue('Jeanne');
+
+    act(() => queryClient.setQueryData(ME_KEY, { ...ME, id: 'autre-utilisateur', displayName: 'Marie' }));
+    await waitFor(() => expect(screen.getByLabelText('Nom affiché')).toHaveValue('Marie'));
+    expect(screen.queryByText('Profil enregistré.')).not.toBeInTheDocument();
+  });
+
+  it('« Mes propositions » annonce le chargement puis l’erreur', async () => {
+    let fail!: () => void;
+    mockApi({
+      'GET /api/me': reply.json(ME),
+      'GET /api/me/name-corrections': () =>
+        new Promise((resolve) => {
+          fail = () => resolve(reply.problem(500, 'internal_error'));
+        }),
+    });
+    renderRoute('/compte');
+
+    const heading = await screen.findByRole('heading', { name: 'Mes propositions' });
+    const section = heading.closest('section') as HTMLElement;
+    expect(within(section).getByText('Chargement…')).toBeInTheDocument();
+
+    fail();
+    expect(await within(section).findByRole('alert')).toHaveTextContent('Erreur du serveur. Réessaie plus tard.');
+    expect(within(section).queryByText('Chargement…')).not.toBeInTheDocument();
   });
 });

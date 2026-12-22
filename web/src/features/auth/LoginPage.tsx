@@ -32,6 +32,7 @@ export function LoginPage() {
       void navigate(safeReturnPath(params.get('retour')), { replace: true });
     } catch (e) {
       setError(e);
+    } finally {
       setBusy(false);
     }
   }
@@ -80,11 +81,9 @@ export function LoginPage() {
           {t('auth.login.resend')}
         </button>
       )}
-      {resent && (
-        <p className="form-ok" role="status">
-          {t('auth.login.resent')}
-        </p>
-      )}
+      <p className="form-ok" role="status" aria-live="polite">
+        {resent && t('auth.login.resent')}
+      </p>
       <button className="btn primary wide" type="submit" disabled={busy}>
         {t('auth.login.submit')}
       </button>

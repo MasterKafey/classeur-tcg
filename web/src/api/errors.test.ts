@@ -1,54 +1,47 @@
 import { describe, expect, it } from 'vitest';
 import fr from '../i18n/fr.json';
 
-/** Tous les `code` (problème ou violation) que l'API peut émettre : voir api/src (ProblemJsonExceptionListener, IdentityProblemMapper, RequestBody, contrôleurs). */
-const API_CODES = [
-  'validation_failed',
-  'invalid_email',
-  'invalid_display_name',
-  'invalid_password',
-  'invalid_card_language',
-  'invalid_boolean',
-  'invalid_token',
-  'invalid_credentials',
-  'invalid_json',
-  'json_required',
-  'unauthenticated',
-  'email_not_confirmed',
-  'account_blocked',
-  'forbidden',
-  'not_found',
-  'method_not_allowed',
-  'bad_request',
-  'follow_limit_reached',
-  'invalid_set_id',
-  'quick_entry_too_long',
-  'quick_entry_invalid',
-  'quantity_limit_reached',
-  'nothing_to_remove',
-  'batch_already_undone',
-  'batch_not_undoable',
-  'invalid_language',
-  'invalid_delta',
-  'invalid_printing_id',
-  'invalid_client_request_id',
-  'invalid_limit',
-  'last_admin',
-  'cannot_block_self',
-  'account_not_active',
-  'too_many_requests',
-  'printing_not_found',
-  'market_product_not_found',
-  'invalid_product_id',
-  'invalid_variant',
-  'invalid_expansion_id',
-  'invalid_days',
-  'internal_error',
-  'network_error',
-  'unknown_error',
-];
+import openapi from './openapi.json';
+
+/** Codes qui ne viennent jamais de l'API : produits par le client lui-même (réseau coupé, réponse illisible). */
+const CLIENT_CODES = ['network_error', 'unknown_error'];
+
+/**
+ * Codes de problème et de violation que décrit l'OpenAPI : exemples des schémas `ProblemResponse` et `Violation`,
+ * et codes cités entre parenthèses dans la description de chaque réponse, ex. « (quantity_limit_reached) ».
+ */
+function openApiCodes(): string[] {
+  const codes = new Set<string>();
+  const schemas = openapi.components.schemas as unknown as Record<string, { properties?: Record<string, { example?: string }> }>;
+  for (const name of ['ProblemResponse', 'Violation']) {
+    const example = schemas[name]?.properties?.code?.example;
+    if (example) {
+      codes.add(example);
+    }
+  }
+  for (const path of Object.values(openapi.paths as unknown as Record<string, Record<string, { responses?: Record<string, { description?: string }> }>>)) {
+    for (const operation of Object.values(path)) {
+      for (const response of Object.values(operation.responses ?? {})) {
+        for (const match of (response.description ?? '').matchAll(/\(([a-z]+(?:_[a-z]+)+)\)/g)) {
+          codes.add(match[1]);
+        }
+      }
+    }
+  }
+  return [...codes].sort();
+}
+
+const API_CODES = [...openApiCodes(), ...CLIENT_CODES];
 
 describe('libellés des codes d’erreur', () => {
+  it('lit des codes dans l’OpenAPI', () => {
+    expect(openApiCodes().length).toBeGreaterThan(20);
+  });
+
+  it('couvre les codes de problème de l’API', () => {
+    expect(openApiCodes()).toEqual(expect.arrayContaining(['invalid_token', 'validation_failed', 'last_admin']));
+  });
+
   it.each(API_CODES)('traduit %s', (code) => {
     const label = (fr.errors as Record<string, string>)[code];
     expect(label).toBeTruthy();
