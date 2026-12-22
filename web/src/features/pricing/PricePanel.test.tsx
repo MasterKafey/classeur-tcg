@@ -89,4 +89,18 @@ describe('Panneau de cote', () => {
     }
     expect(api.fetchMock.mock.calls.map(([url]) => String(url))).toContain(`/api/catalog/printings/${ID}/links?language=fr`);
   });
+
+  it('says the price could not be loaded, not that there is none yet', async () => {
+    mockApi({ [HISTORY_URL]: reply.problem(500, 'internal_error'), [LINKS_URL]: reply.json(LINKS) });
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={queryClient}>
+        <PricePanel printingId={ID} language="fr" />
+      </QueryClientProvider>,
+    );
+
+    expect(await screen.findByRole('alert')).toHaveTextContent("La cote n'a pas pu être chargée.");
+    expect(screen.queryByText('Pas encore de cote pour cette version.')).not.toBeInTheDocument();
+    expect(await screen.findByRole('link', { name: 'Voir sur Cardmarket ↗' })).toBeInTheDocument();
+  });
 });

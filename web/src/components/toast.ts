@@ -21,3 +21,11 @@ export const ToastContext = createContext<(toast: ToastOptions) => void>(() => {
 export function useToast(): (toast: ToastOptions) => void {
   return useContext(ToastContext);
 }
+
+/** Les fenêtres modales y inscrivent un emplacement : les notifications s'y affichent, donc dans leur piège de focus. */
+export interface ToastHost {
+  /** Inscrit l'emplacement d'une fenêtre ouverte ; renvoie la désinscription. La plus récente reçoit les notifications. */
+  register(slot: HTMLElement): () => void;
+}
+
+export const ToastHostContext = createContext<ToastHost | null>(null);

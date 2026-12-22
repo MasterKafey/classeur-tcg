@@ -21,8 +21,8 @@ Relevés pendant les relectures du plan 4 et volontairement reportés.
 - ~~`schema_filter` masque tout préfixe `pricing_` : lister les 5 tables.~~ — fait au plan 7.
 - Tests manquants : dédoublonnage et identifiants malformés dans les contrats, mise en file réelle du rafraîchissement admin, clé de requête de la valeur sous `PROGRESS_KEY`, mouvement réduit et graduations du graphique. (~~identifiants en casse mixte pour `GetLatestPrices`, valeur par défaut de 90 jours épinglée~~ — fait au plan 7.)
 - ~~`RefreshPricesCommandTest` passe par `RedispatchMessageHandler`, déprécié en Symfony 8.2.~~ — fait au plan 7.
-- `BinderPage.test` attend 50 ms faute de signe visible du chargement des cotes.
-- Interface : une erreur de l'historique s'affiche comme « pas encore de cote » (zoom) ou est ignorée (tableau de bord) ; la souris qui quitte le graphique remet la position clavier au début.
+- ~~`BinderPage.test` attend 50 ms faute de signe visible du chargement des cotes.~~ — fait au plan 7
+- ~~Interface : une erreur de l'historique s'affiche comme « pas encore de cote » (zoom) ou est ignorée (tableau de bord) ; la souris qui quitte le graphique remet la position clavier au début.~~ — fait au plan 7
 - ~~`setId[]=x` renvoie 400 au lieu de 404.~~ — fait au plan 7.
 
 ## Processus

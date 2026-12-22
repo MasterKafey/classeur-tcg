@@ -48,8 +48,13 @@ function yTicks(values: number[]): number[] {
 export function LineChart({ title, points, formatValue }: LineChartProps) {
   const { t } = useTranslation();
   const [width, setWidth] = useState(DEFAULT_WIDTH);
-  const [active, setActive] = useState<number | null>(null);
+  // Position du pointeur et position au clavier sont distinctes : le pointeur qui sort ne déplace pas la seconde.
+  const [pointed, setPointed] = useState<number | null>(null);
+  const [keyboard, setKeyboard] = useState<number | null>(null);
+  const active = pointed ?? keyboard;
   const container = useRef<HTMLDivElement>(null);
+  // Le focus pris par un clic ne donne pas de position au clavier : seul le pointeur est alors sur le graphique.
+  const focusedByPointer = useRef(false);
   const tooltipId = useId();
   const drawn = points.length >= 2;
 
@@ -76,7 +81,7 @@ export function LineChart({ title, points, formatValue }: LineChartProps) {
     }
     function onPointerDown(event: globalThis.PointerEvent) {
       if (event.target instanceof Node && !container.current?.contains(event.target)) {
-        setActive(null);
+        setPointed(null);
       }
     }
     document.addEventListener('pointerdown', onPointerDown);
@@ -103,7 +108,7 @@ export function LineChart({ title, points, formatValue }: LineChartProps) {
     const box = event.currentTarget.getBoundingClientRect();
     const svgX = box.width > 0 ? ((event.clientX - box.left) * width) / box.width : 0;
     const ratio = (svgX - plotLeft) / (plotRight - plotLeft);
-    setActive(Math.min(last, Math.max(0, Math.round(ratio * last))));
+    setPointed(Math.min(last, Math.max(0, Math.round(ratio * last))));
   }
 
   function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
@@ -120,7 +125,8 @@ export function LineChart({ title, points, formatValue }: LineChartProps) {
     // Les flèches parcourent les points : elles ne doivent pas changer de carte dans le zoom.
     event.preventDefault();
     event.stopPropagation();
-    setActive((index) => move(index ?? 0));
+    setPointed(null);
+    setKeyboard(move(pointed ?? keyboard ?? 0));
   }
 
   const activeX = active === null ? 0 : x(active);
@@ -137,8 +143,24 @@ export function LineChart({ title, points, formatValue }: LineChartProps) {
         aria-label={`${title}. ${t('chart.keyboard')}`}
         aria-describedby={current ? tooltipId : undefined}
         onKeyDown={onKeyDown}
-        onFocus={() => setActive((index) => index ?? 0)}
-        onBlur={() => setActive(null)}
+        onPointerDownCapture={() => {
+          focusedByPointer.current = true;
+        }}
+        onPointerUp={() => {
+          focusedByPointer.current = false;
+        }}
+        onPointerCancel={() => {
+          focusedByPointer.current = false;
+        }}
+        onFocus={() => {
+          if (!focusedByPointer.current) {
+            setKeyboard((index) => index ?? 0);
+          }
+        }}
+        onBlur={() => {
+          setKeyboard(null);
+          setPointed(null);
+        }}
       >
         <svg width="100%" height={HEIGHT} viewBox={`0 0 ${width} ${HEIGHT}`} aria-hidden="true" focusable="false">
           <g className="line-chart__grid">
@@ -176,7 +198,7 @@ export function LineChart({ title, points, formatValue }: LineChartProps) {
             onPointerDown={nearest}
             onPointerLeave={(event) => {
               if (event.pointerType !== 'touch') {
-                setActive(null);
+                setPointed(null);
               }
             }}
           />

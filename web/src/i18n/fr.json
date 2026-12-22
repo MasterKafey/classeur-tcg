@@ -62,6 +62,7 @@
     "unpriced_one": "{{count}} exemplaire sans cote",
     "unpriced_other": "{{count}} exemplaires sans cote",
     "chart": "Valeur jour par jour",
+    "historyError": "L'évolution de la valeur n'a pas pu être chargée.",
     "none": "Pas encore de cote. Elles arrivent chaque matin."
   },
   "account": {
@@ -276,6 +277,7 @@
     "chart": "Évolution de la cote",
     "source": "Cote Cardmarket du {{date}}",
     "none": "Pas encore de cote pour cette version.",
+    "error": "La cote n'a pas pu être chargée.",
     "loading": "Chargement de la cote…",
     "cardmarket": "Voir sur Cardmarket ↗",
     "ebay": "Ventes eBay ↗"
@@ -286,6 +288,7 @@
   "games": {
     "yugioh": {
       "quickEntrySyntax": { "one": "{{number}}", "copies": "{{number}}*3", "sameCard": "+1{{hint}}" },
+      "tileLabel": { "EA": "EXTENDED ART", "GMR": "GMR · /100" },
       "family": { "monster": "Monstre", "spell": "Magie", "trap": "Piège" },
       "tags": {
         "normal": "Normal",

@@ -13,7 +13,7 @@ import { RarityChip } from './RarityChip';
 interface BinderToolbarProps {
   game: string;
   prefs: BinderPrefs;
-  /** Compteurs des statuts et des raretés ; `null` tant que les possessions ne sont pas connues. */
+  /** Compteurs des statuts et des raretés ; `null` tant que les possessions ne sont pas connues (filtres de statut inactifs). */
   statusCounts: Record<StatusFilter, number> | null;
   rarities: RarityCount[];
   families: string[];
@@ -32,7 +32,8 @@ export function BinderToolbar({ game, prefs, statusCounts, rarities, families, o
             <button
               key={status}
               type="button"
-              aria-pressed={prefs.status === status}
+              aria-pressed={statusCounts !== null && prefs.status === status}
+              disabled={statusCounts === null}
               onClick={() => onChange({ status })}
             >
               {t(`binder.status.${status}`)}

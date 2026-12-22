@@ -1,7 +1,26 @@
-import { useEffect, useId, useRef, type KeyboardEvent, type ReactNode, type RefObject } from 'react';
+import { useContext, useEffect, useId, useRef, type KeyboardEvent, type ReactNode, type RefObject } from 'react';
 import { useTranslation } from 'react-i18next';
+import { ToastHostContext } from './toast';
 
 const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+/** Fenêtres ouvertes (elles peuvent s'imbriquer) : le défilement de la page n'est rendu qu'à la fermeture de la dernière. */
+let openDialogs = 0;
+let overflowBeforeDialogs = '';
+
+function lockPageScroll(): () => void {
+  if (openDialogs === 0) {
+    overflowBeforeDialogs = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+  }
+  openDialogs += 1;
+  return () => {
+    openDialogs -= 1;
+    if (openDialogs === 0) {
+      document.body.style.overflow = overflowBeforeDialogs;
+    }
+  };
+}
 
 interface DialogProps {
   title: ReactNode;
@@ -15,13 +34,20 @@ interface DialogProps {
 
 /**
  * Fenêtre modale : focus déplacé dedans à l'ouverture et gardé dedans (Tab), Échap ou un clic sur le fond la ferme,
- * le focus revient ensuite à l'élément qui l'avait. Pas de <dialog> modal natif, pour que les notifications de
- * l'application (hors de la fenêtre) restent cliquables.
+ * le focus revient ensuite à l'élément qui l'avait, et la page derrière ne défile pas. Pas de <dialog> modal natif :
+ * les notifications de l'application s'affichent dans la fenêtre ouverte (emplacement inscrit auprès du ToastProvider),
+ * donc dans son piège de focus, « Annuler » reste atteignable au clavier.
  */
 export function Dialog({ title, subtitle, onClose, initialFocus, className, children }: DialogProps) {
   const { t } = useTranslation();
   const titleId = useId();
   const panel = useRef<HTMLDivElement>(null);
+  const toastSlot = useRef<HTMLDivElement>(null);
+  const toastHost = useContext(ToastHostContext);
+
+  useEffect(lockPageScroll, []);
+
+  useEffect(() => (toastSlot.current ? toastHost?.register(toastSlot.current) : undefined), [toastHost]);
 
   useEffect(() => {
     const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null;
@@ -82,6 +108,7 @@ export function Dialog({ title, subtitle, onClose, initialFocus, className, chil
           </button>
         </header>
         {children}
+        <div ref={toastSlot} className="dialog__toasts" />
       </div>
     </div>
   );

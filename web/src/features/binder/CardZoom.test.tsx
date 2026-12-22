@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ME, mockApi, renderRoute, reply, type Handler } from '../../test-utils';
@@ -8,6 +8,7 @@ import { card, DETAIL, holding, printingId } from './testData';
 import { priceView } from '../pricing/priceTestData';
 
 afterEach(() => {
+  vi.useRealTimers();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
   localStorage.clear();
@@ -301,7 +302,12 @@ describe("Zoom d'une carte", () => {
     });
 
     async function openForm(overrides: Record<string, Handler> = {}) {
-      const api = mockZoom([], { [MINE]: reply.json([]), ...overrides });
+      const noPrice = reply.json({ latest: null, history: [], mapping: null });
+      const api = mockZoom([], {
+        [MINE]: reply.json([]),
+        [historyUrl(printingId('001', 'C'))]: noPrice,
+        ...overrides,
+      });
       const opened = await openTile(/Sentinelle/);
       await opened.user.click(within(opened.dialog).getByRole('button', { name: 'Proposer une correction du nom' }));
       return { api, ...opened };
@@ -387,5 +393,61 @@ describe("Zoom d'une carte", () => {
 
     expect(screen.getByRole('heading', { name: 'Sentinelle Gardebrume' })).toBeInTheDocument();
     expect(plain(screen.getByRole('tooltip').textContent)).toBe('1,20 €20/12/2026');
+  });
+
+  it('focus goes back to the grid when the opened tile has left the filters', async () => {
+    localStorage.setItem('classeur.binder.prefs', JSON.stringify({ status: 'missing' }));
+    let adjusted = false;
+    mockZoom([], {
+      [HOLDINGS_URL]: () => reply.json(adjusted ? [holding('002', 'C', 1)] : []),
+      [ADJUST_URL]: () => {
+        adjusted = true;
+        return reply.json(batch(1), 201);
+      },
+    });
+    const { user, dialog } = await openTile(/Mistwarden Archer/);
+
+    await user.click(within(dialog).getByRole('button', { name: 'Ajouter un exemplaire (Commune)' }));
+    await within(toast()).findByText('1 Commune ajoutée');
+    await waitFor(() => expect(screen.queryByRole('button', { name: /Mistwarden Archer/ })).not.toBeInTheDocument());
+    await user.keyboard('{Escape}');
+
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(screen.getByRole('list', { name: 'Cartes' })).toHaveFocus();
+  });
+
+  it('reads the card from the refreshed data: an image that arrives after a reload shows in the open zoom', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    let reloaded = false;
+    mockZoom([], {
+      [SET_URL]: () =>
+        reply.json(
+          reloaded
+            ? { ...DETAIL, cards: DETAIL.cards.map((c) => (c.number === '002' ? { ...c, imageUrl: '/api/catalog/images/yugioh/DEMO1/002.jpg' } : c)) }
+            : DETAIL,
+        ),
+    });
+    const { dialog } = await openTile(/Mistwarden Archer/);
+    expect(within(dialog).queryByRole('img')).not.toBeInTheDocument();
+
+    reloaded = true;
+    await act(() => vi.advanceTimersByTimeAsync(5000));
+
+    expect(await within(dialog).findByRole('img', { name: 'Mistwarden Archer' })).toHaveAttribute(
+      'src',
+      '/api/catalog/images/yugioh/DEMO1/002.jpg',
+    );
+  });
+
+  it('falls back to the raw family and tag when the game has no translation for them', async () => {
+    mockZoom([], {
+      [SET_URL]: reply.json({
+        ...DETAIL,
+        cards: [card('030', { en: 'Odd Card' }, undefined, { attributes: { family: 'relic', tags: ['effect', 'mystery'] } })],
+      }),
+    });
+    const { dialog } = await openTile(/Odd Card/);
+
+    expect(within(dialog).getByText('relic · Effet · mystery')).toBeInTheDocument();
   });
 });
