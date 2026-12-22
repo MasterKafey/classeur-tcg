@@ -43,6 +43,9 @@ export function ToastProvider({ children }: { children: ReactNode }) {
 
   const show = useCallback((options: ToastOptions) => {
     nextId.current += 1;
+    // The replaced notification leaves with its focus and pointer, without any blur or leave event.
+    setHovered(false);
+    setFocused(false);
     setToast({ ...options, id: nextId.current });
   }, []);
 

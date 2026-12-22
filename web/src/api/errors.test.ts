@@ -11,7 +11,8 @@ const DESCRIPTION_WORDS = ['violations'];
 
 /**
  * Codes de problème et de violation que décrit l'OpenAPI : exemples des schémas `ProblemResponse` et `Violation`,
- * et codes cités entre parenthèses dans la description de chaque réponse, ex. « (quantity_limit_reached) ».
+ * et codes cités entre parenthèses dans la description de chaque réponse, ex. « (quantity_limit_reached) » ou
+ * « (violation on text: invalid_text) ».
  */
 function openApiCodes(): string[] {
   const codes = new Set<string>();
@@ -25,7 +26,7 @@ function openApiCodes(): string[] {
   for (const path of Object.values(openapi.paths as unknown as Record<string, Record<string, { responses?: Record<string, { description?: string }> }>>)) {
     for (const operation of Object.values(path)) {
       for (const response of Object.values(operation.responses ?? {})) {
-        for (const match of (response.description ?? '').matchAll(/\(([a-z]+(?:_[a-z]+)*)\)/g)) {
+        for (const match of (response.description ?? '').matchAll(/\((?:violation on [A-Za-z]+: )?([a-z]+(?:_[a-z]+)*)\)/g)) {
           if (!DESCRIPTION_WORDS.includes(match[1])) {
             codes.add(match[1]);
           }

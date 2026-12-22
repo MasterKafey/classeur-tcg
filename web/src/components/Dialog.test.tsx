@@ -152,4 +152,16 @@ describe('Notifications', () => {
     await act(() => vi.advanceTimersByTimeAsync(TOAST_DURATION_MS));
     expect(screen.queryByText('Bonjour')).not.toBeInTheDocument();
   });
+
+  it('closes a replacing notification even when the replaced one had the focus', async () => {
+    vi.useFakeTimers();
+    renderToast();
+    act(() => screen.getByRole('button', { name: 'Notifier' }).click());
+    act(() => screen.getByRole('button', { name: 'Fermer la notification' }).focus());
+    // The focused element disappears with the replaced notification: no blur event reaches the region.
+    act(() => screen.getByRole('button', { name: 'Notifier' }).click());
+
+    await act(() => vi.advanceTimersByTimeAsync(TOAST_DURATION_MS));
+    expect(screen.queryByText('Bonjour')).not.toBeInTheDocument();
+  });
 });

@@ -66,7 +66,8 @@ final readonly class CardmarketPriceSource implements PriceSource
                 return $path;
             }
             // A damaged cache would be served for 20 hours: it is removed and downloaded once again.
-            unlink($path);
+            // Another process may have removed it meanwhile: a missing file is not an error.
+            @unlink($path);
         }
 
         if (!is_dir($this->cacheDirectory) && !mkdir($this->cacheDirectory, 0o775, true) && !is_dir($this->cacheDirectory)) {
