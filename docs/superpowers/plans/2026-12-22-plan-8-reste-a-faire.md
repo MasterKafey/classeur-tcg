@@ -29,3 +29,10 @@ Relevés pendant les relectures du plan 8 (site déployable) et volontairement r
 - ~~Connexion des verrous (`LOCK_DSN`) morte après un redémarrage de PostgreSQL (500).~~ Fermée au début de chaque requête (`CloseLockConnectionOnRequest`), vérifiée par le test de fumée.
 - ~~CSP jamais vérifiée de bout en bout.~~ `e2e/csp.ts` et `csp.spec.ts` dans le job `prod-image`.
 - ~~Commentaires `cache.yaml` / `doctrine.yaml` faux, cotes « 6 h » seulement dans la documentation.~~
+
+## Relevé à la relecture des corrections finales
+- Essai en HTTP seul (`SERVER_NAME=:80`) atteint par une autre adresse que `localhost` : le cookie de session, toujours `Secure` en production, est ignoré par le navigateur et la connexion semble réussir sans ouvrir de session. À signaler dans `docs/deploiement.md`.
+- Recette « proxy dans un conteneur » (`TRUSTED_PROXIES=172.30.42.0/24`) : la plage contient la passerelle `.1` ; si `HTTP_BIND` reste vide, un visiteur direct peut forger `X-Forwarded-For`. Préciser de lier à 127.0.0.1 ou de nommer l'adresse du conteneur proxy.
+- Le sous-réseau fixe (`PROD_SUBNET`, et `172.30.43.0/24` pour l'essai) peut chevaucher un réseau Docker déjà attribué (« Pool overlaps ») : documenté, mais à surveiller.
+- `web/e2e/csp.ts` : l'expression `/Content Security Policy/i` peut attraper un simple avertissement de Chromium (faux échec possible, jamais de faux succès).
+- `CloseLockConnectionOnRequest` ouvre une connexion PostgreSQL par requête qui prend un verrou (connexion, limiteurs) : acceptable en v1 sur un seul hôte, à revoir si la charge augmente.
