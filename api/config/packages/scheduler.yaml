@@ -1,0 +1,5 @@
+# yaml-language-server: $schema=../schema.json
+scheduler:
+    # The schedules are declared with #[AsSchedule] (see Catalog/Infrastructure/Scheduler), consumed through
+    # the transport scheduler_<name>; its messages reach the default bus (command.bus).
+    use_messenger_routing: false

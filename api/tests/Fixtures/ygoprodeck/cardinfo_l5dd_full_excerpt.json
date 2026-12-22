@@ -1,0 +1,41 @@
+{
+    "data": [
+        {
+            "id": 70095154,
+            "name": "Cyber Dragon",
+            "type": "Effect Monster",
+            "race": "Machine",
+            "card_sets": [
+                {"set_name": "Cybernetic Revolution", "set_code": "CRV-EN015", "set_rarity": "Ultimate Rare"}
+            ]
+        },
+        {
+            "id": 44508094,
+            "name": "Stardust Dragon",
+            "type": "Synchro Monster",
+            "race": "Dragon",
+            "card_sets": [
+                {"set_name": "Legendary 5D&apos;s Decks", "set_code": "L5DD-ENA01", "set_rarity": "Ultra Rare"}
+            ]
+        },
+        {
+            "id": 63977008,
+            "name": "Junk Synchron",
+            "type": "Tuner Monster",
+            "race": "Warrior",
+            "card_sets": [
+                {"set_name": "Legendary 5D&apos;s Decks", "set_code": "L5DD-EN001", "set_rarity": "Common"},
+                {"set_name": "Legendary 5D&apos;s Decks Extra", "set_code": "L5DDX-EN009", "set_rarity": "Secret Rare"}
+            ]
+        },
+        {
+            "id": 12345678,
+            "name": "Unrelated Card",
+            "type": "Spell Card",
+            "race": "Quick-Play",
+            "card_sets": [
+                {"set_name": "Some Other Set", "set_code": "L5DDX-EN002", "set_rarity": "Rare"}
+            ]
+        }
+    ]
+}

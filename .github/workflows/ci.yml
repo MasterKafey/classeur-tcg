@@ -83,11 +83,12 @@ jobs:
       # error_reporting=24575 is E_ALL without E_DEPRECATED and E_USER_DEPRECATED:
       # Deptrac and Infection emit PHP 8.5 deprecations from their dependencies.
       # Layers (deptrac.yaml) then bounded contexts (deptrac.contexts.yaml).
-      # "-c" is required: deptrac 2.0 analyse ignores the "--config-file=" form.
+      # Deptrac 2.0 silently falls back to deptrac.yaml unless "--config-file=<file>" comes right after "analyse"
+      # (before "--no-progress"), and it ignores "-c" and "--config-file <file>": keep this exact form.
       - name: Deptrac
         run: |
-          php -d error_reporting=24575 vendor/bin/deptrac analyse --no-progress
-          php -d error_reporting=24575 vendor/bin/deptrac analyse --no-progress -c deptrac.contexts.yaml
+          php -d error_reporting=24575 vendor/bin/deptrac analyse --config-file=deptrac.yaml --no-progress
+          php -d error_reporting=24575 vendor/bin/deptrac analyse --config-file=deptrac.contexts.yaml --no-progress
 
       - name: Create the test database
         run: |
@@ -163,6 +164,9 @@ jobs:
           npx playwright install --with-deps chromium
 
       - name: Start the stack
+        # The catalog never reaches the real source in CI (synthetic fixture sets).
+        env:
+          CATALOG_SOURCE: fixture
         run: docker compose up --build --wait
 
       - name: Run Playwright

@@ -20,6 +20,8 @@ const API_CODES = [
   'not_found',
   'method_not_allowed',
   'bad_request',
+  'follow_limit_reached',
+  'invalid_set_id',
   'last_admin',
   'cannot_block_self',
   'account_not_active',

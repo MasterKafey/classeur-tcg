@@ -6,6 +6,600 @@
         "version": "0.1.0"
     },
     "paths": {
+        "/api/admin/catalog/games/{game}/sync": {
+            "post": {
+                "tags": [
+                    "Administration"
+                ],
+                "summary": "Queue the refresh of the list of sets of a game",
+                "description": "The source is called by a worker, never by the request.",
+                "operationId": "post_api_admin_catalog_game_sync",
+                "parameters": [
+                    {
+                        "name": "game",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "example": "yugioh"
+                        }
+                    }
+                ],
+                "responses": {
+                    "202": {
+                        "description": "Refresh queued."
+                    },
+                    "404": {
+                        "description": "Unknown game (not_found).",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Not signed in (unauthenticated).",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Administrators only (forbidden).",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/admin/catalog/sets/{id}/sync": {
+            "post": {
+                "tags": [
+                    "Administration"
+                ],
+                "summary": "Queue the synchronisation of a set, even a ready one",
+                "operationId": "post_api_admin_catalog_set_sync",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "202": {
+                        "description": "Synchronisation queued."
+                    },
+                    "404": {
+                        "description": "Unknown set (not_found).",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Not signed in (unauthenticated).",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Administrators only (forbidden).",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/admin/catalog/sets/{id}/enabled": {
+            "post": {
+                "tags": [
+                    "Administration"
+                ],
+                "summary": "Enable or disable a set for everyone",
+                "description": "Enabling a set whose content is not loaded queues its synchronisation.",
+                "operationId": "post_api_admin_catalog_set_enabled",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "enabled"
+                                ],
+                                "properties": {
+                                    "enabled": {
+                                        "type": "boolean"
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "204": {
+                        "description": "Set updated."
+                    },
+                    "404": {
+                        "description": "Unknown set (not_found).",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "The enabled field must be a boolean (invalid_boolean).",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Not signed in (unauthenticated).",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Administrators only (forbidden).",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/catalog/games": {
+            "get": {
+                "tags": [
+                    "Catalogue"
+                ],
+                "summary": "List the supported games",
+                "operationId": "get_api_catalog_games",
+                "responses": {
+                    "200": {
+                        "description": "The games.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "required": [
+                                            "code",
+                                            "name"
+                                        ],
+                                        "properties": {
+                                            "code": {
+                                                "type": "string",
+                                                "example": "yugioh"
+                                            },
+                                            "name": {
+                                                "type": "string",
+                                                "example": "Yu-Gi-Oh!"
+                                            }
+                                        },
+                                        "type": "object"
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Not signed in (unauthenticated).",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/catalog/images/{game}/{setCode}/{file}": {
+            "get": {
+                "tags": [
+                    "Catalogue"
+                ],
+                "summary": "A card image (JPEG)",
+                "operationId": "get_api_catalog_image",
+                "parameters": [
+                    {
+                        "name": "game",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "pattern": "^[a-z0-9-]{2,20}$"
+                        }
+                    },
+                    {
+                        "name": "setCode",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "pattern": "^[A-Z0-9-]{1,12}$"
+                        }
+                    },
+                    {
+                        "name": "file",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "pattern": "^[A-Za-z0-9-]{1,10}\\.jpg$"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "The image.",
+                        "content": {
+                            "image/jpeg": {
+                                "schema": {
+                                    "type": "string",
+                                    "format": "binary"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Unknown or invalid image path (not_found).",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Not signed in (unauthenticated).",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/catalog/games/{game}/sets": {
+            "get": {
+                "tags": [
+                    "Catalogue"
+                ],
+                "summary": "Search the sets of a game",
+                "description": "At most 25 sets, best matches first. A query of fewer than 2 characters gives the most recent sets.",
+                "operationId": "get_api_catalog_game_sets",
+                "parameters": [
+                    {
+                        "name": "game",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "example": "yugioh"
+                        }
+                    },
+                    {
+                        "name": "q",
+                        "in": "query",
+                        "description": "Set code or fragment of its name.",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "The matching sets.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/SetSummaryResponse"
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Unknown game (not_found).",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Not signed in (unauthenticated).",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/catalog/sets/{id}": {
+            "get": {
+                "tags": [
+                    "Catalogue"
+                ],
+                "summary": "A set with its cards and their printings",
+                "description": "Cards are sorted by number (natural order).",
+                "operationId": "get_api_catalog_set",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "The set.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/SetDetailResponse"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Unknown set (not_found).",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Not signed in (unauthenticated).",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/collection/followed-sets": {
+            "get": {
+                "tags": [
+                    "Collection"
+                ],
+                "summary": "The sets the user follows",
+                "description": "Sorted by name, with the synchronisation status of each set.",
+                "operationId": "get_api_collection_followed_sets",
+                "responses": {
+                    "200": {
+                        "description": "The followed sets.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/FollowedSetResponse"
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Not signed in (unauthenticated).",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "post": {
+                "tags": [
+                    "Collection"
+                ],
+                "summary": "Follow a set",
+                "description": "Idempotent. Asks the catalogue to load the set when it is not loaded yet. At most 300 sets, 30 attempts per hour.",
+                "operationId": "post_api_collection_follow_set",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "setId"
+                                ],
+                                "properties": {
+                                    "setId": {
+                                        "type": "string",
+                                        "format": "uuid"
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "204": {
+                        "description": "The set is followed."
+                    },
+                    "404": {
+                        "description": "Unknown set (not_found).",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "The user follows 300 sets already (follow_limit_reached).",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Missing or malformed set id (violation on setId: invalid_set_id).",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many attempts (too_many_requests).",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Not signed in (unauthenticated).",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/collection/followed-sets/{setId}": {
+            "delete": {
+                "tags": [
+                    "Collection"
+                ],
+                "summary": "Stop following a set",
+                "description": "Idempotent. The content already loaded stays in the catalogue.",
+                "operationId": "delete_api_collection_unfollow_set",
+                "parameters": [
+                    {
+                        "name": "setId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "The set is not followed."
+                    },
+                    "404": {
+                        "description": "Malformed set id (not_found).",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Not signed in (unauthenticated).",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/api/me": {
             "get": {
                 "tags": [
@@ -871,56 +1465,6 @@
     },
     "components": {
         "schemas": {
-            "MeResponse": {
-                "required": [
-                    "id",
-                    "email",
-                    "displayName",
-                    "cardLanguage",
-                    "roles",
-                    "createdAt"
-                ],
-                "properties": {
-                    "id": {
-                        "type": "string",
-                        "format": "uuid",
-                        "example": "0197c4e0-5f3a-7b2c-9d1e-8a4b6c2d1e0f"
-                    },
-                    "email": {
-                        "type": "string",
-                        "format": "email",
-                        "example": "jean@exemple.fr"
-                    },
-                    "displayName": {
-                        "type": "string",
-                        "example": "Jean"
-                    },
-                    "cardLanguage": {
-                        "type": "string",
-                        "example": "fr",
-                        "enum": [
-                            "fr",
-                            "en",
-                            "de",
-                            "it",
-                            "es",
-                            "pt"
-                        ]
-                    },
-                    "roles": {
-                        "type": "array",
-                        "items": {
-                            "type": "string",
-                            "example": "ROLE_USER"
-                        }
-                    },
-                    "createdAt": {
-                        "type": "string",
-                        "format": "date-time"
-                    }
-                },
-                "type": "object"
-            },
             "Violation": {
                 "required": [
                     "field",
@@ -967,6 +1511,297 @@
                             "$ref": "#/components/schemas/Violation"
                         },
                         "default": []
+                    }
+                },
+                "type": "object"
+            },
+            "SetSummaryResponse": {
+                "required": [
+                    "id",
+                    "game",
+                    "code",
+                    "name",
+                    "releaseDate",
+                    "declaredCardCount",
+                    "status"
+                ],
+                "properties": {
+                    "id": {
+                        "type": "string",
+                        "format": "uuid",
+                        "example": "0197c4e0-5f3a-7b2c-9d1e-8a4b6c2d1e0f"
+                    },
+                    "game": {
+                        "type": "string",
+                        "example": "yugioh"
+                    },
+                    "code": {
+                        "type": "string",
+                        "example": "MAMO"
+                    },
+                    "name": {
+                        "type": "string",
+                        "example": "Mystic Armory"
+                    },
+                    "releaseDate": {
+                        "type": "string",
+                        "format": "date",
+                        "example": "2026-01-16",
+                        "nullable": true
+                    },
+                    "declaredCardCount": {
+                        "type": "integer"
+                    },
+                    "status": {
+                        "type": "string",
+                        "enum": [
+                            "listed",
+                            "queued",
+                            "syncing",
+                            "ready",
+                            "failed"
+                        ]
+                    }
+                },
+                "type": "object"
+            },
+            "SetDetailResponse": {
+                "required": [
+                    "id",
+                    "game",
+                    "code",
+                    "name",
+                    "releaseDate",
+                    "declaredCardCount",
+                    "status",
+                    "cards"
+                ],
+                "properties": {
+                    "id": {
+                        "type": "string",
+                        "format": "uuid",
+                        "example": "0197c4e0-5f3a-7b2c-9d1e-8a4b6c2d1e0f"
+                    },
+                    "game": {
+                        "type": "string",
+                        "example": "yugioh"
+                    },
+                    "code": {
+                        "type": "string",
+                        "example": "MAMO"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "releaseDate": {
+                        "type": "string",
+                        "format": "date",
+                        "nullable": true
+                    },
+                    "declaredCardCount": {
+                        "type": "integer"
+                    },
+                    "status": {
+                        "type": "string",
+                        "enum": [
+                            "listed",
+                            "queued",
+                            "syncing",
+                            "ready",
+                            "failed"
+                        ]
+                    },
+                    "cards": {
+                        "type": "array",
+                        "items": {
+                            "required": [
+                                "id",
+                                "number",
+                                "names",
+                                "attributes",
+                                "imageUrl",
+                                "printings"
+                            ],
+                            "properties": {
+                                "id": {
+                                    "type": "string",
+                                    "format": "uuid"
+                                },
+                                "number": {
+                                    "type": "string",
+                                    "example": "001"
+                                },
+                                "names": {
+                                    "type": "object",
+                                    "additionalProperties": {
+                                        "type": "string"
+                                    }
+                                },
+                                "attributes": {
+                                    "type": "object",
+                                    "additionalProperties": true
+                                },
+                                "imageUrl": {
+                                    "type": "string",
+                                    "example": "/api/catalog/images/yugioh/MAMO/001.jpg",
+                                    "nullable": true
+                                },
+                                "printings": {
+                                    "type": "array",
+                                    "items": {
+                                        "required": [
+                                            "id",
+                                            "rarity",
+                                            "finish"
+                                        ],
+                                        "properties": {
+                                            "id": {
+                                                "type": "string",
+                                                "format": "uuid"
+                                            },
+                                            "rarity": {
+                                                "required": [
+                                                    "code",
+                                                    "label",
+                                                    "shortLabel",
+                                                    "prestige"
+                                                ],
+                                                "properties": {
+                                                    "code": {
+                                                        "type": "string",
+                                                        "example": "SR"
+                                                    },
+                                                    "label": {
+                                                        "type": "string",
+                                                        "example": "Super Rare"
+                                                    },
+                                                    "shortLabel": {
+                                                        "type": "string",
+                                                        "example": "Super"
+                                                    },
+                                                    "prestige": {
+                                                        "type": "boolean"
+                                                    }
+                                                },
+                                                "type": "object"
+                                            },
+                                            "finish": {
+                                                "type": "string",
+                                                "example": "normal"
+                                            }
+                                        },
+                                        "type": "object"
+                                    }
+                                }
+                            },
+                            "type": "object"
+                        }
+                    }
+                },
+                "type": "object"
+            },
+            "FollowedSetResponse": {
+                "required": [
+                    "id",
+                    "game",
+                    "code",
+                    "name",
+                    "releaseDate",
+                    "declaredCardCount",
+                    "status",
+                    "followedAt"
+                ],
+                "properties": {
+                    "id": {
+                        "type": "string",
+                        "format": "uuid",
+                        "example": "0197c4e0-5f3a-7b2c-9d1e-8a4b6c2d1e0f"
+                    },
+                    "game": {
+                        "type": "string",
+                        "example": "yugioh"
+                    },
+                    "code": {
+                        "type": "string",
+                        "example": "MAMO"
+                    },
+                    "name": {
+                        "type": "string",
+                        "example": "Mystic Armory"
+                    },
+                    "releaseDate": {
+                        "type": "string",
+                        "format": "date",
+                        "example": "2026-01-16",
+                        "nullable": true
+                    },
+                    "declaredCardCount": {
+                        "type": "integer"
+                    },
+                    "status": {
+                        "type": "string",
+                        "enum": [
+                            "listed",
+                            "queued",
+                            "syncing",
+                            "ready",
+                            "failed"
+                        ]
+                    },
+                    "followedAt": {
+                        "type": "string",
+                        "format": "date-time",
+                        "example": "2026-02-03T10:00:00+00:00"
+                    }
+                },
+                "type": "object"
+            },
+            "MeResponse": {
+                "required": [
+                    "id",
+                    "email",
+                    "displayName",
+                    "cardLanguage",
+                    "roles",
+                    "createdAt"
+                ],
+                "properties": {
+                    "id": {
+                        "type": "string",
+                        "format": "uuid",
+                        "example": "0197c4e0-5f3a-7b2c-9d1e-8a4b6c2d1e0f"
+                    },
+                    "email": {
+                        "type": "string",
+                        "format": "email",
+                        "example": "jean@exemple.fr"
+                    },
+                    "displayName": {
+                        "type": "string",
+                        "example": "Jean"
+                    },
+                    "cardLanguage": {
+                        "type": "string",
+                        "example": "fr",
+                        "enum": [
+                            "fr",
+                            "en",
+                            "de",
+                            "it",
+                            "es",
+                            "pt"
+                        ]
+                    },
+                    "roles": {
+                        "type": "array",
+                        "items": {
+                            "type": "string",
+                            "example": "ROLE_USER"
+                        }
+                    },
+                    "createdAt": {
+                        "type": "string",
+                        "format": "date-time"
                     }
                 },
                 "type": "object"
@@ -1124,10 +1959,16 @@
     ],
     "tags": [
         {
-            "name": "Account"
+            "name": "Administration"
         },
         {
-            "name": "Administration"
+            "name": "Catalogue"
+        },
+        {
+            "name": "Collection"
+        },
+        {
+            "name": "Account"
         },
         {
             "name": "Authentication"

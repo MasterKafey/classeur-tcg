@@ -1,0 +1,161 @@
+[
+    {
+        "id": "900001",
+        "number": "001",
+        "names": {
+            "en": "Mistwarden Sentinel",
+            "fr": "Sentinelle Gardebrume"
+        },
+        "type": "Normal Monster",
+        "race": "Warrior",
+        "rarities": [
+            "Common"
+        ]
+    },
+    {
+        "id": "900002",
+        "number": "002",
+        "names": {
+            "en": "Mistwarden Archer",
+            "fr": "Archère Gardebrume"
+        },
+        "type": "Effect Monster",
+        "race": "Warrior",
+        "rarities": [
+            "Common"
+        ]
+    },
+    {
+        "id": "900003",
+        "number": "003",
+        "names": {
+            "en": "Lantern Moth of the Fen",
+            "fr": "Phalène-Lanterne du Marais"
+        },
+        "type": "Effect Monster",
+        "race": "Insect",
+        "rarities": [
+            "Rare"
+        ]
+    },
+    {
+        "id": "900004",
+        "number": "004",
+        "names": {
+            "en": "Fogbound Drake",
+            "fr": "Drake Embrumé"
+        },
+        "type": "Effect Monster",
+        "race": "Dragon",
+        "rarities": [
+            "Super Rare"
+        ]
+    },
+    {
+        "id": "900005",
+        "number": "005",
+        "names": {
+            "en": "Mistwarden Oracle",
+            "fr": "Oracle Gardebrume"
+        },
+        "type": "Tuner Monster",
+        "race": "Spellcaster",
+        "rarities": [
+            "Common",
+            "Ultra Rare"
+        ]
+    },
+    {
+        "id": "900006",
+        "number": "006",
+        "names": {
+            "en": "Veilborn Colossus",
+            "fr": "Colosse Néduvoile"
+        },
+        "type": "Synchro Monster",
+        "race": "Rock",
+        "rarities": [
+            "Ultra Rare",
+            "Secret Rare"
+        ]
+    },
+    {
+        "id": "900007",
+        "number": "007",
+        "names": {
+            "en": "Shroud of the Mire",
+            "fr": "Linceul de la Fange"
+        },
+        "type": "Spell Card",
+        "race": "Continuous",
+        "rarities": [
+            "Common"
+        ]
+    },
+    {
+        "id": "900008",
+        "number": "008",
+        "names": {
+            "en": "Rising Haze",
+            "fr": "Brume Montante"
+        },
+        "type": "Spell Card",
+        "race": "Quick-Play",
+        "rarities": [
+            "Rare"
+        ]
+    },
+    {
+        "id": "900009",
+        "number": "009",
+        "names": {
+            "en": "Hidden Causeway",
+            "fr": "Chaussée Cachée"
+        },
+        "type": "Spell Card",
+        "race": "Field",
+        "rarities": [
+            "Super Rare"
+        ]
+    },
+    {
+        "id": "900010",
+        "number": "010",
+        "names": {
+            "en": "Mist Snare",
+            "fr": "Piège de Brume"
+        },
+        "type": "Trap Card",
+        "race": "Normal",
+        "rarities": [
+            "Common"
+        ]
+    },
+    {
+        "id": "900011",
+        "number": "011",
+        "names": {
+            "en": "Echo of the Fen",
+            "fr": "Écho du Marais"
+        },
+        "type": "Trap Card",
+        "race": "Counter",
+        "rarities": [
+            "Secret Rare",
+            "Starlight Rare"
+        ]
+    },
+    {
+        "id": "900012",
+        "number": "012",
+        "names": {
+            "en": "Mistwarden Paragon",
+            "fr": "Parangon Gardebrume"
+        },
+        "type": "Effect Monster",
+        "race": "Warrior",
+        "rarities": [
+            "Quarter Century Secret Rare"
+        ]
+    }
+]

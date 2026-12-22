@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<doctrine-mapping xmlns="http://doctrine-project.org/schemas/orm/doctrine-mapping"
+                  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                  xsi:schemaLocation="http://doctrine-project.org/schemas/orm/doctrine-mapping https://www.doctrine-project.org/schemas/orm/doctrine-mapping.xsd">
+    <entity name="App\Catalog\Infrastructure\Persistence\Doctrine\Entity\SetSearchRow" table="catalog_set_search">
+        <indexes>
+            <index name="idx_catalog_set_search_normalized_name" columns="normalized_name"/>
+        </indexes>
+
+        <id name="setId" type="catalog_set_id"/>
+        <field name="normalizedName" type="string" length="255"/>
+    </entity>
+</doctrine-mapping>

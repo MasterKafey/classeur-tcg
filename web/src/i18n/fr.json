@@ -12,7 +12,7 @@
     "next": "Suivant"
   },
   "languages": { "fr": "Français", "en": "Anglais", "de": "Allemand", "it": "Italien", "es": "Espagnol", "pt": "Portugais" },
-  "nav": { "home": "Accueil", "account": "Mon compte", "admin": "Comptes", "logout": "Se déconnecter" },
+  "nav": { "home": "Accueil", "sets": "Mes extensions", "account": "Mon compte", "admin": "Comptes", "logout": "Se déconnecter" },
   "auth": {
     "login": {
       "title": "Connexion",
@@ -89,6 +89,53 @@
     "unblock": "Débloquer",
     "confirm": "Confirmer ?"
   },
+  "catalog": {
+    "title": "Mes extensions",
+    "followed": "Extensions suivies",
+    "noneFollowed": "Tu ne suis encore aucune extension. Cherche-en une ci-dessous.",
+    "add": "Ajouter une extension",
+    "games": "Jeux",
+    "search": "Rechercher une extension (code ou nom)",
+    "results": "Résultats de la recherche",
+    "noResults": "Aucune extension trouvée.",
+    "follow": "Suivre",
+    "unfollow": "Ne plus suivre",
+    "released": "Sortie le {{date}}",
+    "back": "← Mes extensions",
+    "cards": "Cartes",
+    "cardCount_one": "{{count}} carte",
+    "cardCount_other": "{{count}} cartes",
+    "noCards": "Le contenu de cette extension n'est pas encore chargé.",
+    "status": {
+      "listed": "Non chargée",
+      "queued": "En préparation",
+      "syncing": "Synchronisation…",
+      "ready": "Prête",
+      "failed": "Erreur, nouvel essai prévu"
+    }
+  },
+  "games": {
+    "yugioh": {
+      "family": { "monster": "Monstre", "spell": "Magie", "trap": "Piège" },
+      "tags": {
+        "normal": "Normal",
+        "effect": "Effet",
+        "link": "Lien",
+        "xyz": "Xyz",
+        "synchro": "Synchro",
+        "fusion": "Fusion",
+        "ritual": "Rituel",
+        "pendulum": "Pendule",
+        "toon": "Toon",
+        "tuner": "Syntoniseur",
+        "quick-play": "Jeu-rapide",
+        "continuous": "Continue",
+        "equip": "Équipement",
+        "field": "Terrain",
+        "counter": "Contre-Piège"
+      }
+    }
+  },
   "errors": {
     "unknown_error": "Une erreur inattendue est survenue.",
     "network_error": "Impossible de joindre le serveur. Vérifie ta connexion.",
@@ -104,6 +151,8 @@
     "account_blocked": "Ce compte est bloqué.",
     "forbidden": "Tu n'as pas le droit de faire cela.",
     "not_found": "Élément introuvable.",
+    "follow_limit_reached": "Tu suis déjà le nombre maximal d'extensions (300).",
+    "invalid_set_id": "Extension invalide.",
     "last_admin": "Impossible : il doit rester au moins un administrateur actif.",
     "cannot_block_self": "Tu ne peux pas bloquer ton propre compte.",
     "account_not_active": "Seul un compte actif (e-mail confirmé, non bloqué) peut devenir administrateur.",

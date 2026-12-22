@@ -1,0 +1,44 @@
+{
+    "data": [
+        {
+            "id": 46986414,
+            "name": "Dark Magician",
+            "type": "Normal Monster",
+            "race": "Spellcaster",
+            "card_sets": [
+                {"set_name": "Maze of Memories", "set_code": "MAMO-EN001", "set_rarity": "Ultra Rare"},
+                {"set_name": "Maze of Memories", "set_code": "MAMO-EN001", "set_rarity": "Secret Rare"},
+                {"set_name": "Maze of Memories", "set_code": "MAMO-EN001", "set_rarity": "Ultra Rare"},
+                {"set_name": "Legend of Blue Eyes White Dragon", "set_code": "LOB-005", "set_rarity": "Ultra Rare"}
+            ]
+        },
+        {
+            "id": 7084129,
+            "name": "Magician&#039;s Rod",
+            "type": "Effect Monster",
+            "race": "Spellcaster",
+            "card_sets": [
+                {"set_name": "Maze of Memories", "set_code": "MAMO-EN010", "set_rarity": "Common"}
+            ]
+        },
+        {
+            "id": 98645731,
+            "name": "Pot of Duality",
+            "type": "Spell Card",
+            "race": "Normal",
+            "card_sets": [
+                {"set_name": "Maze of Memories", "set_code": "MAMO-EN050", "set_rarity": "Mosaic Rare"},
+                {"set_name": "Maze of Memories", "set_code": "MAMO-EN050", "set_rarity": "New"}
+            ]
+        },
+        {
+            "id": 4206964,
+            "name": "Trap Hole",
+            "type": "Trap Card",
+            "race": "Normal",
+            "card_sets": [
+                {"set_name": "Maze of Memories", "set_code": "MAMO-EN100", "set_rarity": "New"}
+            ]
+        }
+    ]
+}

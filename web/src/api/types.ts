@@ -1,4 +1,4 @@
-import type { components } from './schema';
+import type { components, paths } from './schema';
 
 export type Me = components['schemas']['MeResponse'];
 export type UserView = components['schemas']['UserView'];
@@ -11,3 +11,10 @@ export interface UserPage {
 }
 
 export const CARD_LANGUAGES = ['fr', 'en', 'de', 'it', 'es', 'pt'] as const;
+
+export type Game = paths['/api/catalog/games']['get']['responses'][200]['content']['application/json'][number];
+export type SetSummary = components['schemas']['SetSummaryResponse'];
+export type SetStatus = SetSummary['status'];
+export type SetDetail = components['schemas']['SetDetailResponse'];
+export type CatalogCard = SetDetail['cards'][number];
+export type FollowedSet = components['schemas']['FollowedSetResponse'];

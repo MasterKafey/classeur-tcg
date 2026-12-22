@@ -15,6 +15,12 @@ doctrine:
             identity_email: App\Identity\Infrastructure\Persistence\Doctrine\Type\EmailType
             identity_display_name: App\Identity\Infrastructure\Persistence\Doctrine\Type\DisplayNameType
             identity_hashed_password: App\Identity\Infrastructure\Persistence\Doctrine\Type\HashedPasswordType
+            catalog_set_id: App\Catalog\Infrastructure\Persistence\Doctrine\Type\SetIdType
+            catalog_card_id: App\Catalog\Infrastructure\Persistence\Doctrine\Type\CardIdType
+            catalog_printing_id: App\Catalog\Infrastructure\Persistence\Doctrine\Type\PrintingIdType
+            catalog_game_code: App\Catalog\Infrastructure\Persistence\Doctrine\Type\GameCodeType
+            catalog_rarity_code: App\Catalog\Infrastructure\Persistence\Doctrine\Type\RarityCodeType
+            catalog_localized_names: App\Catalog\Infrastructure\Persistence\Doctrine\Type\LocalizedNamesType
 
         # The "sessions" table belongs to Symfony's PdoSessionHandler, not to the ORM:
         # keep it out of the schema comparison (it is created by a migration).
@@ -32,6 +38,22 @@ doctrine:
                 is_bundle: false
                 dir: '%kernel.project_dir%/src/Identity/Infrastructure/Persistence/Doctrine/mapping'
                 prefix: 'App\Identity\Domain'
+            Catalog:
+                type: xml
+                is_bundle: false
+                dir: '%kernel.project_dir%/src/Catalog/Infrastructure/Persistence/Doctrine/mapping'
+                prefix: 'App\Catalog\Domain'
+            Collection:
+                type: xml
+                is_bundle: false
+                dir: '%kernel.project_dir%/src/Collection/Infrastructure/Persistence/Doctrine/mapping'
+                prefix: 'App\Collection\Domain'
+            # Tables written with SQL only (demand, normalised names): described to the schema tool, never loaded.
+            CatalogTables:
+                type: xml
+                is_bundle: false
+                dir: '%kernel.project_dir%/src/Catalog/Infrastructure/Persistence/Doctrine/mapping-tables'
+                prefix: 'App\Catalog\Infrastructure\Persistence\Doctrine\Entity'
 
 when@test:
     doctrine:

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<doctrine-mapping xmlns="http://doctrine-project.org/schemas/orm/doctrine-mapping"
+                  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                  xsi:schemaLocation="http://doctrine-project.org/schemas/orm/doctrine-mapping https://www.doctrine-project.org/schemas/orm/doctrine-mapping.xsd">
+    <entity name="App\Catalog\Infrastructure\Persistence\Doctrine\Entity\SetDemandRow" table="catalog_set_demand">
+        <indexes>
+            <index name="idx_catalog_set_demand_set" columns="set_id"/>
+        </indexes>
+
+        <id name="userId" type="guid"/>
+        <id name="setId" type="catalog_set_id"/>
+    </entity>
+</doctrine-mapping>

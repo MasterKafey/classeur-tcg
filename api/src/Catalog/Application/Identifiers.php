@@ -1,0 +1,41 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Catalog\Application;
+
+use App\Catalog\Domain\Exception\GameNotFound;
+use App\Catalog\Domain\Exception\InvalidGameCode;
+use App\Catalog\Domain\Exception\SetNotFound;
+use App\Catalog\Domain\GameCode;
+use App\Catalog\Domain\SetId;
+
+/**
+ * Identifiers received from outside: a malformed one names nothing, so it is "not found", never a crash.
+ */
+final class Identifiers
+{
+    /**
+     * @throws SetNotFound
+     */
+    public static function setId(string $value): SetId
+    {
+        try {
+            return SetId::fromString($value);
+        } catch (\InvalidArgumentException $e) {
+            throw new SetNotFound(previous: $e);
+        }
+    }
+
+    /**
+     * @throws GameNotFound
+     */
+    public static function gameCode(string $value): GameCode
+    {
+        try {
+            return GameCode::fromString($value);
+        } catch (InvalidGameCode $e) {
+            throw new GameNotFound(previous: $e);
+        }
+    }
+}

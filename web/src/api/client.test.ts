@@ -34,4 +34,14 @@ describe('apiFetch (durcissement)', () => {
       'Content-Type': 'application/json',
     });
   });
+
+  it('envoie Content-Type: application/json sans corps sur une requête qui modifie (DELETE), jamais sur un GET', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(new Response(null, { status: 204 }));
+    vi.stubGlobal('fetch', fetchMock);
+    await apiFetch('/api/x', { method: 'DELETE' });
+    await apiFetch('/api/x');
+    expect(fetchMock.mock.calls[0][1].headers).toMatchObject({ 'Content-Type': 'application/json' });
+    expect(fetchMock.mock.calls[0][1].body).toBeUndefined();
+    expect(fetchMock.mock.calls[1][1].headers['Content-Type']).toBeUndefined();
+  });
 });

@@ -15,6 +15,26 @@ framework:
         cookie_secure: auto
         isolate_attributes: true
 
+    # Respect of the sources: identified by a User-Agent without any e-mail address, at least 100 ms between two
+    # requests to the same host (ThrottledHttpClient decorates the shared transport, see services.yaml).
+    http_client:
+        default_options:
+            headers:
+                User-Agent: 'Classeur/1.0 (+https://github.com/MasterKafey/classeur-tcg)'
+        scoped_clients:
+            ygoprodeck.client:
+                base_uri: 'https://db.ygoprodeck.com/api/v7/'
+                headers:
+                    User-Agent: 'Classeur/1.0 (+https://github.com/MasterKafey/classeur-tcg)'
+                    Accept: 'application/json'
+
+    cache:
+        pools:
+            # Full YGOPRODeck card database, downloaded when a set name is refused by the source filter.
+            cache.catalog_source:
+                adapter: cache.app
+                default_lifetime: 86400
+
     #esi: true
     #fragments: true
 
@@ -24,3 +44,6 @@ when@test:
         session:
             # Sessions live in memory/files during tests (the cookie settings above still apply).
             storage_factory_id: session.storage.factory.mock_file
+        # No test reaches the network: every HTTP client sends its requests to this recorder.
+        http_client:
+            mock_response_factory: App\Tests\Shared\Http\RecordingResponseFactory
