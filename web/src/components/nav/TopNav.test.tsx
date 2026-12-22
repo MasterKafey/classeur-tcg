@@ -63,11 +63,23 @@ describe('Menu du compte', () => {
   it('s’ouvre au clic, met le focus sur « Mon compte » et passe aria-expanded à true', async () => {
     const { user, button } = await open();
     expect(button).toHaveAttribute('aria-expanded', 'false');
-    expect(button).toHaveAttribute('aria-haspopup', 'menu');
+    expect(button).not.toHaveAttribute('aria-haspopup');
+    expect(button).not.toHaveAttribute('aria-controls');
     expect(screen.queryByRole('link', { name: 'Mon compte' })).toBeNull();
     await user.click(button);
     expect(button).toHaveAttribute('aria-expanded', 'true');
+    expect(button.getAttribute('aria-controls')).toBe(screen.getByRole('link', { name: 'Mon compte' }).parentElement?.id);
     expect(screen.getByRole('link', { name: 'Mon compte' })).toHaveFocus();
+  });
+
+  it('se ferme quand le focus quitte le menu', async () => {
+    const { user, button } = await open();
+    await user.click(button);
+    await user.tab();
+    await user.tab();
+    await user.tab();
+    expect(button).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByRole('link', { name: 'Mon compte' })).toBeNull();
   });
 
   it('s’ouvre au clavier', async () => {
@@ -130,6 +142,27 @@ describe('Menu mobile', () => {
     await user.click(within(screen.getByTestId('mobile-menu')).getByRole('button', { name: 'Se déconnecter' }));
     await waitFor(() => expect(api.called('POST /api/auth/logout')).toHaveLength(1));
     expect(await screen.findByRole('heading', { name: 'Connexion' })).toBeInTheDocument();
+  });
+
+  it('se ferme avec Échap et rend le focus au bouton « Menu »', async () => {
+    const user = userEvent.setup();
+    mockApi({ 'GET /api/me': reply.json(ME) });
+    renderRoute('/');
+    const button = await screen.findByRole('button', { name: 'Menu' });
+    await user.click(button);
+    await user.keyboard('{Escape}');
+    expect(screen.queryByTestId('mobile-menu')).toBeNull();
+    expect(button).toHaveAttribute('aria-expanded', 'false');
+    expect(button).toHaveFocus();
+  });
+
+  it('se ferme au clic sur la marque', async () => {
+    const user = userEvent.setup();
+    mockApi({ 'GET /api/me': reply.json(ME) });
+    renderRoute('/');
+    await user.click(await screen.findByRole('button', { name: 'Menu' }));
+    await user.click(screen.getByRole('link', { name: 'Classeur' }));
+    expect(screen.queryByTestId('mobile-menu')).toBeNull();
   });
 
   it('se ferme au clic sur un lien du panneau', async () => {

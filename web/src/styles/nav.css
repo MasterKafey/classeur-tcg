@@ -34,6 +34,10 @@
 .breadcrumbs a:hover { color: var(--ink); text-decoration: underline }
 .breadcrumbs [aria-current="page"] { color: var(--ink) }
 
+@media (min-width: 641px) {
+  .topnav__mobile { display: none }
+}
+
 @media (max-width: 640px) {
   .topnav { padding: 0 16px; gap: 12px; justify-content: space-between }
   .topnav__links { display: none }

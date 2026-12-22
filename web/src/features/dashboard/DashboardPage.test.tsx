@@ -194,10 +194,10 @@ const VALUE = {
 };
 
 /** Dashboard with the given followed sets (DEMO1 2/3 and DEMO2 1/12 cards held by default) and showcase handler. */
-function mockDashboard(showcase: Handler, sets: FollowedSet[] = [DEMO1, DEMO2]) {
+function mockDashboard(showcase: Handler, sets: FollowedSet[] = [DEMO1, DEMO2], held = true) {
   const all = [
-    progress(DEMO1, { cardCount: 3, ownedCards: 2, copies: 5, duplicates: 2 }),
-    progress(DEMO2, { cardCount: 12, ownedCards: 1, copies: 1, duplicates: 0 }),
+    progress(DEMO1, { cardCount: 3, ownedCards: held ? 2 : 0, copies: held ? 5 : 0, duplicates: held ? 2 : 0 }),
+    progress(DEMO2, { cardCount: 12, ownedCards: held ? 1 : 0, copies: held ? 1 : 0, duplicates: 0 }),
   ];
   return mockApi({
     'GET /api/me': reply.json(ME),
@@ -254,8 +254,19 @@ describe('Accueil en vitrine', () => {
     expect(within(hero).getByRole('heading', { name: 'Marsh Witch' })).toBeInTheDocument();
   });
 
-  it('aucune carte possédée : invitation sans éventail, les extensions suivies et les chiffres restent', async () => {
+  it('cartes possédées, vitrine vide : les chiffres restent, ni bandeau ni invitation', async () => {
     mockDashboard(reply.json({ cards: [] }));
+    renderRoute('/');
+    const numbers = await screen.findByRole('group', { name: 'Ta collection en chiffres' });
+    expect(stat(numbers, 'Cartes possédées')).toHaveTextContent(/^3$/);
+    expect(screen.queryByText('Ton classeur est vide.')).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Choisir des extensions' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Tes plus belles cartes' })).not.toBeInTheDocument();
+    expect(document.querySelector('.card-fan')).toBeNull();
+  });
+
+  it('aucune carte possédée : invitation sans éventail, les extensions suivies et les chiffres restent', async () => {
+    mockDashboard(reply.json({ cards: [] }), [DEMO1, DEMO2], false);
     renderRoute('/');
     expect(await screen.findByText('Ton classeur est vide.')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Choisir des extensions' })).toHaveAttribute('href', '/extensions');

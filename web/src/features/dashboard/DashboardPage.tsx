@@ -116,8 +116,16 @@ export function DashboardPage() {
     followedSets.data && followedSets.data.length > 0 && progress.data ? (
       <CollectionFigures progress={progress.data} totalCents={value.data ? value.data.totalCents : null} />
     ) : null;
+  const ownedTotal = progress.data?.reduce((sum, entry) => sum + entry.ownedCards, 0);
+  // An empty showcase only means "nothing to show" when cards are held (images may be missing): the invitation is for a new account.
+  const showcaseEmpty = showcase.data?.cards.length === 0;
+  const hideHero = !noSets && (showcase.isError || (showcaseEmpty && ownedTotal !== undefined && ownedTotal > 0));
   // Without the showcase, the invitation still shows when no set is followed.
-  const showcaseCards = showcase.data?.cards ?? (showcase.isError && noSets ? [] : undefined);
+  const showcaseCards = showcaseEmpty
+    ? noSets || ownedTotal === 0
+      ? []
+      : undefined
+    : (showcase.data?.cards ?? (showcase.isError && noSets ? [] : undefined));
 
   return (
     <>
@@ -127,7 +135,7 @@ export function DashboardPage() {
           {errorText(t, loadError)}
         </p>
       )}
-      {showcase.isError && !noSets ? (
+      {hideHero ? (
         figures && <div className="card dash-stats-card">{figures}</div>
       ) : (
         <ShowcaseHero cards={showcaseCards} language={me?.cardLanguage}>

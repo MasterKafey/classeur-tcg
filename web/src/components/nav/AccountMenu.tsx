@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useLogout } from '../../features/auth/useLogout';
@@ -7,6 +7,7 @@ export function AccountMenu() {
   const { t } = useTranslation();
   const logout = useLogout();
   const [open, setOpen] = useState(false);
+  const panelId = useId();
   const root = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
   const firstItem = useRef<HTMLAnchorElement>(null);
@@ -36,20 +37,29 @@ export function AccountMenu() {
   }, [open]);
 
   return (
-    <div className="account-menu" ref={root}>
+    <div
+      className="account-menu"
+      ref={root}
+      onBlur={(event) => {
+        // Focus left the whole menu (Tab away): close it.
+        if (open && !root.current?.contains(event.relatedTarget as Node | null)) {
+          setOpen(false);
+        }
+      }}
+    >
       <button
         ref={button}
         type="button"
         className="account-menu__button"
         aria-label={t('nav.accountMenu')}
         aria-expanded={open}
-        aria-haspopup="menu"
+        aria-controls={open ? panelId : undefined}
         onClick={() => setOpen((v) => !v)}
       >
         <span className="account-menu__caret" aria-hidden="true" />
       </button>
       {open && (
-        <div className="account-menu__panel">
+        <div className="account-menu__panel" id={panelId}>
           <Link ref={firstItem} to="/compte" onClick={() => setOpen(false)}>
             {t('nav.myAccount')}
           </Link>

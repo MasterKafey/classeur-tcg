@@ -6,7 +6,6 @@ namespace App\Catalog\Infrastructure\Persistence\Doctrine;
 
 use App\Catalog\Application\Port\PrintingDisplayReader;
 use App\Catalog\Application\Query\PrintingDisplayView;
-use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 use Doctrine\Persistence\ManagerRegistry;
 
@@ -36,9 +35,8 @@ final readonly class DbalPrintingDisplayReader implements PrintingDisplayReader
              JOIN catalog_set s ON s.id = c.set_id
              LEFT JOIN catalog_rarity r ON r.game = s.game AND r.code = p.rarity
              LEFT JOIN catalog_printing_image i ON i.printing_id = p.id
-             WHERE p.id IN (:ids)',
-            ['ids' => $wanted],
-            ['ids' => ArrayParameterType::STRING],
+             WHERE p.id = ANY (CAST(:ids AS uuid[]))',
+            ['ids' => '{'.implode(',', $wanted).'}'],
         );
 
         $views = [];

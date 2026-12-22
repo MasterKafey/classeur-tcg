@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useLogout } from '../../features/auth/useLogout';
@@ -10,7 +10,21 @@ export function TopNav() {
   const { me } = useSession();
   const logout = useLogout();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const burger = useRef<HTMLButtonElement>(null);
   const isAdmin = me?.roles.includes('ROLE_ADMIN') ?? false;
+  useEffect(() => {
+    if (!mobileOpen) {
+      return;
+    }
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setMobileOpen(false);
+        burger.current?.focus();
+      }
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [mobileOpen]);
   const links = [
     { to: '/', label: t('nav.home'), end: true },
     { to: '/extensions', label: t('nav.sets') },
@@ -20,7 +34,7 @@ export function TopNav() {
 
   return (
     <header className="topnav">
-      <Link to="/" className="brand">
+      <Link to="/" className="brand" onClick={() => setMobileOpen(false)}>
         <span className="logo" aria-hidden="true" />
         <b>{t('app.name')}</b>
       </Link>
@@ -35,6 +49,7 @@ export function TopNav() {
         ))}
       </nav>
       <button
+        ref={burger}
         type="button"
         className="topnav__burger"
         aria-expanded={mobileOpen}

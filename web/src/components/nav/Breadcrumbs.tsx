@@ -1,8 +1,9 @@
+import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 
 export interface Crumb {
-  label: string;
+  label: ReactNode;
   /** Absent on the last item, which is the current page. */
   to?: string;
 }

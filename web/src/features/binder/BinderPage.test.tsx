@@ -54,6 +54,14 @@ describe("Chargement du classeur d'une extension", () => {
     expect((container.querySelector('.skeleton--card') as HTMLElement).style.aspectRatio).toBe('488 / 680');
   });
 
+  it('affiche une silhouette, pas « Chargement… », dans le fil d’Ariane tant que l’extension charge', async () => {
+    mockApi({ 'GET /api/me': reply.json(ME), [SET_URL]: () => new Promise(() => {}) });
+    renderRoute(`/extensions/${DETAIL.id}`);
+    const nav = await screen.findByRole('navigation', { name: "Fil d'Ariane" });
+    expect(within(nav).queryByText('Chargement…')).toBeNull();
+    expect(nav.querySelector('[aria-current="page"] .skeleton--line[aria-hidden="true"]')).not.toBeNull();
+  });
+
   it('plafonne la silhouette à 36 cartes', async () => {
     mockApi({
       'GET /api/me': reply.json(ME),
