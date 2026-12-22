@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Catalog\Application\Command;
 
+use App\Catalog\Application\Port\PrintingImageRepository;
 use App\Catalog\Domain\Port\CardRepository;
 use App\Catalog\Domain\Port\SetRepository;
 use App\Shared\Application\AsyncCommandBus;
@@ -17,6 +18,8 @@ use App\Shared\Domain\Clock;
  *  - Images downloaded again: ready sets that still have a card without image (image host down when the set
  *    became ready, a lost or failed DownloadSetImages job...), except the cards whose download failed within the last
  *    week (image not found: not tried every day).
+ * Printing images (one per rarity of a card, DownloadPrintingImages) follow the same rule: a printing without image
+ * is tried again only when it was never attempted or its last attempt is more than a week old.
  * An administrator's forced synchronisation (ForceSetSync) ignores both delays: the set is queued whatever its failure,
  * and the DownloadSetImages job it ends with tries every card without image.
  */
@@ -34,6 +37,7 @@ final readonly class RefreshTrackedSetsHandler implements CommandHandler
     public function __construct(
         private SetRepository $sets,
         private CardRepository $cards,
+        private PrintingImageRepository $printingImages,
         private AsyncCommandBus $bus,
         private Clock $clock,
     ) {
@@ -54,6 +58,10 @@ final readonly class RefreshTrackedSetsHandler implements CommandHandler
 
         foreach ($this->cards->setIdsWithMissingImages($this->sets->trackedReadySetIds(), $staleBefore) as $setId) {
             $this->bus->dispatchAsync(new DownloadSetImages($setId->toString()));
+        }
+
+        foreach ($this->printingImages->setIdsWithMissingPrintingImages($this->sets->trackedReadySetIds(), $staleBefore) as $setId) {
+            $this->bus->dispatchAsync(new DownloadPrintingImages($setId->toString()));
         }
     }
 }

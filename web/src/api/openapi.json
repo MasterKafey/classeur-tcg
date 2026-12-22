@@ -700,7 +700,7 @@
                 "tags": [
                     "Catalogue"
                 ],
-                "summary": "A card image (JPEG)",
+                "summary": "A card or printing image (JPEG)",
                 "operationId": "get_api_catalog_image",
                 "parameters": [
                     {
@@ -727,7 +727,7 @@
                         "required": true,
                         "schema": {
                             "type": "string",
-                            "pattern": "^[A-Za-z0-9-]{1,10}\\.jpg$"
+                            "pattern": "^[A-Za-z0-9-]{1,16}\\.jpg$"
                         }
                     }
                 ],
@@ -4458,7 +4458,8 @@
                                         "required": [
                                             "id",
                                             "rarity",
-                                            "finish"
+                                            "finish",
+                                            "imageUrl"
                                         ],
                                         "properties": {
                                             "id": {
@@ -4501,6 +4502,12 @@
                                             "finish": {
                                                 "type": "string",
                                                 "example": "normal"
+                                            },
+                                            "imageUrl": {
+                                                "description": "The image of this printing; null until it is downloaded.",
+                                                "type": "string",
+                                                "example": "/api/catalog/images/yugioh/MAMO/001-EA.jpg",
+                                                "nullable": true
                                             }
                                         },
                                         "type": "object"

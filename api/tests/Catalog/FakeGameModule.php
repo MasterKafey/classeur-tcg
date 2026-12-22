@@ -8,10 +8,11 @@ use App\Catalog\Domain\GameCode;
 use App\Catalog\Domain\Port\CatalogSource;
 use App\Catalog\Domain\Port\GameModule;
 use App\Catalog\Domain\Port\GameRules;
+use App\Catalog\Domain\Port\PrintingImageSource;
 use App\Catalog\Infrastructure\Game\YuGiOh\YuGiOhRules;
 
 /**
- * A game module for the tests: the real Yu-Gi-Oh! rules by default, and a source set by the test.
+ * A game module for the tests: the real Yu-Gi-Oh! rules by default, and sources set by the test.
  */
 final readonly class FakeGameModule implements GameModule
 {
@@ -19,14 +20,18 @@ final readonly class FakeGameModule implements GameModule
 
     public CatalogSource $source;
 
+    public ?PrintingImageSource $printingImages;
+
     public function __construct(
         private string $code = 'yugioh',
         private string $name = 'Yu-Gi-Oh!',
         ?GameRules $rules = null,
         ?CatalogSource $source = null,
+        ?PrintingImageSource $printingImages = null,
     ) {
         $this->rules = $rules ?? new YuGiOhRules();
         $this->source = $source ?? new FakeCatalogSource();
+        $this->printingImages = $printingImages;
     }
 
     public function code(): GameCode
@@ -47,5 +52,10 @@ final readonly class FakeGameModule implements GameModule
     public function source(): CatalogSource
     {
         return $this->source;
+    }
+
+    public function printingImages(): ?PrintingImageSource
+    {
+        return $this->printingImages;
     }
 }

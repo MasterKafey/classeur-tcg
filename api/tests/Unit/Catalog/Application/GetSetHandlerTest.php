@@ -18,6 +18,7 @@ use App\Catalog\Domain\Set;
 use App\Catalog\Domain\SetId;
 use App\Catalog\Infrastructure\Game\YuGiOh\YuGiOhRules;
 use App\Tests\Catalog\InMemory\InMemoryCardRepository;
+use App\Tests\Catalog\InMemory\InMemoryPrintingImageRepository;
 use App\Tests\Catalog\InMemory\InMemoryRarityRepository;
 use App\Tests\Catalog\InMemory\InMemorySetRepository;
 use PHPUnit\Framework\TestCase;
@@ -27,6 +28,7 @@ final class GetSetHandlerTest extends TestCase
     private InMemorySetRepository $sets;
     private InMemoryCardRepository $cards;
     private InMemoryRarityRepository $rarities;
+    private InMemoryPrintingImageRepository $printingImages;
     private GetSetHandler $handler;
 
     protected function setUp(): void
@@ -34,8 +36,9 @@ final class GetSetHandlerTest extends TestCase
         $this->sets = new InMemorySetRepository();
         $this->cards = new InMemoryCardRepository();
         $this->rarities = new InMemoryRarityRepository();
+        $this->printingImages = new InMemoryPrintingImageRepository($this->cards);
         $this->rarities->upsertAll(GameCode::fromString('yugioh'), (new YuGiOhRules())->rarities());
-        $this->handler = new GetSetHandler($this->sets, $this->cards, $this->rarities);
+        $this->handler = new GetSetHandler($this->sets, $this->cards, $this->rarities, $this->printingImages);
     }
 
     public function test_detail_lists_cards_in_natural_order_with_printings_by_rarity_order(): void
@@ -58,6 +61,7 @@ final class GetSetHandlerTest extends TestCase
         self::assertNotNull($common);
         self::assertNotNull($secret);
         $this->cards->save($rich);
+        $this->printingImages->attach($secret->id(), 'yugioh/MAMO/20-SCR.jpg');
 
         $detail = ($this->handler)(new GetSet($set->id()->toString()));
 
@@ -70,10 +74,10 @@ final class GetSetHandlerTest extends TestCase
             'attributes' => ['family' => 'monster', 'tags' => ['effect']],
             'imageKey' => 'yugioh/MAMO/20.jpg',
             'printings' => [
-                ['id' => $common->id()->toString(), 'rarity' => ['code' => 'C', 'label' => 'Commune', 'shortLabel' => 'Commune', 'prestige' => false, 'quickHint' => 'c'], 'finish' => 'foil'],
-                ['id' => $secret->id()->toString(), 'rarity' => ['code' => 'SCR', 'label' => 'Rare Secrète', 'shortLabel' => 'Secrète', 'prestige' => false, 'quickHint' => 'sr'], 'finish' => 'normal'],
-                ['id' => $ghost->id()->toString(), 'rarity' => ['code' => 'GR', 'label' => 'Ghost Rare', 'shortLabel' => 'Ghost', 'prestige' => true, 'quickHint' => 'ghost'], 'finish' => 'normal'],
-                ['id' => $odd->id()->toString(), 'rarity' => ['code' => 'X-odd', 'label' => 'X-odd', 'shortLabel' => 'X-odd', 'prestige' => false, 'quickHint' => null], 'finish' => 'normal'],
+                ['id' => $common->id()->toString(), 'rarity' => ['code' => 'C', 'label' => 'Commune', 'shortLabel' => 'Commune', 'prestige' => false, 'quickHint' => 'c'], 'finish' => 'foil', 'imageKey' => null],
+                ['id' => $secret->id()->toString(), 'rarity' => ['code' => 'SCR', 'label' => 'Rare Secrète', 'shortLabel' => 'Secrète', 'prestige' => false, 'quickHint' => 'sr'], 'finish' => 'normal', 'imageKey' => 'yugioh/MAMO/20-SCR.jpg'],
+                ['id' => $ghost->id()->toString(), 'rarity' => ['code' => 'GR', 'label' => 'Ghost Rare', 'shortLabel' => 'Ghost', 'prestige' => true, 'quickHint' => 'ghost'], 'finish' => 'normal', 'imageKey' => null],
+                ['id' => $odd->id()->toString(), 'rarity' => ['code' => 'X-odd', 'label' => 'X-odd', 'shortLabel' => 'X-odd', 'prestige' => false, 'quickHint' => null], 'finish' => 'normal', 'imageKey' => null],
             ],
         ], $detail->cards[3]);
         self::assertNull($detail->cards[0]['imageKey']);

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Unit\Catalog\Application;
 
+use App\Catalog\Application\Command\DownloadPrintingImages;
 use App\Catalog\Application\Command\DownloadSetImages;
 use App\Catalog\Application\Command\SyncSetContentHandler;
 use App\Catalog\Application\Command\SyncSetNow;
@@ -75,7 +76,7 @@ final class SyncSetNowHandlerTest extends TestCase
         self::assertSame(SetStatus::Ready, $this->sets->get($set->id())->status());
         self::assertCount(2, $this->cards->ofSet($set->id()));
         // Only the images are left to the worker: the content itself never goes through the async bus.
-        self::assertEquals([new DownloadSetImages($set->id()->toString())], $this->bus->dispatched);
+        self::assertEquals([new DownloadSetImages($set->id()->toString()), new DownloadPrintingImages($set->id()->toString())], $this->bus->dispatched);
     }
 
     public function test_a_ready_set_is_synchronised_again(): void

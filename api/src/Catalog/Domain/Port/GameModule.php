@@ -18,4 +18,7 @@ interface GameModule
     public function rules(): GameRules;
 
     public function source(): CatalogSource;
+
+    /** Where the images of each printing come from; null when the game has none (the card image is enough). */
+    public function printingImages(): ?PrintingImageSource;
 }

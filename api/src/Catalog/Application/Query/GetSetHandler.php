@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Catalog\Application\Query;
 
 use App\Catalog\Application\Identifiers;
+use App\Catalog\Application\Port\PrintingImageRepository;
 use App\Catalog\Domain\Card;
 use App\Catalog\Domain\Port\CardRepository;
 use App\Catalog\Domain\Port\RarityRepository;
@@ -23,6 +24,7 @@ final readonly class GetSetHandler implements QueryHandler
         private SetRepository $sets,
         private CardRepository $cards,
         private RarityRepository $rarities,
+        private PrintingImageRepository $printingImages,
     ) {
     }
 
@@ -35,21 +37,23 @@ final readonly class GetSetHandler implements QueryHandler
             $rarities[$rarity->code->toString()] = $rarity;
         }
 
+        $imageKeys = $this->printingImages->imageKeysOfSet($set->id());
         $cards = $this->cards->ofSet($set->id());
         usort($cards, static fn (Card $a, Card $b): int => strnatcmp($a->number(), $b->number()));
 
         return new SetDetail(
             SetSummary::fromSet($set),
-            array_map(fn (Card $card): array => $this->cardView($card, $rarities), $cards),
+            array_map(fn (Card $card): array => $this->cardView($card, $rarities, $imageKeys), $cards),
         );
     }
 
     /**
      * @param array<string, Rarity> $rarities
+     * @param array<string, string> $imageKeys image key by printing id
      *
      * @return CardView
      */
-    private function cardView(Card $card, array $rarities): array
+    private function cardView(Card $card, array $rarities, array $imageKeys): array
     {
         $printings = $card->printings();
         $order = static fn (Printing $printing): array => [
@@ -65,16 +69,17 @@ final readonly class GetSetHandler implements QueryHandler
             'names' => $card->names()->toArray(),
             'attributes' => $card->attributes(),
             'imageKey' => $card->imageKey(),
-            'printings' => array_map(static fn (Printing $printing): array => self::printingView($printing, $rarities), $printings),
+            'printings' => array_map(static fn (Printing $printing): array => self::printingView($printing, $rarities, $imageKeys), $printings),
         ];
     }
 
     /**
      * @param array<string, Rarity> $rarities
+     * @param array<string, string> $imageKeys
      *
      * @return SetPrintingView
      */
-    private static function printingView(Printing $printing, array $rarities): array
+    private static function printingView(Printing $printing, array $rarities, array $imageKeys): array
     {
         $code = $printing->rarity()->toString();
         $rarity = $rarities[$code] ?? null;
@@ -89,6 +94,7 @@ final readonly class GetSetHandler implements QueryHandler
                 'quickHint' => $rarity?->quickHint,
             ],
             'finish' => $printing->finish()->value,
+            'imageKey' => $imageKeys[$printing->id()->toString()] ?? null,
         ];
     }
 }

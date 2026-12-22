@@ -23,9 +23,9 @@ const ETCHED_CARD: CatalogCard = {
   attributes: { family: 'creature', tags: ['r'] },
   imageUrl: '/api/catalog/images/magic/TST/123.jpg',
   printings: [
-    { id: id(1), rarity: RARE, finish: 'normal' },
-    { id: id(2), rarity: RARE, finish: 'foil' },
-    { id: id(3), rarity: RARE, finish: 'etched' },
+    { id: id(1), rarity: RARE, finish: 'normal', imageUrl: null },
+    { id: id(2), rarity: RARE, finish: 'foil', imageUrl: null },
+    { id: id(3), rarity: RARE, finish: 'etched', imageUrl: null },
   ],
 };
 

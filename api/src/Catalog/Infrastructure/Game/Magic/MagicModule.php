@@ -8,6 +8,7 @@ use App\Catalog\Domain\GameCode;
 use App\Catalog\Domain\Port\CatalogSource;
 use App\Catalog\Domain\Port\GameModule;
 use App\Catalog\Domain\Port\GameRules;
+use App\Catalog\Domain\Port\PrintingImageSource;
 
 final readonly class MagicModule implements GameModule
 {
@@ -35,5 +36,11 @@ final readonly class MagicModule implements GameModule
     public function source(): CatalogSource
     {
         return $this->source;
+    }
+
+    /** Scryfall already gives an image per printing, and a finish never changes the artwork. */
+    public function printingImages(): ?PrintingImageSource
+    {
+        return null;
     }
 }

@@ -54,7 +54,7 @@ services:
       additional_contexts:
         web: ./web
     restart: unless-stopped
-    command: ["php", "bin/console", "messenger:consume", "async", "scheduler_catalog", "scheduler_pricing", "scheduler_identity", "--time-limit=3600", "--memory-limit=256M"]
+    command: ["php", "-d", "memory_limit=512M", "bin/console", "messenger:consume", "async", "scheduler_catalog", "scheduler_pricing", "scheduler_identity", "--time-limit=3600", "--memory-limit=256M"]
     environment:
       <<: *app-environment
       RUN_MIGRATIONS: "0"

@@ -10,7 +10,8 @@ use Symfony\Contracts\HttpClient\HttpClientInterface;
 use Symfony\Contracts\HttpClient\ResponseInterface;
 
 /**
- * Keeps at least $minIntervalMicroseconds between two requests sent to the same host (respect of the sources).
+ * Keeps at least $minIntervalMicroseconds between two requests sent to the same host (respect of the sources);
+ * a host listed in $hostIntervalsMicroseconds (lowercase name => interval) waits its own interval instead.
  * It decorates the transport shared by every HTTP client of the app, so it sees absolute URLs and one
  * delay per host covers all of them (API and images).
  */
@@ -26,6 +27,8 @@ final class ThrottledHttpClient implements HttpClientInterface
         private readonly Clock $clock,
         private readonly Sleeper $sleeper,
         private readonly int $minIntervalMicroseconds = 100_000,
+        /** @var array<string, int> */
+        private readonly array $hostIntervalsMicroseconds = [],
     ) {
         $this->client = $client;
     }
@@ -36,9 +39,10 @@ final class ThrottledHttpClient implements HttpClientInterface
         $host = strtolower((string) parse_url($url, \PHP_URL_HOST));
         $now = (int) $this->clock->now()->format('Uu');
         $last = $this->lastRequestAt[$host] ?? null;
+        $interval = $this->hostIntervalsMicroseconds[$host] ?? $this->minIntervalMicroseconds;
 
-        if (null !== $last && $now - $last < $this->minIntervalMicroseconds) {
-            $wait = $this->minIntervalMicroseconds - ($now - $last);
+        if (null !== $last && $now - $last < $interval) {
+            $wait = $interval - ($now - $last);
             $this->sleeper->sleep($wait);
             $now += $wait;
         }

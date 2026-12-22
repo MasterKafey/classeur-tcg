@@ -25,7 +25,8 @@ framework:
         isolate_attributes: true
 
     # Respect of the sources: identified by a User-Agent without any e-mail address, at least 100 ms between two
-    # requests to the same host (ThrottledHttpClient decorates the shared transport, see services.yaml).
+    # requests to the same host, 1 s for Yugipedia (ThrottledHttpClient decorates the shared transport, see
+    # services.yaml).
     http_client:
         default_options:
             headers:
@@ -38,6 +39,13 @@ framework:
                     Accept: 'application/json'
             scryfall.client:
                 base_uri: 'https://api.scryfall.com/'
+                headers:
+                    User-Agent: 'Classeur/1.0 (+https://github.com/MasterKafey/classeur-tcg)'
+                    Accept: 'application/json'
+            # Images per printing of Yu-Gi-Oh! (MediaWiki API); a redirection is never followed.
+            yugipedia.client:
+                base_uri: 'https://yugipedia.com/'
+                max_redirects: 0
                 headers:
                     User-Agent: 'Classeur/1.0 (+https://github.com/MasterKafey/classeur-tcg)'
                     Accept: 'application/json'

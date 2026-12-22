@@ -12,11 +12,12 @@ use Symfony\Contracts\HttpClient\HttpClientInterface;
 /**
  * Downloads https:// images through the app HTTP client (User-Agent and per-host delay of the sources).
  * file:// is accepted only inside the fixtures directory, for the placeholder of the fixture source.
- * Whatever comes back must be a JPEG of reasonable size.
+ * Whatever comes back must be a JPEG (a PNG too for fetchAny) of reasonable size.
  */
 final readonly class HttpImageFetcher implements ImageFetcher
 {
     private const JPEG_MAGIC = "\xFF\xD8\xFF";
+    private const PNG_MAGIC = "\x89PNG\r\n\x1A\n";
     private const TIMEOUT_SECONDS = 30;
 
     public function __construct(
@@ -24,22 +25,15 @@ final readonly class HttpImageFetcher implements ImageFetcher
         private string $fixturesDirectory,
         /** @var positive-int */
         private int $maxBytes = 5_000_000,
+        /** @var positive-int cap of fetchAny: the originals of the printings are far heavier than card images */
+        private int $maxAnyBytes = 15_000_000,
     ) {
     }
 
+    #[\Override]
     public function fetch(string $url): string
     {
-        if (str_starts_with($url, 'https://')) {
-            $bytes = $this->download($url);
-        } elseif (str_starts_with($url, 'file://')) {
-            $bytes = $this->readFixture(substr($url, \strlen('file://')));
-        } else {
-            throw new ImageUnavailable('refused URL scheme');
-        }
-
-        if (\strlen($bytes) > $this->maxBytes) {
-            throw new ImageUnavailable('image too large');
-        }
+        $bytes = $this->read($url, $this->maxBytes);
         if (!str_starts_with($bytes, self::JPEG_MAGIC)) {
             throw new ImageUnavailable('not a JPEG');
         }
@@ -47,7 +41,37 @@ final readonly class HttpImageFetcher implements ImageFetcher
         return $bytes;
     }
 
-    private function download(string $url): string
+    #[\Override]
+    public function fetchAny(string $url): string
+    {
+        $bytes = $this->read($url, $this->maxAnyBytes);
+        if (!str_starts_with($bytes, self::JPEG_MAGIC) && !str_starts_with($bytes, self::PNG_MAGIC)) {
+            throw new ImageUnavailable('not a PNG or JPEG');
+        }
+
+        return $bytes;
+    }
+
+    /** @param positive-int $limit */
+    private function read(string $url, int $limit): string
+    {
+        if (str_starts_with($url, 'https://')) {
+            $bytes = $this->download($url, $limit);
+        } elseif (str_starts_with($url, 'file://')) {
+            $bytes = $this->readFixture(substr($url, \strlen('file://')), $limit);
+        } else {
+            throw new ImageUnavailable('refused URL scheme');
+        }
+
+        if (\strlen($bytes) > $limit) {
+            throw new ImageUnavailable('image too large');
+        }
+
+        return $bytes;
+    }
+
+    /** @param positive-int $limit */
+    private function download(string $url, int $limit): string
     {
         try {
             $response = $this->client->request('GET', $url, [
@@ -56,8 +80,8 @@ final readonly class HttpImageFetcher implements ImageFetcher
                 // A redirection could lead to a scheme or a host the URL check above never saw: it is a failure.
                 'max_redirects' => 0,
                 // Aborts the transfer as soon as it grows beyond the limit.
-                'on_progress' => function (int $downloaded): void {
-                    if ($downloaded > $this->maxBytes) {
+                'on_progress' => static function (int $downloaded) use ($limit): void {
+                    if ($downloaded > $limit) {
                         throw new ImageUnavailable('image too large');
                     }
                 },
@@ -69,7 +93,8 @@ final readonly class HttpImageFetcher implements ImageFetcher
         }
     }
 
-    private function readFixture(string $path): string
+    /** @param positive-int $limit */
+    private function readFixture(string $path, int $limit): string
     {
         $root = realpath($this->fixturesDirectory);
         $real = realpath($path);
@@ -77,7 +102,7 @@ final readonly class HttpImageFetcher implements ImageFetcher
             throw new ImageUnavailable('refused file');
         }
 
-        $bytes = file_get_contents($real, length: $this->maxBytes + 1);
+        $bytes = file_get_contents($real, length: $limit + 1);
         if (false === $bytes) {
             throw new ImageUnavailable('unreadable file');
         }

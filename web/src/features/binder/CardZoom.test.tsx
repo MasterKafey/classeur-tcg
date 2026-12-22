@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ME, mockApi, renderRoute, reply, type Handler } from '../../test-utils';
 import type { Holding } from '../../api/types';
 import { batch, batchId, BATCHES_URL, HOLDINGS_URL, undoUrl } from './quickEntryTestData';
-import { card, DETAIL, holding, printingId } from './testData';
+import { card, DETAIL, holding, printingId, RARITIES } from './testData';
 import { priceView } from '../pricing/priceTestData';
 
 afterEach(() => {
@@ -77,6 +77,24 @@ describe("Zoom d'une carte", () => {
     const { dialog } = await openTile(/Remote/);
 
     expect(within(dialog).queryByRole('img')).not.toBeInTheDocument();
+  });
+
+  it('shows the image of the selected printing, the card image when it has none', async () => {
+    const own = '/api/catalog/images/yugioh/DEMO1/001-SCR.jpg';
+    const base = card('001', { en: 'Sentinel', fr: 'Sentinelle' }, [RARITIES.C, RARITIES.SCR]);
+    const data = {
+      ...DETAIL,
+      cards: [{ ...base, printings: base.printings.map((p) => (p.rarity.code === 'SCR' ? { ...p, imageUrl: own } : p)) }],
+    };
+    mockZoom([], { [SET_URL]: reply.json(data) });
+    const { user, dialog } = await openTile(/Sentinelle/);
+
+    const cardImage = '/api/catalog/images/yugioh/DEMO1/001.jpg';
+    expect(within(dialog).getByRole('img', { name: 'Sentinelle' })).toHaveAttribute('src', cardImage);
+    await user.click(within(dialog).getByRole('button', { name: /Secret/, pressed: false }));
+    expect(within(dialog).getByRole('img', { name: 'Sentinelle' })).toHaveAttribute('src', own);
+    await user.click(within(dialog).getByRole('button', { name: /Commune/, pressed: false }));
+    expect(within(dialog).getByRole('img', { name: 'Sentinelle' })).toHaveAttribute('src', cardImage);
   });
 
   it('plus and minus adjust the selected language, minus disabled at zero', async () => {

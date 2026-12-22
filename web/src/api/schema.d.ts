@@ -185,7 +185,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** A card image (JPEG) */
+        /** A card or printing image (JPEG) */
         get: operations["get_api_catalog_image"];
         put?: never;
         post?: never;
@@ -1316,6 +1316,11 @@ export interface components {
                     };
                     /** @example normal */
                     finish: string;
+                    /**
+                     * @description The image of this printing; null until it is downloaded.
+                     * @example /api/catalog/images/yugioh/MAMO/001-EA.jpg
+                     */
+                    imageUrl: string | null;
                 }[];
             }[];
         };

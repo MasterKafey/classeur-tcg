@@ -8,12 +8,14 @@ use App\Catalog\Domain\GameCode;
 use App\Catalog\Domain\Port\CatalogSource;
 use App\Catalog\Domain\Port\GameModule;
 use App\Catalog\Domain\Port\GameRules;
+use App\Catalog\Domain\Port\PrintingImageSource;
 
 final readonly class YuGiOhModule implements GameModule
 {
     public function __construct(
         private YuGiOhRules $rules,
         private CatalogSource $source,
+        private PrintingImageSource $printingImages,
     ) {
     }
 
@@ -35,5 +37,10 @@ final readonly class YuGiOhModule implements GameModule
     public function source(): CatalogSource
     {
         return $this->source;
+    }
+
+    public function printingImages(): PrintingImageSource
+    {
+        return $this->printingImages;
     }
 }

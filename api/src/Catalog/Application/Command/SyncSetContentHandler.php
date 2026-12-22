@@ -123,6 +123,7 @@ final readonly class SyncSetContentHandler implements CommandHandler
         $set->markReady($this->clock->now());
         $this->sets->save($set);
         $this->bus->dispatchAsync(new DownloadSetImages($set->id()->toString()));
+        $this->bus->dispatchAsync(new DownloadPrintingImages($set->id()->toString()));
         $this->events->publish(new SetContentSynced($set->id()->toString(), $set->game()->toString(), $this->clock->now()));
     }
 
