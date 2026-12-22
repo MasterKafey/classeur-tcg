@@ -185,6 +185,7 @@ function Binder({ setId }: { setId: string }) {
       {set.isPending && !set.error && (
         <Loading label={t('app.loading')}>
           <Skeleton variant="line" width="40%" height={28} />
+          {/* Fallback game and count: the set is still loading, so neither its game nor its card count is known yet. */}
           <CardSkeletonGrid count={12} game="yugioh" />
         </Loading>
       )}

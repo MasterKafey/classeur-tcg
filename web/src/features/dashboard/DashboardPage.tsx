@@ -4,6 +4,7 @@ import { errorText } from '../../api/errors';
 import type { FollowedSet, SetProgress, SetValue } from '../../api/types';
 import { Loading } from '../../components/loading/Loading';
 import { Skeleton } from '../../components/loading/Skeleton';
+import { useDelayedFlag } from '../../components/loading/useDelayedFlag';
 import { formatCents } from '../../lib/money';
 import { ProgressRing } from '../binder/ProgressRing';
 import { SetStatusBadge } from '../catalog/SetStatusBadge';
@@ -24,6 +25,8 @@ interface SetCardProps {
 
 function SetCard({ set, progress, value, progressLoading }: SetCardProps) {
   const { t } = useTranslation();
+  // The room is reserved at once; the silhouette only appears after the anti-flash delay.
+  const showSkeleton = useDelayedFlag(!progress && progressLoading);
   return (
     <li className="dash-set card">
       <Link className="dash-set__link" to={`/extensions/${set.id}`}>
@@ -32,9 +35,11 @@ function SetCard({ set, progress, value, progressLoading }: SetCardProps) {
           <span className="set-row__name">{set.name}</span>
         </span>
         <SetStatusBadge status={set.status} />
-        {!progress && progressLoading && <div className="dash-set__body dash-set__reserve" data-testid="progress-reserve" aria-hidden="true">
-            <Skeleton variant="block" width="100%" height={92} />
-          </div>}
+        {!progress && progressLoading && (
+          <div className="dash-set__body dash-set__reserve" data-testid="progress-reserve" aria-hidden="true">
+            {showSkeleton && <Skeleton variant="block" width="100%" height={92} />}
+          </div>
+        )}
         {progress && (
           <div className="dash-set__body">
             <ProgressRing value={progress.ownedCards} total={progress.cardCount} />

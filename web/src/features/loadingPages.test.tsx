@@ -37,6 +37,18 @@ describe('silhouettes de chargement', () => {
     expect(screen.queryByText('Chargement…', { selector: 'p' })).not.toBeInTheDocument();
   });
 
+  it('tableau de bord : la silhouette de progression d’une carte attend 150 ms', async () => {
+    mockApi({
+      'GET /api/me': reply.json(ME),
+      'GET /api/collection/followed-sets': reply.json([{ id: 's1', code: 'DEMO1', name: 'Démo', status: 'ready' }]),
+      'GET /api/collection/progress': hang,
+    });
+    renderRoute('/');
+    const reserve = await screen.findByTestId('progress-reserve');
+    expect(reserve.querySelector('.skeleton')).toBeNull();
+    await waitFor(() => expect(reserve.querySelector('.skeleton')).not.toBeNull());
+  });
+
   it('classeur : grille de 12 cartes tant que l’extension charge', async () => {
     mockApi({ 'GET /api/me': reply.json(ME), [`GET /api/catalog/sets/${DETAIL.id}`]: hang });
     renderRoute(`/extensions/${DETAIL.id}`);
