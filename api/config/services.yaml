@@ -62,7 +62,12 @@ services:
     # One delay per host for every HTTP client of the app (respect of the sources).
     App\Shared\Infrastructure\Http\ThrottledHttpClient:
         decorates: http_client.transport
-        arguments: ['@.inner']
+        arguments:
+            $client: '@.inner'
+            # Yugipedia asks for at least one second between two requests (API and images).
+            $hostIntervalsMicroseconds:
+                yugipedia.com: 1000000
+                img.yugipedia.com: 1000000
     App\Shared\Infrastructure\Http\Sleeper: '@App\Shared\Infrastructure\Http\SystemSleeper'
 
     # Application services cannot carry framework attributes: the tagged contributors are wired here.
@@ -102,6 +107,7 @@ services:
     App\Catalog\Infrastructure\Game\YuGiOh\YuGiOhModule:
         arguments:
             $source: '@app.catalog.yugioh_source'
+            $printingImages: '@app.catalog.yugioh_printing_images'
         tags:
             - { name: app.game_module, priority: 20 }
     app.catalog.yugioh_source:
@@ -113,6 +119,17 @@ services:
             $client: '@ygoprodeck.client'
             $cache: '@cache.catalog_source'
     App\Catalog\Infrastructure\Game\YuGiOh\FixtureYuGiOhSource:
+        arguments:
+            $directory: '%kernel.project_dir%/fixtures/catalog/yugioh'
+    # Images per printing: Yugipedia with "ygoprodeck", a fixture with "fixture", see YuGiOhPrintingImageSourceSelector.
+    app.catalog.yugioh_printing_images:
+        class: App\Catalog\Domain\Port\PrintingImageSource
+        factory: ['@App\Catalog\Infrastructure\Game\YuGiOh\YuGiOhPrintingImageSourceSelector', 'select']
+        arguments: ['%env(CATALOG_SOURCE)%']
+    App\Catalog\Infrastructure\Game\YuGiOh\YugipediaPrintingImageSource:
+        arguments:
+            $client: '@yugipedia.client'
+    App\Catalog\Infrastructure\Game\YuGiOh\FixturePrintingImageSource:
         arguments:
             $directory: '%kernel.project_dir%/fixtures/catalog/yugioh'
 

@@ -56,4 +56,20 @@ final class ThrottledHttpClientTest extends TestCase
 
         self::assertSame([100_000], $this->sleeper->sleeps);
     }
+
+    public function test_a_host_can_have_its_own_longer_interval(): void
+    {
+        $inner = new MockHttpClient(static fn (): MockResponse => new MockResponse('{}'));
+        $client = new ThrottledHttpClient($inner, $this->clock, $this->sleeper, 100_000, ['yugipedia.com' => 1_000_000, 'img.yugipedia.com' => 1_000_000]);
+
+        $client->request('GET', 'https://yugipedia.com/api.php?action=query');
+        $this->clock->advance('+300 milliseconds');
+        $client->request('GET', 'https://YUGIPEDIA.com/api.php?action=query');
+        $client->request('GET', 'https://img.yugipedia.com/thumb/a.png');
+        $client->request('GET', 'https://img.yugipedia.com/thumb/b.png');
+        $client->request('GET', 'https://db.ygoprodeck.com/api/v7/cardsets.php');
+        $client->request('GET', 'https://db.ygoprodeck.com/api/v7/cardsets.php');
+
+        self::assertSame([700_000, 1_000_000, 100_000], $this->sleeper->sleeps);
+    }
 }
