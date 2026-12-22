@@ -2,10 +2,10 @@ import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { SetDetail } from '../../api/types';
 import { Loading } from '../../components/loading/Loading';
+import { SetProgress } from '../../components/loading/SetProgress';
 import { Skeleton } from '../../components/loading/Skeleton';
 import { formatCents, formatDay } from '../../lib/money';
 import { formatReleaseDate } from '../catalog/format';
-import { SetStatusBadge } from '../catalog/SetStatusBadge';
 import type { BinderSummary, RarityCount } from './binderFilters';
 import { ProgressRing } from './ProgressRing';
 import { RarityBars } from './RarityBars';
@@ -44,7 +44,7 @@ export function BinderHeader({
         {actions && <div className="binder-head__actions">{actions}</div>}
       </div>
       <div className="set-head__meta">
-        <SetStatusBadge status={set.status} />
+        <SetProgress status={set.status} variant={set.status === 'ready' || set.status === 'listed' ? 'compact' : 'full'} />
         {released && <span className="note">{t('catalog.released', { date: released })}</span>}
         <span className="note">{t('catalog.cardCount', { count: set.cards.length })}</span>
       </div>

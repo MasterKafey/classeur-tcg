@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useParams } from 'react-router-dom';
+import { BusyButton } from '../../components/BusyButton';
 import { Loading } from '../../components/loading/Loading';
 import { TableSkeleton } from '../../components/loading/Skeleton';
 import { errorText } from '../../api/errors';
@@ -17,12 +18,16 @@ function PrintingRow({
   printing,
   products,
   busy,
+  fixing,
+  removing,
   onFix,
   onRemove,
 }: {
   printing: PricingPrinting;
   products: ExpansionProduct[] | undefined;
   busy: boolean;
+  fixing: boolean;
+  removing: boolean;
   onFix: (productId: number) => void;
   onRemove: () => void;
 }) {
@@ -57,18 +62,19 @@ function PrintingRow({
                 </option>
               ))}
             </select>
-            <button
+            <BusyButton
               className="btn"
               type="button"
+              busy={fixing}
               disabled={busy || selected === ''}
               onClick={() => onFix(Number(selected))}
             >
               {t('admin.pricing.fix')}
-            </button>
+            </BusyButton>
             {mapping && (
-              <button className="btn ghost" type="button" disabled={busy} onClick={onRemove}>
+              <BusyButton className="btn ghost" type="button" busy={removing} disabled={busy} onClick={onRemove}>
                 {t('admin.pricing.remove')}
-              </button>
+              </BusyButton>
             )}
           </div>
         ) : null}
@@ -147,9 +153,10 @@ export function AdminSetPricingPage() {
                   <span>{t('admin.pricing.originLabel', { origin: t(`admin.pricing.origin.${link.origin}`) })}</span>
                 </p>
                 {link.origin === 'manual' && (
-                  <button
+                  <BusyButton
                     className="btn ghost"
                     type="button"
+                    busy={actions.unlink.isPending}
                     disabled={busy}
                     onClick={() => {
                       start();
@@ -157,7 +164,7 @@ export function AdminSetPricingPage() {
                     }}
                   >
                     {t('admin.pricing.backToAuto')}
-                  </button>
+                  </BusyButton>
                 )}
               </>
             ) : (
@@ -187,9 +194,10 @@ export function AdminSetPricingPage() {
                         <td>{c.productCount}</td>
                         <td>{c.sampleNames.join(', ')}</td>
                         <td>
-                          <button
+                          <BusyButton
                             className="btn"
                             type="button"
+                            busy={actions.link.isPending && actions.link.variables === c.expansionId}
                             disabled={busy}
                             onClick={() => {
                               start();
@@ -197,7 +205,7 @@ export function AdminSetPricingPage() {
                             }}
                           >
                             {t('admin.pricing.link')}
-                          </button>
+                          </BusyButton>
                         </td>
                       </tr>
                     ))}
@@ -216,9 +224,9 @@ export function AdminSetPricingPage() {
                   onChange={(e) => setFreeId(e.target.value)}
                 />
               </label>
-              <button className="btn ghost" type="submit" disabled={busy || freeId === ''}>
+              <BusyButton className="btn ghost" type="submit" busy={actions.link.isPending} disabled={busy || freeId === ''}>
                 {t('admin.pricing.linkFree')}
-              </button>
+              </BusyButton>
             </form>
           </section>
 
@@ -246,6 +254,8 @@ export function AdminSetPricingPage() {
                         printing={p}
                         products={link ? products.data : undefined}
                         busy={busy}
+                        fixing={actions.fix.isPending && actions.fix.variables.printingId === p.printingId}
+                        removing={actions.remove.isPending && actions.remove.variables === p.printingId}
                         onFix={(productId) => {
                           start();
                           actions.fix.mutate({ printingId: p.printingId, productId });

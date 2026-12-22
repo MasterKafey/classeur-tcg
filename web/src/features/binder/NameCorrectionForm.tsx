@@ -1,5 +1,6 @@
 import { useId, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
+import { BusyButton } from '../../components/BusyButton';
 import { errorText } from '../../api/errors';
 import { CARD_LANGUAGES, type CardLanguage, type CatalogCard } from '../../api/types';
 import { useMyNameCorrections, useProposeName } from './useNameCorrections';
@@ -89,9 +90,9 @@ export function NameCorrectionForm({ card, language }: NameCorrectionFormProps) 
             </p>
           )}
           <div className="row-actions">
-            <button type="submit" className="btn primary" disabled={propose.isPending}>
+            <BusyButton type="submit" className="btn primary" busy={propose.isPending}>
               {t('correction.send')}
-            </button>
+            </BusyButton>
             <button
               type="button"
               className="btn ghost"

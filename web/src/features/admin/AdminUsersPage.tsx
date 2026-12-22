@@ -50,12 +50,14 @@ export function AdminUsersPage() {
             <ConfirmButton
               onConfirm={() => change.mutate({ id: user.id, action: 'admin', value: !isAdmin })}
               disabled={change.isPending}
+              busy={change.isPending && change.variables.id === user.id && change.variables.action === 'admin'}
             >
               {isAdmin ? t('admin.revoke') : t('admin.grant')}
             </ConfirmButton>
             <ConfirmButton
               onConfirm={() => change.mutate({ id: user.id, action: 'blocked', value: user.status !== 'blocked' })}
               disabled={change.isPending}
+              busy={change.isPending && change.variables.id === user.id && change.variables.action === 'blocked'}
             >
               {user.status === 'blocked' ? t('admin.unblock') : t('admin.block')}
             </ConfirmButton>

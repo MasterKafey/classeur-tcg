@@ -1,5 +1,6 @@
 import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
+import { BusyButton } from '../../components/BusyButton';
 import { errorText } from '../../api/errors';
 import type { BatchView } from '../../api/types';
 import { rarityClass } from './binderFilters';
@@ -23,7 +24,7 @@ function formatTime(iso: string): string {
 export function BatchHistory() {
   const { t } = useTranslation();
   const batches = useBatches();
-  const { undoBatch, pending } = useUndoBatch();
+  const { undoBatch, pending, pendingId } = useUndoBatch();
   const titleId = useId();
 
   return (
@@ -38,7 +39,12 @@ export function BatchHistory() {
       {batches.data && batches.data.length > 0 && (
         <ul className="qe-history__list" aria-labelledby={titleId}>
           {batches.data.map((batch) => (
-            <BatchRow key={batch.id} batch={batch} disabled={pending} onUndo={() => void undoBatch(batch)} />
+            <BatchRow
+              key={batch.id}
+              batch={batch}
+              disabled={pending}
+              busy={pendingId === batch.id}
+              onUndo={() => void undoBatch(batch)} />
           ))}
         </ul>
       )}
@@ -46,7 +52,17 @@ export function BatchHistory() {
   );
 }
 
-function BatchRow({ batch, disabled, onUndo }: { batch: BatchView; disabled: boolean; onUndo(): void }) {
+function BatchRow({
+  batch,
+  disabled,
+  busy,
+  onUndo,
+}: {
+  batch: BatchView;
+  disabled: boolean;
+  busy: boolean;
+  onUndo(): void;
+}) {
   const { t } = useTranslation();
   const undone = batch.undoneAt !== null;
   // Ni une annulation ni une reprise de l'ancien site ne s'annulent (le serveur répond 409 batch_not_undoable).
@@ -84,9 +100,9 @@ function BatchRow({ batch, disabled, onUndo }: { batch: BatchView; disabled: boo
       </div>
       {undone && <span className="badge qe-batch__state">{t('history.undone')}</span>}
       {undoable && (
-        <button type="button" className="btn ghost qe-batch__undo" disabled={disabled} onClick={onUndo}>
+        <BusyButton type="button" className="btn ghost qe-batch__undo" busy={busy} disabled={disabled} onClick={onUndo}>
           {t('collection.undo')}
-        </button>
+        </BusyButton>
       )}
     </li>
   );

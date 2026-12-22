@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useSearchParams } from 'react-router-dom';
+import { BusyButton } from '../../components/BusyButton';
 import { Loading } from '../../components/loading/Loading';
 import { TableSkeleton } from '../../components/loading/Skeleton';
 import { errorText } from '../../api/errors';
@@ -14,11 +15,15 @@ const dateFormat = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'short' });
 function SetRow({
   set,
   busy,
+  syncing,
+  toggling,
   onSync,
   onToggle,
 }: {
   set: AdminSet;
   busy: boolean;
+  syncing: boolean;
+  toggling: boolean;
   onSync: () => void;
   onToggle: () => void;
 }) {
@@ -39,12 +44,12 @@ function SetRow({
       <td>{set.syncError && <span className="form-err">{set.syncError}</span>}</td>
       <td>
         <div className="row-actions">
-          <button className="btn ghost" type="button" disabled={busy} onClick={onSync}>
+          <BusyButton className="btn ghost" type="button" busy={syncing} disabled={busy} onClick={onSync}>
             {t('admin.catalog.resync')}
-          </button>
-          <button className="btn ghost" type="button" disabled={busy} onClick={onToggle}>
+          </BusyButton>
+          <BusyButton className="btn ghost" type="button" busy={toggling} disabled={busy} onClick={onToggle}>
             {set.enabledByAdmin ? t('admin.catalog.disable') : t('admin.catalog.enable')}
-          </button>
+          </BusyButton>
           <Link className="btn ghost" to={`/admin/catalogue/${set.id}`}>
             {t('admin.catalog.pricing')}
           </Link>
@@ -98,9 +103,10 @@ export function AdminCatalogPage() {
         </label>
       )}
       <div className="row-actions">
-        <button
+        <BusyButton
           className="btn"
           type="button"
+          busy={actions.syncGame.isPending}
           disabled={busy || game === undefined}
           onClick={() => {
             start();
@@ -108,10 +114,11 @@ export function AdminCatalogPage() {
           }}
         >
           {t('admin.catalog.syncGame')}
-        </button>
-        <button
+        </BusyButton>
+        <BusyButton
           className="btn ghost"
           type="button"
+          busy={actions.refreshPrices.isPending}
           disabled={busy || game === undefined}
           onClick={() => {
             start();
@@ -119,7 +126,7 @@ export function AdminCatalogPage() {
           }}
         >
           {t('admin.catalog.refreshPrices')}
-        </button>
+        </BusyButton>
       </div>
       {queued && (
         <p className="note" role="status">
@@ -166,6 +173,8 @@ export function AdminCatalogPage() {
                       key={set.id}
                       set={set}
                       busy={busy}
+                      syncing={actions.syncSet.isPending && actions.syncSet.variables === set.id}
+                      toggling={actions.setEnabled.isPending && actions.setEnabled.variables.id === set.id}
                       onSync={() => {
                         start();
                         actions.syncSet.mutate(set.id, queue);
