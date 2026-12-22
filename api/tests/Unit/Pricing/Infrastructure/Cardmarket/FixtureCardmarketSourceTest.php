@@ -55,6 +55,6 @@ final class FixtureCardmarketSourceTest extends TestCase
     {
         $this->expectException(PriceSourceUnavailable::class);
 
-        $this->source->priceGuide('magic', 1);
+        $this->source->priceGuide('lorcana', 2);
     }
 }

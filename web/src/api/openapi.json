@@ -3258,7 +3258,8 @@
                                                         "type": "string",
                                                         "enum": [
                                                             "normal",
-                                                            "foil"
+                                                            "foil",
+                                                            "etched"
                                                         ]
                                                     },
                                                     "mapping": {
@@ -3830,6 +3831,7 @@
                                 "rarityCode",
                                 "rarityShortLabel",
                                 "quantity",
+                                "finish",
                                 "cardNames"
                             ],
                             "properties": {
@@ -3856,6 +3858,14 @@
                                 "quantity": {
                                     "type": "integer",
                                     "example": 1
+                                },
+                                "finish": {
+                                    "type": "string",
+                                    "enum": [
+                                        "normal",
+                                        "foil",
+                                        "etched"
+                                    ]
                                 },
                                 "cardNames": {
                                     "type": "object",
@@ -3885,6 +3895,8 @@
                                         "unknown_number",
                                         "unknown_rarity",
                                         "rarity_not_in_card",
+                                        "unknown_finish",
+                                        "finish_not_in_card",
                                         "invalid_quantity"
                                     ]
                                 }

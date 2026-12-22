@@ -9,6 +9,7 @@ import { formatCents } from '../../lib/money';
 import { PricePanel } from '../pricing/PricePanel';
 import type { PriceView } from '../pricing/usePrices';
 import { cardName, isApiImage, type Printing } from './binderFilters';
+import { cardImageSize } from './cardImage';
 import { NameCorrectionForm } from './NameCorrectionForm';
 import { RarityChip } from './RarityChip';
 import { newClientRequestId, useCollectionMutations, useUndoBatch } from './useCollectionMutations';
@@ -62,6 +63,7 @@ export function CardZoom({ card, game, setId, holdings, prices = {}, language, c
   const english = card.names.en;
   const type = typeLine(t, game, card.attributes);
   const image = isApiImage(card.imageUrl);
+  const size = cardImageSize(game);
 
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
@@ -87,7 +89,7 @@ export function CardZoom({ card, game, setId, holdings, prices = {}, language, c
       <div className="zoom__body">
         <div className="zoom__visual">
           {image ? (
-            <img className="zoom__image" src={card.imageUrl ?? undefined} alt={name} width={421} height={614} />
+            <img className="zoom__image" src={card.imageUrl ?? undefined} alt={name} width={size.width} height={size.height} />
           ) : (
             <div className="zoom__image" aria-hidden="true" />
           )}
@@ -157,7 +159,8 @@ function VersionRow({ printing, setId, language, holdings, reference, selected, 
   const toast = useToast();
   const { adjust } = useCollectionMutations();
   const { undoBatch } = useUndoBatch();
-  const rarity = printing.rarity.shortLabel;
+  const finish = printing.finish === 'normal' ? '' : ` · ${t(`catalog.finish.${printing.finish}`, { defaultValue: printing.finish })}`;
+  const rarity = `${printing.rarity.shortLabel}${finish}`;
   const quantityIn = (code: CardLanguage) => holdings.find((holding) => holding.language === code)?.quantity ?? 0;
   const current = quantityIn(language);
   const owned = CARD_LANGUAGES.map((code) => ({ code, quantity: quantityIn(code) })).filter((entry) => entry.quantity > 0);
@@ -183,7 +186,7 @@ function VersionRow({ printing, setId, language, holdings, reference, selected, 
   return (
     <li className="zoom__version">
       <button type="button" className="zoom__pick" aria-pressed={selected} onClick={onSelect}>
-        <RarityChip rarity={printing.rarity} />
+        <RarityChip rarity={printing.rarity} finish={printing.finish} />
         <span className="zoom__owned">
           {owned.length === 0
             ? t('zoom.none')

@@ -36,7 +36,7 @@ final class CollectionCatalogFixture
     }
 
     /**
-     * @return array{printingId: string, cardId: string, number: string, rarityCode: string, rarityShortLabel: string, quantity: int, cardNames: array<string, string>}
+     * @return array{printingId: string, cardId: string, number: string, rarityCode: string, rarityShortLabel: string, quantity: int, finish: string, cardNames: array<string, string>}
      */
     public static function line(string $printingId, string $cardId, string $number, string $rarityCode, int $quantity): array
     {
@@ -47,6 +47,7 @@ final class CollectionCatalogFixture
             'rarityCode' => $rarityCode,
             'rarityShortLabel' => $rarityCode,
             'quantity' => $quantity,
+            'finish' => 'normal',
             'cardNames' => ['en' => 'Card '.$number],
         ];
     }

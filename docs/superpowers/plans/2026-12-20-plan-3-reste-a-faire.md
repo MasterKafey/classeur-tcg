@@ -3,8 +3,8 @@
 Relevés pendant les relectures du plan 3 (collection) et volontairement reportés. Chaque plan concerné les reprend.
 
 ## Avant le plan 5 (Magic)
-- La limite de 200 morceaux et les séparateurs de la saisie rapide sont des règles Yu-Gi-Oh : `ParseQuickEntryHandler` compte les morceaux avec les séparateurs Yu-Gi-Oh. Les passer derrière `GameRules` avant d'ajouter un deuxième jeu.
-- Infection doit couvrir aussi `src/Catalog/Infrastructure/Game` (l'analyseur de saisie rapide et les règles de jeu y vivent).
+- ✅ Fait au plan 6 : la limite de 200 morceaux et les séparateurs de la saisie rapide sont des règles Yu-Gi-Oh : `ParseQuickEntryHandler` compte les morceaux avec les séparateurs Yu-Gi-Oh. Les passer derrière `GameRules` avant d'ajouter un deuxième jeu.
+- ✅ Fait au plan 6 : Infection doit couvrir aussi `src/Catalog/Infrastructure/Game` (l'analyseur de saisie rapide et les règles de jeu y vivent).
 
 ## Qualité / UX
 - Notification « Annuler » inaccessible au clavier depuis une boîte de dialogue ouverte (le focus reste piégé dans la boîte).

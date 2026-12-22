@@ -264,6 +264,20 @@ describe('Ajout rapide', () => {
     ]);
   });
 
+  it('syntax reminder of a game without rarity hints still shows the copies and finish examples', async () => {
+    const plain = { code: 'COMMON', label: 'Commune', shortLabel: 'Commune', prestige: false, quickHint: null };
+    mockQuickEntry({}, { ...DETAIL, game: 'magic', cards: [card('045', { en: 'Odd' }, [plain])] });
+    const { dialog } = await openDialog();
+
+    const syntax = within(dialog).getByRole('list', { name: 'Syntaxe' });
+    const examples = within(syntax).getAllByRole('listitem').map((item) => item.textContent);
+    expect(examples).toEqual([
+      '045 1 Commune',
+      '045*3 3 exemplaires',
+      '045 f en foil (f), gravée (e)',
+    ]);
+  });
+
   it('Escape closes the dialog and gives focus back to the button', async () => {
     mockQuickEntry();
     const { user, field } = await openDialog();

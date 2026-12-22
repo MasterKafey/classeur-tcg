@@ -48,6 +48,9 @@ interface GameRules
     /** Rarity of a card for which the source gives none. */
     public function defaultRarity(): RarityCode;
 
+    /** PCRE pattern of the separators between the pieces of a quick-entry text, in the game's syntax. */
+    public function quickEntrySeparators(): string;
+
     /** Reads quick-entry text against the cards of one set, in the game's syntax. */
     public function parseQuickEntry(string $text, QuickEntrySet $set): QuickEntryParse;
 

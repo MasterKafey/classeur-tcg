@@ -156,6 +156,11 @@ final class YuGiOhRules implements GameRules
         return RarityCode::fromString('C');
     }
 
+    public function quickEntrySeparators(): string
+    {
+        return YuGiOhQuickEntryParser::SEPARATORS;
+    }
+
     public function parseQuickEntry(string $text, QuickEntrySet $set): QuickEntryParse
     {
         return new YuGiOhQuickEntryParser()->parse($text, $set);

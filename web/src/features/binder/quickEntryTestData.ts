@@ -19,6 +19,7 @@ export function line(number: string, rarity: Rarity, quantity = 1): Line {
     rarityCode: rarity.code,
     rarityShortLabel: rarity.shortLabel,
     quantity,
+    finish: 'normal',
     cardNames: card?.names ?? { en: number },
   };
 }

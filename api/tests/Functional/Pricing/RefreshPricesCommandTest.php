@@ -31,7 +31,8 @@ final class RefreshPricesCommandTest extends KernelTestCase
         self::assertSame(0, $tester->execute(['game' => 'yugioh']));
 
         self::assertStringContainsString('Cotes de yugioh mises à jour', $tester->getDisplay());
-        self::assertTrue(self::getContainer()->get(MarketProductRepository::class)->exists('yugioh', 990001));
+        // No followed set here: the product list is not loaded (AdminPricingControllerTest covers the loading).
+        self::assertFalse(self::getContainer()->get(MarketProductRepository::class)->exists('yugioh', 990001));
     }
 
     public function test_a_game_without_pricing_exits_1(): void
@@ -42,13 +43,17 @@ final class RefreshPricesCommandTest extends KernelTestCase
         self::assertStringContainsString('nope', $tester->getDisplay());
     }
 
-    public function test_the_container_schedule_refreshes_yugioh_and_the_worker_handles_it(): void
+    public function test_the_container_schedule_refreshes_every_game_and_the_worker_handles_it(): void
     {
         $recurring = array_values(self::getContainer()->get(PricingSchedule::class)->getSchedule()->getRecurringMessages());
-        self::assertCount(1, $recurring);
-        $messages = iterator_to_array($recurring[0]->getProvider()->getMessages(new MessageContext('pricing', 'id', $recurring[0]->getTrigger(), new \DateTimeImmutable())), false);
+        self::assertCount(2, $recurring);
+        $messages = [];
+        foreach ($recurring as $one) {
+            $messages[] = iterator_to_array($one->getProvider()->getMessages(new MessageContext('pricing', 'id', $one->getTrigger(), new \DateTimeImmutable())), false)[0];
+        }
         // The transport is %app.async_command_transport%: "sync" in tests, "async" elsewhere.
-        self::assertEquals([new RedispatchMessage(new RefreshPrices('yugioh'), 'sync')], $messages);
+        $expected = [new RedispatchMessage(new RefreshPrices('yugioh'), 'sync'), new RedispatchMessage(new RefreshPrices('magic'), 'sync')];
+        self::assertEqualsCanonicalizing($expected, $messages);
 
         // What the worker does with a message of scheduler_pricing: no bus stamp, so the routable bus picks the default bus.
         $envelope = self::getContainer()->get('messenger.routable_message_bus')->dispatch(new Envelope($messages[0]));

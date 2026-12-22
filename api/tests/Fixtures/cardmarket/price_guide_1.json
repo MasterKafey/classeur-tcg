@@ -1,0 +1,14 @@
+{
+    "version": 1,
+    "createdAt": "2026-12-20T02:43:49+0100",
+    "priceGuides": [
+        {"idProduct": 1990001, "idCategory": 1, "avg": 0.17, "low": 0.07, "trend": 0.15, "avg1": 0.15, "avg7": 0.16, "avg30": 0.17, "avg-foil": 1.2, "low-foil": 0.55, "trend-foil": 1.1, "avg1-foil": 1.1, "avg7-foil": 1.15, "avg30-foil": 1.2},
+        {"idProduct": 1990002, "idCategory": 1, "avg": 0.27, "low": 0.12, "trend": 0.25, "avg1": 0.25, "avg7": 0.26, "avg30": 0.27, "avg-foil": 1.6, "low-foil": 0.75, "trend-foil": 1.5, "avg1-foil": 1.5, "avg7-foil": 1.55, "avg30-foil": 1.6},
+        {"idProduct": 1990003, "idCategory": 1, "avg": 0.37, "low": 0.17, "trend": 0.35, "avg1": 0.35, "avg7": 0.36, "avg30": 0.37, "avg-foil": 2.0, "low-foil": 0.95, "trend-foil": 1.9, "avg1-foil": 1.9, "avg7-foil": 1.95, "avg30-foil": 2.0},
+        {"idProduct": 1990004, "idCategory": 1, "avg": 0.47, "low": 0.23, "trend": 0.45, "avg1": 0.45, "avg7": 0.46, "avg30": 0.47, "avg-foil": 2.4, "low-foil": 1.15, "trend-foil": 2.3, "avg1-foil": 2.3, "avg7-foil": 2.35, "avg30-foil": 2.4},
+        {"idProduct": 1990005, "idCategory": 1, "avg": 0.57, "low": 0.28, "trend": 0.55, "avg1": 0.55, "avg7": 0.56, "avg30": 0.57, "avg-foil": 2.8, "low-foil": 1.35, "trend-foil": 2.7, "avg1-foil": 2.7, "avg7-foil": 2.75, "avg30-foil": 2.8},
+        {"idProduct": 1990006, "idCategory": 1, "avg": 0.67, "low": 0.33, "trend": 0.65, "avg1": 0.65, "avg7": 0.66, "avg30": 0.67, "avg-foil": 3.2, "low-foil": 1.55, "trend-foil": 3.1, "avg1-foil": 3.1, "avg7-foil": 3.15, "avg30-foil": 3.2},
+        {"idProduct": 1990007, "idCategory": 1, "avg": 0.77, "low": 0.38, "trend": 0.75, "avg1": 0.75, "avg7": 0.76, "avg30": 0.77, "avg-foil": 3.6, "low-foil": 1.75, "trend-foil": 3.5, "avg1-foil": 3.5, "avg7-foil": 3.55, "avg30-foil": 3.6},
+        {"idProduct": 1990008, "idCategory": 1, "avg": 0.87, "low": 0.42, "trend": 0.85, "avg1": 0.85, "avg7": 0.86, "avg30": 0.87, "avg-foil": 4.0, "low-foil": 1.95, "trend-foil": 3.9, "avg1-foil": 3.9, "avg7-foil": 3.95, "avg30-foil": 4.0}
+    ]
+}

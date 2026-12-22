@@ -1,0 +1,10 @@
+[
+    {"id": "dmg1-1", "number": "1", "names": {"en": "Ember Squire", "fr": "Écuyer de braise"}, "type_line": "Creature — Human Soldier", "colors": ["R"], "rarity": "common", "finishes": ["nonfoil", "foil"], "cardmarket_id": 1990001},
+    {"id": "dmg1-2", "number": "2", "names": {"en": "Tidal Scholar", "fr": "Érudite des marées"}, "type_line": "Creature — Merfolk Wizard", "colors": ["U"], "rarity": "uncommon", "finishes": ["nonfoil", "foil"], "cardmarket_id": 1990002},
+    {"id": "dmg1-3", "number": "3", "names": {"en": "Verdant Surge", "fr": "Poussée verdoyante"}, "type_line": "Instant", "colors": ["G"], "rarity": "rare", "finishes": ["foil"], "cardmarket_id": 1990003},
+    {"id": "dmg1-4", "number": "4", "names": {"en": "Oathkeeper of Dusk", "fr": "Gardien du serment du crépuscule"}, "type_line": "Legendary Creature — Vampire Knight", "colors": ["B"], "rarity": "mythic", "finishes": ["nonfoil", "foil", "etched"], "cardmarket_id": 1990004},
+    {"id": "dmg1-5a", "number": "5a", "names": {"en": "Wayside Shrine", "fr": "Sanctuaire du chemin"}, "type_line": "Artifact", "colors": [], "rarity": "common", "finishes": ["nonfoil"], "cardmarket_id": 1990005},
+    {"id": "dmg1-5b", "number": "5b", "names": {"en": "Wayside Altar", "fr": "Autel du chemin"}, "type_line": "Artifact", "colors": [], "rarity": "common", "finishes": ["nonfoil"], "cardmarket_id": 1990006},
+    {"id": "dmg1-7s", "number": "7★", "names": {"en": "Gilded Trinket", "fr": "Colifichet doré"}, "type_line": "Enchantment", "colors": ["W"], "rarity": "rare", "finishes": ["nonfoil"], "cardmarket_id": 1990007},
+    {"id": "dmg1-8", "number": "8", "names": {"en": "Day Side // Night Side", "fr": "Côté jour // Côté nuit"}, "type_line": "Creature — Human Werewolf // Creature — Werewolf", "colors": ["G"], "rarity": "uncommon", "finishes": ["nonfoil", "foil"], "cardmarket_id": 1990008}
+]

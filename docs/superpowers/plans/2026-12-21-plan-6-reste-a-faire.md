@@ -1,0 +1,31 @@
+# Plan 6 — points reportés aux plans suivants
+
+Relevés pendant les relectures du plan 6 (Magic, deuxième jeu) et volontairement reportés.
+
+## À vérifier en CI
+- Infection mute désormais `src/Catalog/Infrastructure/Game` (analyseur de saisie rapide et règles des jeux). Le score (MSI) n'a pas pu être mesuré en local (délais dépassés) : à contrôler au premier envoi en CI, et à compléter par des tests si les seuils ne sont pas tenus.
+- Le parcours e2e Magic (`web/e2e/magic.spec.ts`) n'a jamais tourné en local, par prudence pour la base de développement : il s'exécute pour la première fois en CI.
+
+## Saisie rapide
+- La limite de morceaux est vérifiée après la recherche de l'extension (sans conséquence, mais l'ordre pourrait être inversé).
+- Le test des séparateurs de saisie ne vérifie qu'à moitié le comportement (il constate surtout l'absence d'exception).
+- La recherche d'une carte par son numéro (`numberMatching`) n'a pas de test unitaire direct.
+- Quand une finition est refusée, le morceau signalé est le numéro de la carte plutôt que la saisie complète.
+- Cas limite de lecture de la quantité : `2 x 3` est lu comme la carte 2 en quantité 3 (la grammaire canonique est `numéro [finition] [*quantité]`).
+- L'historique des saisies (BatchHistory) n'affiche pas la finition : une saisie normale et une foil de la même carte se lisent pareil.
+
+## Catalogue et images
+- Collision possible, très improbable, du hachage sur 32 bits servant aux noms de fichiers d'images des numéros spéciaux.
+- Le texte d'un commentaire de code sur l'image de remplacement est à reformuler.
+- Le repli sur la ligne de type d'une carte à deux faces n'est pas testé.
+- La source de démonstration appelle une méthode statique de la source Scryfall (couplage à défaire).
+- Un test d'ordre des clés est fragile.
+
+## Cotes
+- Migration de la colonne d'identifiant Cardmarket : code répétitif généré, à alléger.
+
+## Administration
+- Le paramètre d'adresse `?game=` de l'écran d'administration « Catalogue » n'est pas validé par rapport aux jeux connus.
+- Un `aria-label` est posé sur un simple `span`.
+- L'initialisation par `?game=` n'a pas de test.
+- `encodeURIComponent` est répété à plusieurs endroits.

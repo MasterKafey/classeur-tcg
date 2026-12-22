@@ -2,7 +2,33 @@
     "$schema": "vendor/infection/infection/resources/schema.json",
     "source": {
         "directories": ["src"],
-        "excludes": ["Kernel.php", "Infrastructure", "Presentation"]
+        "excludes": [
+            "Kernel.php",
+            "Presentation",
+            "Catalog/Infrastructure/Game/Magic/FixtureMagicSource.php",
+            "Catalog/Infrastructure/Game/Magic/ScryfallSource.php",
+            "Catalog/Infrastructure/Game/YuGiOh/FixtureYuGiOhSource.php",
+            "Catalog/Infrastructure/Game/YuGiOh/YgoProDeckSource.php",
+            "Catalog/Infrastructure/Http",
+            "Catalog/Infrastructure/Logging",
+            "Catalog/Infrastructure/Persistence",
+            "Catalog/Infrastructure/Scheduler",
+            "Catalog/Infrastructure/Storage",
+            "Collection/Infrastructure/Persistence",
+            "Identity/Infrastructure/Mailer",
+            "Identity/Infrastructure/Persistence",
+            "Identity/Infrastructure/Security",
+            "LegacyImport/Infrastructure/Dbal",
+            "Pricing/Infrastructure/Cardmarket",
+            "Pricing/Infrastructure/Game",
+            "Pricing/Infrastructure/Logging",
+            "Pricing/Infrastructure/Persistence",
+            "Pricing/Infrastructure/Scheduler",
+            "Shared/Infrastructure/Http",
+            "Shared/Infrastructure/Messenger",
+            "Shared/Infrastructure/Persistence",
+            "Shared/Infrastructure/SystemClock.php"
+        ]
     },
     "logs": {
         "text": "var/infection/infection.log"

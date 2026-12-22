@@ -8,4 +8,5 @@ enum Finish: string
 {
     case Normal = 'normal';
     case Foil = 'foil';
+    case Etched = 'etched';
 }

@@ -41,10 +41,10 @@ use App\Shared\Domain\Clock;
 final readonly class SyncSetContentHandler implements CommandHandler
 {
     /**
-     * The bounds of catalog_card.number, with the characters of an image file name. A card outside them is logged
-     * and skipped, the rest of the set goes on (a number longer than an image file name is kept, without image).
+     * The bounds of catalog_card.number: letters, digits, symbols and dagger of any game's collector numbers (123a,
+     * 7★, CLB-662). A card outside them is logged and skipped, the rest of the set goes on.
      */
-    private const STORABLE_NUMBER = '/\A[A-Za-z0-9-]{1,16}\z/';
+    private const STORABLE_NUMBER = '/\A[\p{L}\p{N}\p{S}†-]{1,16}\z/u';
 
     public function __construct(
         private GameRegistry $games,
@@ -214,10 +214,11 @@ final readonly class SyncSetContentHandler implements CommandHandler
             $source = $entry['source'];
             $card = $existing[$number] ?? null;
             if (null === $card) {
-                $card = Card::create(CardId::generate(), $set->id(), $number, $entry['names'], $source->attributes, $source->sourceCardId);
+                $card = Card::create(CardId::generate(), $set->id(), $number, $entry['names'], $source->attributes, $source->sourceCardId, $source->cardmarketId);
             } else {
                 $card->rename($entry['names']);
                 $card->changeAttributes($source->attributes);
+                $card->refreshCardmarketId($source->cardmarketId);
             }
 
             foreach ($entry['printings'] as [$rarity, $finish]) {

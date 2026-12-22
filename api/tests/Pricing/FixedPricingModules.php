@@ -6,6 +6,7 @@ namespace App\Tests\Pricing;
 
 use App\Pricing\Application\Port\PricingModule;
 use App\Pricing\Application\Port\PricingModules;
+use App\Pricing\Domain\Matching\ExactMatcher;
 use App\Pricing\Domain\Matching\MappingStrategy;
 use App\Pricing\Domain\Matching\NameAndOrderMatcher;
 
@@ -38,6 +39,29 @@ final readonly class FixedPricingModules implements PricingModules
             public function mappingStrategy(): MappingStrategy
             {
                 return new NameAndOrderMatcher();
+            }
+        });
+    }
+
+    /**
+     * A Magic-like module (Cardmarket game 1, exact matching on the Cardmarket product id), without the infrastructure class.
+     */
+    public static function magic(): self
+    {
+        return new self(new class implements PricingModule {
+            public function code(): string
+            {
+                return 'magic';
+            }
+
+            public function cardmarketGameId(): int
+            {
+                return 1;
+            }
+
+            public function mappingStrategy(): MappingStrategy
+            {
+                return new ExactMatcher();
             }
         });
     }

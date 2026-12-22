@@ -152,7 +152,7 @@ function Binder({ setId }: { setId: string }) {
   }
 
   return (
-    <div className="binder">
+    <div className="binder" data-game={data?.game}>
       <p className="note">
         <Link to="/extensions">{t('catalog.back')}</Link>
       </p>
@@ -209,6 +209,7 @@ function Binder({ setId }: { setId: string }) {
                 language={language}
                 onOpen={(item, index) => setZoom({ item, index })}
                 holdingsKnown={holdingsKnown}
+                game={data.game}
               />
             </>
           )}

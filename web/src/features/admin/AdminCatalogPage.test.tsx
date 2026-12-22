@@ -17,6 +17,11 @@ const SET = {
   contentSyncedAt: '2026-12-20T10:00:00+00:00',
   syncError: 'source_unavailable',
 };
+const GAMES = 'GET /api/catalog/games';
+const GAME_LIST = [
+  { code: 'yugioh', name: 'Yu-Gi-Oh!' },
+  { code: 'magic', name: 'Magic' },
+];
 const LIST = 'GET /api/admin/catalog/games/yugioh/sets';
 const ENABLED = 'POST /api/admin/catalog/sets/set-1/enabled';
 const SET_SYNC = 'POST /api/admin/catalog/sets/set-1/sync';
@@ -29,7 +34,7 @@ function listUrls(api: ReturnType<typeof mockApi>) {
 
 describe('Administration du catalogue', () => {
   it("affiche les extensions avec leur état et l'erreur", async () => {
-    mockApi({ 'GET /api/me': reply.json(ADMIN), [LIST]: reply.json([SET]) });
+    mockApi({ 'GET /api/me': reply.json(ADMIN), [GAMES]: reply.json(GAME_LIST), [LIST]: reply.json([SET]) });
     renderRoute('/admin/catalogue');
 
     const row = (await screen.findByText('Mystic Armory')).closest('tr') as HTMLElement;
@@ -41,13 +46,13 @@ describe('Administration du catalogue', () => {
   });
 
   it("affiche l'état vide", async () => {
-    mockApi({ 'GET /api/me': reply.json(ADMIN), [LIST]: reply.json([]) });
+    mockApi({ 'GET /api/me': reply.json(ADMIN), [GAMES]: reply.json(GAME_LIST), [LIST]: reply.json([]) });
     renderRoute('/admin/catalogue');
     expect(await screen.findByText('Aucune extension.')).toBeInTheDocument();
   });
 
   it("ne cherche qu'à partir de 2 caractères, après le délai", async () => {
-    const api = mockApi({ 'GET /api/me': reply.json(ADMIN), [LIST]: reply.json([SET]) });
+    const api = mockApi({ 'GET /api/me': reply.json(ADMIN), [GAMES]: reply.json(GAME_LIST), [LIST]: reply.json([SET]) });
     renderRoute('/admin/catalogue');
     const user = userEvent.setup();
     await screen.findByText('Mystic Armory');
@@ -62,7 +67,7 @@ describe('Administration du catalogue', () => {
   });
 
   it('« Activer » envoie {enabled: true}', async () => {
-    const api = mockApi({ 'GET /api/me': reply.json(ADMIN), [LIST]: reply.json([SET]), [ENABLED]: reply.empty() });
+    const api = mockApi({ 'GET /api/me': reply.json(ADMIN), [GAMES]: reply.json(GAME_LIST), [LIST]: reply.json([SET]), [ENABLED]: reply.empty() });
     renderRoute('/admin/catalogue');
     const user = userEvent.setup();
     await user.click(await screen.findByRole('button', { name: 'Activer' }));
@@ -73,7 +78,7 @@ describe('Administration du catalogue', () => {
 
   it('« Désactiver » envoie {enabled: false}', async () => {
     const api = mockApi({
-      'GET /api/me': reply.json(ADMIN),
+      'GET /api/me': reply.json(ADMIN), [GAMES]: reply.json(GAME_LIST),
       [LIST]: reply.json([{ ...SET, enabledByAdmin: true }]),
       [ENABLED]: reply.empty(),
     });
@@ -85,7 +90,7 @@ describe('Administration du catalogue', () => {
 
   it('« Resynchroniser » met l\'extension en file', async () => {
     const api = mockApi({
-      'GET /api/me': reply.json(ADMIN),
+      'GET /api/me': reply.json(ADMIN), [GAMES]: reply.json(GAME_LIST),
       [LIST]: reply.json([SET]),
       [SET_SYNC]: reply.empty(202),
     });
@@ -98,7 +103,7 @@ describe('Administration du catalogue', () => {
 
   it('les boutons du haut visent le jeu yugioh', async () => {
     const api = mockApi({
-      'GET /api/me': reply.json(ADMIN),
+      'GET /api/me': reply.json(ADMIN), [GAMES]: reply.json(GAME_LIST),
       [LIST]: reply.json([SET]),
       [GAME_SYNC]: reply.empty(202),
       [REFRESH]: reply.empty(202),
@@ -110,5 +115,25 @@ describe('Administration du catalogue', () => {
     await user.click(screen.getByRole('button', { name: 'Rafraîchir les cotes du jeu' }));
     await waitFor(() => expect(api.called(REFRESH)).toHaveLength(1));
     expect(await screen.findByText('Mise en file')).toHaveAttribute('role', 'status');
+  });
+
+  it("change de jeu avec le sélecteur et le garde dans l'adresse", async () => {
+    const api = mockApi({
+      'GET /api/me': reply.json(ADMIN),
+      [GAMES]: reply.json(GAME_LIST),
+      [LIST]: reply.json([SET]),
+      'GET /api/admin/catalog/games/magic/sets': reply.json([]),
+      'POST /api/admin/catalog/games/magic/sync': reply.empty(),
+    });
+    const { router } = renderRoute('/admin/catalogue');
+    const user = userEvent.setup();
+    await screen.findByText('Mystic Armory');
+
+    await user.selectOptions(screen.getByLabelText('Jeu'), 'magic');
+    await waitFor(() => expect(api.called('GET /api/admin/catalog/games/magic/sets')).toHaveLength(1));
+    expect(router.state.location.search).toBe('?game=magic');
+
+    await user.click(screen.getByRole('button', { name: /Resynchroniser la liste/ }));
+    await waitFor(() => expect(api.called('POST /api/admin/catalog/games/magic/sync')).toHaveLength(1));
   });
 });

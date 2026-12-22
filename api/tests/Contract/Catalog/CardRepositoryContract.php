@@ -39,7 +39,7 @@ trait CardRepositoryContract
     {
     }
 
-    private function newCard(SetId $setId, string $number = '001'): Card
+    private function newCard(SetId $setId, string $number = '001', ?int $cardmarketId = null): Card
     {
         return Card::create(
             CardId::generate(),
@@ -48,6 +48,7 @@ trait CardRepositoryContract
             LocalizedNames::fromArray(['en' => 'Dark Magician', 'fr' => 'Magicien Sombre']),
             ['family' => 'monster', 'tags' => ['spellcaster']],
             '46986414',
+            $cardmarketId,
         );
     }
 
@@ -91,6 +92,35 @@ trait CardRepositoryContract
         self::assertTrue($printing->id()->equals($loaded->printings()[0]->id()));
         self::assertTrue($card->id()->equals($loaded->printings()[0]->cardId()));
         self::assertSame(['SR/normal'], $this->printingKeys($loaded->printings()));
+    }
+
+    public function test_the_cardmarket_id_round_trips_and_is_in_the_printing_details(): void
+    {
+        $repository = $this->cardRepository();
+        $game = GameCode::fromString('yugioh');
+        $set = Set::list(SetId::generate(), $game, 'CMK', 'Cardmarket Set', null, 2, 'ref', new \DateTimeImmutable('2026-01-01 00:00:00+00:00'));
+        $this->seedSet($set);
+        $this->seedRarities($game, [new Rarity($game, RarityCode::fromString('SR'), 'Super Rare', 'Super', 30, false, '^super$', 'super rare', 'super')]);
+        $with = $this->newCard($set->id(), '001', 12345);
+        $withPrinting = $with->addPrinting(RarityCode::fromString('SR'), Finish::Normal);
+        $without = $this->newCard($set->id(), '002');
+        $withoutPrinting = $without->addPrinting(RarityCode::fromString('SR'), Finish::Normal);
+        $repository->save($with);
+        $repository->save($without);
+        $this->forgetLoadedCards();
+        self::assertNotNull($withPrinting);
+        self::assertNotNull($withoutPrinting);
+
+        $loaded = $repository->ofSet($set->id());
+        self::assertSame([12345, null], array_map(static fn (Card $card): ?int => $card->cardmarketId(), $loaded));
+
+        $loaded[0]->refreshCardmarketId(999);
+        $repository->save($loaded[0]);
+        $this->forgetLoadedCards();
+        self::assertSame(999, $repository->ofSet($set->id())[0]->cardmarketId());
+
+        $details = $repository->printingDetails([$withPrinting->id(), $withoutPrinting->id()]);
+        self::assertSame([999, null], array_map(static fn ($detail): ?int => $detail->cardmarketId, $details));
     }
 
     public function test_validated_names_round_trip(): void

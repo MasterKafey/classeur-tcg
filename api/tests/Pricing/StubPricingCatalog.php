@@ -36,13 +36,25 @@ final class StubPricingCatalog implements QueryBus
         return $this;
     }
 
-    public function addPrinting(string $setId, string $printingId, string $cardId, ?string $englishName, string $rarityCode = 'C', int $raritySortOrder = 10, string $finish = 'normal', string $game = 'yugioh', string $number = '001'): self
+    public function addPrinting(string $setId, string $printingId, string $cardId, ?string $englishName, string $rarityCode = 'C', int $raritySortOrder = 10, string $finish = 'normal', string $game = 'yugioh', string $number = '001', ?int $cardmarketId = null): self
     {
         $names = ['fr' => 'Nom FR'];
         if (null !== $englishName) {
             $names['en'] = $englishName;
         }
-        $this->printings[$setId][] = new PrintingView($printingId, $cardId, $setId, $game, 'SET', 'Set', $number, $names, $rarityCode, $rarityCode, $rarityCode, $finish, $raritySortOrder);
+        $this->printings[$setId][] = new PrintingView($printingId, $cardId, $setId, $game, 'SET', 'Set', $number, $names, $rarityCode, $rarityCode, $rarityCode, $finish, $raritySortOrder, $cardmarketId);
+
+        return $this;
+    }
+
+    public function changeCardmarketId(string $printingId, ?int $cardmarketId): self
+    {
+        foreach ($this->printings as $setId => $printings) {
+            $this->printings[$setId] = array_map(
+                static fn (PrintingView $view): PrintingView => $view->printingId !== $printingId ? $view : new PrintingView($view->printingId, $view->cardId, $view->setId, $view->game, $view->setCode, $view->setName, $view->number, $view->cardNames, $view->rarityCode, $view->rarityLabel, $view->rarityShortLabel, $view->finish, $view->raritySortOrder, $cardmarketId),
+                $printings,
+            );
+        }
 
         return $this;
     }

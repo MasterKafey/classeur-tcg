@@ -18,6 +18,7 @@ final readonly class PrintingToMatch
         public string $rarityCode,
         public int $raritySortOrder,
         public string $finish,
+        public ?int $cardmarketId = null,
     ) {
         $this->printingId = strtolower($printingId);
     }

@@ -10,12 +10,13 @@ use App\Catalog\Application\Port\CatalogLogger;
 use App\Catalog\Application\Port\GameRegistry;
 use App\Catalog\Application\Port\ImageFetcher;
 use App\Catalog\Application\Port\ImageStorage;
+use App\Catalog\Domain\ImageFileName;
 use App\Catalog\Domain\Port\CardRepository;
 use App\Catalog\Domain\Port\SetRepository;
 use App\Shared\Application\CommandHandler;
 
 /**
- * Downloads the image of every card of a set that has none stored yet, into "<game>/<CODE>/<number>.jpg".
+ * Downloads the image of every card of a set that has none stored yet, into "<game>/<CODE>/<file name>.jpg".
  * A failed image is logged and the others go on. Nothing retries it right away: RefreshTrackedSets queues this job
  * again every day for each followed ready set that still has a card without image (which also covers a job lost
  * or ended in the failed transport, e.g. when the storage throws).
@@ -23,7 +24,6 @@ use App\Shared\Application\CommandHandler;
 final readonly class DownloadSetImagesHandler implements CommandHandler
 {
     private const SET_CODE = '/\A[A-Z0-9-]{1,12}\z/';
-    private const FILE_NAME = '/\A[A-Za-z0-9-]{1,10}\z/';
 
     public function __construct(
         private GameRegistry $games,
@@ -48,12 +48,7 @@ final readonly class DownloadSetImagesHandler implements CommandHandler
         $directory = $set->game()->toString().'/'.$set->code().'/';
 
         foreach ($this->cards->ofSet($set->id()) as $card) {
-            if (1 !== preg_match(self::FILE_NAME, $card->number())) {
-                $this->logger->warning('Catalog card number unfit for an image file name', ['set' => $setId, 'number' => $card->number()]);
-                continue;
-            }
-
-            $key = $directory.$card->number().'.jpg';
+            $key = $directory.ImageFileName::forNumber($card->number()).'.jpg';
             if (!$this->storage->exists($key)) {
                 try {
                     $this->storage->put($key, $this->fetcher->fetch($source->imageUrl($card->sourceCardId())));

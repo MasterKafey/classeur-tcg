@@ -33,7 +33,7 @@ final class GetPrintingsHandlerTest extends TestCase
         $cards = new InMemoryCardRepository($sets, $rarities);
         $set = Set::list(SetId::generate(), $game, 'MAMO', 'Magnificent Mavens', null, 1, 'ref', new \DateTimeImmutable('2026-01-01 00:00:00+00:00'));
         $sets->save($set);
-        $card = Card::create(CardId::generate(), $set->id(), '034', LocalizedNames::fromArray(['en' => 'Dark Magician', 'fr' => 'Magicien Sombre']), [], '1');
+        $card = Card::create(CardId::generate(), $set->id(), '034', LocalizedNames::fromArray(['en' => 'Dark Magician', 'fr' => 'Magicien Sombre']), [], '1', 8765);
         $printing = $card->addPrinting(RarityCode::fromString('SCR'), Finish::Foil);
         self::assertNotNull($printing);
         $cards->save($card);
@@ -55,6 +55,7 @@ final class GetPrintingsHandlerTest extends TestCase
             'Secrète',
             'foil',
             60,
+            8765,
         )], $views);
         self::assertSame([], $handler(new GetPrintings([])));
     }

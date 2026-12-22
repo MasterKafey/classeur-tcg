@@ -23,6 +23,7 @@ final readonly class PrintingDetails
         public string $rarityShortLabel,
         public Finish $finish,
         public int $raritySortOrder,
+        public ?int $cardmarketId = null,
     ) {
     }
 }

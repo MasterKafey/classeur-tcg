@@ -8,6 +8,7 @@ import { useToast } from '../../components/toast';
 import { useGuarded } from '../../hooks/useGuarded';
 import { cardName, rarityClass, type Rarity } from './binderFilters';
 import { BatchHistory } from './BatchHistory';
+import { FinishLabel } from './RarityChip';
 import { newClientRequestId, useCollectionMutations, useUndoBatch } from './useCollectionMutations';
 import { useQuickEntryPreview } from './useQuickEntryPreview';
 
@@ -147,6 +148,12 @@ export function QuickEntryDialog({ set, rarities, defaultLanguage, onClose }: Qu
                     title={cardName({ names: line.cardNames, number: line.number }, defaultLanguage)}
                   >
                     {t('quickEntry.line', { number: line.number, rarity: line.rarityShortLabel, quantity: line.quantity })}
+                    {line.finish !== 'normal' && (
+                      <>
+                        {' · '}
+                        <FinishLabel finish={line.finish} />
+                      </>
+                    )}
                   </span>
                 </li>
               ))}
@@ -182,7 +189,8 @@ export function QuickEntryDialog({ set, rarities, defaultLanguage, onClose }: Qu
 /**
  * Rappel de syntaxe, construit à partir de la première carte et des raretés de l'extension. Les modèles de syntaxe
  * sont des textes du jeu (`games.<jeu>.quickEntrySyntax`) et chaque rareté montre son `quickHint`, jamais son code :
- * aucune règle de jeu dans l'interface. Une rareté sans indication n'est pas listée.
+ * aucune règle de jeu dans l'interface. Un jeu peut aussi définir un exemple de finition (`finish` et `finishCaption`),
+ * affiché même sans indication de rareté. Une rareté sans indication n'est pas listée.
  */
 function SyntaxReminder({ set, rarities }: { set: SetDetail; rarities: Rarity[] }) {
   const { t, i18n } = useTranslation();
@@ -199,6 +207,9 @@ function SyntaxReminder({ set, rarities }: { set: SetDetail; rarities: Rarity[] 
     const rarest = hinted.at(-1);
     if (rarest) {
       examples.push({ code: t(`${syntax}.sameCard`, { hint: rarest.quickHint }), text: t('quickEntry.syntax.sameCard') });
+    }
+    if (i18n.exists(`${syntax}.finish`)) {
+      examples.push({ code: t(`${syntax}.finish`, { number: first.number }), text: t(`${syntax}.finishCaption`) });
     }
   }
   for (const rarity of hinted) {

@@ -5,9 +5,9 @@ Site de gestion de collections de cartes multi-TCG : catalogue d'extensions et d
 ## Fonctionnalités
 
 - **Comptes** : inscription avec confirmation par e-mail, connexion, mot de passe oublié, page de compte (profil, mot de passe, export et suppression des données), administration des comptes.
-- **Catalogue Yu-Gi-Oh!** : recherche d'extensions par code ou par nom, suivi d'une extension, dont le contenu (cartes, versions, raretés, images) est alors chargé en tâche de fond.
+- **Catalogue multi-jeux** : Yu-Gi-Oh! et Magic: The Gathering. Recherche d'extensions par code ou par nom (un onglet par jeu), suivi d'une extension, dont le contenu (cartes, versions, raretés, images) est alors chargé en tâche de fond.
 - **Classeur d'une extension** : la grille de toutes ses cartes, atténuées tant qu'elles manquent, avec un badge de quantité et les effets de rareté. Des barres de progression par rareté. Des filtres (possédées, manquantes, doubles, rareté, famille), le regroupement par carte ou par version, le tri et une recherche tolérante (`FR034`, `MAMO-FR034`, `34` ou un bout de nom trouvent la même carte).
-- **Ajout rapide** : on dicte ses cartes en une ligne (`001*2+002`), avec un aperçu immédiat de ce qui sera ajouté ; une saisie qui contient une erreur n'ajoute rien et montre les morceaux refusés. Le zoom d'une carte propose aussi des boutons +/− par version et par langue.
+- **Ajout rapide** : on dicte ses cartes en une ligne (`001*2+002` pour Yu-Gi-Oh!, `1 + 1 f*2 + 4 e` pour Magic : `f` foil, `e` gravée), avec un aperçu immédiat de ce qui sera ajouté ; une saisie qui contient une erreur n'ajoute rien et montre les morceaux refusés. Le zoom d'une carte propose aussi des boutons +/− par version et par langue.
 - **Historique et annulation** : chaque saisie forme un lot, qu'on annule d'un clic depuis la notification ou l'historique. Les quantités ne sont jamais écrasées : tout passe par des mouvements, et une même saisie envoyée deux fois n'est appliquée qu'une fois.
 - **Tableau de bord** : la page d'accueil montre la progression de chaque extension suivie (cartes possédées, exemplaires, doubles).
 
@@ -77,24 +77,35 @@ Les propositions viennent des utilisateurs : depuis le zoom d'une carte du class
 
 Le catalogue (extensions, cartes, versions, images) est commun à tous les utilisateurs. La liste des extensions est synchronisée automatiquement ; le contenu d'une extension n'est chargé, en tâche de fond, que si quelqu'un la suit (page « Mes extensions », `/extensions`) ou si un administrateur l'active.
 
-Les sources sont choisies par les variables `CATALOG_SOURCE` (catalogue) et `PRICE_SOURCE` (cotes), transmises par `compose.yaml` aux services `php` et `worker` :
+### Jeux
+
+Le catalogue gère deux jeux, chacun dans son module (voir l'[ADR 0003](docs/adr/0003-modules-de-jeu-et-perimetre-de-synchronisation.md)) :
+
+| Jeu | Code | Source du catalogue | Particularités |
+| --- | --- | --- | --- |
+| Yu-Gi-Oh! | `yugioh` | YGOPRODeck | Une version par rareté. |
+| Magic: The Gathering | `magic` | Scryfall | Une version par finition (normale, foil, gravée) ; cartes à deux faces et numéros comme `5a` ou `7★` ; cotes Cardmarket reliées par l'identifiant Cardmarket de Scryfall (correspondance exacte). |
+
+Les sources sont choisies par les variables `CATALOG_SOURCE` (Yu-Gi-Oh!), `MAGIC_CATALOG_SOURCE` (Magic) et `PRICE_SOURCE` (cotes), transmises par `compose.yaml` aux services `php` et `worker` :
 
 | Variable | Valeur | Source |
 | --- | --- | --- |
 | `CATALOG_SOURCE` | `ygoprodeck` (défaut) | API publique de YGOPRODeck |
 | `CATALOG_SOURCE` | `fixture` | Jeu synthétique `api/fixtures/catalog/yugioh/` : `DEMO1` (12 cartes) et `DEMO2` (6 cartes), noms inventés, image placeholder. Pour la CI e2e et les démos, sans aucun appel réseau. |
+| `MAGIC_CATALOG_SOURCE` | `scryfall` (défaut) | API publique de Scryfall |
+| `MAGIC_CATALOG_SOURCE` | `fixture` | Jeu synthétique `api/fixtures/catalog/magic/` : l'extension `DMG1` (8 cartes, dont une à deux faces et des finitions foil et gravée), noms inventés. Pour la CI e2e et les démos, sans aucun appel réseau. |
 | `PRICE_SOURCE` | `cardmarket` (défaut) | Fichiers publics de Cardmarket (liste des produits et guide des prix, mis à jour une fois par jour) |
 | `PRICE_SOURCE` | `fixture` | Fichiers Cardmarket synthétiques `api/tests/Fixtures/cardmarket/`, alignés sur les noms de `DEMO1`/`DEMO2`. Pour la CI e2e et les démos, sans aucun appel réseau. |
 
 ```bash
-CATALOG_SOURCE=fixture PRICE_SOURCE=fixture docker compose up -d --wait php worker   # bascule sur les jeux synthétiques
+CATALOG_SOURCE=fixture MAGIC_CATALOG_SOURCE=fixture PRICE_SOURCE=fixture docker compose up -d --wait php worker   # bascule sur les jeux synthétiques
 docker compose up -d --wait php worker                                               # retour aux sources par défaut
 ```
 
 Synchronisation à la main :
 
 ```bash
-docker compose exec php bin/console app:catalog:sync-sets yugioh        # liste des extensions d'un jeu (immédiat)
+docker compose exec php bin/console app:catalog:sync-sets yugioh        # liste des extensions d'un jeu (`magic` pour Magic ; immédiat)
 docker compose exec php bin/console app:catalog:sync-set yugioh MAMO    # met en file le contenu d'une extension
 ```
 
@@ -184,7 +195,7 @@ npx playwright test
 
 Les tests de bout en bout vident le pool des limiteurs (`cache.rate_limiter`) avant de démarrer et utilisent une adresse unique par exécution ; ils lisent les liens des e-mails dans l'API de Mailpit.
 
-Les parcours du catalogue (suivre `DEMO1`, attendre « Prête », voir ses 12 cartes) et de la collection (ajout rapide `001*2+002` sur `DEMO1`, annulation, tableau de bord à 0 %) exigent une pile démarrée avec `CATALOG_SOURCE=fixture` : le `globalSetup` lance alors `app:catalog:sync-sets yugioh`. Le parcours des cotes (`app:pricing:refresh yugioh`, valeur au tableau de bord, panneau « Cote » du zoom) exige en plus `PRICE_SOURCE=fixture` : `CATALOG_SOURCE=fixture PRICE_SOURCE=fixture docker compose up -d --wait`. Avec les sources par défaut, ces parcours sont ignorés et rien n'est demandé à YGOPRODeck ni à Cardmarket ; en CI, une source autre que `fixture` fait échouer l'exécution. En local, les lancer uniquement avec la pile en mode fixture : ils écrivent dans la base de dev. Ils y laissent les comptes `e2e-…@exemple.fr` (à supprimer à la main au besoin), leurs possessions et les extensions `DEMO1`/`DEMO2`. En fin de parcours, même en cas d'échec, le compte ne suit plus `DEMO1` : sinon, revenu à la source YGOPRODeck, `RefreshTrackedSets` la remettrait en file chaque jour pour rien.
+Les parcours du catalogue (suivre `DEMO1`, attendre « Prête », voir ses 12 cartes) et de la collection (ajout rapide `001*2+002` sur `DEMO1`, annulation, tableau de bord à 0 %) exigent une pile démarrée avec `CATALOG_SOURCE=fixture` : le `globalSetup` lance alors `app:catalog:sync-sets yugioh`. Le parcours des cotes (`app:pricing:refresh yugioh`, valeur au tableau de bord, panneau « Cote » du zoom) exige en plus `PRICE_SOURCE=fixture` : `CATALOG_SOURCE=fixture PRICE_SOURCE=fixture docker compose up -d --wait`. Le parcours Magic (suivre `DMG1`, ajout rapide `1 + 1 f*2 + 3 + 4 e`, classeur par finition, valeur après `app:pricing:refresh magic`) exige `MAGIC_CATALOG_SOURCE=fixture` en plus des deux autres ; le `globalSetup` lance alors `app:catalog:sync-sets magic`. Avec les sources par défaut, ces parcours sont ignorés et rien n'est demandé à YGOPRODeck ni à Cardmarket ; en CI, une source autre que `fixture` fait échouer l'exécution. En local, les lancer uniquement avec la pile en mode fixture : ils écrivent dans la base de dev. Ils y laissent les comptes `e2e-…@exemple.fr` (à supprimer à la main au besoin), leurs possessions et les extensions `DEMO1`/`DEMO2`. En fin de parcours, même en cas d'échec, le compte ne suit plus `DEMO1` : sinon, revenu à la source YGOPRODeck, `RefreshTrackedSets` la remettrait en file chaque jour pour rien.
 
 ## Types de l'API
 

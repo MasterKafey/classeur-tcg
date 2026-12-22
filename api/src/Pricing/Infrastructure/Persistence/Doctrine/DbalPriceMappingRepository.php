@@ -74,10 +74,10 @@ final class DbalPriceMappingRepository implements PriceMappingRepository
     {
         $this->connection()->transactional(function () use ($setId, $mappings): void {
             $this->connection()->executeStatement(
-                'DELETE FROM pricing_mapping WHERE set_id = CAST(:set AS uuid) AND origin = :origin',
-                ['set' => strtolower($setId), 'origin' => MappingOrigin::Heuristic->value],
+                'DELETE FROM pricing_mapping WHERE set_id = CAST(:set AS uuid) AND origin IN (:heuristic, :exact)',
+                ['set' => strtolower($setId), 'heuristic' => MappingOrigin::Heuristic->value, 'exact' => MappingOrigin::Exact->value],
             );
-            // A manual or exact mapping of the same printing wins: the computed one is skipped.
+            // A manual mapping of the same printing wins: the computed one is skipped.
             $this->insertInBatches(
                 'pricing_mapping',
                 ['printing_id', 'set_id', 'game', 'product_id', 'variant', 'origin', 'mapped_at'],

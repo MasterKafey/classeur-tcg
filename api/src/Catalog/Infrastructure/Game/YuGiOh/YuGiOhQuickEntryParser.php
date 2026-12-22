@@ -17,7 +17,8 @@ use App\Catalog\Domain\RarityCode;
  */
 final class YuGiOhQuickEntryParser
 {
-    private const SEPARATORS = '/[+\n,;]/u';
+    /** Separators of the pieces. */
+    public const SEPARATORS = '/[+\n,;]/u';
     /** Deck numbers with a letter (A01, Y12): only when the set has that number. */
     private const LETTER_NUMBER = '/^([a-zA-Z]\d{2,3})\s*(.*)$/su';
     private const NUMBER = '/^(\d{3})\s*(.*)$/su';

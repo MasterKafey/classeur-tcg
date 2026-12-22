@@ -5,7 +5,7 @@
 
 ## Contexte
 
-Le catalogue (jeux, extensions, cartes, versions) est commun à tous les comptes et alimenté automatiquement par des sources externes (YGOPRODeck pour Yu-Gi-Oh!). Le projet vise plusieurs jeux à terme : il faut que l'ajout d'un jeu soit local, et que la synchronisation reste respectueuse des sources, qui sont des services publics gratuits.
+Le catalogue (jeux, extensions, cartes, versions) est commun à tous les comptes et alimenté automatiquement par des sources externes (YGOPRODeck pour Yu-Gi-Oh!, Scryfall pour Magic). Le projet vise plusieurs jeux à terme : il faut que l'ajout d'un jeu soit local, et que la synchronisation reste respectueuse des sources, qui sont des services publics gratuits.
 
 ## Décision
 
@@ -20,6 +20,17 @@ Chaque jeu est un module `src/Catalog/Infrastructure/Game/<Jeu>/` qui implément
 Les modules sont découverts par le tag de service `app.game_module` et exposés par `GameRegistry` (port d'`Application`, implémenté par `TaggedGameRegistry`). Le `Domain` et l'`Application` du catalogue ne connaissent que les ports : **ajouter un jeu ne modifie ni l'un ni l'autre**, et aucun `if ($game === 'yugioh')` n'apparaît hors du module du jeu. Deptrac vérifie la direction des dépendances ; la règle « pas de test sur le code de jeu » est une règle de revue.
 
 Une rareté que la source mentionne mais que le module ne connaît pas n'est jamais rejetée : elle devient une rareté générée `X-<slug>` (ordre 900, non prestigieuse).
+
+### Magic : la source Scryfall
+
+Le module `Magic` lit l'[API publique de Scryfall](https://scryfall.com/docs/api), choisie par `MAGIC_CATALOG_SOURCE` (`scryfall` par défaut, `fixture` pour la CI et les démos). Une version est une finition d'une impression (normale, foil, gravée) ; l'identifiant Cardmarket que Scryfall fournit relie directement la version à son produit Cardmarket (correspondance exacte, sans heuristique).
+
+Scryfall demande de respecter son étiquette, que le client applique :
+
+- un `User-Agent` et un `Accept` explicites sur chaque requête ;
+- au moins 100 ms entre deux requêtes (le client partagé est limité par hôte) ;
+- aucune adresse e-mail dans le `User-Agent` ;
+- les images sont téléchargées une seule fois depuis `cards.scryfall.io`, puis servies par notre API, sans jamais être commitées.
 
 ### Périmètre de la synchronisation (décidé par l'auteur)
 

@@ -240,6 +240,16 @@ final class RefreshPricesHandlerTest extends TestCase
         self::assertSame(['p-a1', 'p-a2', 'p-a3'], array_keys($this->prices->latestFor(['p-a1', 'p-a2', 'p-a3', 'p-b1', 'p-b2', 'p-u1'])));
     }
 
+    public function test_the_product_list_is_not_loaded_when_no_set_is_targeted(): void
+    {
+        $this->refresh(new RefreshPrices(self::GAME, ['unknown-set']));
+
+        self::assertSame(0, $this->source->productListCalls);
+        self::assertSame(0, $this->source->priceGuideCalls);
+        self::assertFalse($this->products->exists(self::GAME, 11));
+        self::assertNull($this->state->productsLoadedAt(self::GAME));
+    }
+
     public function test_a_game_without_pricing_module_is_ignored_with_a_log_line(): void
     {
         $this->refresh(new RefreshPrices('magic'));
@@ -346,10 +356,69 @@ final class RefreshPricesHandlerTest extends TestCase
         self::assertSame(2001, $this->logger->contextsOf('pricing.refreshed')[0]['priced']);
     }
 
-    private function refresh(RefreshPrices $command): void
+    public function test_magic_printings_are_mapped_by_exact_id_with_origin_exact_and_priced_with_their_variant(): void
+    {
+        $this->magicSet();
+
+        $this->refresh(new RefreshPrices('magic', ['set-mtg']), FixedPricingModules::magic());
+
+        $normal = $this->mappings->ofPrinting('m-n');
+        $foil = $this->mappings->ofPrinting('m-f');
+        self::assertNotNull($normal);
+        self::assertNotNull($foil);
+        self::assertSame([MappingOrigin::Exact, 71, PriceVariant::Normal, 'magic'], [$normal->origin(), $normal->productId()->toInt(), $normal->variant(), $normal->game()]);
+        self::assertSame([MappingOrigin::Exact, 71, PriceVariant::Foil], [$foil->origin(), $foil->productId()->toInt(), $foil->variant()]);
+        // No Cardmarket expansion is needed nor recorded.
+        self::assertNull($this->links->get('set-mtg'));
+        self::assertSame(1, $this->logger->contextsOf('pricing.refreshed')[0]['sets'] ?? null);
+        $latest = $this->prices->latestFor(['m-n', 'm-f']);
+        self::assertEquals($this->entry(71, 700)->normal, $latest['m-n']->price);
+        self::assertEquals($this->entry(71, 700)->foil, $latest['m-f']->price);
+    }
+
+    public function test_a_manual_mapping_survives_a_second_exact_refresh(): void
+    {
+        $this->magicSet();
+        $this->refresh(new RefreshPrices('magic', ['set-mtg']), FixedPricingModules::magic());
+        $this->mappings->saveManual(PriceMapping::manual('m-f', 'set-mtg', 'magic', ProductId::fromInt(72), PriceVariant::Normal, new \DateTimeImmutable('2026-12-01')));
+
+        $this->refresh(new RefreshPrices('magic', ['set-mtg']), FixedPricingModules::magic());
+
+        $manual = $this->mappings->ofPrinting('m-f');
+        self::assertNotNull($manual);
+        self::assertSame([MappingOrigin::Manual, 72], [$manual->origin(), $manual->productId()->toInt()]);
+        self::assertSame(MappingOrigin::Exact, $this->mappings->ofPrinting('m-n')?->origin());
+    }
+
+    public function test_an_exact_mapping_is_recomputed_when_the_source_id_changes_or_the_product_disappears(): void
+    {
+        $this->magicSet();
+        $this->refresh(new RefreshPrices('magic', ['set-mtg']), FixedPricingModules::magic());
+
+        // The source now says product 72 for the normal printing and 999 (not a product) for the foil one.
+        $this->catalog->changeCardmarketId('m-n', 72);
+        $this->catalog->changeCardmarketId('m-f', 999);
+        $this->source->productsCreatedAt = new \DateTimeImmutable('2026-12-21 02:00:00+01:00');
+        $this->refresh(new RefreshPrices('magic', ['set-mtg']), FixedPricingModules::magic());
+
+        self::assertSame(72, $this->mappings->ofPrinting('m-n')?->productId()->toInt());
+        self::assertNull($this->mappings->ofPrinting('m-f'));
+    }
+
+    private function magicSet(): void
+    {
+        $this->catalog
+            ->addSet('set-mtg', game: 'magic')
+            ->addPrinting('set-mtg', 'm-n', 'mc1', 'Ember Squire', finish: 'normal', game: 'magic', cardmarketId: 71)
+            ->addPrinting('set-mtg', 'm-f', 'mc1', 'Ember Squire', finish: 'foil', game: 'magic', cardmarketId: 71);
+        $this->source->products = [new MarketProduct('magic', ProductId::fromInt(71), 'Ember Squire', 9911), new MarketProduct('magic', ProductId::fromInt(72), 'Other', 9911)];
+        $this->source->entries = [$this->entry(71, 700), $this->entry(72, 800)];
+    }
+
+    private function refresh(RefreshPrices $command, ?FixedPricingModules $modules = null): void
     {
         $handler = new RefreshPricesHandler(
-            FixedPricingModules::yugioh(),
+            $modules ?? FixedPricingModules::yugioh(),
             $this->source,
             $this->catalog,
             $this->products,

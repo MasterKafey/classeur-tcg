@@ -42,54 +42,70 @@ export async function registerAndLogin(page: Page, account: { email: string; dis
 }
 
 /**
- * Ne plus suivre DEMO1, même si le parcours a échoué : un DEMO1 resté suivi dans la base de dev serait remis en file
- * chaque jour une fois revenu à la source YGOPRODeck (code inconnu, donc téléchargement complet de cardinfo.php).
- * Sans session (échec avant la connexion), il n'y a rien à nettoyer.
+ * Ne plus suivre une extension (par défaut DEMO1 de Yu-Gi-Oh!), même si le parcours a échoué : un DEMO1 resté suivi dans
+ * la base de dev serait remis en file chaque jour une fois revenu à la source YGOPRODeck (code inconnu, donc
+ * téléchargement complet de cardinfo.php). Sans session (échec avant la connexion), il n'y a rien à nettoyer.
  */
-export async function unfollowDemo1(page: Page): Promise<void> {
+export async function unfollowSet(page: Page, game: string, code: string): Promise<void> {
   const headers = { Accept: 'application/json' };
-  const search = await page.request.get('/api/catalog/games/yugioh/sets?q=DEMO1', { headers });
+  const search = await page.request.get(`/api/catalog/games/${game}/sets?q=${encodeURIComponent(code)}`, { headers });
   if (!search.ok()) {
     return;
   }
-  const demo1 = ((await search.json()) as { id: string; code: string }[]).find((set) => set.code === 'DEMO1');
-  if (!demo1) {
+  const found = ((await search.json()) as { id: string; code: string }[]).find((set) => set.code === code);
+  if (!found) {
     return;
   }
   // L'API exige Content-Type: application/json sur toute requête qui modifie, même sans corps.
-  const response = await page.request.delete(`/api/collection/followed-sets/${demo1.id}`, {
+  const response = await page.request.delete(`/api/collection/followed-sets/${found.id}`, {
     headers: { ...headers, 'Content-Type': 'application/json' },
   });
   expect(response.status()).toBe(204);
 }
 
-/** Depuis n'importe quelle page connectée : suivre DEMO1 et attendre que son contenu soit chargé (« Prête »). */
-export async function followDemo1UntilReady(page: Page) {
+/** Ne plus suivre DEMO1 (Yu-Gi-Oh!). */
+export function unfollowDemo1(page: Page): Promise<void> {
+  return unfollowSet(page, 'yugioh', 'DEMO1');
+}
+
+/**
+ * Depuis n'importe quelle page connectée : suivre une extension (onglet du jeu choisi si besoin) et attendre que son
+ * contenu soit chargé (« Prête »). `gameTab` est le nom de l'onglet du jeu ; sans lui, l'onglet par défaut est utilisé.
+ */
+export async function followSetUntilReady(page: Page, code: string, gameTab?: string | RegExp) {
   await page.getByRole('link', { name: 'Mes extensions' }).click();
   await expect(page.getByRole('heading', { name: 'Mes extensions', level: 1 })).toBeVisible();
-  await page.getByLabel('Rechercher une extension (code ou nom)').fill('DEMO1');
+  if (gameTab) {
+    await page.getByRole('tab', { name: gameTab }).click();
+  }
+  await page.getByLabel('Rechercher une extension (code ou nom)').fill(code);
   const results = page.getByRole('list', { name: 'Résultats de la recherche' });
-  const row = results.getByRole('listitem').filter({ hasText: 'DEMO1' });
+  const row = results.getByRole('listitem').filter({ hasText: code });
   await expect(row).toHaveCount(1);
   await row.getByRole('button', { name: 'Suivre' }).click();
 
   // Le worker charge le contenu ; la liste est réinterrogée toutes les 5 s jusqu'à « Prête »
-  const followed = page.getByRole('list', { name: 'Extensions suivies' }).getByRole('listitem').filter({ hasText: 'DEMO1' });
+  const followed = page.getByRole('list', { name: 'Extensions suivies' }).getByRole('listitem').filter({ hasText: code });
   await expect(followed.getByText('Prête')).toBeVisible({ timeout: 60_000 });
   await expect(row.getByRole('button', { name: 'Ne plus suivre' })).toBeVisible();
   return followed;
 }
 
+/** Depuis n'importe quelle page connectée : suivre DEMO1 et attendre que son contenu soit chargé (« Prête »). */
+export function followDemo1UntilReady(page: Page) {
+  return followSetUntilReady(page, 'DEMO1', /Yu-Gi-Oh/);
+}
+
 /**
- * Lance la mise à jour des cotes Yu-Gi-Oh! par la console, immédiatement (pas de mise en file), comme global-setup
+ * Lance la mise à jour des cotes d'un jeu (Yu-Gi-Oh! par défaut) par la console, immédiatement (pas de mise en file), comme global-setup
  * lance ses commandes. Réservé à une pile démarrée avec PRICE_SOURCE=fixture (E2E_PRICE_FIXTURE) : jamais Cardmarket.
  */
-export function refreshPrices(): void {
+export function refreshPrices(game = 'yugioh'): void {
   if (process.env.E2E_PRICE_FIXTURE !== '1') {
     throw new Error('refreshPrices exige une pile démarrée avec PRICE_SOURCE=fixture.');
   }
   const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
-  execFileSync('docker', ['compose', 'exec', '-T', 'php', 'bin/console', 'app:pricing:refresh', 'yugioh'], {
+  execFileSync('docker', ['compose', 'exec', '-T', 'php', 'bin/console', 'app:pricing:refresh', game], {
     cwd: root,
     stdio: 'inherit',
   });

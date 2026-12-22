@@ -1,0 +1,86 @@
+{
+  "object": "list",
+  "has_more": false,
+  "data": [
+    {
+      "object": "set",
+      "id": "2b17794b-15c3-4796-ad6f-0887a0eceeca",
+      "code": "mkm",
+      "name": "Murders at Karlov Manor",
+      "released_at": "2024-02-09",
+      "set_type": "expansion",
+      "card_count": 451,
+      "digital": false
+    },
+    {
+      "object": "set",
+      "id": "44b8eb8f-fa23-401a-98b5-1fbb9871128e",
+      "code": "mid",
+      "name": "Innistrad: Midnight Hunt",
+      "released_at": "2021-09-24",
+      "set_type": "expansion",
+      "card_count": 392,
+      "digital": false
+    },
+    {
+      "object": "set",
+      "id": "7dd3f530-5415-4819-b743-1b10e84daa19",
+      "code": "tmdd",
+      "name": "Marvel: Darkhold Destiny Tokens",
+      "released_at": "2027-04-09",
+      "set_type": "token",
+      "card_count": 6,
+      "digital": false
+    },
+    {
+      "object": "set",
+      "id": "bebd5d3a-cde0-43d2-a2e3-8612e6d1cb8e",
+      "code": "atrc",
+      "name": "Star Trek Commander Art Series",
+      "released_at": "2026-11-13",
+      "set_type": "memorabilia",
+      "card_count": 12,
+      "digital": false
+    },
+    {
+      "object": "set",
+      "id": "b62d5489-bd48-4f61-b821-d35d521c390d",
+      "code": "macr",
+      "name": "Assassin's Creed Minigames",
+      "released_at": "2024-07-05",
+      "set_type": "minigame",
+      "card_count": 3,
+      "digital": false
+    },
+    {
+      "object": "set",
+      "id": "f8778e61-ae6b-43ee-a611-f042439fa737",
+      "code": "pmoa",
+      "name": "Magic Online Avatars",
+      "released_at": "2003-01-01",
+      "set_type": "vanguard",
+      "card_count": 85,
+      "digital": true
+    },
+    {
+      "object": "set",
+      "id": "95cd2c93-807b-48ea-9eba-37185ad49ae1",
+      "code": "yfra",
+      "name": "Alchemy: Reality Fracture",
+      "released_at": "2026-10-13",
+      "set_type": "alchemy",
+      "card_count": 31,
+      "digital": true
+    },
+    {
+      "object": "set",
+      "id": "8de005d3-cce0-4cc3-ae71-aa66f1d38487",
+      "code": "om1",
+      "name": "Through the Omenpaths",
+      "released_at": "2025-09-23",
+      "set_type": "expansion",
+      "card_count": 189,
+      "digital": true
+    }
+  ]
+}

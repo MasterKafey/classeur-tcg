@@ -26,8 +26,8 @@ final class QuickEntryTest extends CatalogApiTestCase
         [$first, $second] = $body['lines'];
         self::assertIsArray($first);
         self::assertIsArray($second);
-        self::assertEqualsCanonicalizing(['printingId', 'cardId', 'number', 'rarityCode', 'rarityShortLabel', 'quantity', 'cardNames'], array_keys($first));
-        self::assertSame(['001', 'C', 2], [$first['number'], $first['rarityCode'], $first['quantity']]);
+        self::assertEqualsCanonicalizing(['printingId', 'cardId', 'number', 'rarityCode', 'rarityShortLabel', 'quantity', 'finish', 'cardNames'], array_keys($first));
+        self::assertSame(['001', 'C', 2, 'normal'], [$first['number'], $first['rarityCode'], $first['quantity'], $first['finish']]);
         self::assertSame(['en' => 'Mistwarden Sentinel', 'fr' => 'Sentinelle Gardebrume'], $first['cardNames']);
         self::assertSame(['005', 'UR', 1], [$second['number'], $second['rarityCode'], $second['quantity']]);
         self::assertSame([

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Catalog\Domain\QuickEntry;
 
+use App\Catalog\Domain\Finish;
 use App\Catalog\Domain\RarityCode;
 
 /** One recognised piece of quick-entry text: a quantity of one version of a card of the set. */
@@ -17,6 +18,7 @@ final readonly class QuickEntryLine
         public string $number,
         public RarityCode $rarity,
         public int $quantity,
+        public Finish $finish = Finish::Normal,
     ) {
     }
 }

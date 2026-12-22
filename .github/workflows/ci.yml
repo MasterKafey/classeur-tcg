@@ -167,6 +167,7 @@ jobs:
         # The catalog never reaches the real source in CI (synthetic fixture sets).
         env:
           CATALOG_SOURCE: fixture
+          MAGIC_CATALOG_SOURCE: fixture
           PRICE_SOURCE: fixture
           # Every journey signs up from the runner's IP: more than the 5 sign-ups per hour allowed by default.
           REGISTRATION_IP_LIMIT: '50'
