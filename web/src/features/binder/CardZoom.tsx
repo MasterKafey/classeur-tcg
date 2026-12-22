@@ -41,6 +41,8 @@ interface CardZoomProps {
   prices?: Record<string, PriceView>;
   /** Langue des cartes de l'utilisateur : nom affiché et langue choisie au départ. */
   language: CardLanguage;
+  /** Version de la tuile cliquée : sélectionnée au départ, à chaque carte (la première sans elle). */
+  initialPrintingId?: string;
   /** Nombre d'éléments parcourus par précédent / suivant. */
   count: number;
   onPrevious(): void;
@@ -50,14 +52,21 @@ interface CardZoomProps {
 
 /**
  * Zoom d'une carte : grande image, versions avec leurs quantités par langue, leur cote et l'ajustement −/+ de la langue
- * choisie, puis le panneau « Cote » de la version sélectionnée (la première par défaut, à chaque carte).
+ * choisie, puis le panneau « Cote » de la version sélectionnée (celle de la tuile cliquée, sinon la première, à chaque carte).
  */
-export function CardZoom({ card, game, setId, holdings, prices = {}, language, count, onPrevious, onNext, onClose }: CardZoomProps) {
+export function CardZoom({ card, game, setId, holdings, prices = {}, language, initialPrintingId, count, onPrevious, onNext, onClose }: CardZoomProps) {
   const { t } = useTranslation();
   const [selected, setSelected] = useState<CardLanguage>(language);
-  const [picked, setPicked] = useState<{ cardId: string; printingId: string } | null>(null);
+  const [picked, setPicked] = useState<string | null>(null);
+  // Changing card or tile (previous / next) forgets the version picked inside the zoom
+  const origin = `${card.id}:${initialPrintingId ?? ''}`;
+  const [lastOrigin, setLastOrigin] = useState(origin);
+  if (lastOrigin !== origin) {
+    setLastOrigin(origin);
+    setPicked(null);
+  }
   const selectedPrinting =
-    card.printings.find((printing) => picked?.cardId === card.id && printing.id === picked.printingId) ?? card.printings[0];
+    card.printings.find((printing) => printing.id === (picked ?? initialPrintingId)) ?? card.printings[0];
   const languageId = useId();
   const name = cardName(card, language);
   const english = card.names.en;
@@ -121,7 +130,7 @@ export function CardZoom({ card, game, setId, holdings, prices = {}, language, c
                   holdings={holdings.filter((holding) => holding.printingId === printing.id)}
                   reference={prices[printing.id]?.reference ?? null}
                   selected={printing.id === selectedPrinting?.id}
-                  onSelect={() => setPicked({ cardId: card.id, printingId: printing.id })}
+                  onSelect={() => setPicked(printing.id)}
                 />
               ))}
             </ul>

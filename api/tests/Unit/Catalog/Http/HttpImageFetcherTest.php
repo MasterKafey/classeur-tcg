@@ -75,7 +75,7 @@ final class HttpImageFetcherTest extends TestCase
         ];
         $accepted = [];
         foreach ($refused as $i => [$url, $response]) {
-            $fetcher = new HttpImageFetcher(new MockHttpClient($response), $this->root.'/fixtures', 50);
+            $fetcher = new HttpImageFetcher(new MockHttpClient($response), $this->root.'/fixtures', 5_000_000, 50);
             try {
                 $fetcher->fetchAny($url);
                 $accepted[] = $i;
@@ -83,6 +83,19 @@ final class HttpImageFetcherTest extends TestCase
             }
         }
         self::assertSame([], $accepted, 'cases that were not refused');
+    }
+
+    private const PNG_HEAD = "\x89PNG\r\n\x1A\n";
+
+    public function test_fetch_any_has_its_own_larger_cap(): void
+    {
+        $png = self::PNG_HEAD.str_repeat('x', 100);
+        $fetcher = new HttpImageFetcher(new MockHttpClient(new MockResponse($png)), $this->root.'/fixtures', 50, 1000);
+        self::assertSame($png, $fetcher->fetchAny('https://img.yugipedia.com/a.png'));
+
+        $this->expectException(ImageUnavailable::class);
+        $this->expectExceptionMessage('too large');
+        (new HttpImageFetcher(new MockHttpClient(new MockResponse(self::JPEG.str_repeat('x', 100))), $this->root.'/fixtures', 50, 1000))->fetch('https://img.yugipedia.com/a.jpg');
     }
 
     public function test_a_redirection_is_not_followed(): void

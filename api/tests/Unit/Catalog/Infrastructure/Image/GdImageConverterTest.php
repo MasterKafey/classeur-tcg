@@ -61,6 +61,13 @@ final class GdImageConverterTest extends TestCase
         (new GdImageConverter())->toJpeg(self::png(10, 10), 0);
     }
 
+    public function test_an_image_beyond_eight_million_pixels_is_refused(): void
+    {
+        $this->expectException(ImageUnavailable::class);
+
+        (new GdImageConverter())->toJpeg(self::png(4000, 2001), 420);
+    }
+
     /** @param int<1, max> $width
      *  @param int<1, max> $height */
     private static function png(int $width, int $height): string

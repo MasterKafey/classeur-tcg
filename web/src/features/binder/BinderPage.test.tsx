@@ -294,6 +294,32 @@ describe("Classeur d'une extension", () => {
       expect(tiles[0]).toHaveClass('fx-EA');
     });
 
+    it('opening the zoom from a version tile shows that version, not the first one, and navigation resets it', async () => {
+      const OWN_C = '/api/catalog/images/yugioh/DEMO1/001-C.jpg';
+      const data = twoPrintings();
+      data.cards[0].printings[1].imageUrl = OWN_C;
+      const second = card('002', { en: 'Guardian' }, [RARITIES.C]);
+      data.cards.push(second);
+      localStorage.setItem('classeur.binder.prefs', JSON.stringify({ group: 'version' }));
+      mockBinder(reply.json(data));
+      const user = userEvent.setup();
+      renderRoute(`/extensions/${DETAIL.id}`);
+
+      await screen.findByRole('heading', { level: 1 });
+      const tiles = within(grid()).getAllByTestId('card-tile');
+      await user.click(tiles[1]);
+
+      const dialog = await screen.findByRole('dialog');
+      expect(within(dialog).getByRole('img', { name: 'Sentinel' })).toHaveAttribute('src', OWN_C);
+
+      // Switching inside the zoom still works, and moving away then back returns to the tile's version
+      await user.click(within(dialog).getAllByRole('button', { pressed: false })[0]);
+      expect(within(dialog).getByRole('img', { name: 'Sentinel' })).toHaveAttribute('src', OWN);
+      await user.click(within(dialog).getByRole('button', { name: 'Carte suivante' }));
+      await user.click(within(dialog).getByRole('button', { name: 'Carte précédente' }));
+      expect(within(dialog).getByRole('img', { name: 'Sentinel' })).toHaveAttribute('src', OWN_C);
+    });
+
     it('by card, a shown printing without its own image shows the card image and its data-label', async () => {
       const data = twoPrintings();
       data.cards[0].printings[0].imageUrl = null;

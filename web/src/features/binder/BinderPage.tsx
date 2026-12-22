@@ -241,6 +241,7 @@ function Binder({ setId }: { setId: string }) {
               holdings={owned}
               prices={priceMap}
               language={cardLanguage}
+              initialPrintingId={zoom.item.printing?.id}
               count={view.items.length}
               onPrevious={() => moveZoom(-1)}
               onNext={() => moveZoom(1)}

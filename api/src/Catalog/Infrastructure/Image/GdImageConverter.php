@@ -14,7 +14,7 @@ final readonly class GdImageConverter implements ImageConverter
 {
     private const QUALITY = 85;
     /** Refuses decompression bombs: a source image above this many pixels is not decoded. */
-    private const MAX_PIXELS = 25_000_000;
+    private const MAX_PIXELS = 8_000_000;
 
     #[\Override]
     public function toJpeg(string $bytes, int $maxWidth): string

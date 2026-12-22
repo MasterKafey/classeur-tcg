@@ -87,7 +87,7 @@ final readonly class DownloadPrintingImagesHandler implements CommandHandler
             try {
                 $urls = $source->imageUrls($set->code(), $englishName, array_values($rarities));
             } catch (ImageUnavailable $e) {
-                $this->logger->warning('Catalog printing images lookup failed', ['set' => $setId, 'number' => $card->number(), 'reason' => $e->getMessage()]);
+                $this->logger->warning('Catalog printing images lookup failed ({number}): {reason}', ['set' => $setId, 'number' => $card->number(), 'reason' => $e->getMessage()]);
                 $this->recordAttempts($pending);
                 continue;
             }
@@ -102,7 +102,7 @@ final readonly class DownloadPrintingImagesHandler implements CommandHandler
                 try {
                     $this->store($key, $urls[$code]);
                 } catch (ImageUnavailable|InvalidImageKey $e) {
-                    $this->logger->warning('Catalog printing image download failed', ['set' => $setId, 'number' => $card->number(), 'rarity' => $code, 'reason' => $e->getMessage()]);
+                    $this->logger->warning('Catalog printing image download failed ({number} {rarity}): {reason}', ['set' => $setId, 'number' => $card->number(), 'rarity' => $code, 'reason' => $e->getMessage()]);
                     $this->recordAttempts($forRarity);
                     continue;
                 }

@@ -19,13 +19,22 @@ test('filtrer DEMO1 sur la rareté SCR : la tuile de 006 affiche l’image propr
   await followed.getByRole('link', { name: /DEMO1/ }).click();
   await expect(page).toHaveURL(/\/extensions\/[0-9a-f-]{36}$/);
 
-  // Filtrer sur une rareté passe au regroupement par version
-  await page.getByRole('group', { name: 'Raretés' }).getByRole('button', { name: /Rare Secrète/ }).click();
+  // Le chip de la barre d'outils garde le regroupement par carte : la tuile montre la version filtrée (SCR), d'où son image propre
+  const scr = page.getByRole('group', { name: 'Raretés' }).getByRole('button', { name: /Rare Secrète/ });
+  await scr.click();
 
   const grid = page.getByRole('list', { name: 'Cartes' });
   const tile = grid
     .getByRole('listitem')
     .filter({ has: page.getByTestId('card-number').filter({ hasText: /^006$/ }) });
-  // Le téléchargement des images suit la synchronisation : l'image de la version peut arriver quelques secondes après « Prête »
-  await expect(tile.locator('img')).toHaveAttribute('src', /006-SCR\.jpg$/, { timeout: 60_000 });
+  // Le téléchargement des images suit la synchronisation : l'image de la version peut arriver après « Prête », et le classeur
+  // ne se rafraîchit seul que tant qu'une image de carte manque : on recharge la page jusqu'à ce qu'elle apparaisse.
+  await expect(async () => {
+    await page.reload();
+    // The filter is a stored preference; click again only if the reload lost it
+    if ((await scr.getAttribute('aria-pressed')) !== 'true') {
+      await scr.click();
+    }
+    await expect(tile.locator('img')).toHaveAttribute('src', /006-SCR\.jpg$/, { timeout: 5_000 });
+  }).toPass({ timeout: 90_000, intervals: [2_000, 5_000] });
 });

@@ -14,7 +14,7 @@ use Symfony\Contracts\HttpClient\HttpClientInterface;
  * Images of the printings from Yugipedia (MediaWiki API at https://yugipedia.com/api.php), through a client whose
  * base URI and User-Agent are configured. Its files are named
  * "<EnglishNameWithoutPunctuation>-<SET>-<REGION>-<RARITY>[-<EDITION>][-EA].<ext>": the files of a card are listed
- * by prefix, the best one is chosen for each rarity, then one request asks the URL of the original image of all the chosen files.
+ * by prefix "<Name>-<SET>-", the best one is chosen for each rarity, then one request asks the URL of the original image of all the chosen files.
  */
 final readonly class YugipediaPrintingImageSource implements PrintingImageSource
 {
@@ -22,6 +22,9 @@ final readonly class YugipediaPrintingImageSource implements PrintingImageSource
     /** Listing pages of 500 files: far more than any card has, the cap only guards against an endless loop. */
     private const MAX_LISTING_PAGES = 10;
     private const TIMEOUT_SECONDS = 30;
+    /** Originals beyond these limits are never downloaded (the fetcher and the converter would refuse them anyway). */
+    private const MAX_FILE_BYTES = 15_000_000;
+    private const MAX_PIXELS = 8_000_000;
     /** English first, then European; any other region is never used. */
     private const REGIONS = ['EN' => 0, 'EU' => 1];
     /** 1st Edition, then Unlimited, then Limited, then no edition at all. */
@@ -39,7 +42,7 @@ final readonly class YugipediaPrintingImageSource implements PrintingImageSource
             return [];
         }
 
-        $files = $this->filesWithPrefix($prefix);
+        $files = $this->filesWithPrefix($prefix.'-'.$setCode.'-');
 
         /** @var array<string, string> $chosen rarity code => file name */
         $chosen = [];
@@ -65,7 +68,7 @@ final readonly class YugipediaPrintingImageSource implements PrintingImageSource
         return $urls;
     }
 
-    /** @return list<string> names of the files whose name starts with the prefix */
+    /** @return list<string> names of the files whose name starts with the prefix, without the too heavy or too big ones */
     private function filesWithPrefix(string $prefix): array
     {
         $files = [];
@@ -75,6 +78,7 @@ final readonly class YugipediaPrintingImageSource implements PrintingImageSource
                 'action' => 'query',
                 'list' => 'allimages',
                 'aiprefix' => $prefix,
+                'aiprop' => 'size',
                 'ailimit' => '500',
                 'format' => 'json',
                 ...$continue,
@@ -85,9 +89,19 @@ final readonly class YugipediaPrintingImageSource implements PrintingImageSource
                 throw new ImageUnavailable('unreadable Yugipedia file list');
             }
             foreach ($images as $image) {
-                if (\is_array($image) && \is_string($image['name'] ?? null)) {
-                    $files[] = $image['name'];
+                if (!\is_array($image) || !\is_string($image['name'] ?? null)) {
+                    continue;
                 }
+                $size = $image['size'] ?? null;
+                $width = $image['width'] ?? null;
+                $height = $image['height'] ?? null;
+                if (\is_int($size) && $size > self::MAX_FILE_BYTES) {
+                    continue;
+                }
+                if (\is_int($width) && \is_int($height) && $width * $height > self::MAX_PIXELS) {
+                    continue;
+                }
+                $files[] = $image['name'];
             }
 
             $continue = self::continuation($body);

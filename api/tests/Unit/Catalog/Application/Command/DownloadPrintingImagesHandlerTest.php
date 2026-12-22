@@ -88,7 +88,7 @@ final class DownloadPrintingImagesHandlerTest extends TestCase
         self::assertSame([$this->printingId($card, 'SR') => 'yugioh/LOB/001-SR.jpg'], $this->printingImages->imageKeysOfSet($set->id()));
         self::assertSame([[
             'level' => 'warning',
-            'message' => 'Catalog printing image download failed',
+            'message' => 'Catalog printing image download failed ({number} {rarity}): {reason}',
             'context' => ['set' => $set->id()->toString(), 'number' => '001', 'rarity' => 'UR', 'reason' => 'unreadable image'],
         ]], $this->logger->entries);
         self::assertSame([$this->printingId($card, 'UR')], $this->withoutImage($set));
@@ -122,7 +122,7 @@ final class DownloadPrintingImagesHandlerTest extends TestCase
 
         self::assertCount(2, $this->asked);
         self::assertSame([$this->printingId($second, 'C') => 'yugioh/LOB/002-C.jpg'], $this->printingImages->imageKeysOfSet($set->id()));
-        self::assertSame(['Catalog printing images lookup failed'], array_column($this->logger->warnings(), 'message'));
+        self::assertSame(['Catalog printing images lookup failed ({number}): {reason}'], array_column($this->logger->warnings(), 'message'));
         self::assertFalse($this->retryable($set, self::NOW), 'the first card carries an attempt');
     }
 

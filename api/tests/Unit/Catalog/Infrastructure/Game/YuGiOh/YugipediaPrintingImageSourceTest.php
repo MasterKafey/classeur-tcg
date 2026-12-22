@@ -91,7 +91,8 @@ final class YugipediaPrintingImageSourceTest extends TestCase
         self::assertStringStartsWith('https://yugipedia.com/api.php?', $this->urls[0]);
         self::assertSame('query', $this->queries[0]['action']);
         self::assertSame('allimages', $this->queries[0]['list']);
-        self::assertSame('Number39UtopiaEmissaryofLight', $this->queries[0]['aiprefix']);
+        self::assertSame('Number39UtopiaEmissaryofLight-PHNI-', $this->queries[0]['aiprefix']);
+        self::assertSame('size', $this->queries[0]['aiprop']);
         self::assertSame('500', $this->queries[0]['ailimit']);
         self::assertSame('json', $this->queries[0]['format']);
     }
@@ -181,7 +182,7 @@ final class YugipediaPrintingImageSourceTest extends TestCase
         self::assertSame(['GMR' => 'https://img.yugipedia.com/thumb/GMR.png'], $urls);
         self::assertArrayNotHasKey('aicontinue', $this->queries[0]);
         self::assertSame('DarkMagicianthePharaohsServant-MAMO-EN-GMR-1E.png', $this->queries[1]['aicontinue']);
-        self::assertSame('DarkMagicianthePharaohsServant', $this->queries[1]['aiprefix']);
+        self::assertSame('DarkMagicianthePharaohsServant-MAMO-', $this->queries[1]['aiprefix']);
     }
 
     public function test_results_are_matched_back_through_the_normalized_titles(): void
@@ -210,6 +211,25 @@ final class YugipediaPrintingImageSourceTest extends TestCase
         ]);
 
         self::assertSame([], $source->imageUrls('SET1', 'Card X', self::rarities('SR', 'UR')));
+    }
+
+    public function test_files_too_heavy_or_too_big_are_skipped_before_any_download(): void
+    {
+        $body = ['query' => ['allimages' => [
+            ['name' => 'CardX-SET1-EN-SR.png', 'size' => 15_000_001, 'width' => 1000, 'height' => 1000],
+            ['name' => 'CardX-SET1-EN-UR.png', 'size' => 5_000_000, 'width' => 3000, 'height' => 2667],
+            ['name' => 'CardX-SET1-EN-R.png', 'size' => 8_490_685, 'width' => 1475, 'height' => 2191],
+            ['name' => 'CardX-SET1-EN-C.png'],
+        ]]];
+        $source = $this->source([
+            new MockResponse(json_encode($body, \JSON_THROW_ON_ERROR)),
+            self::imageInfo(['CardX-SET1-EN-R.png' => 'https://img.yugipedia.com/R.png', 'CardX-SET1-EN-C.png' => 'https://img.yugipedia.com/C.png']),
+        ]);
+
+        $urls = $source->imageUrls('SET1', 'Card X', self::rarities('SR', 'UR', 'R', 'C'));
+
+        self::assertSame(['R', 'C'], array_keys($urls));
+        self::assertSame(['File:CardX-SET1-EN-R.png', 'File:CardX-SET1-EN-C.png'], explode('|', $this->queries[1]['titles']));
     }
 
     public function test_no_matching_file_sends_no_imageinfo_request(): void
