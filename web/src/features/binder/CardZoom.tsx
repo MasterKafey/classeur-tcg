@@ -62,7 +62,8 @@ export function CardZoom({ card, game, setId, holdings, prices = {}, language, c
   const name = cardName(card, language);
   const english = card.names.en;
   const type = typeLine(t, game, card.attributes);
-  const image = isApiImage(card.imageUrl);
+  const imageUrl = selectedPrinting?.imageUrl ?? card.imageUrl;
+  const image = isApiImage(imageUrl);
   const size = cardImageSize(game);
 
   useEffect(() => {
@@ -89,7 +90,7 @@ export function CardZoom({ card, game, setId, holdings, prices = {}, language, c
       <div className="zoom__body">
         <div className="zoom__visual">
           {image ? (
-            <img className="zoom__image" src={card.imageUrl ?? undefined} alt={name} width={size.width} height={size.height} />
+            <img className="zoom__image" src={imageUrl ?? undefined} alt={name} width={size.width} height={size.height} />
           ) : (
             <div className="zoom__image" aria-hidden="true" />
           )}

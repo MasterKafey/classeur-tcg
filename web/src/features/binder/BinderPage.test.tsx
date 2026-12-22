@@ -245,6 +245,54 @@ describe("Classeur d'une extension", () => {
     expect(tiles[2]).toHaveAttribute('data-label', 'GMR · /100');
   });
 
+  describe('per-printing images', () => {
+    const extended = { code: 'EA', label: 'Extended Art', shortLabel: 'EA', prestige: false, quickHint: null };
+    const OWN = '/api/catalog/images/yugioh/DEMO1/001-SCR.jpg';
+    function twoPrintings() {
+      const base = card('001', { en: 'Sentinel' }, [extended, RARITIES.C]);
+      return {
+        ...DETAIL,
+        cards: [{ ...base, printings: base.printings.map((p) => (p.rarity.code === 'EA' ? { ...p, imageUrl: OWN } : p)) }],
+      };
+    }
+
+    it('by version, a printing with its own image shows it without data-label but keeps its fx class', async () => {
+      localStorage.setItem('classeur.binder.prefs', JSON.stringify({ group: 'version' }));
+      mockBinder(reply.json(twoPrintings()));
+      renderRoute(`/extensions/${DETAIL.id}`);
+
+      await screen.findByRole('heading', { level: 1 });
+      const tiles = within(grid()).getAllByTestId('card-tile');
+      expect(tiles).toHaveLength(2);
+      expect(within(tiles[0]).getByRole('img')).toHaveAttribute('src', OWN);
+      expect(tiles[0]).not.toHaveAttribute('data-label');
+      expect(tiles[0]).toHaveClass('fx-EA', 'tile--real');
+    });
+
+    it('by version, a printing without its own image shows the card image and its data-label', async () => {
+      localStorage.setItem('classeur.binder.prefs', JSON.stringify({ group: 'version' }));
+      const data = twoPrintings();
+      data.cards[0].printings[0].imageUrl = null;
+      mockBinder(reply.json(data));
+      renderRoute(`/extensions/${DETAIL.id}`);
+
+      await screen.findByRole('heading', { level: 1 });
+      const tiles = within(grid()).getAllByTestId('card-tile');
+      expect(within(tiles[0]).getByRole('img')).toHaveAttribute('src', '/api/catalog/images/yugioh/DEMO1/001.jpg');
+      expect(tiles[0]).toHaveAttribute('data-label', 'EXTENDED ART');
+    });
+
+    it('by card, the tile shows the card image', async () => {
+      mockBinder(reply.json(twoPrintings()));
+      renderRoute(`/extensions/${DETAIL.id}`);
+
+      await screen.findByRole('heading', { level: 1 });
+      const tiles = within(grid()).getAllByTestId('card-tile');
+      expect(tiles).toHaveLength(1);
+      expect(within(tiles[0]).getByRole('img')).toHaveAttribute('src', '/api/catalog/images/yugioh/DEMO1/001.jpg');
+    });
+  });
+
   it('shows the status filters as inactive in the neutral state, whatever the stored status', async () => {
     localStorage.setItem('classeur.binder.prefs', JSON.stringify({ status: 'owned' }));
     mockApi({

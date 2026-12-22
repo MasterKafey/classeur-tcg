@@ -33,6 +33,7 @@ export function BinderGrid({ items, group, quantities, language, onOpen, holding
             language={language}
             known={holdingsKnown}
             game={game}
+            group={group}
             onOpen={onOpen ? () => onOpen(item, index) : undefined}
           />
         </li>
@@ -48,19 +49,23 @@ interface ItemBodyProps {
   language: string | undefined;
   known: boolean;
   game: string;
+  group: Grouping;
   onOpen?: () => void;
 }
 
-function ItemBody({ item, versions, quantities, language, known, game, onOpen }: ItemBodyProps) {
+function ItemBody({ item, versions, quantities, language, known, game, group, onOpen }: ItemBodyProps) {
   const { t, i18n } = useTranslation();
   const { card, printing, quantity } = item;
   const name = cardName(card, language);
   const owned = quantity > 0;
-  const image = isApiImage(card.imageUrl);
+  // A printing with its own image replaces the card image (and its overlay label, which the image already carries).
+  const ownImage = group === 'version' ? (printing?.imageUrl ?? null) : null;
+  const imageUrl = ownImage ?? card.imageUrl;
+  const image = isApiImage(imageUrl);
   const size = cardImageSize(game);
   // Texte d'une rareté à effet (« EXTENDED ART »…), affiché par la feuille de style via `attr(data-label)`.
   const labelKey = printing ? `games.${game}.tileLabel.${printing.rarity.code}` : null;
-  const label = labelKey && i18n.exists(labelKey) ? t(labelKey) : undefined;
+  const label = !ownImage && labelKey && i18n.exists(labelKey) ? t(labelKey) : undefined;
   const tileClasses = ['tile'];
   if (printing) {
     tileClasses.push(`fx-${rarityClass(printing.rarity.code)}`);
@@ -76,7 +81,7 @@ function ItemBody({ item, versions, quantities, language, known, game, onOpen }:
     <>
       <div className={tileClasses.join(' ')} data-testid="card-tile" data-label={label}>
         {image ? (
-          <img src={card.imageUrl ?? undefined} alt={name} loading="lazy" width={size.width} height={size.height} />
+          <img src={imageUrl ?? undefined} alt={name} loading="lazy" width={size.width} height={size.height} />
         ) : (
           <div className="tile__empty" data-testid="card-placeholder" aria-hidden="true" />
         )}
