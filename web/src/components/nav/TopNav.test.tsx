@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ME, mockApi, renderRoute, reply } from '../../test-utils';
@@ -80,6 +80,15 @@ describe('Menu du compte', () => {
     await user.tab();
     expect(button).toHaveAttribute('aria-expanded', 'false');
     expect(screen.queryByRole('link', { name: 'Mon compte' })).toBeNull();
+  });
+
+  it('reste ouvert quand le focus se perd sans cible (clic Safari sur un bouton)', async () => {
+    const { user, button } = await open();
+    await user.click(button);
+    const link = screen.getByRole('link', { name: 'Mon compte' });
+    fireEvent.blur(link, { relatedTarget: null });
+    expect(button).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByRole('button', { name: 'Se déconnecter' })).toBeInTheDocument();
   });
 
   it('s’ouvre au clavier', async () => {

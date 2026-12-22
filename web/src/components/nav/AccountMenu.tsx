@@ -41,8 +41,11 @@ export function AccountMenu() {
       className="account-menu"
       ref={root}
       onBlur={(event) => {
-        // Focus left the whole menu (Tab away): close it.
-        if (open && !root.current?.contains(event.relatedTarget as Node | null)) {
+        // Focus moved to another element outside the menu (Tab away): close it. A null
+        // relatedTarget is ignored: Safari/Firefox on macOS do not focus clicked buttons,
+        // and outside clicks are already handled by the mousedown listener.
+        const next = event.relatedTarget as Node | null;
+        if (open && next !== null && !root.current?.contains(next)) {
           setOpen(false);
         }
       }}
