@@ -352,6 +352,13 @@ describe("Classeur d'une extension", () => {
     expect(tileNumbers()).toEqual(['001', '002', '010', 'A01']);
   });
 
+  it('shows no « Prête » text in the header while the set is syncing', async () => {
+    mockBinder(() => reply.json({ ...DETAIL, status: 'syncing', cards: [] }));
+    renderRoute(`/extensions/${DETAIL.id}`);
+    expect(await screen.findByText('Synchronisation…')).toBeInTheDocument();
+    expect(screen.queryByText('Prête')).not.toBeInTheDocument();
+  });
+
   it('polls every 5 s while queued or syncing', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     const steps: SetDetail[] = [

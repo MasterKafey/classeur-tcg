@@ -44,7 +44,8 @@ export function BatchHistory() {
               batch={batch}
               disabled={pending}
               busy={pendingId === batch.id}
-              onUndo={() => void undoBatch(batch)} />
+              onUndo={() => void undoBatch(batch)}
+            />
           ))}
         </ul>
       )}
