@@ -17,6 +17,7 @@ services:
       CATALOG_SOURCE: ${CATALOG_SOURCE:-ygoprodeck}
       MAGIC_CATALOG_SOURCE: ${MAGIC_CATALOG_SOURCE:-scryfall}
       PRICE_SOURCE: ${PRICE_SOURCE:-cardmarket}
+      REGISTRATION_IP_LIMIT: ${REGISTRATION_IP_LIMIT:-5}
     volumes:
       - caddy_data:/data
       - caddy_config:/config
@@ -61,6 +62,7 @@ services:
       CATALOG_SOURCE: ${CATALOG_SOURCE:-ygoprodeck}
       MAGIC_CATALOG_SOURCE: ${MAGIC_CATALOG_SOURCE:-scryfall}
       PRICE_SOURCE: ${PRICE_SOURCE:-cardmarket}
+      REGISTRATION_IP_LIMIT: ${REGISTRATION_IP_LIMIT:-5}
       # composer install et migrations sont faits par le service php (même bind mount en dev).
       SKIP_BOOTSTRAP: "1"
     healthcheck:

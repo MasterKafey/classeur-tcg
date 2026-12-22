@@ -58,10 +58,20 @@ final readonly class ProblemJsonExceptionListener
         return match (true) {
             $error instanceof AccessDeniedException => Problem::response(403, 'forbidden', 'Access denied.'),
             $error instanceof AuthenticationException => Problem::response(401, 'unauthenticated', 'Authentication required.'),
-            $error instanceof RateLimitExceededException => self::tooManyRequests($error->getRetryAfter()->getTimestamp() - time()),
+            $error instanceof RateLimitExceededException => self::tooManyRequests(self::secondsUntil($error->getRetryAfter())),
             $error instanceof HttpExceptionInterface => $this->http($error),
             default => $this->unexpected($error),
         };
+    }
+
+    /**
+     * Whole seconds until the limiter accepts again. The limiters round the end of their window up to the whole second;
+     * subtracting the truncated current time (time()) gave the window + 1 within the second that opened it. Rounding
+     * the difference down keeps Retry-After within the window.
+     */
+    private static function secondsUntil(\DateTimeImmutable $retryAfter): int
+    {
+        return (int) floor((float) $retryAfter->format('U.u') - microtime(true));
     }
 
     private static function tooManyRequests(int $retryAfter): JsonResponse

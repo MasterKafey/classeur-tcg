@@ -3,10 +3,10 @@ framework:
     # Every limiter keeps its state in cache.rate_limiter (PostgreSQL, see cache.yaml): shared by all the instances.
     # Consumptions are serialised by lock.factory (advisory locks, see lock.yaml).
     rate_limiter:
-        # Sign-ups: 5 per hour and per IP address...
+        # Sign-ups: 5 per hour and per IP address (REGISTRATION_IP_LIMIT, see .env)...
         registration:
             policy: sliding_window
-            limit: 5
+            limit: '%env(int:REGISTRATION_IP_LIMIT)%'
             interval: '1 hour'
             cache_pool: cache.rate_limiter
         # ...and 3 per hour and per (normalized) address, whatever the IP: each attempt may send an e-mail.

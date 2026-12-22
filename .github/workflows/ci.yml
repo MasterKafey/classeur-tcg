@@ -170,11 +170,25 @@ jobs:
           CATALOG_SOURCE: fixture
           MAGIC_CATALOG_SOURCE: fixture
           PRICE_SOURCE: fixture
+          # Every journey signs up from the runner's IP: more than the 5 sign-ups per hour allowed by default.
+          REGISTRATION_IP_LIMIT: '50'
         run: docker compose up --build --wait
 
       - name: Run Playwright
         working-directory: web
         run: npx playwright test
+
+      - name: Upload the Playwright traces
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-traces
+          path: web/test-results/
+          retention-days: 7
+
+      - name: Show the stack logs
+        if: failure()
+        run: docker compose logs --no-color --tail=300 php worker
 
   prod-image:
     name: Production image (build, smoke test, e2e)
