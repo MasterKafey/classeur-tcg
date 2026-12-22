@@ -133,6 +133,7 @@ describe('Tableau de bord', () => {
     const list = await screen.findByRole('list', { name: 'Extensions suivies' });
     const reserve = within(list).getByTestId('progress-reserve');
     expect(reserve).toHaveAttribute('aria-hidden', 'true');
+    expect(reserve).toHaveAttribute('aria-busy', 'true');
     expect(within(list).queryByRole('img', { name: /des cartes possédées/ })).not.toBeInTheDocument();
 
     release();

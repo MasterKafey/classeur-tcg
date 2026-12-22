@@ -5,6 +5,7 @@ import { apiFetch } from '../../api/client';
 import { errorText, fieldError } from '../../api/errors';
 import { Field } from '../../components/Field';
 import { useGuarded } from '../../hooks/useGuarded';
+import { BusyButton } from '../../components/BusyButton';
 
 export function ForgotPasswordPage() {
   const { t } = useTranslation();
@@ -50,9 +51,9 @@ export function ForgotPasswordPage() {
       <p className="form-ok" role="status" aria-live="polite">
         {sent && t('auth.forgot.sent')}
       </p>
-      <button className="btn primary wide" type="submit" disabled={busy}>
+      <BusyButton className="btn primary wide" type="submit" busy={busy}>
         {t('auth.forgot.submit')}
-      </button>
+      </BusyButton>
       <p className="auth-links">
         <Link to="/connexion">{t('common.back_to_login')}</Link>
       </p>

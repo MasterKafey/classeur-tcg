@@ -5,6 +5,7 @@ import { apiFetch } from '../../api/client';
 import { errorText } from '../../api/errors';
 import { Field } from '../../components/Field';
 import { useGuarded } from '../../hooks/useGuarded';
+import { BusyButton } from '../../components/BusyButton';
 
 type State = { kind: 'pending' } | { kind: 'success' } | { kind: 'error'; error: unknown };
 
@@ -98,9 +99,9 @@ export function ConfirmEmailPage() {
             <p className="form-ok" role="status" aria-live="polite">
               {resent && t('auth.confirm.resent')}
             </p>
-            <button className="btn" type="submit" disabled={busy}>
+            <BusyButton className="btn" type="submit" busy={busy}>
               {t('auth.confirm.resend')}
-            </button>
+            </BusyButton>
           </form>
         </>
       )}

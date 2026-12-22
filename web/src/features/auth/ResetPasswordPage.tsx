@@ -5,6 +5,7 @@ import { apiFetch } from '../../api/client';
 import { fieldError, generalError } from '../../api/errors';
 import { Field } from '../../components/Field';
 import { useGuarded } from '../../hooks/useGuarded';
+import { BusyButton } from '../../components/BusyButton';
 
 export function ResetPasswordPage() {
   const { t } = useTranslation();
@@ -87,9 +88,9 @@ export function ResetPasswordPage() {
           {general}
         </p>
       )}
-      <button className="btn primary wide" type="submit" disabled={busy}>
+      <BusyButton className="btn primary wide" type="submit" busy={busy}>
         {t('auth.reset.submit')}
-      </button>
+      </BusyButton>
       <p className="auth-links">
         <Link to="/mot-de-passe-oublie">{t('auth.login.forgot')}</Link>
         <Link to="/connexion">{t('common.back_to_login')}</Link>

@@ -62,6 +62,20 @@ describe('Connexion', () => {
     expect(api.called('POST /api/auth/resend-confirmation')[0].body).toEqual({ email: 'jean@exemple.fr' });
   });
 
+  it('désactive « Se connecter » et le marque occupé tant que la requête est en cours', async () => {
+    mockApi({ 'POST /api/auth/login': () => new Promise(() => {}) });
+    renderRoute('/connexion');
+    const user = userEvent.setup();
+
+    await user.type(screen.getByLabelText('Adresse e-mail'), 'jean@exemple.fr');
+    await user.type(screen.getByLabelText('Mot de passe'), 'un-mot-de-passe-long');
+    await user.click(screen.getByRole('button', { name: 'Se connecter' }));
+
+    const button = await screen.findByRole('button', { name: 'Se connecter' });
+    await waitFor(() => expect(button).toHaveAttribute('aria-busy', 'true'));
+    expect(button).toBeDisabled();
+  });
+
   it('redirige vers le chemin « retour » après succès', async () => {
     let loggedIn = false;
     mockApi({

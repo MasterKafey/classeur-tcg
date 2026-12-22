@@ -52,10 +52,12 @@ export function BinderHeader({
         <div className="card">
           <Loading label={t('binder.loadingHoldings')}>
             <div className="binder-dash__main">
-              <Skeleton variant="block" width={64} height={64} />
+              {/* Sized like the real dashboard (118 px ring, four stat rows) so the page does not jump. */}
+              <Skeleton variant="block" width={118} height={118} style={{ borderRadius: '50%' }} />
               <div className="binder-dash__stats">
-                <Skeleton variant="line" width={120} height={16} />
-                <Skeleton variant="line" width={90} height={16} />
+                {[120, 90, 100, 80].map((width) => (
+                  <Skeleton key={width} variant="line" width={width} height={37} />
+                ))}
               </div>
             </div>
           </Loading>

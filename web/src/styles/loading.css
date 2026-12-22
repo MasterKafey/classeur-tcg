@@ -31,7 +31,7 @@
 /* Spinner (decorative) */
 .spinner {
   display: inline-block; flex: none; border-radius: 50%; vertical-align: middle;
-  border: 2px solid var(--line); border-top-color: var(--gold);
+  border: 2px solid color-mix(in srgb, currentColor 25%, transparent); border-top-color: currentColor;
   animation: spinner-turn .8s linear infinite;
 }
 .spinner--sm { width: 14px; height: 14px }
@@ -101,18 +101,12 @@
   to { opacity: 1; transform: none }
 }
 
-/* Reduced motion: everything is still; skeletons become plain --slot shapes. */
-@media (prefers-reduced-motion: reduce) {
-  .skeleton { animation: none; background-image: none }
-  .binder .tile img.tile__img--loaded { transition: none }
-  .spinner { animation: none }
-  .set-progress__bar::after { animation: none; width: 100%; transform: none }
-  .splash__stage { animation: none }
-  .splash__flip { animation: none }
-}
+/* Busy buttons: the spinner is overlaid on the (transparent but still announced) label, so the width never changes. */
+.btn--busy { position: relative }
+.btn--busy > .btn__label { opacity: 0 }
+.btn--busy > .spinner { position: absolute; left: 50%; top: 50%; margin: -7px 0 0 -7px }
 
-/* Busy buttons and set preparation steps. */
-.btn--busy { display: inline-flex; align-items: center; gap: 8px }
+/* Set preparation steps. */
 .set-progress { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px 10px }
 .set-progress__steps { display: inline-flex; align-items: center; gap: 4px; margin: 0; padding: 0; list-style: none }
 .set-progress--full .set-progress__steps { gap: 14px }
@@ -140,4 +134,14 @@
 @keyframes set-progress-slide {
   from { transform: translateX(-100%) }
   to { transform: translateX(250%) }
+}
+
+/* Reduced motion: everything is still; skeletons become plain --slot shapes. Must stay the LAST block so nothing above overrides it. */
+@media (prefers-reduced-motion: reduce) {
+  .skeleton { animation: none; background-image: none }
+  .binder .tile img.tile__img--loaded { transition: none }
+  .spinner { animation: none }
+  .set-progress__bar::after { animation: none; width: 100%; transform: none }
+  .splash__stage { animation: none }
+  .splash__flip { animation: none }
 }

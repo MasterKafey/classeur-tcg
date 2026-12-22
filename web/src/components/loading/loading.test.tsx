@@ -128,6 +128,11 @@ describe('loading.css', () => {
     const moving = (prop: 'animation' | 'transition') =>
       rules.filter((r) => !r.reduced && new RegExp(`(^|;|\\s)${prop}(-[a-z-]+)?\\s*:`).test(r.body)).flatMap(selectors);
 
+    // The reduced-motion block must come last: any animation/transition rule after it would override it.
+    const lastReduced = rules.map((r) => r.reduced).lastIndexOf(true);
+    const after = rules.slice(lastReduced + 1).filter((r) => /(^|;|\s)(animation|transition)(-[a-z-]+)?\s*:/.test(r.body));
+    expect(after.map((r) => r.selector), 'règles animées après le bloc reduced-motion').toEqual([]);
+
     expect(moving('animation').length).toBeGreaterThan(0);
     for (const prop of ['animation', 'transition'] as const) {
       const done = frozen(prop);

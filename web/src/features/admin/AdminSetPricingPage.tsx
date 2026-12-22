@@ -88,6 +88,8 @@ export function AdminSetPricingPage() {
   const { setId = '' } = useParams();
   const [freeId, setFreeId] = useState('');
   const [linkChanged, setLinkChanged] = useState(false);
+  // Which control started the pending link: the free-id form or a candidate row.
+  const [freeLinking, setFreeLinking] = useState(false);
   const detail = useSetGame(setId);
   const pricing = useSetPricing(setId);
   const actions = usePricingActions(setId);
@@ -107,6 +109,7 @@ export function AdminSetPricingPage() {
     const id = Number(freeId);
     if (Number.isInteger(id) && id > 0) {
       start();
+      setFreeLinking(true);
       actions.link.mutate(id, changed);
       setFreeId('');
     }
@@ -197,10 +200,11 @@ export function AdminSetPricingPage() {
                           <BusyButton
                             className="btn"
                             type="button"
-                            busy={actions.link.isPending && actions.link.variables === c.expansionId}
+                            busy={actions.link.isPending && !freeLinking && actions.link.variables === c.expansionId}
                             disabled={busy}
                             onClick={() => {
                               start();
+                              setFreeLinking(false);
                               actions.link.mutate(c.expansionId, changed);
                             }}
                           >
@@ -224,7 +228,7 @@ export function AdminSetPricingPage() {
                   onChange={(e) => setFreeId(e.target.value)}
                 />
               </label>
-              <BusyButton className="btn ghost" type="submit" busy={actions.link.isPending} disabled={busy || freeId === ''}>
+              <BusyButton className="btn ghost" type="submit" busy={actions.link.isPending && freeLinking} disabled={busy || freeId === ''}>
                 {t('admin.pricing.linkFree')}
               </BusyButton>
             </form>

@@ -9,7 +9,7 @@ import { Loading } from '../../components/loading/Loading';
 import { CardSkeletonGrid, Skeleton } from '../../components/loading/Skeleton';
 import { useSession } from '../auth/useSession';
 import { useSetPrices, type PriceView } from '../pricing/usePrices';
-import { isPending, POLL_INTERVAL_MS } from '../catalog/useFollowedSets';
+import { isPending, POLL_INTERVAL_MS, useFollowedSets } from '../catalog/useFollowedSets';
 import { SEARCH_DEBOUNCE_MS, useDebounced } from '../catalog/useSetSearch';
 import {
   buildItems,
@@ -95,6 +95,8 @@ function Binder({ setId }: { setId: string }) {
   const { t } = useTranslation();
   const { me } = useSession();
   const set = useBinderSet(setId);
+  // Followed sets are usually cached already (Accueil, Mes extensions): they tell the loading skeleton the game and card count.
+  const followed = useFollowedSets().data?.find((s) => s.id === setId);
   const holdings = useHoldings(setId);
   const prices = useSetPrices(setId);
   const [prefs, setPrefs] = useState<BinderPrefs>(() => ({ ...DEFAULT_PREFS, ...readStoredPrefs() }));
@@ -184,9 +186,15 @@ function Binder({ setId }: { setId: string }) {
       )}
       {set.isPending && !set.error && (
         <Loading label={t('app.loading')}>
+          {/* Rough header placeholder (title, meta line, dashboard card) to limit the layout shift. */}
           <Skeleton variant="line" width="40%" height={28} />
-          {/* Fallback game and count: the set is still loading, so neither its game nor its card count is known yet. */}
-          <CardSkeletonGrid count={12} game="yugioh" />
+          <Skeleton variant="line" width="30%" height={16} />
+          <div className="binder-dash card">
+            <Skeleton variant="block" width={118} height={118} style={{ borderRadius: '50%' }} />
+            <Skeleton variant="block" width="100%" height={118} />
+          </div>
+          {/* Unknown set: fall back to 12 Yu-Gi-Oh! tiles; a followed set gives its game and (capped) card count. */}
+          <CardSkeletonGrid count={followed && followed.declaredCardCount > 0 ? Math.min(followed.declaredCardCount, 36) : 12} game={followed?.game ?? 'yugioh'} />
         </Loading>
       )}
       {data && (

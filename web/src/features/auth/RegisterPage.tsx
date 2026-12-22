@@ -5,6 +5,7 @@ import { apiFetch } from '../../api/client';
 import { fieldError, generalError } from '../../api/errors';
 import { CARD_LANGUAGES } from '../../api/types';
 import { Field } from '../../components/Field';
+import { BusyButton } from '../../components/BusyButton';
 
 const FIELDS = ['email', 'displayName', 'password', 'cardLanguage'];
 
@@ -97,9 +98,9 @@ export function RegisterPage() {
           {general}
         </p>
       )}
-      <button className="btn primary wide" type="submit" disabled={busy}>
+      <BusyButton className="btn primary wide" type="submit" busy={busy}>
         {t('auth.register.submit')}
-      </button>
+      </BusyButton>
       <p className="auth-links">
         <Link to="/connexion">{t('auth.register.haveAccount')}</Link>
       </p>

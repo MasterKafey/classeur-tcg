@@ -11,6 +11,7 @@ import { SkeletonText } from '../../components/loading/Skeleton';
 import { useGuarded } from '../../hooks/useGuarded';
 import { useMyNameCorrections } from '../binder/useNameCorrections';
 import { ME_KEY, useSession } from '../auth/useSession';
+import { BusyButton } from '../../components/BusyButton';
 
 function ProfileForm({ me }: { me: Me }) {
   const { t } = useTranslation();
@@ -71,9 +72,9 @@ function ProfileForm({ me }: { me: Me }) {
           {t('account.profileSaved')}
         </p>
       )}
-      <button className="btn primary" type="submit" disabled={busy}>
+      <BusyButton className="btn primary" type="submit" busy={busy}>
         {t('common.save')}
-      </button>
+      </BusyButton>
     </form>
   );
 }
@@ -134,9 +135,9 @@ function PasswordForm() {
           {t('account.passwordChanged')}
         </p>
       )}
-      <button className="btn primary" type="submit" disabled={busy}>
+      <BusyButton className="btn primary" type="submit" busy={busy}>
         {t('account.changePassword')}
-      </button>
+      </BusyButton>
     </form>
   );
 }
@@ -208,9 +209,9 @@ function ExportSection() {
         </p>
       )}
       <div>
-        <button className="btn" type="button" disabled={busy} onClick={() => void download()}>
+        <BusyButton className="btn" type="button" busy={busy} onClick={() => void download()}>
           {t('account.export')}
-        </button>
+        </BusyButton>
       </div>
     </section>
   );
@@ -267,9 +268,9 @@ function DeleteSection() {
             </p>
           )}
           <div className="row-actions">
-            <button className="btn danger armed" type="submit" disabled={busy}>
+            <BusyButton className="btn danger armed" type="submit" busy={busy}>
               {t('account.deleteConfirm')}
-            </button>
+            </BusyButton>
             <button
               className="btn ghost"
               type="button"

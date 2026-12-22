@@ -3,11 +3,11 @@ import { useTranslation } from 'react-i18next';
 import { errorText } from '../../api/errors';
 import type { FollowedSet, SetProgress, SetValue } from '../../api/types';
 import { Loading } from '../../components/loading/Loading';
+import { SetProgress as SetProgressSteps } from '../../components/loading/SetProgress';
 import { Skeleton } from '../../components/loading/Skeleton';
 import { useDelayedFlag } from '../../components/loading/useDelayedFlag';
 import { formatCents } from '../../lib/money';
 import { ProgressRing } from '../binder/ProgressRing';
-import { SetStatusBadge } from '../catalog/SetStatusBadge';
 import { useFollowedSets } from '../catalog/useFollowedSets';
 import { progressBySet, useProgress } from './useProgress';
 import { useCollectionValue, useValueHistory, valueBySet } from './useCollectionValue';
@@ -34,9 +34,9 @@ function SetCard({ set, progress, value, progressLoading }: SetCardProps) {
           <span className="set-row__code">{set.code}</span>
           <span className="set-row__name">{set.name}</span>
         </span>
-        <SetStatusBadge status={set.status} />
+        <SetProgressSteps status={set.status} />
         {!progress && progressLoading && (
-          <div className="dash-set__body dash-set__reserve" data-testid="progress-reserve" aria-hidden="true">
+          <div className="dash-set__body dash-set__reserve" data-testid="progress-reserve" aria-hidden="true" aria-busy="true">
             {showSkeleton && <Skeleton variant="block" width="100%" height={92} />}
           </div>
         )}
