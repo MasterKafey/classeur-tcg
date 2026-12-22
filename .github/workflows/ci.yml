@@ -191,6 +191,8 @@ jobs:
       COMPOSE_ENV_FILES: ${{ github.workspace }}/.env.prod.smoke.tmp
       E2E_BASE_URL: http://localhost:8099
       MAILPIT_URL: http://localhost:8035
+      # Builds go through buildx bake, hence the buildx builder and its GHA cache (compose.prod.ci.yaml).
+      COMPOSE_BAKE: 'true'
     steps:
       - uses: actions/checkout@v4
 
@@ -207,6 +209,9 @@ jobs:
           npx playwright install --with-deps chromium
 
       - uses: docker/setup-buildx-action@v3
+
+      # Exposes the runtime token and cache URL that the type=gha cache backend reads.
+      - uses: crazy-max/ghaction-github-runtime@v3
 
       - name: Build and smoke-test the production stack
         # KEEP_UP leaves the stack running for Playwright; the last step removes it.
