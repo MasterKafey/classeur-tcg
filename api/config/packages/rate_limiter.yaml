@@ -1,10 +1,10 @@
 # yaml-language-server: $schema=../schema.json
 framework:
     rate_limiter:
-        # Sign-ups: 5 per hour and per IP address...
+        # Sign-ups: 5 per hour and per IP address (REGISTRATION_IP_LIMIT, see .env)...
         registration:
             policy: sliding_window
-            limit: 5
+            limit: '%env(int:REGISTRATION_IP_LIMIT)%'
             interval: '1 hour'
         # ...and 3 per hour and per (normalized) address, whatever the IP: each attempt may send an e-mail.
         registration_email:
