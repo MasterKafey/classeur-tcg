@@ -33,7 +33,7 @@ test('Magic : suivre DMG1, ajout rapide avec finitions, classeur par finition pu
     await expect(dialog.getByText('5 exemplaires à ajouter')).toBeVisible();
     await dialog.getByRole('button', { name: 'Ajouter', exact: true }).click();
     await expect(page.getByRole('status', { name: 'Notifications' }).getByText('5 exemplaires ajoutés')).toBeVisible();
-    await dialog.getByRole('button', { name: 'Fermer' }).click();
+    await dialog.getByRole('button', { name: 'Fermer', exact: true }).click();
 
     // Classeur : la carte 1 est possédée ×1 en normale et ×2 en foil, la 3 en foil, la 4 en gravée
     await expect(tile('1').getByText('×3')).toBeVisible();

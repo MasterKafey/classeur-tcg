@@ -41,7 +41,7 @@ test('ajout rapide « 001*2 », cotes lancées par la console, valeur au tableau
   await expect(dialog.getByText('2 exemplaires à ajouter')).toBeVisible();
   await dialog.getByRole('button', { name: 'Ajouter', exact: true }).click();
   await expect(page.getByRole('status', { name: 'Notifications' }).getByText('2 exemplaires ajoutés')).toBeVisible();
-  await dialog.getByRole('button', { name: 'Fermer' }).click();
+  await dialog.getByRole('button', { name: 'Fermer', exact: true }).click();
   await expect(tile('001').getByText('×2')).toBeVisible();
 
   // Cotes du jour, depuis les fichiers Cardmarket de test (immédiat, sans file d'attente)
