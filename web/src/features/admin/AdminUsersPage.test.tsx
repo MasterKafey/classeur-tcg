@@ -51,6 +51,31 @@ describe('Administration des comptes', () => {
     expect(api.called(`POST /api/admin/users/${ME.id}/admin`)[0].body).toEqual({ admin: false });
   });
 
+  it('marque le bouton occupé pendant la requête', async () => {
+    let release: () => void = () => undefined;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    mockApi({
+      'GET /api/me': reply.json(ADMIN),
+      'GET /api/admin/users': reply.json(PAGE),
+      [`POST /api/admin/users/${ME.id}/admin`]: async () => {
+        await gate;
+        return reply.empty();
+      },
+    });
+    renderRoute('/admin/comptes');
+    const user = userEvent.setup();
+    const row = (await screen.findByText('jean@exemple.fr')).closest('tr') as HTMLElement;
+    await user.click(within(row).getByRole('button', { name: 'Retirer admin' }));
+    await user.click(within(row).getByRole('button', { name: 'Confirmer ?' }));
+    const busy = await within(row).findByRole('button', { name: 'Retirer admin' });
+    await waitFor(() => expect(busy).toHaveAttribute('aria-busy', 'true'));
+    expect(busy).toBeDisabled();
+    release();
+    await waitFor(() => expect(busy).not.toHaveAttribute('aria-busy'));
+  });
+
   it('affiche cannot_block_self', async () => {
     mockApi({
       'GET /api/me': reply.json(ADMIN),

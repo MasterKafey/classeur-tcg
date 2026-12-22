@@ -6,9 +6,12 @@ import { apiFetch } from '../../api/client';
 import { errorText, fieldError, generalError } from '../../api/errors';
 import { CARD_LANGUAGES, type Me } from '../../api/types';
 import { Field } from '../../components/Field';
+import { Loading } from '../../components/loading/Loading';
+import { SkeletonText } from '../../components/loading/Skeleton';
 import { useGuarded } from '../../hooks/useGuarded';
 import { useMyNameCorrections } from '../binder/useNameCorrections';
 import { ME_KEY, useSession } from '../auth/useSession';
+import { BusyButton } from '../../components/BusyButton';
 
 function ProfileForm({ me }: { me: Me }) {
   const { t } = useTranslation();
@@ -69,9 +72,9 @@ function ProfileForm({ me }: { me: Me }) {
           {t('account.profileSaved')}
         </p>
       )}
-      <button className="btn primary" type="submit" disabled={busy}>
+      <BusyButton className="btn primary" type="submit" busy={busy}>
         {t('common.save')}
-      </button>
+      </BusyButton>
     </form>
   );
 }
@@ -132,9 +135,9 @@ function PasswordForm() {
           {t('account.passwordChanged')}
         </p>
       )}
-      <button className="btn primary" type="submit" disabled={busy}>
+      <BusyButton className="btn primary" type="submit" busy={busy}>
         {t('account.changePassword')}
-      </button>
+      </BusyButton>
     </form>
   );
 }
@@ -150,7 +153,11 @@ function CorrectionsSection() {
           {errorText(t, error)}
         </p>
       )}
-      {!data && error == null && <p className="note">{t('app.loading')}</p>}
+      {!data && error == null && (
+        <Loading label={t('app.loading')}>
+          <SkeletonText lines={3} />
+        </Loading>
+      )}
       {data && data.length === 0 && <p className="note">{t('correction.none')}</p>}
       {data && data.length > 0 && (
         <ul className="stack">
@@ -202,9 +209,9 @@ function ExportSection() {
         </p>
       )}
       <div>
-        <button className="btn" type="button" disabled={busy} onClick={() => void download()}>
+        <BusyButton className="btn" type="button" busy={busy} onClick={() => void download()}>
           {t('account.export')}
-        </button>
+        </BusyButton>
       </div>
     </section>
   );
@@ -261,9 +268,9 @@ function DeleteSection() {
             </p>
           )}
           <div className="row-actions">
-            <button className="btn danger armed" type="submit" disabled={busy}>
+            <BusyButton className="btn danger armed" type="submit" busy={busy}>
               {t('account.deleteConfirm')}
-            </button>
+            </BusyButton>
             <button
               className="btn ghost"
               type="button"

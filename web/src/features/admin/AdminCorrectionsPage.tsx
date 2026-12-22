@@ -1,6 +1,9 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ApiError } from '../../api/client';
+import { BusyButton } from '../../components/BusyButton';
+import { Loading } from '../../components/loading/Loading';
+import { TableSkeleton } from '../../components/loading/Skeleton';
 import { errorText } from '../../api/errors';
 import {
   useAdminCorrections,
@@ -14,10 +17,13 @@ const dateFormat = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'short' });
 function CorrectionRow({
   correction,
   busy,
+  deciding,
   onDecide,
 }: {
   correction: NameCorrection;
   busy: boolean;
+  /** The action being applied to this correction, if any. */
+  deciding: 'accept' | 'reject' | null;
   onDecide: (action: 'accept' | 'reject', name?: string) => void;
 }) {
   const { t } = useTranslation();
@@ -55,17 +61,24 @@ function CorrectionRow({
               onChange={(e) => setName(e.target.value)}
             />
             <div className="row-actions">
-              <button
+              <BusyButton
                 className="btn"
                 type="button"
+                busy={deciding === 'accept'}
                 disabled={busy}
                 onClick={() => onDecide('accept', name === correction.proposedName ? undefined : name)}
               >
                 {t('admin.corrections.accept')}
-              </button>
-              <button className="btn ghost" type="button" disabled={busy} onClick={() => onDecide('reject')}>
+              </BusyButton>
+              <BusyButton
+                className="btn ghost"
+                type="button"
+                busy={deciding === 'reject'}
+                disabled={busy}
+                onClick={() => onDecide('reject')}
+              >
                 {t('admin.corrections.reject')}
-              </button>
+              </BusyButton>
             </div>
           </>
         )}
@@ -121,6 +134,13 @@ export function AdminCorrectionsPage() {
         </p>
       )}
 
+      {corrections.isPending && !corrections.error && (
+        <section className="card">
+          <Loading label={t('app.loading')}>
+            <TableSkeleton columns={8} />
+          </Loading>
+        </section>
+      )}
       {data && (
         <section className="card">
           <p className="note">{t('admin.corrections.total', { count: data.total })}</p>
@@ -147,6 +167,7 @@ export function AdminCorrectionsPage() {
                       key={item.id}
                       correction={item}
                       busy={decide.isPending}
+                      deciding={decide.isPending && decide.variables.id === item.id ? decide.variables.action : null}
                       onDecide={(action, name) => decide.mutate({ id: item.id, action, name })}
                     />
                   ))}

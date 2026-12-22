@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { ApiError } from '../../api/client';
 import { errorText } from '../../api/errors';
 import { CARD_LANGUAGES, type CardLanguage, type QuickEntryRejection, type SetDetail } from '../../api/types';
+import { BusyButton } from '../../components/BusyButton';
 import { Dialog } from '../../components/Dialog';
 import { useToast } from '../../components/toast';
 import { useGuarded } from '../../hooks/useGuarded';
@@ -170,9 +171,9 @@ export function QuickEntryDialog({ set, rarities, defaultLanguage, onClose }: Qu
           </p>
 
           <div className="qe__actions">
-            <button type="button" className="btn primary" disabled={!canAdd} onClick={add}>
+            <BusyButton type="button" className="btn primary" busy={busy} disabled={!canAdd} onClick={add}>
               {t('quickEntry.add')}
-            </button>
+            </BusyButton>
             <span className="note">{t('quickEntry.shortcut')}</span>
           </div>
         </div>

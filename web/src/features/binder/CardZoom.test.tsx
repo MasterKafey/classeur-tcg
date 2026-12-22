@@ -352,6 +352,28 @@ describe("Zoom d'une carte", () => {
       expect(within(dialog).getByRole('textbox', { name: 'Nom proposé' })).toHaveValue('');
     });
 
+    it('marks Envoyer busy while the proposal is in flight', async () => {
+      let release: () => void = () => undefined;
+      const gate = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      const { user, dialog } = await openForm({
+        [SUBMIT]: async () => {
+          await gate;
+          return reply.json({ id: 'x' }, 201);
+        },
+      });
+      const input = within(dialog).getByRole('textbox', { name: 'Nom proposé' });
+      await user.clear(input);
+      await user.type(input, 'Sentinelle de la Brume');
+      const send = within(dialog).getByRole('button', { name: 'Envoyer' });
+      await user.click(send);
+      await waitFor(() => expect(send).toHaveAttribute('aria-busy', 'true'));
+      expect(send).toBeDisabled();
+      release();
+      expect(await within(dialog).findByText('Merci, ta proposition sera relue')).toBeInTheDocument();
+    });
+
     it('sends the proposal, closes the form, shows the thanks and reloads my proposals', async () => {
       const { api, user, dialog } = await openForm({ [SUBMIT]: reply.json({ id: 'x' }, 201) });
       const input = within(dialog).getByRole('textbox', { name: 'Nom proposé' });

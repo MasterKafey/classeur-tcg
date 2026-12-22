@@ -75,6 +75,28 @@ describe("Cotes d'une extension", () => {
     await waitFor(() => expect(api.called(GET).length).toBeGreaterThan(1));
   });
 
+  it('« Lier » en cours ne fait pas tourner « Lier cet identifiant », et inversement', async () => {
+    mockApi({ ...base(), ['PUT ' + EXPANSION]: () => new Promise(() => {}) });
+    renderRoute('/admin/catalogue/set-1');
+    const user = userEvent.setup();
+    const candidate = (await screen.findByText('Alpha, Beta, Gamma')).closest('tr') as HTMLElement;
+    await user.type(screen.getByLabelText("Identifiant d'extension"), '7');
+    await user.click(within(candidate).getByRole('button', { name: 'Lier' }));
+    await waitFor(() => expect(within(candidate).getByRole('button', { name: 'Lier' })).toHaveAttribute('aria-busy', 'true'));
+    expect(screen.getByRole('button', { name: 'Lier cet identifiant' })).not.toHaveAttribute('aria-busy');
+  });
+
+  it('« Lier cet identifiant » en cours est seul occupé, même si l’identifiant est celui d’un candidat', async () => {
+    mockApi({ ...base(), ['PUT ' + EXPANSION]: () => new Promise(() => {}) });
+    renderRoute('/admin/catalogue/set-1');
+    const user = userEvent.setup();
+    const candidate = (await screen.findByText('Alpha, Beta, Gamma')).closest('tr') as HTMLElement;
+    await user.type(screen.getByLabelText("Identifiant d'extension"), '7');
+    await user.click(screen.getByRole('button', { name: 'Lier cet identifiant' }));
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Lier cet identifiant' })).toHaveAttribute('aria-busy', 'true'));
+    expect(within(candidate).getByRole('button', { name: 'Lier' })).not.toHaveAttribute('aria-busy');
+  });
+
   it('un identifiant libre est lié', async () => {
     const api = mockApi({ ...base(), ['PUT ' + EXPANSION]: reply.empty() });
     renderRoute('/admin/catalogue/set-1');

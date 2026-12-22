@@ -5,6 +5,7 @@ import { apiFetch, ApiError } from '../../api/client';
 import { errorText } from '../../api/errors';
 import { Field } from '../../components/Field';
 import { useSession } from './useSession';
+import { BusyButton } from '../../components/BusyButton';
 
 /** Seuls les chemins internes sont acceptés (pas d'URL absolue ni « //hôte »). */
 function safeReturnPath(raw: string | null): string {
@@ -84,9 +85,9 @@ export function LoginPage() {
       <p className="form-ok" role="status" aria-live="polite">
         {resent && t('auth.login.resent')}
       </p>
-      <button className="btn primary wide" type="submit" disabled={busy}>
+      <BusyButton className="btn primary wide" type="submit" busy={busy}>
         {t('auth.login.submit')}
-      </button>
+      </BusyButton>
       <p className="auth-links">
         <Link to="/mot-de-passe-oublie">{t('auth.login.forgot')}</Link>
         <Link to="/inscription">{t('auth.login.register')}</Link>

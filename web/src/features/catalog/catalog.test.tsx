@@ -94,6 +94,32 @@ describe('Mes extensions', () => {
     expect(api.called(`DELETE /api/collection/followed-sets/${DEMO1.id}`)).toHaveLength(1);
   });
 
+  it('marks the Suivre button busy while the follow mutation runs', async () => {
+    let release: () => void = () => undefined;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    mockApi({
+      'GET /api/me': reply.json(ME),
+      'GET /api/catalog/games': reply.json(GAMES),
+      'GET /api/catalog/games/yugioh/sets': reply.json([DEMO1]),
+      'GET /api/collection/followed-sets': reply.json([]),
+      'POST /api/collection/followed-sets': async () => {
+        await gate;
+        return reply.empty();
+      },
+    });
+    renderRoute('/extensions');
+    const user = userEvent.setup();
+    const results = await screen.findByRole('list', { name: 'Résultats de la recherche' });
+    const button = within(results).getByRole('button', { name: 'Suivre' });
+    await user.click(button);
+    await waitFor(() => expect(button).toHaveAttribute('aria-busy', 'true'));
+    expect(button).toBeDisabled();
+    release();
+    await waitFor(() => expect(button).not.toHaveAttribute('aria-busy'));
+  });
+
   it('polls every 5s while a followed set is queued or syncing and stops when ready', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     const statuses: SetSummary['status'][] = ['queued', 'syncing', 'ready'];

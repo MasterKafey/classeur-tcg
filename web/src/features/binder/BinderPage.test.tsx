@@ -30,6 +30,55 @@ function mockBinder(set: Handler, holdings: Holding[] = []) {
 const grid = () => screen.getByRole('list', { name: 'Cartes' });
 const tileNumbers = () => within(grid()).getAllByTestId('card-number').map((n) => n.textContent);
 
+describe("Chargement du classeur d'une extension", () => {
+  const FOLLOWED_MAGIC = {
+    id: DETAIL.id,
+    game: 'magic',
+    code: 'TST',
+    name: 'Test Magic',
+    releaseDate: null,
+    declaredCardCount: 20,
+    status: 'ready',
+    updatedAt: '2026-02-03T10:00:00+00:00',
+  };
+
+  it('prend le jeu et le nombre de cartes de l’extension suivie pour la silhouette', async () => {
+    mockApi({
+      'GET /api/me': reply.json(ME),
+      [SET_URL]: () => new Promise(() => {}),
+      'GET /api/collection/followed-sets': reply.json([FOLLOWED_MAGIC]),
+    });
+    const { container } = renderRoute(`/extensions/${DETAIL.id}`);
+
+    await waitFor(() => expect(container.querySelectorAll('.card-skeleton-grid .skeleton--card')).toHaveLength(20));
+    expect((container.querySelector('.skeleton--card') as HTMLElement).style.aspectRatio).toBe('488 / 680');
+  });
+
+  it('plafonne la silhouette à 36 cartes', async () => {
+    mockApi({
+      'GET /api/me': reply.json(ME),
+      [SET_URL]: () => new Promise(() => {}),
+      'GET /api/collection/followed-sets': reply.json([{ ...FOLLOWED_MAGIC, declaredCardCount: 500 }]),
+    });
+    const { container } = renderRoute(`/extensions/${DETAIL.id}`);
+
+    await waitFor(() => expect(container.querySelectorAll('.card-skeleton-grid .skeleton--card')).toHaveLength(36));
+  });
+
+  it('se rabat sur 12 cartes Yu-Gi-Oh! quand l’extension n’est pas connue', async () => {
+    mockApi({
+      'GET /api/me': reply.json(ME),
+      [SET_URL]: () => new Promise(() => {}),
+      'GET /api/collection/followed-sets': reply.json([]),
+    });
+    const { container } = renderRoute(`/extensions/${DETAIL.id}`);
+
+    await waitFor(() => expect(container.querySelectorAll('.card-skeleton-grid .skeleton--card')).toHaveLength(12));
+    expect((container.querySelector('.skeleton--card') as HTMLElement).style.aspectRatio).toBe('421 / 614');
+    expect(container.querySelector('.binder-dash')).not.toBeNull();
+  });
+});
+
 describe("Classeur d'une extension", () => {
   it('shows cards in natural order with name in user card language falling back to english and placeholder when no image', async () => {
     mockBinder(reply.json(DETAIL));
@@ -350,6 +399,13 @@ describe("Classeur d'une extension", () => {
     }
     // Sans possessions connues, le statut mémorisé ne masque aucune carte.
     expect(tileNumbers()).toEqual(['001', '002', '010', 'A01']);
+  });
+
+  it('shows no « Prête » text in the header while the set is syncing', async () => {
+    mockBinder(() => reply.json({ ...DETAIL, status: 'syncing', cards: [] }));
+    renderRoute(`/extensions/${DETAIL.id}`);
+    expect(await screen.findByText('Synchronisation…')).toBeInTheDocument();
+    expect(screen.queryByText('Prête')).not.toBeInTheDocument();
   });
 
   it('polls every 5 s while queued or syncing', async () => {

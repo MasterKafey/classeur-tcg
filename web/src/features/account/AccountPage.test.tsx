@@ -101,6 +101,18 @@ describe('Compte', () => {
     click.mockRestore();
   });
 
+  it('marque « Exporter mes données » occupé pendant l’export', async () => {
+    mockApi({ 'GET /api/me': reply.json(ME), 'GET /api/me/export': () => new Promise(() => {}) });
+    renderRoute('/compte');
+    const user = userEvent.setup();
+
+    await user.click(await screen.findByRole('button', { name: 'Exporter mes données' }));
+
+    const button = screen.getByRole('button', { name: 'Exporter mes données' });
+    await waitFor(() => expect(button).toHaveAttribute('aria-busy', 'true'));
+    expect(button).toBeDisabled();
+  });
+
   it('affiche invalid_credentials si le mot de passe de suppression est faux', async () => {
     mockApi({
       'GET /api/me': reply.json(ME),

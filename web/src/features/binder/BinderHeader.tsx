@@ -1,9 +1,11 @@
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { SetDetail } from '../../api/types';
+import { Loading } from '../../components/loading/Loading';
+import { SetProgress } from '../../components/loading/SetProgress';
+import { Skeleton } from '../../components/loading/Skeleton';
 import { formatCents, formatDay } from '../../lib/money';
 import { formatReleaseDate } from '../catalog/format';
-import { SetStatusBadge } from '../catalog/SetStatusBadge';
 import type { BinderSummary, RarityCount } from './binderFilters';
 import { ProgressRing } from './ProgressRing';
 import { RarityBars } from './RarityBars';
@@ -42,14 +44,24 @@ export function BinderHeader({
         {actions && <div className="binder-head__actions">{actions}</div>}
       </div>
       <div className="set-head__meta">
-        <SetStatusBadge status={set.status} />
+        <SetProgress status={set.status} variant={set.status === 'ready' || set.status === 'listed' ? 'compact' : 'full'} />
         {released && <span className="note">{t('catalog.released', { date: released })}</span>}
         <span className="note">{t('catalog.cardCount', { count: set.cards.length })}</span>
       </div>
       {set.cards.length > 0 && holdings === 'loading' && (
-        <p className="card note" role="status">
-          {t('binder.loadingHoldings')}
-        </p>
+        <div className="card">
+          <Loading label={t('binder.loadingHoldings')}>
+            <div className="binder-dash__main">
+              {/* Sized like the real dashboard (118 px ring, four stat rows) so the page does not jump. */}
+              <Skeleton variant="block" width={118} height={118} style={{ borderRadius: '50%' }} />
+              <div className="binder-dash__stats">
+                {[120, 90, 100, 80].map((width) => (
+                  <Skeleton key={width} variant="line" width={width} height={37} />
+                ))}
+              </div>
+            </div>
+          </Loading>
+        </div>
       )}
       {set.cards.length > 0 && holdings === 'ready' && (
         <div className="binder-dash card">

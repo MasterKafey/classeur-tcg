@@ -1,4 +1,4 @@
-import type { ReactNode, Ref } from 'react';
+import { useState, type ReactNode, type Ref } from 'react';
 import { useTranslation } from 'react-i18next';
 import { cardName, isApiImage, itemKey, rarityClass, type BinderItem, type Grouping, type Printing } from './binderFilters';
 import { cardImageSize } from './cardImage';
@@ -59,7 +59,11 @@ function ItemBody({ item, versions, quantities, language, known, game, onOpen }:
   // The shown printing's own image (whatever the grouping) replaces the card image, and its overlay label, which the image already carries.
   const ownImage = printing?.imageUrl ?? null;
   const imageUrl = ownImage ?? card.imageUrl;
-  const image = isApiImage(imageUrl);
+  // Image state is tracked per URL, so a tile whose image changes starts again from the loading state.
+  const [loadedUrl, setLoadedUrl] = useState<string | null>(null);
+  const [failedUrl, setFailedUrl] = useState<string | null>(null);
+  const image = isApiImage(imageUrl) && failedUrl !== imageUrl;
+  const imageLoaded = loadedUrl === imageUrl;
   const size = cardImageSize(game);
   // Texte d'une rareté à effet (« EXTENDED ART »…), affiché par la feuille de style via `attr(data-label)`.
   const labelKey = printing ? `games.${game}.tileLabel.${printing.rarity.code}` : null;
@@ -79,7 +83,16 @@ function ItemBody({ item, versions, quantities, language, known, game, onOpen }:
     <>
       <div className={tileClasses.join(' ')} data-testid="card-tile" data-label={label}>
         {image ? (
-          <img src={imageUrl ?? undefined} alt={name} loading="lazy" width={size.width} height={size.height} />
+          <img
+            className={imageLoaded ? 'tile__img--loaded' : 'tile__img--loading'}
+            src={imageUrl ?? undefined}
+            alt={name}
+            loading="lazy"
+            width={size.width}
+            height={size.height}
+            onLoad={() => setLoadedUrl(imageUrl)}
+            onError={() => setFailedUrl(imageUrl)}
+          />
         ) : (
           <div className="tile__empty" data-testid="card-placeholder" aria-hidden="true" />
         )}

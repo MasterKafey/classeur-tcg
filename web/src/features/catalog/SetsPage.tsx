@@ -3,10 +3,13 @@ import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { errorText } from '../../api/errors';
 import type { SetSummary } from '../../api/types';
+import { BusyButton } from '../../components/BusyButton';
 import { Dialog } from '../../components/Dialog';
+import { Loading } from '../../components/loading/Loading';
+import { SetProgress } from '../../components/loading/SetProgress';
+import { SetRowsSkeleton } from '../../components/loading/Skeleton';
 import { useGuarded } from '../../hooks/useGuarded';
 import { formatReleaseDate } from './format';
-import { SetStatusBadge } from './SetStatusBadge';
 import { useFollowedSets, useToggleFollow } from './useFollowedSets';
 import { useGames, useSetSearch } from './useSetSearch';
 import { progressBySet, useProgress } from '../dashboard/useProgress';
@@ -15,12 +18,14 @@ interface SetRowProps {
   set: SetSummary;
   followed: boolean;
   busy: boolean;
+  /** This row's follow/unfollow request is in flight. */
+  working: boolean;
   /** « Ne plus suivre » attend la progression : sans elle, on ne sait pas s'il faut avertir. */
   unfollowBlocked: boolean;
   onToggle(set: SetSummary, follow: boolean): void;
 }
 
-function SetRow({ set, followed, busy, unfollowBlocked, onToggle }: SetRowProps) {
+function SetRow({ set, followed, busy, working, unfollowBlocked, onToggle }: SetRowProps) {
   const { t } = useTranslation();
   const released = formatReleaseDate(set.releaseDate);
   return (
@@ -31,16 +36,17 @@ function SetRow({ set, followed, busy, unfollowBlocked, onToggle }: SetRowProps)
       </Link>
       <span className="set-row__meta">
         {released && <span className="note">{t('catalog.released', { date: released })}</span>}
-        <SetStatusBadge status={set.status} />
+        <SetProgress status={set.status} />
       </span>
-      <button
+      <BusyButton
         type="button"
         className={followed ? 'btn ghost' : 'btn primary'}
+        busy={working}
         disabled={busy || (followed && unfollowBlocked)}
         onClick={() => onToggle(set, !followed)}
       >
         {followed ? t('catalog.unfollow') : t('catalog.follow')}
-      </button>
+      </BusyButton>
     </li>
   );
 }
@@ -53,6 +59,7 @@ export function SetsPage() {
   const toggle = useToggleFollow();
   const progress = useProgress();
   const { busy, run } = useGuarded();
+  const workingId = toggle.isPending ? toggle.variables.setId : undefined;
   const [error, setError] = useState<unknown>(null);
   const [chosenGame, setChosenGame] = useState<string>();
   const [search, setSearch] = useState('');
@@ -108,13 +115,26 @@ export function SetsPage() {
 
       <section className="card stack" aria-labelledby={`${ids}-followed`}>
         <h2 id={`${ids}-followed`}>{t('catalog.followed')}</h2>
+        {followedSets.isPending && !followedSets.error && (
+          <Loading label={t('app.loading')}>
+            <SetRowsSkeleton rows={2} />
+          </Loading>
+        )}
         {followedSets.data &&
           (followedSets.data.length === 0 ? (
             <p className="note">{t('catalog.noneFollowed')}</p>
           ) : (
             <ul className="set-list" aria-labelledby={`${ids}-followed`}>
               {followedSets.data.map((set) => (
-                <SetRow key={set.id} set={set} followed busy={busy} unfollowBlocked={progress.isPending} onToggle={onToggle} />
+                <SetRow
+                  key={set.id}
+                  set={set}
+                  followed
+                  busy={busy}
+                  working={workingId === set.id}
+                  unfollowBlocked={progress.isPending}
+                  onToggle={onToggle}
+                />
               ))}
             </ul>
           ))}
@@ -150,6 +170,11 @@ export function SetsPage() {
               <input className="input" type="search" value={search} onChange={onSearchChange} />
             </label>
           </div>
+          {(games.isPending || (game !== undefined && results.isPending)) && !games.error && !results.error && (
+            <Loading label={t('app.loading')}>
+              <SetRowsSkeleton />
+            </Loading>
+          )}
           {results.data &&
             (results.data.length === 0 ? (
               <p className="note">{t('catalog.noResults')}</p>
@@ -163,6 +188,7 @@ export function SetsPage() {
                       set={tracked ?? set}
                       followed={tracked !== undefined}
                       busy={busy}
+                      working={workingId === set.id}
                       unfollowBlocked={progress.isPending}
                       onToggle={onToggle}
                     />

@@ -95,5 +95,5 @@ export function useUndoBatch() {
     }
   }
 
-  return { undoBatch, pending: undo.isPending };
+  return { undoBatch, pending: undo.isPending, pendingId: undo.isPending ? undo.variables.batchId : undefined };
 }

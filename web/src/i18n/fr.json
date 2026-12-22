@@ -187,7 +187,8 @@
       "syncing": "Synchronisation…",
       "ready": "Prête",
       "failed": "Erreur, nouvel essai prévu"
-    }
+    },
+    "step": { "queued": "En file", "syncing": "Synchronisation", "ready": "Disponible" }
   },
   "binder": {
     "progress": "Progression",
