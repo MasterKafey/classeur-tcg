@@ -15,14 +15,26 @@ abstract class Uuid implements \Stringable
 
     private static int $lastMillis = 0;
     private static int $counter = 0;
+    private static ?Clock $clock = null;
 
     final protected function __construct(private readonly string $value)
     {
     }
 
+    /**
+     * Makes the generator read the time from a clock (null: the system time). Meant for tests, which freeze it;
+     * the monotonic state restarts so that a frozen date in the past does not depend on earlier calls.
+     */
+    final public static function useClock(?Clock $clock): void
+    {
+        self::$clock = $clock;
+        self::$lastMillis = 0;
+        self::$counter = 0;
+    }
+
     final public static function generate(): static
     {
-        $millis = (int) floor(microtime(true) * 1000);
+        $millis = null === self::$clock ? (int) floor(microtime(true) * 1000) : (int) self::$clock->now()->format('Uv');
 
         if ($millis > self::$lastMillis) {
             self::$lastMillis = $millis;

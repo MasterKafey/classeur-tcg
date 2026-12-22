@@ -24,7 +24,6 @@ RUN <<-EOF
 		git
 	install-php-extensions \
 		@composer \
-		apcu \
 		intl \
 		pdo_pgsql \
 		opcache \

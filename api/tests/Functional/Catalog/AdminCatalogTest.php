@@ -4,9 +4,12 @@ declare(strict_types=1);
 
 namespace App\Tests\Functional\Catalog;
 
+use App\Catalog\Application\Command\SyncSetList;
 use App\Catalog\Domain\GameCode;
 use App\Catalog\Domain\Port\SetRepository;
 use App\Catalog\Domain\SetStatus;
+use App\Shared\Application\AsyncCommandBus;
+use App\Tests\Shared\SpyAsyncCommandBus;
 
 final class AdminCatalogTest extends CatalogApiTestCase
 {
@@ -31,6 +34,21 @@ final class AdminCatalogTest extends CatalogApiTestCase
 
         $this->postJson('/api/admin/catalog/sets/'.$id.'/enabled', ['enabled' => true]);
         self::assertResponseStatusCodeSame(204);
+    }
+
+    public function test_the_game_synchronisation_only_goes_through_the_queue(): void
+    {
+        $this->loginAsAdmin();
+        $spy = new SpyAsyncCommandBus();
+        static::getContainer()->set(AsyncCommandBus::class, $spy);
+        $this->client->disableReboot();
+
+        $this->postJson('/api/admin/catalog/games/yugioh/sync');
+
+        self::assertResponseStatusCodeSame(202);
+        self::assertEquals([new SyncSetList('yugioh')], $spy->dispatched);
+        $sets = static::getContainer()->get(SetRepository::class);
+        self::assertNull($sets->findByCode(GameCode::fromString('yugioh'), 'DEMO1'), 'The request itself must not call the source.');
     }
 
     public function test_admin_errors(): void

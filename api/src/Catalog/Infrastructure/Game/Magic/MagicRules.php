@@ -101,7 +101,7 @@ final class MagicRules implements GameRules
 
     public function parseQuickEntry(string $text, QuickEntrySet $set): QuickEntryParse
     {
-        return new MagicQuickEntryParser()->parse($text, $set);
+        return (new MagicQuickEntryParser())->parse($text, $set);
     }
 
     public function marketLinks(MarketLinkInput $input): MarketLinks

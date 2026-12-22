@@ -6,12 +6,9 @@ namespace App\Catalog\Infrastructure\Game\Magic;
 
 use App\Catalog\Domain\Exception\CatalogSourceUnavailable;
 use App\Catalog\Domain\Exception\InvalidSourceData;
-use App\Catalog\Domain\Finish;
 use App\Catalog\Domain\Port\CatalogSource;
 use App\Catalog\Domain\Port\SourceCard;
-use App\Catalog\Domain\Port\SourcePrinting;
 use App\Catalog\Domain\Port\SourceSet;
-use App\Catalog\Domain\RarityCode;
 use Symfony\Contracts\HttpClient\Exception\HttpExceptionInterface;
 use Symfony\Contracts\HttpClient\Exception\TransportExceptionInterface;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
@@ -24,9 +21,6 @@ use Symfony\Contracts\HttpClient\HttpClientInterface;
  */
 final readonly class ScryfallSource implements CatalogSource
 {
-    /** Scryfall finish => finish of the catalogue. Any other finish is ignored. */
-    public const array FINISHES = ['nonfoil' => Finish::Normal, 'foil' => Finish::Foil, 'etched' => Finish::Etched];
-
     /** Sets of these types are not part of the card collection. */
     private const array EXCLUDED_SET_TYPES = ['token', 'memorabilia', 'minigame', 'vanguard', 'alchemy'];
     /** Languages whose names are read besides English (Scryfall language code => key of the names). */
@@ -41,6 +35,7 @@ final readonly class ScryfallSource implements CatalogSource
     public function __construct(
         private HttpClientInterface $client,
         private MagicRules $rules,
+        private ScryfallCardMapper $mapper,
     ) {
     }
 
@@ -105,7 +100,7 @@ final readonly class ScryfallSource implements CatalogSource
                     'type_line' => $card['type_line'] ?? $face['type_line'] ?? null,
                     'colors' => $card['colors'] ?? $face['colors'] ?? null,
                 ]),
-                self::printingsOf($this->rules, $card['rarity'] ?? null, $card['finishes'] ?? null),
+                $this->mapper->printingsOf($card['rarity'] ?? null, $card['finishes'] ?? null),
                 \is_int($card['cardmarket_id'] ?? null) ? $card['cardmarket_id'] : null,
             );
         }
@@ -121,34 +116,6 @@ final readonly class ScryfallSource implements CatalogSource
         }
 
         return \sprintf(self::IMAGE_URL, $id[0], $id[1], $id);
-    }
-
-    /**
-     * One printing per known finish of the card. A rarity the rules do not know gets a generated code, labelled
-     * with the name the source gives it; a card without rarity has no printing (the synchronisation gives it the
-     * default rarity).
-     *
-     * @return list<SourcePrinting>
-     */
-    public static function printingsOf(MagicRules $rules, mixed $sourceRarity, mixed $sourceFinishes): array
-    {
-        if (!\is_string($sourceRarity) || !\is_array($sourceFinishes)) {
-            return [];
-        }
-        $rarity = $rules->rarityCodeFor($sourceRarity) ?? RarityCode::generatedFrom($sourceRarity);
-        if (null === $rarity) {
-            return [];
-        }
-
-        $printings = [];
-        foreach ($sourceFinishes as $sourceFinish) {
-            $finish = \is_string($sourceFinish) ? self::FINISHES[$sourceFinish] ?? null : null;
-            if (null !== $finish) {
-                $printings[] = new SourcePrinting($rarity, $finish, $sourceRarity);
-            }
-        }
-
-        return $printings;
     }
 
     /**

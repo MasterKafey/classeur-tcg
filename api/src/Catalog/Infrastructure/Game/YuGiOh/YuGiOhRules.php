@@ -157,7 +157,7 @@ final class YuGiOhRules implements GameRules
 
     public function parseQuickEntry(string $text, QuickEntrySet $set): QuickEntryParse
     {
-        return new YuGiOhQuickEntryParser()->parse($text, $set);
+        return (new YuGiOhQuickEntryParser())->parse($text, $set);
     }
 
     public function marketLinks(MarketLinkInput $input): MarketLinks

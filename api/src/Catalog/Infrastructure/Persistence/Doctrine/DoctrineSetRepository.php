@@ -15,7 +15,10 @@ use App\Catalog\Infrastructure\Persistence\Doctrine\Entity\SetDemandRow;
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\ParameterType;
+use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\EntityManagerInterface;
+use Doctrine\ORM\NativeQuery;
+use Doctrine\ORM\Query\ResultSetMappingBuilder;
 use Doctrine\Persistence\ManagerRegistry;
 
 final readonly class DoctrineSetRepository implements SetRepository
@@ -114,48 +117,45 @@ final readonly class DoctrineSetRepository implements SetRepository
     /**
      * Ranking: 1) the code is the query, 2) the normalised name starts with the normalised query,
      * 3) the name contains it or the code starts with the query; then newest release first (undated last), then code.
+     * One query: the matching uses the trigram indexes (LIKE) and returns the sets themselves.
      */
     #[\Override]
     public function search(GameCode $game, string $q, int $limit): array
     {
         $q = mb_strtolower(trim($q));
-        $connection = $this->entityManager()->getConnection();
 
         if (mb_strlen($q) < 2) {
-            $ids = $connection->fetchFirstColumn(
-                'SELECT id FROM catalog_set WHERE game = :game ORDER BY release_date DESC NULLS LAST, code ASC LIMIT :limit',
+            return $this->sets(
+                'SELECT {select} FROM catalog_set s WHERE s.game = :game ORDER BY s.release_date DESC NULLS LAST, s.code ASC LIMIT :limit',
                 ['game' => $game->toString(), 'limit' => max(0, min($limit, self::SHORT_QUERY_LIMIT))],
-                ['limit' => ParameterType::INTEGER],
-            );
-        } else {
-            $ids = $connection->fetchFirstColumn(
-                "WITH query AS (SELECT CAST(:q AS text) AS q, CAST(:normalized AS text) AS normalized)
-                 SELECT s.id
-                 FROM catalog_set s
-                 JOIN catalog_set_search n ON n.set_id = s.id
-                 CROSS JOIN query
-                 WHERE s.game = :game
-                   AND (
-                       lower(s.code) = query.q
-                       OR starts_with(lower(s.code), query.q)
-                       OR (query.normalized <> '' AND strpos(n.normalized_name, query.normalized) > 0)
-                   )
-                 ORDER BY
-                     CASE
-                         WHEN lower(s.code) = query.q THEN 0
-                         WHEN query.normalized <> '' AND starts_with(n.normalized_name, query.normalized) THEN 1
-                         ELSE 2
-                     END,
-                     s.release_date DESC NULLS LAST,
-                     s.code ASC
-                 LIMIT :limit",
-                ['q' => $q, 'normalized' => SearchText::normalize($q), 'game' => $game->toString(), 'limit' => max(0, $limit)],
-                ['limit' => ParameterType::INTEGER],
             );
         }
 
-        /** @var list<string> $ids */
-        return $this->loadInOrder($ids);
+        $normalized = SearchText::normalize($q);
+        $parameters = ['q' => $q, 'normalized' => $normalized, 'game' => $game->toString(), 'limit' => max(0, $limit), 'codePrefix' => self::escapeLike($q).'%'];
+        $nameContains = '';
+        if ('' !== $normalized) {
+            $nameContains = ' OR n.normalized_name LIKE :nameContains';
+            $parameters['nameContains'] = '%'.self::escapeLike($normalized).'%';
+        }
+
+        return $this->sets(
+            "SELECT {select}
+             FROM catalog_set s
+             JOIN catalog_set_search n ON n.set_id = s.id
+             WHERE s.game = :game
+               AND (s.code ILIKE :codePrefix{$nameContains})
+             ORDER BY
+                 CASE
+                     WHEN lower(s.code) = :q THEN 0
+                     WHEN CAST(:normalized AS text) <> '' AND starts_with(n.normalized_name, :normalized) THEN 1
+                     ELSE 2
+                 END,
+                 s.release_date DESC NULLS LAST,
+                 s.code ASC
+             LIMIT :limit",
+            $parameters,
+        );
     }
 
     #[\Override]
@@ -166,26 +166,26 @@ final readonly class DoctrineSetRepository implements SetRepository
         if ('' === $q) {
             $where = '(s.enabled_by_admin OR f.followers > 0)';
         } else {
-            $where = "(s.code ILIKE :like ESCAPE '\\' OR s.name ILIKE :like ESCAPE '\\')";
-            $parameters['like'] = '%'.addcslashes($q, '\\%_').'%';
+            $where = '(s.code ILIKE :like OR s.name ILIKE :like)';
+            $parameters['like'] = '%'.self::escapeLike($q).'%';
         }
 
-        /** @var list<array{id: string, followers: int|string}> $rows */
-        $rows = $this->entityManager()->getConnection()->fetchAllAssociative(
-            'SELECT s.id, COALESCE(f.followers, 0) AS followers
+        $rows = $this->nativeQuery(
+            'SELECT {select}, COALESCE(f.followers, 0) AS followers
              FROM catalog_set s
              LEFT JOIN (SELECT set_id, COUNT(*) AS followers FROM catalog_set_demand GROUP BY set_id) f ON f.set_id = s.id
              WHERE s.game = :game AND '.$where.'
              ORDER BY s.release_date DESC NULLS LAST, s.code ASC
              LIMIT :limit',
             $parameters,
-            ['limit' => ParameterType::INTEGER],
-        );
+            withFollowers: true,
+        )->getResult();
+        \assert(\is_array($rows));
 
-        $followers = array_column($rows, 'followers', 'id');
         $result = [];
-        foreach ($this->loadInOrder(array_column($rows, 'id')) as $set) {
-            $result[] = ['set' => $set, 'followers' => (int) $followers[$set->id()->toString()]];
+        foreach ($rows as $row) {
+            \assert(\is_array($row) && $row[0] instanceof Set && is_numeric($row['followers']));
+            $result[] = ['set' => $row[0], 'followers' => (int) $row['followers']];
         }
 
         return $result;
@@ -378,6 +378,47 @@ final readonly class DoctrineSetRepository implements SetRepository
         usort($sets, static fn (Set $a, Set $b): int => $position[$a->id()->toString()] <=> $position[$b->id()->toString()]);
 
         return $sets;
+    }
+
+    /**
+     * @param array<string, mixed> $parameters
+     *
+     * @return list<Set>
+     */
+    private function sets(string $sql, array $parameters): array
+    {
+        /** @var list<Set> $sets */
+        $sets = $this->nativeQuery($sql, $parameters)->getResult();
+
+        return $sets;
+    }
+
+    /**
+     * A native query returning the sets themselves, in the order of the SQL ({select} stands for their columns,
+     * the table being aliased "s"), and the number of followers when asked ("followers" column of the SQL).
+     *
+     * @param array<string, mixed> $parameters
+     */
+    private function nativeQuery(string $sql, array $parameters, bool $withFollowers = false): NativeQuery
+    {
+        $entityManager = $this->entityManager();
+        $mapping = new ResultSetMappingBuilder($entityManager);
+        $mapping->addRootEntityFromClassMetadata(Set::class, 's');
+        if ($withFollowers) {
+            $mapping->addScalarResult('followers', 'followers', 'integer');
+        }
+
+        $query = $entityManager->createNativeQuery(str_replace('{select}', $mapping->generateSelectClause(), $sql), $mapping);
+        foreach ($parameters as $name => $value) {
+            $query->setParameter($name, $value, 'limit' === $name ? Types::INTEGER : null);
+        }
+
+        return $query;
+    }
+
+    private static function escapeLike(string $text): string
+    {
+        return addcslashes($text, '\%_');
     }
 
     private function entityManager(): EntityManagerInterface

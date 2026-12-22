@@ -42,10 +42,10 @@ use App\Shared\Domain\Clock;
 final readonly class SyncSetContentHandler implements CommandHandler
 {
     /**
-     * The bounds of catalog_card.number: letters, digits, symbols and dagger of any game's collector numbers (123a,
-     * 7★, CLB-662). A card outside them is logged and skipped, the rest of the set goes on.
+     * The bounds of catalog_card.number: letters, digits, hyphen and the few marks collectors numbers use (123a,
+     * 7★, 5†, CLB-662); never "+", "<" or other symbols. A card outside them is logged and skipped, the rest of the set goes on.
      */
-    private const STORABLE_NUMBER = '/\A[\p{L}\p{N}\p{S}†-]{1,16}\z/u';
+    private const STORABLE_NUMBER = '/\A[\p{L}\p{N}★☆†‡•-]{1,16}\z/u';
 
     /** The bound of catalog_card.source_card_id (VARCHAR(64)). A card beyond it is logged and skipped like the others. */
     private const SOURCE_CARD_ID_MAX_LENGTH = 64;

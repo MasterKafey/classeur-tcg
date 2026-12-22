@@ -227,6 +227,9 @@ when@test:
         App\Pricing\Application\Port\PriceSource: { alias: 'app.pricing.price_source', public: true }
         # Transport of every HTTP client in tests (framework.yaml): the tests queue responses and read the requests.
         App\Tests\Shared\Http\RecordingResponseFactory: { public: true }
+        # The pace of the HTTP clients costs no real pause in tests.
+        App\Shared\Infrastructure\Http\Sleeper: '@App\Tests\Shared\Http\NullSleeper'
+        App\Tests\Shared\Http\NullSleeper: ~
         # Tests never reach the old database of site/: the import reads a source filled by each test.
         App\LegacyImport\Application\Port\LegacySource: { class: App\Tests\LegacyImport\InMemory\InMemoryLegacySource, public: true }
         # A subscriber of UserDeleted that a test can make fail (retries of the asynchronous event); idle otherwise.

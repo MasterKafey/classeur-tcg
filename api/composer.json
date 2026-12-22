@@ -79,6 +79,11 @@
         "symfony/polyfill-php84": "*"
     },
     "scripts": {
+        "phpstan": [
+            "Composer\\Config::disableProcessTimeout",
+            "@php bin/console cache:warmup --env=test --no-interaction",
+            "phpstan analyse --memory-limit=1G --no-progress"
+        ],
         "auto-scripts": {
             "cache:clear": "symfony-cmd",
             "assets:install %PUBLIC_DIR%": "symfony-cmd"

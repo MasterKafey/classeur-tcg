@@ -38,7 +38,8 @@ final readonly class DbalLegacySource implements LegacySource
     #[\Override]
     public function sets(): array
     {
-        return $this->readOnly(static function (Connection $connection): array {
+        /** @var list<LegacySet> $sets */
+        $sets = $this->readOnly(static function (Connection $connection): array {
             $sets = [];
             foreach ($connection->fetchAllAssociative('SELECT code, nom, langue FROM extensions ORDER BY code') as $row) {
                 $sets[] = new LegacySet(
@@ -50,6 +51,15 @@ final readonly class DbalLegacySource implements LegacySource
 
             return $sets;
         });
+
+        foreach ($sets as $set) {
+            if ('fr' !== $set->language) {
+                // The language of a set is not read by the import: every holding comes in French.
+                $this->logger->warning('Legacy set not in French, its holdings are imported as French', ['code' => $set->code, 'language' => $set->language]);
+            }
+        }
+
+        return $sets;
     }
 
     #[\Override]

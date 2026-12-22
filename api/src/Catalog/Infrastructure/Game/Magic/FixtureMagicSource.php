@@ -10,8 +10,8 @@ use App\Catalog\Domain\Port\SourceCard;
 use App\Catalog\Domain\Port\SourceSet;
 
 /**
- * Synthetic Magic source (MAGIC_CATALOG_SOURCE=fixture): one invented set read from JSON files and a
- * generated placeholder image. Never touches the network.
+ * Synthetic Magic source (MAGIC_CATALOG_SOURCE=fixture): invented sets read from JSON files, every card
+ * standing in with the same placeholder image of the fixtures directory. Never touches the network.
  */
 final readonly class FixtureMagicSource implements CatalogSource
 {
@@ -20,6 +20,7 @@ final readonly class FixtureMagicSource implements CatalogSource
     public function __construct(
         private string $directory,
         private MagicRules $rules,
+        private ScryfallCardMapper $mapper,
     ) {
     }
 
@@ -67,7 +68,7 @@ final readonly class FixtureMagicSource implements CatalogSource
                 self::string($card, 'number'),
                 $localized,
                 $this->rules->attributesFrom(['type_line' => $card['type_line'] ?? null, 'colors' => $card['colors'] ?? null]),
-                ScryfallSource::printingsOf($this->rules, $card['rarity'] ?? null, $card['finishes'] ?? null),
+                $this->mapper->printingsOf($card['rarity'] ?? null, $card['finishes'] ?? null),
                 \is_int($cardmarketId) ? $cardmarketId : null,
             );
         }

@@ -18,6 +18,9 @@ deptrac:
       collectors:
         - type: directory
           value: src/.*/Presentation/.*
+    # Deliberate allow-list: only these libraries are reachable from the outer layers. A new dependency in
+    # Infrastructure or Presentation (a mailer library, an SDK...) is a decision to take here, not an accident.
+    # Domain and Application never see them, and the plain PHP/extension classes are not analysed at all.
     - name: Vendor
       collectors:
         - type: classLike

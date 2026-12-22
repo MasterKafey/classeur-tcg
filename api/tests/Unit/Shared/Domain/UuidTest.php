@@ -21,8 +21,15 @@ final class UuidTest extends TestCase
 {
     private const FORMAT = '/^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/';
 
-    public function test_generated_ids_are_version_7_and_sortable(): void
+    protected function tearDown(): void
     {
+        Uuid::useClock(null);
+    }
+
+    public function test_generated_ids_are_version_7_and_strictly_increasing_within_one_millisecond(): void
+    {
+        Uuid::useClock(new FrozenClock('2026-01-01 10:00:00.123'));
+
         $ids = [];
         for ($i = 0; $i < 2000; ++$i) {
             $ids[] = SampleId::generate()->toString();
@@ -37,18 +44,39 @@ final class UuidTest extends TestCase
         self::assertCount(2000, array_unique($ids));
     }
 
-    public function test_generated_id_embeds_current_millisecond_timestamp(): void
+    public function test_generated_id_embeds_the_millisecond_of_the_clock(): void
     {
-        $before = (int) floor(microtime(true) * 1000);
-        $id = SampleId::generate()->toString();
-        $after = (int) floor(microtime(true) * 1000);
+        $at = new \DateTimeImmutable('2026-03-04 05:06:07.089');
+        Uuid::useClock(new FrozenClock($at->format('Y-m-d H:i:s.v')));
 
-        $timestamp = (int) hexdec(str_replace('-', '', substr($id, 0, 13)));
+        $timestamp = (int) hexdec(str_replace('-', '', substr(SampleId::generate()->toString(), 0, 13)));
 
-        self::assertGreaterThanOrEqual($before, $timestamp);
-        // Monotonicity may borrow a few milliseconds ahead of the clock when the counter of a
-        // previous burst was exhausted, hence the tolerance on the upper bound.
-        self::assertLessThanOrEqual($after + 2, $timestamp);
+        self::assertSame((int) $at->format('Uv'), $timestamp);
+    }
+
+    public function test_ids_keep_increasing_when_the_clock_goes_backwards_or_the_counter_is_exhausted(): void
+    {
+        $clock = new FrozenClock('2026-01-01 10:00:00.500');
+        Uuid::useClock($clock);
+        $previous = SampleId::generate()->toString();
+
+        $clock->advance('-1 second');
+        for ($i = 0; $i < 10000; ++$i) {
+            $id = SampleId::generate()->toString();
+            self::assertGreaterThan($previous, $id);
+            $previous = $id;
+        }
+    }
+
+    public function test_a_later_millisecond_gives_a_later_id(): void
+    {
+        $clock = new FrozenClock('2026-01-01 10:00:00.000');
+        Uuid::useClock($clock);
+        $first = SampleId::generate()->toString();
+
+        $clock->advance('+1 second');
+
+        self::assertGreaterThan($first, SampleId::generate()->toString());
     }
 
     public function test_from_string_accepts_a_valid_uuid_and_normalizes_case(): void
