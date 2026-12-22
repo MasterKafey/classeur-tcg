@@ -69,9 +69,7 @@ final class YugipediaPrintingImageSourceTest extends TestCase
         $id = 1;
         foreach ($thumbs as $name => $thumb) {
             $pages[(string) $id++] = ['ns' => 6, 'title' => 'File:'.$name, 'imagerepository' => 'local', 'imageinfo' => [[
-                'thumburl' => $thumb,
-                'thumbwidth' => 420,
-                'url' => 'https://ms.yugipedia.com//full/'.$name,
+                'url' => $thumb,
             ]]];
         }
 
@@ -121,7 +119,7 @@ final class YugipediaPrintingImageSourceTest extends TestCase
         self::assertSame('query', $info['action']);
         self::assertSame('imageinfo', $info['prop']);
         self::assertSame('url', $info['iiprop']);
-        self::assertSame('420', $info['iiurlwidth']);
+        self::assertArrayNotHasKey('iiurlwidth', $info, 'Yugipedia refuses thumbnails outside its own pages');
         self::assertSame('json', $info['format']);
         self::assertSame([
             'File:DarkMagicianthePharaohsServant-MAMO-EN-UR-1E.png',
@@ -190,7 +188,7 @@ final class YugipediaPrintingImageSourceTest extends TestCase
     {
         $body = ['query' => [
             'normalized' => [['from' => 'File:CardX-SET1-EN-SR.png', 'to' => 'File:CardX SET1 EN SR.png']],
-            'pages' => ['-1' => ['title' => 'File:CardX SET1 EN SR.png', 'imageinfo' => [['thumburl' => 'https://img.yugipedia.com/thumb/SR.png']]]],
+            'pages' => ['-1' => ['title' => 'File:CardX SET1 EN SR.png', 'imageinfo' => [['url' => 'https://img.yugipedia.com/thumb/SR.png']]]],
         ]];
         $source = $this->source([
             self::allImages(['CardX-SET1-EN-SR.png']),
@@ -203,7 +201,7 @@ final class YugipediaPrintingImageSourceTest extends TestCase
     public function test_a_thumbnail_outside_img_yugipedia_or_a_missing_one_is_left_out(): void
     {
         $body = ['query' => ['pages' => [
-            '1' => ['title' => 'File:CardX-SET1-EN-SR.png', 'imageinfo' => [['thumburl' => 'https://evil.example/SR.png']]],
+            '1' => ['title' => 'File:CardX-SET1-EN-SR.png', 'imageinfo' => [['url' => 'https://evil.example/SR.png']]],
             '2' => ['title' => 'File:CardX-SET1-EN-UR.png', 'missing' => ''],
         ]]];
         $source = $this->source([

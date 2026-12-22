@@ -18,7 +18,6 @@ use Symfony\Contracts\HttpClient\HttpClientInterface;
  */
 final readonly class YugipediaPrintingImageSource implements PrintingImageSource
 {
-    private const THUMB_WIDTH = 420;
     private const THUMB_HOST = 'https://img.yugipedia.com/';
     /** Listing pages of 500 files: far more than any card has, the cap only guards against an endless loop. */
     private const MAX_LISTING_PAGES = 10;
@@ -146,7 +145,7 @@ final readonly class YugipediaPrintingImageSource implements PrintingImageSource
     /**
      * @param list<string> $files
      *
-     * @return array<string, string> file name => thumbnail URL on img.yugipedia.com
+     * @return array<string, string> file name => image URL on img.yugipedia.com (the file itself: Yugipedia refuses thumbnails to the API)
      */
     private function thumbnails(array $files): array
     {
@@ -155,7 +154,6 @@ final readonly class YugipediaPrintingImageSource implements PrintingImageSource
             'titles' => implode('|', array_map(static fn (string $file): string => 'File:'.$file, $files)),
             'prop' => 'imageinfo',
             'iiprop' => 'url',
-            'iiurlwidth' => (string) self::THUMB_WIDTH,
             'format' => 'json',
         ]);
 
@@ -179,7 +177,7 @@ final readonly class YugipediaPrintingImageSource implements PrintingImageSource
                 continue;
             }
             $info = \is_array($page['imageinfo'] ?? null) ? ($page['imageinfo'][0] ?? null) : null;
-            $thumb = \is_array($info) ? ($info['thumburl'] ?? null) : null;
+            $thumb = \is_array($info) ? ($info['url'] ?? null) : null;
             if (\is_string($page['title'] ?? null) && \is_string($thumb) && str_starts_with($thumb, self::THUMB_HOST)) {
                 $thumbByTitle[$page['title']] = $thumb;
             }

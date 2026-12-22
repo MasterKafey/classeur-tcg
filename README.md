@@ -118,6 +118,17 @@ Le service `worker` consomme `async scheduler_catalog scheduler_pricing schedule
 
 Les images sont téléchargées depuis la source puis servies par l'API (`/api/catalog/images/…`), jamais affichées depuis le serveur de la source. Elles sont stockées dans `api/var/storage/images`, ignoré par git : aucune image de carte n'est jamais commitée.
 
+### Images propres à chaque version (Yu-Gi-Oh!)
+
+En plus de l'image de la carte, chaque version (rareté) d'une extension Yu-Gi-Oh! peut avoir sa propre image, tirée de Yugipedia (hôtes `yugipedia.com` et `img.yugipedia.com` uniquement) par le job `DownloadPrintingImages`, lancé après le téléchargement des images de l'extension.
+
+- **Choix du fichier** : région EN puis EU ; édition 1E, puis UE, puis LE, puis sans édition ; les fichiers « -OP » et « artwork » sont ignorés ; le nom du fichier commence par le nom anglais de la carte sans les caractères hors `[A-Za-z0-9]`. La rareté du fichier doit correspondre à celle de la version (par exemple UR avec « -EA » pour une Rare Extended Art, interdit pour les autres).
+- **Politesse** : une requête par seconde au plus et par hôte, User-Agent générique, aucune redirection suivie. L'image d'origine (l'API refuse les miniatures) est ré-encodée par gd en JPEG de 420 px au plus ; plus de 5 Mo ou un autre format que PNG/JPEG est refusé.
+- **Stockage** : `<jeu>/<EXTENSION>/<fichier>-<RARETÉ>.jpg`, servi sous `/api/catalog/images/…`.
+- **Nouvelle tentative** : une version sans image essayée il y a moins de 7 jours n'est pas retentée par la mise à jour des extensions suivies ; le job, lui, retente toutes les versions sans image.
+- **Repli** : sans image propre, la tuile affiche l'image de la carte.
+- Avec `CATALOG_SOURCE=fixture` (CI), aucune requête réseau : seule DEMO1 006 SCR reçoit l'image factice.
+
 ## Reprendre les données de l'ancien site
 
 Une commande ponctuelle reprend dans Classeur les données de l'ancien site (`site/`) : extensions (chargées et suivies), possessions (en français), noms français validés et historique des cotes. Les liens Cardmarket des extensions ne sont pas repris : l'ancien site les calculait, Classeur calcule les siens. L'ancienne base n'est que lue, dans des transactions en lecture seule.
