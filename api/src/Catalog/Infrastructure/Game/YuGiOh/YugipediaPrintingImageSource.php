@@ -14,11 +14,11 @@ use Symfony\Contracts\HttpClient\HttpClientInterface;
  * Images of the printings from Yugipedia (MediaWiki API at https://yugipedia.com/api.php), through a client whose
  * base URI and User-Agent are configured. Its files are named
  * "<EnglishNameWithoutPunctuation>-<SET>-<REGION>-<RARITY>[-<EDITION>][-EA].<ext>": the files of a card are listed
- * by prefix, the best one is chosen for each rarity, then one request asks the thumbnails of all the chosen files.
+ * by prefix, the best one is chosen for each rarity, then one request asks the URL of the original image of all the chosen files.
  */
 final readonly class YugipediaPrintingImageSource implements PrintingImageSource
 {
-    private const THUMB_HOST = 'https://img.yugipedia.com/';
+    private const IMAGE_HOST = 'https://img.yugipedia.com/';
     /** Listing pages of 500 files: far more than any card has, the cap only guards against an endless loop. */
     private const MAX_LISTING_PAGES = 10;
     private const TIMEOUT_SECONDS = 30;
@@ -53,12 +53,12 @@ final readonly class YugipediaPrintingImageSource implements PrintingImageSource
             return [];
         }
 
-        $thumbs = $this->thumbnails(array_values(array_unique($chosen)));
+        $fileUrls = $this->imageUrlsOf(array_values(array_unique($chosen)));
 
         $urls = [];
         foreach ($chosen as $code => $file) {
-            if (isset($thumbs[$file])) {
-                $urls[$code] = $thumbs[$file];
+            if (isset($fileUrls[$file])) {
+                $urls[$code] = $fileUrls[$file];
             }
         }
 
@@ -147,7 +147,7 @@ final readonly class YugipediaPrintingImageSource implements PrintingImageSource
      *
      * @return array<string, string> file name => image URL on img.yugipedia.com (the file itself: Yugipedia refuses thumbnails to the API)
      */
-    private function thumbnails(array $files): array
+    private function imageUrlsOf(array $files): array
     {
         $body = $this->get([
             'action' => 'query',
@@ -171,28 +171,28 @@ final readonly class YugipediaPrintingImageSource implements PrintingImageSource
             }
         }
 
-        $thumbByTitle = [];
+        $urlByTitle = [];
         foreach ($pages as $page) {
             if (!\is_array($page)) {
                 continue;
             }
             $info = \is_array($page['imageinfo'] ?? null) ? ($page['imageinfo'][0] ?? null) : null;
-            $thumb = \is_array($info) ? ($info['url'] ?? null) : null;
-            if (\is_string($page['title'] ?? null) && \is_string($thumb) && str_starts_with($thumb, self::THUMB_HOST)) {
-                $thumbByTitle[$page['title']] = $thumb;
+            $url = \is_array($info) ? ($info['url'] ?? null) : null;
+            if (\is_string($page['title'] ?? null) && \is_string($url) && str_starts_with($url, self::IMAGE_HOST)) {
+                $urlByTitle[$page['title']] = $url;
             }
         }
 
-        $thumbs = [];
+        $fileUrls = [];
         foreach ($files as $file) {
             $title = 'File:'.$file;
-            $thumb = $thumbByTitle[$normalized[$title] ?? $title] ?? $thumbByTitle[str_replace('_', ' ', $title)] ?? null;
-            if (null !== $thumb) {
-                $thumbs[$file] = $thumb;
+            $url = $urlByTitle[$normalized[$title] ?? $title] ?? $urlByTitle[str_replace('_', ' ', $title)] ?? null;
+            if (null !== $url) {
+                $fileUrls[$file] = $url;
             }
         }
 
-        return $thumbs;
+        return $fileUrls;
     }
 
     /**

@@ -33,7 +33,6 @@ export function BinderGrid({ items, group, quantities, language, onOpen, holding
             language={language}
             known={holdingsKnown}
             game={game}
-            group={group}
             onOpen={onOpen ? () => onOpen(item, index) : undefined}
           />
         </li>
@@ -49,17 +48,16 @@ interface ItemBodyProps {
   language: string | undefined;
   known: boolean;
   game: string;
-  group: Grouping;
   onOpen?: () => void;
 }
 
-function ItemBody({ item, versions, quantities, language, known, game, group, onOpen }: ItemBodyProps) {
+function ItemBody({ item, versions, quantities, language, known, game, onOpen }: ItemBodyProps) {
   const { t, i18n } = useTranslation();
   const { card, printing, quantity } = item;
   const name = cardName(card, language);
   const owned = quantity > 0;
-  // A printing with its own image replaces the card image (and its overlay label, which the image already carries).
-  const ownImage = group === 'version' ? (printing?.imageUrl ?? null) : null;
+  // The shown printing's own image (whatever the grouping) replaces the card image, and its overlay label, which the image already carries.
+  const ownImage = printing?.imageUrl ?? null;
   const imageUrl = ownImage ?? card.imageUrl;
   const image = isApiImage(imageUrl);
   const size = cardImageSize(game);

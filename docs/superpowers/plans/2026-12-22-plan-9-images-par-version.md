@@ -216,3 +216,8 @@
 - [ ] **Step 1 :** écrire le parcours e2e. Il ne tourne qu'en CI.
 - [ ] **Step 2 :** sur la pile de dev, lancer `bin/console app:catalog:sync-set` (synchronisation forcée) pour MAMO, attendre le worker, puis contrôler en SQL le nombre de versions EA avec image. Noter ce nombre dans le rapport ; aucun seuil n'est exigé.
 - [ ] **Step 3 :** commit `test(e2e): image propre d'une version ; docs`.
+
+## Amendements
+
+- 2026-12-22 : Yugipedia refuse `iiurlwidth` (403 `thumbsize-blocked`) ; on télécharge l'original (`iiprop=url`) et gd le réduit à 420 px. Ne pas remettre `iiurlwidth` (remplace toute mention de `iiurlwidth=420` ci-dessus).
+- 2026-12-22 : la tuile utilise l'image de la version montrée, quel que soit le regroupement (en vue par carte, la version montrée est celle de la rareté filtrée, sinon la plus rare possédée) ; sans image propre, image de la carte et `data-label` (remplace la restriction à la vue par version ci-dessus).

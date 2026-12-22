@@ -83,3 +83,8 @@ Avec `CATALOG_SOURCE=fixture`, la source d'images par version est une fixture (a
 - Les noms des classes.
 - Le découpage du job.
 - Les messages de journal.
+
+## Amendements
+
+- 2026-12-22 : Yugipedia refuse `iiurlwidth` (403 `thumbsize-blocked`) ; on télécharge l'original (`iiprop=url`) et gd le réduit à 420 px. Ne pas remettre `iiurlwidth` (remplace toute mention de `iiurlwidth=420` ci-dessus).
+- 2026-12-22 : la tuile utilise l'image de la version montrée, quel que soit le regroupement (en vue par carte, la version montrée est celle de la rareté filtrée, sinon la plus rare possédée) ; sans image propre, image de la carte et `data-label` (remplace la restriction à la vue par version ci-dessus).

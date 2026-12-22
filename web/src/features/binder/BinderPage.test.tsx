@@ -282,14 +282,29 @@ describe("Classeur d'une extension", () => {
       expect(tiles[0]).toHaveAttribute('data-label', 'EXTENDED ART');
     });
 
-    it('by card, the tile shows the card image', async () => {
+    it('by card, the shown printing with its own image gives it to the tile', async () => {
       mockBinder(reply.json(twoPrintings()));
       renderRoute(`/extensions/${DETAIL.id}`);
 
       await screen.findByRole('heading', { level: 1 });
       const tiles = within(grid()).getAllByTestId('card-tile');
       expect(tiles).toHaveLength(1);
+      expect(within(tiles[0]).getByRole('img')).toHaveAttribute('src', OWN);
+      expect(tiles[0]).not.toHaveAttribute('data-label');
+      expect(tiles[0]).toHaveClass('fx-EA');
+    });
+
+    it('by card, a shown printing without its own image shows the card image and its data-label', async () => {
+      const data = twoPrintings();
+      data.cards[0].printings[0].imageUrl = null;
+      mockBinder(reply.json(data));
+      renderRoute(`/extensions/${DETAIL.id}`);
+
+      await screen.findByRole('heading', { level: 1 });
+      const tiles = within(grid()).getAllByTestId('card-tile');
+      expect(tiles).toHaveLength(1);
       expect(within(tiles[0]).getByRole('img')).toHaveAttribute('src', '/api/catalog/images/yugioh/DEMO1/001.jpg');
+      expect(tiles[0]).toHaveAttribute('data-label', 'EXTENDED ART');
     });
   });
 
