@@ -11,6 +11,7 @@ use App\Identity\Domain\Port\UserRepository;
 use App\Identity\Domain\User;
 use App\Identity\Domain\UserId;
 use App\Identity\Domain\UserStatus;
+use App\Shared\Infrastructure\Persistence\UniqueConstraint;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\Persistence\ManagerRegistry;
@@ -35,7 +36,8 @@ final readonly class DoctrineUserRepository implements UserRepository
             $entityManager->persist($user);
             $entityManager->flush();
         } catch (UniqueConstraintViolationException $exception) {
-            if (!str_contains($exception->getMessage(), self::EMAIL_UNIQUE_CONSTRAINT)) {
+            // Recognised by the name of the violated constraint: any other unique violation is not an e-mail conflict.
+            if (!UniqueConstraint::is($exception, self::EMAIL_UNIQUE_CONSTRAINT)) {
                 throw $exception;
             }
 
@@ -79,6 +81,19 @@ final readonly class DoctrineUserRepository implements UserRepository
 
         $entityManager->remove($managed);
         $entityManager->flush();
+    }
+
+    public function findPendingCreatedBefore(\DateTimeImmutable $limit): array
+    {
+        /** @var list<User> $users */
+        $users = $this->entityManager()->createQuery(
+            'SELECT u FROM '.User::class.' u WHERE u.status = :status AND u.createdAt < :limit ORDER BY u.createdAt ASC, u.id ASC',
+        )
+            ->setParameter('status', UserStatus::Pending)
+            ->setParameter('limit', $limit, 'datetimetz_immutable')
+            ->getResult();
+
+        return $users;
     }
 
     public function countActiveAdmins(): int

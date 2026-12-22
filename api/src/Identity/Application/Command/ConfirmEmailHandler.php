@@ -13,6 +13,7 @@ use App\Identity\Domain\TokenPurpose;
 use App\Identity\Domain\UserStatus;
 use App\Shared\Application\CommandHandler;
 use App\Shared\Application\EventPublisher;
+use App\Shared\Application\TransactionalSession;
 use App\Shared\Domain\Clock;
 
 final readonly class ConfirmEmailHandler implements CommandHandler
@@ -22,6 +23,7 @@ final readonly class ConfirmEmailHandler implements CommandHandler
         private VerificationTokenRepository $tokens,
         private EventPublisher $events,
         private Clock $clock,
+        private TransactionalSession $transaction,
     ) {
     }
 
@@ -44,13 +46,16 @@ final readonly class ConfirmEmailHandler implements CommandHandler
             throw new AccountBlocked();
         }
 
-        // Single use, atomically: a concurrent request that consumed the token first wins.
-        if (!$this->tokens->consume($token, $now)) {
-            throw new InvalidToken();
-        }
+        // Single use, atomically: a concurrent request that consumed the token first wins. Consumed in the same
+        // transaction as the user is saved: if the save fails, the link stays usable.
+        $this->transaction->transactional(function () use ($token, $user, $now): void {
+            if (!$this->tokens->consume($token, $now)) {
+                throw new InvalidToken();
+            }
 
-        $user->confirmEmail($now);
-        $this->users->save($user);
+            $user->confirmEmail($now);
+            $this->users->save($user);
+        });
         $this->events->publish(...$user->pullEvents());
     }
 }

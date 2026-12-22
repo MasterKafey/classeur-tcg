@@ -27,6 +27,10 @@ export function PricePanel({ printingId, language }: PricePanelProps) {
       </h3>
       {history.isPending ? (
         <p className="note">{t('pricing.loading')}</p>
+      ) : history.isError ? (
+        <p className="form-err" role="alert">
+          {t('pricing.error')}
+        </p>
       ) : latest ? (
         <PriceDetail latest={latest} history={history.data?.history ?? []} />
       ) : (

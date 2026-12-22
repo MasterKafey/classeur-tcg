@@ -266,7 +266,7 @@ export interface paths {
         put?: never;
         /**
          * Read a quick-entry text against the cards of a set
-         * @description Reading only, nothing is recorded. Lines come in text order and are not merged; each piece that cannot be read is listed in rejected with its reason.
+         * @description Reading only, nothing is recorded. 120 previews per minute and per user. Lines come in text order and are not merged; each piece that cannot be read is listed in rejected with its reason.
          */
         post: operations["post_api_catalog_set_quick_entry"];
         delete?: never;
@@ -390,7 +390,7 @@ export interface paths {
         put?: never;
         /**
          * Follow a set
-         * @description Idempotent. Asks the catalogue to load the set when it is not loaded yet. At most 300 sets, 30 attempts per hour.
+         * @description Idempotent. Asks the catalogue to load the set when it is not loaded yet. At most 300 sets, 30 attempts per hour (following again a set already followed is not counted).
          */
         post: operations["post_api_collection_follow_set"];
         delete?: never;
@@ -985,6 +985,8 @@ export interface components {
                 /** @example SCR */
                 rarityCode: string;
                 /** @enum {string} */
+                finish: "normal" | "foil" | "etched";
+                /** @enum {string} */
                 language: "fr" | "en" | "de" | "it" | "es" | "pt";
                 /** @example -2 */
                 requestedDelta: number;
@@ -1174,16 +1176,6 @@ export interface components {
             code: string;
             /** @default [] */
             violations: components["schemas"]["Violation"][];
-            /**
-             * @description quick_entry_invalid only: the pieces of the text that were not recognised.
-             * @default []
-             */
-            rejected: {
-                /** @example 999 c */
-                token: string;
-                /** @enum {string} */
-                reason: "unknown_number" | "unknown_rarity" | "rarity_not_in_card" | "invalid_quantity";
-            }[];
         };
         AdminSetResponse: {
             /**
@@ -1353,6 +1345,15 @@ export interface components {
              */
             followedAt: string;
         };
+        QuickEntryProblemResponse: {
+            /** @description The pieces of the text that were not recognised (empty when the text has nothing to add). */
+            rejected: {
+                /** @example 999 c */
+                token: string;
+                /** @enum {string} */
+                reason: "unknown_number" | "unknown_rarity" | "rarity_not_in_card" | "unknown_finish" | "finish_not_in_card" | "invalid_quantity";
+            }[];
+        };
         MeResponse: {
             /**
              * Format: uuid
@@ -1423,7 +1424,7 @@ export interface components {
             displayName: string;
             /**
              * Format: password
-             * @description 10 to 4096 characters.
+             * @description 10 to 4096 characters (4096 bytes at most).
              */
             password: string;
             /**
@@ -2187,8 +2188,17 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemResponse"];
                 };
             };
-            /** @description More than 4000 characters or 200 pieces (quick_entry_too_long). */
+            /** @description More than 4000 characters or 200 pieces (quick_entry_too_long); a text that is not a string (violation on text: invalid_text). */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemResponse"];
+                };
+            };
+            /** @description Too many previews (too_many_requests). */
+            429: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -2345,7 +2355,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemResponse"];
                 };
             };
-            /** @description Removing from a quantity of 0 (nothing_to_remove); no batch is created. */
+            /** @description Removing from a quantity of 0 (nothing_to_remove), no batch is created; the clientRequestId was already used by a quick entry (request_id_conflict). */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -2748,13 +2758,22 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemResponse"];
                 };
             };
-            /** @description Refused pieces, listed in rejected (quick_entry_invalid); more than 4000 characters or 200 pieces (quick_entry_too_long); a quantity over 99999 (quantity_limit_reached); invalid setId, language or clientRequestId (validation_failed). */
-            422: {
+            /** @description The clientRequestId was already used by an adjustment (request_id_conflict). */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
                     "application/problem+json": components["schemas"]["ProblemResponse"];
+                };
+            };
+            /** @description Refused pieces, listed in rejected (quick_entry_invalid); more than 4000 characters or 200 pieces (quick_entry_too_long); a quantity over 99999 (quantity_limit_reached); invalid setId, language, text or clientRequestId (validation_failed). */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemResponse"] & components["schemas"]["QuickEntryProblemResponse"];
                 };
             };
             /** @description Too many writes (too_many_requests). */
@@ -3730,7 +3749,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemResponse"];
                 };
             };
-            /** @description expansionId must be a positive integer (invalid_expansion_id). */
+            /** @description expansionId must be a positive 32-bit integer (invalid_expansion_id). */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -3821,7 +3840,8 @@ export interface operations {
                             /** Format: uuid */
                             printingId: string;
                             cardNumber: string;
-                            englishName: string;
+                            /** @description Null when the card has no English name. */
+                            englishName: string | null;
                             rarityCode: string;
                             /** @enum {string} */
                             finish: "normal" | "foil" | "etched";

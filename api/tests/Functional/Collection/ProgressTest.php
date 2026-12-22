@@ -45,6 +45,21 @@ final class ProgressTest extends CollectionApiTestCase
         self::assertSame($expected, $progress);
     }
 
+    public function test_progress_counts_a_set_followed_and_written_with_an_uppercase_identifier(): void
+    {
+        $demo1 = $this->loadDemoSets();
+        $this->loginAsMember();
+        $this->quickEntry(strtoupper($demo1), '005*2+001', 'fr');
+        self::assertResponseStatusCodeSame(201);
+        $this->postJson('/api/collection/followed-sets', ['setId' => strtoupper($demo1)]);
+        self::assertResponseStatusCodeSame(204);
+
+        $this->client->request('GET', '/api/collection/progress');
+
+        self::assertResponseStatusCodeSame(200);
+        self::assertSame([['setId' => $demo1, 'cardCount' => 12, 'ownedCards' => 2, 'copies' => 3, 'duplicates' => 1]], $this->responseList());
+    }
+
     public function test_holdings_of_a_set_no_longer_followed_are_kept_out_of_progress(): void
     {
         $demo1 = $this->loadDemoSets();

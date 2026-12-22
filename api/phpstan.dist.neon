@@ -10,4 +10,5 @@ parameters:
     excludePaths:
         - tests/bootstrap.php
     symfony:
+        # Compiled by "composer phpstan" (cache:warmup --env=test) just before the analysis.
         containerXmlPath: var/cache/test/App_KernelTestDebugContainer.xml

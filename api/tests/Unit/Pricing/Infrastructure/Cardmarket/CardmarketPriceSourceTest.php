@@ -14,6 +14,10 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\MockResponse;
+use Symfony\Component\HttpClient\Response\ResponseStream;
+use Symfony\Contracts\HttpClient\HttpClientInterface;
+use Symfony\Contracts\HttpClient\ResponseInterface;
+use Symfony\Contracts\HttpClient\ResponseStreamInterface;
 
 final class CardmarketPriceSourceTest extends TestCase
 {
@@ -210,6 +214,100 @@ final class CardmarketPriceSourceTest extends TestCase
         } catch (PriceSourceUnavailable) {
         }
 
+        self::assertSame([], glob($this->directory.'/*') ?: []);
+    }
+
+    public function test_two_simultaneous_downloads_both_produce_a_complete_file(): void
+    {
+        $entries = [];
+        for ($id = 1; $id <= 2000; ++$id) {
+            $entries[] = ['idProduct' => $id, 'avg' => 1.5];
+        }
+        $body = json_encode(['createdAt' => '2026-12-20T02:43:49+0100', 'priceGuides' => $entries], \JSON_THROW_ON_ERROR);
+        // The first download has already written a first part when a second process downloads the same file.
+        $this->queue(new MockResponse([substr($body, 0, 20000), substr($body, 20000)]), new MockResponse($body));
+        $inner = [];
+        $client = new class(new MockHttpClient(fn (string $method, string $url): MockResponse => array_shift($this->responses) ?? throw new \LogicException('Unexpected request')), function () use (&$inner): void {
+            $inner = self::entries($this->source()->priceGuide('yugioh', 3)->entries);
+        }) implements HttpClientInterface {
+            private bool $interleaved = false;
+
+            public function __construct(private readonly HttpClientInterface $client, private readonly \Closure $other)
+            {
+            }
+
+            /** @param array<string, mixed> $options */
+            public function request(string $method, string $url, array $options = []): ResponseInterface
+            {
+                return $this->client->request($method, $url, $options);
+            }
+
+            public function stream(ResponseInterface|iterable $responses, ?float $timeout = null): ResponseStreamInterface
+            {
+                return new ResponseStream((function () use ($responses, $timeout): \Generator {
+                    foreach ($this->client->stream($responses, $timeout) as $response => $chunk) {
+                        yield $response => $chunk;
+                        if (!$this->interleaved && !$chunk->isFirst() && '' !== $chunk->getContent()) {
+                            $this->interleaved = true;
+                            ($this->other)();
+                        }
+                    }
+                })());
+            }
+
+            /** @param array<string, mixed> $options */
+            public function withOptions(array $options): static
+            {
+                return $this;
+            }
+        };
+
+        $outer = self::entries((new CardmarketPriceSource($client, $this->clock, $this->directory, new CardmarketFileReader()))->priceGuide('yugioh', 3)->entries);
+
+        self::assertCount(2000, $outer);
+        self::assertCount(2000, $inner);
+        self::assertSame($body, file_get_contents($this->directory.'/price_guide_3.json'));
+        self::assertSame([$this->directory.'/price_guide_3.json'], glob($this->directory.'/*'), 'no temporary file left');
+    }
+
+    /** @return iterable<string, array{string}> */
+    public static function damagedCaches(): iterable
+    {
+        yield 'truncated' => ['{"createdAt": "2026-12-20T02:00:00+0100", "priceGuides": [{"idProduct": 1, "avg": 0.5}'];
+        yield 'invalid json' => ['{"createdAt": "2026-12-20T02:00:00+0100", "priceGuides": [{idProduct: 1}]}'];
+        yield 'missing end' => ['{"createdAt": "2026-12-20T02:00:00+0100", "priceGuides": [], "version": 1'];
+    }
+
+    #[DataProvider('damagedCaches')]
+    public function test_a_damaged_fresh_cache_is_deleted_and_downloaded_again_once(string $damaged): void
+    {
+        mkdir($this->directory);
+        $path = $this->directory.'/price_guide_3.json';
+        file_put_contents($path, $damaged);
+        touch($path, $this->clock->now()->modify('-1 hour')->getTimestamp());
+        $this->queue(self::guide('2026-12-20T02:43:49+0100', [['idProduct' => 7, 'avg' => 1.0]]));
+
+        $entries = self::entries($this->source()->priceGuide('yugioh', 3)->entries);
+
+        self::assertSame(['GET '.self::GUIDE_URL], $this->requested);
+        self::assertSame([7], array_map(static fn (GuideEntry $entry): int => $entry->productId, $entries));
+    }
+
+    public function test_a_damaged_cache_whose_new_download_fails_is_removed_and_raises(): void
+    {
+        mkdir($this->directory);
+        $path = $this->directory.'/price_guide_3.json';
+        file_put_contents($path, '{"createdAt": "2026-12-20T02:00:00+0100", "priceGuides": [');
+        touch($path, $this->clock->now()->modify('-1 hour')->getTimestamp());
+        $this->queue(new MockResponse('', ['http_code' => 503]));
+
+        try {
+            $this->source()->priceGuide('yugioh', 3);
+            self::fail('PriceSourceUnavailable expected');
+        } catch (PriceSourceUnavailable) {
+        }
+
+        self::assertCount(1, $this->requested, 'one new download only');
         self::assertSame([], glob($this->directory.'/*') ?: []);
     }
 

@@ -8,6 +8,7 @@ import { CARD_LANGUAGES, type CardLanguage, type Holding, type SetDetail } from 
 import { useSession } from '../auth/useSession';
 import { useSetPrices, type PriceView } from '../pricing/usePrices';
 import { isPending, POLL_INTERVAL_MS } from '../catalog/useFollowedSets';
+import { SEARCH_DEBOUNCE_MS, useDebounced } from '../catalog/useSetSearch';
 import {
   buildItems,
   DEFAULT_PREFS,
@@ -35,11 +36,13 @@ export const MISSING_IMAGES_POLL_WINDOW_MS = 2 * 60 * 1000;
  * Réinterrogée toutes les 5 s tant que l'extension est en file ou en synchronisation, puis, prête, tant qu'il manque
  * des images (elles se téléchargent juste après), mais au plus deux minutes après la première réponse « prête ».
  */
-function setPollInterval(data: SetDetail | undefined, readySince: RefObject<number | null>): number | false {
+export function setPollInterval(data: SetDetail | undefined, readySince: RefObject<number | null>): number | false {
   if (!data) {
     return false;
   }
   if (isPending(data.status)) {
+    // L'extension repasse en synchronisation : la fenêtre des images manquantes repartira à sa prochaine arrivée « prête ».
+    readySince.current = null;
     return POLL_INTERVAL_MS;
   }
   if (data.status !== 'ready') {
@@ -96,15 +99,23 @@ function Binder({ setId }: { setId: string }) {
   const [quickEntryOpen, setQuickEntryOpen] = useState(false);
   const [zoom, setZoom] = useState<{ item: BinderItem; index: number } | null>(null);
   const focusAfterClose = useRef<string | null>(null);
+  const gridList = useRef<HTMLUListElement>(null);
   const notReadyId = useId();
 
   const data = set.data;
   const cards = useMemo(() => data?.cards ?? [], [data]);
   const owned = useMemo(() => holdings.data ?? [], [holdings.data]);
   const language = me?.cardLanguage;
+  // Tant que les possessions ne sont pas là, le statut mémorisé ne s'applique pas (filtres inactifs, aucune carte masquée).
+  const holdingsKnown = holdings.data !== undefined;
+  const query = useDebounced(prefs.query, SEARCH_DEBOUNCE_MS);
+  const applied = useMemo<BinderPrefs>(
+    () => ({ ...prefs, query, status: holdingsKnown ? prefs.status : 'all' }),
+    [prefs, query, holdingsKnown],
+  );
   const view = useMemo(
-    () => buildItems(cards, owned, prefs, { setCode: data?.code ?? '', language }),
-    [cards, owned, prefs, data?.code, language],
+    () => buildItems(cards, owned, applied, { setCode: data?.code ?? '', language }),
+    [cards, owned, applied, data?.code, language],
   );
   const summary = useMemo(() => summarize(cards, owned), [cards, owned]);
   const quantities = useMemo(() => quantitiesByPrinting(owned), [owned]);
@@ -113,24 +124,32 @@ function Binder({ setId }: { setId: string }) {
   const priceDate = prices.data?.priceDate ?? null;
   const value = useMemo(() => ({ cents: ownedValue(owned, priceMap, priceDate), priceDate }), [owned, priceMap, priceDate]);
 
-  // Fermé, le zoom rend le focus à la tuile de la carte affichée en dernier.
+  // Fermé, le zoom rend le focus à la tuile de la carte affichée en dernier, ou à la grille si elle a quitté les filtres.
   useEffect(() => {
     const key = focusAfterClose.current;
     if (zoom === null && key !== null) {
       focusAfterClose.current = null;
-      document.querySelector<HTMLElement>(`[data-item-key="${CSS.escape(key)}"]`)?.focus();
+      const tile = document.querySelector<HTMLElement>(`[data-item-key="${CSS.escape(key)}"]`);
+      (tile ?? gridList.current)?.focus();
     }
   }, [zoom]);
 
+  /** Changement de filtre explicite (barre d'outils) : seuls statut, regroupement et tri sont mémorisés, la recherche non. */
   function update(patch: Partial<BinderPrefs>) {
-    const next = { ...prefs, ...patch };
-    setPrefs(next);
-    storePrefs(next);
+    setPrefs({ ...prefs, ...patch });
+    const { status, group, sort } = patch;
+    if (status !== undefined || group !== undefined || sort !== undefined) {
+      storePrefs({ ...DEFAULT_PREFS, ...readStoredPrefs(), ...(status && { status }), ...(group && { group }), ...(sort && { sort }) });
+    }
+  }
+
+  /** Un clic sur une barre de rareté ne touche qu'à l'affichage en cours : rien n'est mémorisé. */
+  function selectRarity(rarity: string) {
+    setPrefs({ ...prefs, rarity, group: 'version', status: 'all' });
   }
 
   const error = set.error ?? holdings.error;
   // Tant que les possessions ne sont pas là (chargement ou échec), rien n'est affiché comme manquant ni compté à zéro.
-  const holdingsKnown = holdings.data !== undefined;
   const holdingsState = holdingsKnown ? 'ready' : holdings.isError ? 'unavailable' : 'loading';
   const ready = data?.status === 'ready' && cards.length > 0;
   const cardLanguage: CardLanguage = CARD_LANGUAGES.find((code) => code === language) ?? 'en';
@@ -167,7 +186,7 @@ function Binder({ setId }: { setId: string }) {
             set={data}
             summary={summary}
             rarities={view.rarities}
-            onSelectRarity={(rarity) => update({ rarity, group: 'version', status: 'all' })}
+            onSelectRarity={selectRarity}
             holdings={holdingsState}
             value={value}
             actions={
@@ -207,6 +226,7 @@ function Binder({ setId }: { setId: string }) {
                 group={prefs.group}
                 quantities={quantities}
                 language={language}
+                listRef={gridList}
                 onOpen={(item, index) => setZoom({ item, index })}
                 holdingsKnown={holdingsKnown}
                 game={data.game}
@@ -215,7 +235,7 @@ function Binder({ setId }: { setId: string }) {
           )}
           {zoom && (
             <CardZoom
-              card={zoom.item.card}
+              card={cards.find((candidate) => candidate.id === zoom.item.card.id) ?? zoom.item.card}
               game={data.game}
               setId={setId}
               holdings={owned}

@@ -11,11 +11,14 @@ namespace App\Pricing\Application\Command;
 final readonly class RefreshPrices
 {
     /**
-     * @param list<string>|null $setIds null = every followed and ready set of the game; otherwise those of them only
+     * @param list<string>|null $setIds            null = every followed and ready set of the game; otherwise those of them only
+     * @param bool              $skipIfPricedToday the catch-up run: nothing is done when a price of today (Europe/Paris) is
+     *                                             already recorded for the mapped printings of these sets
      */
     public function __construct(
         public string $game,
         public ?array $setIds = null,
+        public bool $skipIfPricedToday = false,
     ) {
     }
 }

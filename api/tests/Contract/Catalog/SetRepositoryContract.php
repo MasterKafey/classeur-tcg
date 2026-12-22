@@ -320,7 +320,7 @@ trait SetRepositoryContract
         $listed = $this->saved('LST', 'Listed');
         $failed = $this->saved('FAI', 'Failed');
         $failed->markSyncing($recent);
-        $failed->markFailed(SyncError::SourceEmpty, $recent);
+        $failed->markFailed(SyncError::SourceUnavailable, $recent);
         $staleReady = $this->saved('STALE', 'Stale ready');
         $staleReady->markSyncing($old);
         $staleReady->markReady(new \DateTimeImmutable('2026-03-09 23:59:59+00:00'));
@@ -359,6 +359,50 @@ trait SetRepositoryContract
         self::assertSame(SetStatus::Queued, $repository->get($recentQueued->id())->status());
         self::assertEquals($recent, $repository->get($recentQueued->id())->statusChangedAt());
         self::assertSame(SetStatus::Syncing, $repository->get($recentSyncing->id())->status());
+    }
+
+    public function test_a_set_failed_with_an_empty_source_is_due_again_only_a_week_later(): void
+    {
+        $repository = $this->setRepository();
+        $staleBefore = new \DateTimeImmutable('2026-03-10 00:00:00+00:00');
+        $stuckBefore = new \DateTimeImmutable('2026-03-17 01:00:00+00:00');
+        $now = new \DateTimeImmutable('2026-03-17 04:30:00+00:00');
+
+        $recent = $this->saved('RECENT', 'Recently empty');
+        $recent->markSyncing($staleBefore);
+        $recent->markFailed(SyncError::SourceEmpty, $staleBefore);
+        $old = $this->saved('OLD', 'Long ago empty');
+        $old->markSyncing($staleBefore);
+        $old->markFailed(SyncError::SourceEmpty, new \DateTimeImmutable('2026-03-09 23:59:59+00:00'));
+        foreach ([$recent, $old] as $set) {
+            $repository->save($set);
+            $this->demandRepository()->add('0199aaaa-bbbb-7ccc-8ddd-eeeeffff0001', $set->id());
+        }
+        $this->forgetLoadedSets();
+
+        self::assertSame(['OLD'], $this->codes($repository->trackedSetsToRefresh($staleBefore, $stuckBefore)));
+        self::assertFalse($repository->requeueIfDue($recent->id(), $staleBefore, $stuckBefore, $now));
+        self::assertTrue($repository->requeueIfDue($old->id(), $staleBefore, $stuckBefore, $now));
+        self::assertTrue($repository->transitionToQueued($recent->id(), true, $now), 'forced: no delay');
+    }
+
+    public function test_add_inserts_a_set_once_and_never_fails_on_a_known_code(): void
+    {
+        $repository = $this->setRepository();
+        $first = $this->newSet('RACE', 'First writer', '2024-05-01');
+        $second = $this->newSet('RACE', 'Second writer');
+
+        self::assertTrue($repository->add($first));
+        self::assertFalse($repository->add($second), 'the code is already there: nothing inserted, nothing thrown');
+        $this->forgetLoadedSets();
+
+        $stored = $repository->findByCode(GameCode::fromString('yugioh'), 'RACE');
+        self::assertNotNull($stored);
+        self::assertTrue($stored->id()->equals($first->id()));
+        self::assertSame('First writer', $stored->name());
+        self::assertSame('2024-05-01', $stored->releaseDate()?->format('Y-m-d'));
+        self::assertCount(1, $repository->search(GameCode::fromString('yugioh'), 'RACE', 10));
+        self::assertTrue($repository->add($this->newSet('RACE', 'Another game', null, 'magic')), 'the code is scoped to the game');
     }
 
     public function test_requeue_if_due_keeps_a_loaded_set_consistent(): void

@@ -11,10 +11,17 @@ final class ImmediateTransactionalSession implements TransactionalSession
     /** @var list<string|null> */
     public array $locks = [];
 
+    /** True while the work runs, so that a test can tell what happens inside the transaction. */
+    public bool $active = false;
+
     public function transactional(callable $work, ?string $lock = null): mixed
     {
         $this->locks[] = $lock;
-
-        return $work();
+        $this->active = true;
+        try {
+            return $work();
+        } finally {
+            $this->active = false;
+        }
     }
 }

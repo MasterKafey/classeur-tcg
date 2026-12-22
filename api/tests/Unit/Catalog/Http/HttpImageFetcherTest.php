@@ -21,6 +21,9 @@ final class HttpImageFetcherTest extends TestCase
     /** @var list<array{string, string}> */
     private array $requests = [];
 
+    /** @var list<array<mixed>> */
+    private array $options = [];
+
     protected function setUp(): void
     {
         $this->root = sys_get_temp_dir().'/classeur-fetcher-'.bin2hex(random_bytes(4));
@@ -48,6 +51,25 @@ final class HttpImageFetcherTest extends TestCase
 
         self::assertSame(self::JPEG, $bytes);
         self::assertSame([['GET', 'https://images.ygoprodeck.com/images/cards/89631139.jpg']], $this->requests);
+    }
+
+    public function test_a_redirection_is_not_followed(): void
+    {
+        $client = new MockHttpClient(function (string $method, string $url, array $options): MockResponse {
+            $this->requests[] = [$method, $url];
+            $this->options[] = $options;
+
+            return new MockResponse('', ['http_code' => 302, 'response_headers' => ['Location' => 'http://169.254.169.254/latest/meta-data']]);
+        });
+
+        try {
+            (new HttpImageFetcher($client, $this->root.'/fixtures'))->fetch('https://images.example.test/1.jpg');
+            self::fail('expected ImageUnavailable');
+        } catch (ImageUnavailable) {
+        }
+
+        self::assertSame([['GET', 'https://images.example.test/1.jpg']], $this->requests, 'the Location is never requested');
+        self::assertSame(0, $this->options[0]['max_redirects']);
     }
 
     public function test_an_http_error_is_an_unavailable_image(): void

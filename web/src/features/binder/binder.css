@@ -127,7 +127,7 @@ button.binder-item__open { cursor: pointer }
   background: linear-gradient(115deg, transparent 30%, rgba(255, 214, 110, .55) 45%, rgba(255, 250, 225, .75) 50%, rgba(255, 214, 110, .55) 55%, transparent 70%);
   background-size: 300% 300%; background-position: var(--mx) var(--my); mix-blend-mode: overlay; opacity: .8 }
 .binder:where([data-game="yugioh"]) .fx-UR, .binder:where([data-game="yugioh"]) .fx-EA { box-shadow: 0 0 0 1px rgba(214, 170, 60, .6), 0 2px 8px rgba(10, 14, 30, .25) }
-.binder:where([data-game="yugioh"]) .fx-EA::before { inset: auto 0 0 0; height: auto; padding: 3px 0; content: "EXTENDED ART"; font: 600 9px/1 var(--f-mono); letter-spacing: .12em;
+.binder:where([data-game="yugioh"]) .fx-EA::before { inset: auto 0 0 0; height: auto; padding: 3px 0; content: attr(data-label); font: 600 9px/1 var(--f-mono); letter-spacing: .12em;
   text-align: center; color: #2a1d00; background: linear-gradient(90deg, #c99a2e, #f3d47a, #c99a2e); z-index: 2; border-radius: 0 }
 .binder:where([data-game="yugioh"]) .fx-SR::after, .binder:where([data-game="yugioh"]) .fx-UTR::after { background: linear-gradient(115deg, transparent 35%, rgba(255,255,255,.5) 50%, transparent 65%);
   background-size: 300% 300%; background-position: var(--mx) var(--my); mix-blend-mode: overlay; opacity: .7 }
@@ -162,7 +162,7 @@ button.binder-item__open { cursor: pointer }
 .binder:where([data-game="yugioh"]) .fx-STR { box-shadow: 0 0 0 2px #ff9a6b, 0 0 0 4px #7bd0ff, 0 4px 16px rgba(140, 100, 255, .45) }
 .binder:where([data-game="yugioh"]) .fx-GMR::before { background: linear-gradient(135deg, rgba(150, 90, 255, .55), rgba(255, 210, 120, .5), rgba(150, 90, 255, .55));
   background-size: 300% 300%; background-position: var(--mx) var(--my); mix-blend-mode: color-dodge; opacity: .45 }
-.binder:where([data-game="yugioh"]) .fx-GMR::after { content: "GMR · /100"; inset: auto 6% 3.5% auto; height: auto; width: auto; padding: 2px 6px; border-radius: 4px;
+.binder:where([data-game="yugioh"]) .fx-GMR::after { content: attr(data-label); inset: auto 6% 3.5% auto; height: auto; width: auto; padding: 2px 6px; border-radius: 4px;
   font: 700 9px/1.2 var(--f-mono); color: #fff; background: rgba(60, 25, 120, .85); letter-spacing: .06em }
 .binder:where([data-game="yugioh"]) .fx-GMR { box-shadow: 0 0 0 2px #8a5cf0, 0 4px 16px rgba(138, 92, 240, .45) }
 

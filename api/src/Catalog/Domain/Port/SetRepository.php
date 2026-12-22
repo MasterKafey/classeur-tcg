@@ -15,6 +15,13 @@ interface SetRepository
     public function save(Set $set): void;
 
     /**
+     * Inserts a new set unless its (game, code) is already there, whoever inserted it: of two concurrent
+     * synchronisations of the list, one inserts and the other gets false, no exception. Returns whether it inserted.
+     * The set is not managed afterwards: read it again with findByCode() to work on it.
+     */
+    public function add(Set $set): bool;
+
+    /**
      * @throws SetNotFound
      */
     public function get(SetId $id): Set;
@@ -54,7 +61,8 @@ interface SetRepository
     public function transitionToQueued(SetId $id, bool $force, \DateTimeImmutable $now): bool;
 
     /**
-     * Atomic conditional move to queued of a set due for a refresh (Set::isDueForRefresh()): failed; ready with
+     * Atomic conditional move to queued of a set due for a refresh (Set::isDueForRefresh()): failed (an empty source
+     * only once its failure is older than $staleBefore); ready with
      * a content synchronised before $staleBefore; queued or syncing since before $stuckBefore. Records $now, so
      * that of two concurrent callers only one wins.
      */
@@ -67,8 +75,9 @@ interface SetRepository
     public function failIfSyncing(SetId $id, SyncError $error, \DateTimeImmutable $now): void;
 
     /**
-     * Followed sets (a demand exists or enabled by an admin) due for a refresh: failed, ready with a content
-     * synchronised before $staleBefore, or queued or syncing since before $stuckBefore.
+     * Followed sets (a demand exists or enabled by an admin) due for a refresh (Set::isDueForRefresh()): failed (an
+     * empty source only once its failure is older than $staleBefore), ready with a content synchronised before
+     * $staleBefore, or queued or syncing since before $stuckBefore.
      *
      * @return list<Set>
      */

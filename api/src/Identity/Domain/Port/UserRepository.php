@@ -35,6 +35,13 @@ interface UserRepository
     public function remove(User $user): void;
 
     /**
+     * Accounts never confirmed (status pending) created strictly before $limit, oldest first.
+     *
+     * @return list<User>
+     */
+    public function findPendingCreatedBefore(\DateTimeImmutable $limit): array;
+
+    /**
      * Number of administrators whose account is active (blocked ones are ignored).
      */
     public function countActiveAdmins(): int;

@@ -1,10 +1,11 @@
-import { act, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ME, mockApi, renderRoute, reply, type Handler } from '../../test-utils';
 import type { Holding, SetDetail } from '../../api/types';
-import { card, CARDS, DETAIL, holding, printingId } from './testData';
+import { card, CARDS, DETAIL, holding, printingId, RARITIES } from './testData';
 import { priceView } from '../pricing/priceTestData';
+import { setPricesKey } from '../pricing/usePrices';
 
 afterEach(() => {
   vi.useRealTimers();
@@ -188,7 +189,78 @@ describe("Classeur d'une extension", () => {
     await user.selectOptions(family, 'Toutes les familles');
 
     await user.type(screen.getByRole('searchbox', { name: 'Rechercher une carte (numéro ou nom)' }), 'DEMO1-002');
+    await waitFor(() => expect(tileNumbers()).toEqual(['002']));
+  });
+
+  it('waits 300 ms after the last keystroke to filter by search, and never stores the search', async () => {
+    mockBinder(reply.json(DETAIL));
+    renderRoute(`/extensions/${DETAIL.id}`);
+    await screen.findByRole('heading', { level: 1 });
+    vi.useFakeTimers();
+    const store = vi.spyOn(Storage.prototype, 'setItem');
+    const search = screen.getByRole('searchbox', { name: 'Rechercher une carte (numéro ou nom)' });
+
+    fireEvent.change(search, { target: { value: 'D' } });
+    await act(() => vi.advanceTimersByTimeAsync(200));
+    fireEvent.change(search, { target: { value: 'DEMO1-002' } });
+    await act(() => vi.advanceTimersByTimeAsync(299));
+    expect(tileNumbers()).toEqual(['001', '002', '010', 'A01']);
+    await act(() => vi.advanceTimersByTimeAsync(1));
     expect(tileNumbers()).toEqual(['002']);
+    expect(store).not.toHaveBeenCalled();
+  });
+
+  it('stores only the explicit filter changes: a click on a rarity bar stores nothing and is not kept', async () => {
+    mockBinder(reply.json(DETAIL), [holding('001', 'SCR', 1)]);
+    renderRoute(`/extensions/${DETAIL.id}`);
+    const user = userEvent.setup();
+    await screen.findByRole('heading', { level: 1 });
+    const store = vi.spyOn(Storage.prototype, 'setItem');
+
+    const bars = screen.getByRole('group', { name: 'Progression par rareté' });
+    await user.click(await within(bars).findByRole('button', { name: /Secret Rare/ }));
+    expect(screen.getByRole('button', { name: 'Par version' })).toHaveAttribute('aria-pressed', 'true');
+    expect(store).not.toHaveBeenCalled();
+
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Tri' }), 'Nom');
+    expect(store).toHaveBeenCalledTimes(1);
+    expect(JSON.parse(localStorage.getItem('classeur.binder.prefs') ?? '{}')).toEqual({ status: 'all', group: 'card', sort: 'name' });
+  });
+
+  it('puts the extended art and GMR texts on the tile from fr.json, not in the stylesheet', async () => {
+    const extended = { code: 'EA', label: 'Extended Art', shortLabel: 'EA', prestige: false, quickHint: null };
+    const gmr = { code: 'GMR', label: 'Ghost Mosaic Rare', shortLabel: 'GMR', prestige: true, quickHint: null };
+    mockBinder(
+      reply.json({
+        ...DETAIL,
+        cards: [card('001', { en: 'Plain' }, [RARITIES.C]), card('002', { en: 'Wide' }, [extended]), card('003', { en: 'Mosaic' }, [gmr])],
+      }),
+    );
+    renderRoute(`/extensions/${DETAIL.id}`);
+
+    await screen.findByRole('heading', { level: 1 });
+    const tiles = within(grid()).getAllByTestId('card-tile');
+    expect(tiles[0]).not.toHaveAttribute('data-label');
+    expect(tiles[1]).toHaveAttribute('data-label', 'EXTENDED ART');
+    expect(tiles[2]).toHaveAttribute('data-label', 'GMR · /100');
+  });
+
+  it('shows the status filters as inactive in the neutral state, whatever the stored status', async () => {
+    localStorage.setItem('classeur.binder.prefs', JSON.stringify({ status: 'owned' }));
+    mockApi({
+      'GET /api/me': reply.json(ME),
+      [SET_URL]: reply.json(DETAIL),
+      [HOLDINGS_URL]: reply.problem(500, 'internal_error'),
+    });
+    renderRoute(`/extensions/${DETAIL.id}`);
+
+    await screen.findByRole('alert');
+    for (const name of ['Toutes', 'Possédées', 'Manquantes', 'Doubles']) {
+      expect(screen.getByRole('button', { name })).toHaveAttribute('aria-pressed', 'false');
+      expect(screen.getByRole('button', { name })).toBeDisabled();
+    }
+    // Sans possessions connues, le statut mémorisé ne masque aucune carte.
+    expect(tileNumbers()).toEqual(['001', '002', '010', 'A01']);
   });
 
   it('polls every 5 s while queued or syncing', async () => {
@@ -347,7 +419,7 @@ describe("Classeur d'une extension", () => {
   });
 
   it('header value is a dash when the set is priced but none of the owned versions is', async () => {
-    const api = mockApi({
+    mockApi({
       'GET /api/me': reply.json(ME),
       [SET_URL]: reply.json(DETAIL),
       [HOLDINGS_URL]: reply.json([holding('002', 'C', 4)]),
@@ -356,12 +428,12 @@ describe("Classeur d'une extension", () => {
         prices: { [printingId('001', 'C')]: priceView('2026-12-20', { trend: 150 }) },
       }),
     });
-    renderRoute(`/extensions/${DETAIL.id}`);
+    const { queryClient } = renderRoute(`/extensions/${DETAIL.id}`);
 
     const summary = await screen.findByRole('group', { name: 'Progression' });
     // Une fois les cotes lues, l'extension est cotée (001) mais aucune version possédée (002) ne l'est : pas de « 0,00 € ».
-    await waitFor(() => expect(api.called(PRICES_URL)).toHaveLength(1));
-    await new Promise((resolve) => setTimeout(resolve, 50));
+    await waitFor(() => expect(queryClient.getQueryState(setPricesKey(DETAIL.id))?.status).toBe('success'));
+    await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
     expect(within(summary).getByText('Valeur').previousSibling).toHaveTextContent('—');
     expect(screen.queryByText(/^Cote du/)).not.toBeInTheDocument();
   });

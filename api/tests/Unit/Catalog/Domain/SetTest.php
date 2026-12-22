@@ -175,7 +175,7 @@ final class SetTest extends TestCase
         $listed = $this->listed();
         $failed = $this->listed();
         $failed->markSyncing($recent);
-        $failed->markFailed(SyncError::SourceEmpty, $recent);
+        $failed->markFailed(SyncError::SourceUnavailable, $recent);
         $staleReady = $this->listed();
         $staleReady->markSyncing($old);
         $staleReady->markReady(new \DateTimeImmutable('2026-03-09 23:59:59+00:00'));
@@ -199,6 +199,24 @@ final class SetTest extends TestCase
         self::assertFalse($recentQueued->isDueForRefresh($staleBefore, $stuckBefore));
         self::assertTrue($stuckSyncing->isDueForRefresh($staleBefore, $stuckBefore));
         self::assertFalse($recentSyncing->isDueForRefresh($staleBefore, $stuckBefore));
+    }
+
+    public function test_a_set_failed_with_an_empty_source_waits_a_week_before_the_daily_refresh_retries_it(): void
+    {
+        $staleBefore = new \DateTimeImmutable('2026-03-10 00:00:00+00:00');
+        $stuckBefore = new \DateTimeImmutable('2026-03-17 01:00:00+00:00');
+
+        $recentlyEmpty = $this->listed();
+        $recentlyEmpty->markSyncing($staleBefore);
+        $recentlyEmpty->markFailed(SyncError::SourceEmpty, $staleBefore);
+        $longAgoEmpty = $this->listed();
+        $longAgoEmpty->markSyncing($staleBefore);
+        $longAgoEmpty->markFailed(SyncError::SourceEmpty, new \DateTimeImmutable('2026-03-09 23:59:59+00:00'));
+
+        self::assertFalse($recentlyEmpty->isDueForRefresh($staleBefore, $stuckBefore));
+        self::assertFalse($recentlyEmpty->markQueuedIfDue($staleBefore, $stuckBefore, $stuckBefore));
+        self::assertTrue($longAgoEmpty->isDueForRefresh($staleBefore, $stuckBefore));
+        self::assertTrue($recentlyEmpty->markQueued($stuckBefore, true), 'an administrator is not held back');
     }
 
     public function test_queue_if_due_queues_once_and_restarts_the_stuck_clock(): void

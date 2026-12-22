@@ -9,13 +9,14 @@ use App\Catalog\Domain\Port\SourceCard;
 use App\Catalog\Domain\Port\SourcePrinting;
 use App\Catalog\Infrastructure\Game\Magic\FixtureMagicSource;
 use App\Catalog\Infrastructure\Game\Magic\MagicRules;
+use App\Catalog\Infrastructure\Game\Magic\ScryfallCardMapper;
 use PHPUnit\Framework\TestCase;
 
 final class FixtureMagicSourceTest extends TestCase
 {
     private function source(): FixtureMagicSource
     {
-        return new FixtureMagicSource(__DIR__.'/../../../fixtures/catalog/magic', new MagicRules());
+        return new FixtureMagicSource(__DIR__.'/../../../fixtures/catalog/magic', $rules = new MagicRules(), new ScryfallCardMapper($rules));
     }
 
     /** @return array<array-key, SourceCard> */

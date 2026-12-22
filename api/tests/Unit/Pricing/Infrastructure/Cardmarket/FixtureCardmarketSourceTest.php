@@ -14,7 +14,7 @@ use PHPUnit\Framework\TestCase;
 
 final class FixtureCardmarketSourceTest extends TestCase
 {
-    private const DIRECTORY = __DIR__.'/../../../../Fixtures/cardmarket';
+    private const DIRECTORY = __DIR__.'/../../../../../fixtures/cardmarket';
 
     private FixtureCardmarketSource $source;
 

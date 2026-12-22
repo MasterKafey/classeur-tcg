@@ -15,11 +15,11 @@ export default defineConfig({
     // sans scrutation, Vite garde en mémoire d'anciennes versions des modules.
     watch: process.env.VITE_WATCH_POLLING ? { usePolling: true, interval: 500 } : undefined,
     proxy: {
-      // Caddy ne sert que le nom « localhost » en TLS : on le présente (SNI + Host) tout en joignant le service php.
+      // Caddy ne sert que le nom « localhost » en TLS : on le présente (SNI) tout en joignant le service php.
+      // L'en-tête Host reste celui du navigateur (localhost:5173) : l'API voit le vrai nom de l'hôte.
       '/api': {
         target: apiTarget,
         secure: false,
-        headers: { Host: 'localhost' },
         agent: new Agent({ servername: 'localhost', rejectUnauthorized: false }),
       },
     },

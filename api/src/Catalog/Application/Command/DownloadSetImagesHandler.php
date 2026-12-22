@@ -10,16 +10,20 @@ use App\Catalog\Application\Port\CatalogLogger;
 use App\Catalog\Application\Port\GameRegistry;
 use App\Catalog\Application\Port\ImageFetcher;
 use App\Catalog\Application\Port\ImageStorage;
+use App\Catalog\Domain\Card;
 use App\Catalog\Domain\ImageFileName;
 use App\Catalog\Domain\Port\CardRepository;
 use App\Catalog\Domain\Port\SetRepository;
 use App\Shared\Application\CommandHandler;
+use App\Shared\Domain\Clock;
 
 /**
  * Downloads the image of every card of a set that has none stored yet, into "<game>/<CODE>/<file name>.jpg".
- * A failed image is logged and the others go on. Nothing retries it right away: RefreshTrackedSets queues this job
- * again every day for each followed ready set that still has a card without image (which also covers a job lost
- * or ended in the failed transport, e.g. when the storage throws).
+ * A failed image is logged, its attempt is recorded on the card and the others go on. Nothing retries it right away:
+ * RefreshTrackedSets queues this job again for each followed ready set that still has a card without image, but
+ * leaves the cards whose attempt is less than a week old (which also covers a job lost or ended in the failed
+ * transport, e.g. when the storage throws). The job itself tries every card without image, whatever its last
+ * attempt: that is what makes a forced synchronisation retry them.
  */
 final readonly class DownloadSetImagesHandler implements CommandHandler
 {
@@ -32,6 +36,7 @@ final readonly class DownloadSetImagesHandler implements CommandHandler
         private ImageStorage $storage,
         private ImageFetcher $fetcher,
         private CatalogLogger $logger,
+        private Clock $clock,
     ) {
     }
 
@@ -41,6 +46,11 @@ final readonly class DownloadSetImagesHandler implements CommandHandler
         $setId = $set->id()->toString();
         if (1 !== preg_match(self::SET_CODE, $set->code())) {
             $this->logger->warning('Catalog set code unfit for an image path', ['set' => $setId, 'code' => $set->code()]);
+            foreach ($this->cards->ofSet($set->id()) as $card) {
+                if (null === $card->imageKey()) {
+                    $this->recordFailedAttempt($card);
+                }
+            }
 
             return;
         }
@@ -54,6 +64,7 @@ final readonly class DownloadSetImagesHandler implements CommandHandler
                     $this->storage->put($key, $this->fetcher->fetch($source->imageUrl($card->sourceCardId())));
                 } catch (ImageUnavailable $e) {
                     $this->logger->warning('Catalog card image download failed', ['set' => $setId, 'number' => $card->number(), 'reason' => $e->getMessage()]);
+                    $this->recordFailedAttempt($card);
                     continue;
                 }
             } elseif ($key === $card->imageKey()) {
@@ -63,5 +74,11 @@ final readonly class DownloadSetImagesHandler implements CommandHandler
             $card->attachImage($key);
             $this->cards->save($card);
         }
+    }
+
+    private function recordFailedAttempt(Card $card): void
+    {
+        $card->recordImageAttempt($this->clock->now());
+        $this->cards->save($card);
     }
 }

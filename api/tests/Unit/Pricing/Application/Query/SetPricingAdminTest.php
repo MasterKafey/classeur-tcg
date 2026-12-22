@@ -86,6 +86,17 @@ final class SetPricingAdminTest extends TestCase
         self::assertEquals([new PrintingMappingView(self::P1, '001', 'Alpha', 'C', 'normal', null, null, null, null)], $admin->printings);
     }
 
+    public function test_a_printing_without_english_name_has_a_null_name_and_gives_no_candidate_name(): void
+    {
+        $this->catalog
+            ->addPrinting(self::SET, self::P1, 'c-1', null, number: '001')
+            ->addPrinting(self::SET, self::P2, 'c-2', 'Beta', number: '002');
+
+        $admin = $this->handler()(new GetSetPricingAdmin(self::SET));
+
+        self::assertSame([null, 'Beta'], array_map(static fn (PrintingMappingView $printing): ?string => $printing->englishName, $admin->printings));
+    }
+
     public function test_an_unknown_set_is_refused(): void
     {
         $this->expectException(SetNotFound::class);

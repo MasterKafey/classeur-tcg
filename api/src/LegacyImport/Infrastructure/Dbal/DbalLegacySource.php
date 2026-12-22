@@ -9,14 +9,16 @@ use App\LegacyImport\Application\Port\LegacyHolding;
 use App\LegacyImport\Application\Port\LegacyPrice;
 use App\LegacyImport\Application\Port\LegacySet;
 use App\LegacyImport\Application\Port\LegacySource;
+use App\Shared\Infrastructure\Persistence\SafeRollback;
 use Doctrine\DBAL\Connection;
+use Psr\Log\LoggerInterface;
 
 /**
  * Reads the tables of the old site (schema in site/base.py) with SELECT only, each inside a READ ONLY transaction.
  */
 final readonly class DbalLegacySource implements LegacySource
 {
-    public function __construct(private LegacyConnectionFactory $connections)
+    public function __construct(private LegacyConnectionFactory $connections, private LoggerInterface $logger)
     {
     }
 
@@ -36,7 +38,8 @@ final readonly class DbalLegacySource implements LegacySource
     #[\Override]
     public function sets(): array
     {
-        return $this->readOnly(static function (Connection $connection): array {
+        /** @var list<LegacySet> $sets */
+        $sets = $this->readOnly(static function (Connection $connection): array {
             $sets = [];
             foreach ($connection->fetchAllAssociative('SELECT code, nom, langue FROM extensions ORDER BY code') as $row) {
                 $sets[] = new LegacySet(
@@ -48,6 +51,15 @@ final readonly class DbalLegacySource implements LegacySource
 
             return $sets;
         });
+
+        foreach ($sets as $set) {
+            if ('fr' !== $set->language) {
+                // The language of a set is not read by the import: every holding comes in French.
+                $this->logger->warning('Legacy set not in French, its holdings are imported as French', ['code' => $set->code, 'language' => $set->language]);
+            }
+        }
+
+        return $sets;
     }
 
     #[\Override]
@@ -127,7 +139,8 @@ final readonly class DbalLegacySource implements LegacySource
     }
 
     /**
-     * Runs $read inside a READ ONLY transaction (on top of the read-only session), always rolled back.
+     * Runs $read inside a READ ONLY transaction (on top of the read-only session), always rolled back (a failing
+     * rollback is logged).
      * Public so that the refusal of writes can be checked; the import itself only goes through the port.
      *
      * @template T
@@ -145,7 +158,8 @@ final readonly class DbalLegacySource implements LegacySource
 
             return $read($connection);
         } finally {
-            $connection->rollBack();
+            // Never hides the error of the read (a lost connection fails the rollback too); nothing was written anyway.
+            SafeRollback::rollBack($connection, $this->logger);
         }
     }
 

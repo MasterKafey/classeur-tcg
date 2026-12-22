@@ -66,7 +66,16 @@ final class InMemoryPriceMappingRepository implements PriceMappingRepository
     #[\Override]
     public function saveManual(PriceMapping $mapping): void
     {
-        $this->mappings[$mapping->printingId()] = $mapping;
+        // Whatever the origin it carries, it is stored as manual (as the DBAL adapter does).
+        $this->mappings[$mapping->printingId()] = new PriceMapping(
+            $mapping->printingId(),
+            $mapping->setId(),
+            $mapping->game(),
+            $mapping->productId(),
+            $mapping->variant(),
+            MappingOrigin::Manual,
+            $mapping->mappedAt(),
+        );
     }
 
     #[\Override]

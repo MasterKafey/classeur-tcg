@@ -143,6 +143,30 @@ describe('Mes extensions', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('Tu suis déjà le nombre maximal d\'extensions (300).');
     expect(within(results).getByRole('button', { name: 'Suivre' })).toBeInTheDocument();
   });
+  it('cannot unfollow before the progress is loaded, so the warning is never skipped', async () => {
+    let release: () => void = () => {};
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    mockApi({
+      'GET /api/me': reply.json(ME),
+      'GET /api/catalog/games': reply.json(GAMES),
+      'GET /api/catalog/games/yugioh/sets': reply.json([]),
+      'GET /api/collection/followed-sets': reply.json([followed({ ...DEMO1, status: 'ready' })]),
+      'GET /api/collection/progress': async () => {
+        await gate;
+        return reply.json([{ setId: DEMO1.id, cardCount: 12, ownedCards: 2, copies: 3, duplicates: 1 }]);
+      },
+    });
+    renderRoute('/extensions');
+
+    const unfollow = await screen.findByRole('button', { name: 'Ne plus suivre' });
+    expect(unfollow).toBeDisabled();
+
+    release();
+    await waitFor(() => expect(unfollow).toBeEnabled());
+  });
+
   it('unfollow with holdings asks for confirmation with the fixed text', async () => {
     const DEMO2 = summary('DEMO2', 'ready', { name: 'Cendres du Volcan' });
     let follows: FollowedSet[] = [followed({ ...DEMO1, status: 'ready' }), followed(DEMO2)];
@@ -168,7 +192,7 @@ describe('Mes extensions', () => {
     const user = userEvent.setup();
     const list = await screen.findByRole('list', { name: 'Extensions suivies' });
     const row = (code: string) => within(list).getByText(code).closest('li') as HTMLElement;
-    await waitFor(() => expect(api.called('GET /api/collection/progress')).toHaveLength(1));
+    await waitFor(() => expect(within(row('DEMO1')).getByRole('button', { name: 'Ne plus suivre' })).toBeEnabled());
 
     // Avec des cartes : la confirmation s'affiche, « Annuler » ne change rien
     await user.click(within(row('DEMO1')).getByRole('button', { name: 'Ne plus suivre' }));

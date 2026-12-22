@@ -18,6 +18,10 @@ final readonly class DoctrineRarityRepository implements RarityRepository
     {
     }
 
+    /**
+     * A generated rarity (X-...) updated without a label of the source (Rarity::unknown() then gives the code as its
+     * label) keeps the label it already has.
+     */
     #[\Override]
     public function upsertAll(GameCode $game, array $rarities): void
     {
@@ -28,8 +32,8 @@ final readonly class DoctrineRarityRepository implements RarityRepository
                 'INSERT INTO catalog_rarity (game, code, label, short_label, sort_order, prestige, quick_aliases, ebay_keyword, quick_hint)
                  VALUES (:game, :code, :label, :short_label, :sort_order, :prestige, :quick_aliases, :ebay_keyword, :quick_hint)
                  ON CONFLICT (game, code) DO UPDATE SET
-                     label = EXCLUDED.label,
-                     short_label = EXCLUDED.short_label,
+                     label = CASE WHEN EXCLUDED.code LIKE \'X-%\' AND EXCLUDED.label = EXCLUDED.code THEN catalog_rarity.label ELSE EXCLUDED.label END,
+                     short_label = CASE WHEN EXCLUDED.code LIKE \'X-%\' AND EXCLUDED.label = EXCLUDED.code THEN catalog_rarity.short_label ELSE EXCLUDED.short_label END,
                      sort_order = EXCLUDED.sort_order,
                      prestige = EXCLUDED.prestige,
                      quick_aliases = EXCLUDED.quick_aliases,

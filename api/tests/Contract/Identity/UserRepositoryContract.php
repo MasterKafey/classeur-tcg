@@ -171,6 +171,24 @@ trait UserRepositoryContract
         $repository->get($user->id());
     }
 
+    public function test_find_pending_created_before_returns_only_old_unconfirmed_accounts(): void
+    {
+        $repository = $this->userRepository();
+        $old = User::register(UserId::generate(), Email::fromString('a@exemple.fr'), DisplayName::fromString('A A'), HashedPassword::fromString('h'), CardLanguage::French, new \DateTimeImmutable('2026-01-01 10:00:00+00:00'));
+        $older = User::register(UserId::generate(), Email::fromString('b@exemple.fr'), DisplayName::fromString('B B'), HashedPassword::fromString('h'), CardLanguage::French, new \DateTimeImmutable('2025-12-01 10:00:00+00:00'));
+        $recent = User::register(UserId::generate(), Email::fromString('c@exemple.fr'), DisplayName::fromString('C C'), HashedPassword::fromString('h'), CardLanguage::French, new \DateTimeImmutable('2026-01-10 10:00:00+00:00'));
+        $confirmed = User::register(UserId::generate(), Email::fromString('d@exemple.fr'), DisplayName::fromString('D D'), HashedPassword::fromString('h'), CardLanguage::French, new \DateTimeImmutable('2025-12-01 10:00:00+00:00'));
+        $confirmed->confirmEmail(new \DateTimeImmutable('2025-12-01 11:00:00+00:00'));
+        foreach ([$old, $older, $recent, $confirmed] as $user) {
+            $repository->save($user);
+        }
+        $this->forgetLoadedUsers();
+
+        $found = $repository->findPendingCreatedBefore(new \DateTimeImmutable('2026-01-05 00:00:00+00:00'));
+
+        self::assertSame(['b@exemple.fr', 'a@exemple.fr'], array_map(static fn (User $user): string => $user->email()->toString(), $found));
+    }
+
     public function test_count_active_admins_ignores_blocked_pending_and_members(): void
     {
         $repository = $this->userRepository();

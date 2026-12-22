@@ -1,5 +1,6 @@
 import { Link, Outlet, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
+import { LegalNotice } from '../components/LegalNotice';
 import { ToastProvider } from '../components/ToastProvider';
 import { useSession } from '../features/auth/useSession';
 
@@ -37,6 +38,7 @@ export function AppShell() {
           <Outlet />
         </main>
       </ToastProvider>
+      <LegalNotice />
     </div>
   );
 }

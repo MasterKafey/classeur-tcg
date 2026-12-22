@@ -35,7 +35,7 @@ test('un utilisateur propose un nom depuis le zoom, un administrateur l\'accepte
     await zoom.getByLabel('Nom proposé').fill(proposed);
     await zoom.getByRole('button', { name: 'Envoyer' }).click();
     await expect(zoom.getByText('Merci, ta proposition sera relue')).toBeVisible();
-    await expect(zoom.getByText(`Proposition en attente : ${proposed}`)).toBeVisible();
+    await expect(zoom.getByText(`Proposition en attente (Français) : ${proposed}`)).toBeVisible();
 
     // 2. Un administrateur (autre contexte, donc autre session) voit la proposition et l'accepte
     const adminContext = await browser.newContext({ baseURL });

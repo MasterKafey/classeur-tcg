@@ -204,9 +204,12 @@ function SyntaxReminder({ set, rarities }: { set: SetDetail; rarities: Rarity[] 
     const firstRarity = first.printings[0]?.rarity;
     examples.push({ code: t(`${syntax}.one`, { number: first.number }), text: t('quickEntry.syntax.one', { rarity: firstRarity?.shortLabel ?? '' }) });
     examples.push({ code: t(`${syntax}.copies`, { number: first.number }), text: t('quickEntry.syntax.copies') });
-    const rarest = hinted.at(-1);
-    if (rarest) {
-      examples.push({ code: t(`${syntax}.sameCard`, { hint: rarest.quickHint }), text: t('quickEntry.syntax.sameCard') });
+    // « Même carte » ajoute une autre version : une autre rareté de la première carte, sinon une autre de l'extension.
+    const other = (rarity: Rarity) => rarity.code !== firstRarity?.code && Boolean(rarity.quickHint);
+    const sameCard =
+      first.printings.map((printing) => printing.rarity).filter(other).at(-1) ?? hinted.filter(other).at(-1) ?? hinted.at(-1);
+    if (sameCard?.quickHint) {
+      examples.push({ code: t(`${syntax}.sameCard`, { hint: sameCard.quickHint }), text: t('quickEntry.syntax.sameCard') });
     }
     if (i18n.exists(`${syntax}.finish`)) {
       examples.push({ code: t(`${syntax}.finish`, { number: first.number }), text: t(`${syntax}.finishCaption`) });

@@ -23,7 +23,7 @@ test: db-test ## Lance PHPUnit (suites unit, integration, functional)
 	$(PHP) bin/phpunit
 
 phpstan: ## Analyse statique (niveau max)
-	$(PHP) vendor/bin/phpstan analyse --memory-limit=1G
+	$(PHP) composer phpstan
 
 cs: ## Vérifie le style (sans modifier)
 	$(PHP) vendor/bin/php-cs-fixer fix --dry-run --diff

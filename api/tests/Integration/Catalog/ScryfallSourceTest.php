@@ -11,6 +11,7 @@ use App\Catalog\Domain\Port\SourceCard;
 use App\Catalog\Domain\Port\SourcePrinting;
 use App\Catalog\Domain\Port\SourceSet;
 use App\Catalog\Infrastructure\Game\Magic\MagicRules;
+use App\Catalog\Infrastructure\Game\Magic\ScryfallCardMapper;
 use App\Catalog\Infrastructure\Game\Magic\ScryfallSource;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpClient\MockHttpClient;
@@ -36,7 +37,7 @@ final class ScryfallSourceTest extends TestCase
             return $route($path, $query);
         }, self::BASE_URI);
 
-        return new ScryfallSource($client, new MagicRules());
+        return new ScryfallSource($client, $rules = new MagicRules(), new ScryfallCardMapper($rules));
     }
 
     private static function file(string $name, int $status = 200): MockResponse
@@ -118,7 +119,9 @@ final class ScryfallSourceTest extends TestCase
         self::assertSame('Lamassu absoluteur', $cards['2']->names['fr']);
         self::assertSame('Freisprechender Lammasu', $cards['2']->names['de']);
         self::assertMatchesRegularExpression('/\A[0-9a-f-]{36}\z/', $cards['1']->sourceCardId);
-        self::assertSame(['family', 'tags'], array_keys($cards['2']->attributes));
+        $keys = array_keys($cards['2']->attributes);
+        sort($keys);
+        self::assertSame(['family', 'tags'], $keys);
         self::assertNotNull($cards['1']->cardmarketId);
     }
 
@@ -147,6 +150,24 @@ final class ScryfallSourceTest extends TestCase
             'https://cards.scryfall.io/normal/front/5/4/54d4e7c3-294d-4900-8b70-faafda17cc33.jpg',
             $this->source(static fn (): MockResponse => self::file('sets'))->imageUrl($cards[0]->sourceCardId),
         );
+    }
+
+    public function test_a_double_faced_card_without_type_line_of_its_own_uses_the_one_of_its_front_face(): void
+    {
+        $withoutTypeLine = static function (): MockResponse {
+            $body = json_decode((string) file_get_contents(__DIR__.'/../../Fixtures/scryfall/search-dfc.json'), true, 512, \JSON_THROW_ON_ERROR);
+            self::assertIsArray($body);
+            self::assertIsArray($body['data']);
+            self::assertIsArray($body['data'][0]);
+            unset($body['data'][0]['type_line']);
+
+            return new MockResponse(json_encode($body, \JSON_THROW_ON_ERROR));
+        };
+        $source = $this->source(static fn (string $path, array $query): MockResponse => str_contains($query['q'], 'lang:') ? self::file('search-dfc-fr') : $withoutTypeLine());
+
+        $cards = $source->fetchSet('mid', 'MID');
+
+        self::assertSame('creature', $cards[0]->attributes['family']);
     }
 
     public function test_not_found_search_is_an_empty_set(): void

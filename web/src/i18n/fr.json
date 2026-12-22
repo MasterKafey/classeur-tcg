@@ -1,5 +1,10 @@
 {
-  "app": { "name": "Classeur", "tagline": "Collection de cartes", "loading": "Chargement…" },
+  "app": {
+    "name": "Classeur",
+    "tagline": "Collection de cartes",
+    "loading": "Chargement…",
+    "legal": "Classeur est un projet personnel non officiel, sans lien avec Konami ni Wizards of the Coast. Les images de cartes appartiennent à leurs ayants droit."
+  },
   "common": {
     "email": "Adresse e-mail",
     "password": "Mot de passe",
@@ -62,6 +67,7 @@
     "unpriced_one": "{{count}} exemplaire sans cote",
     "unpriced_other": "{{count}} exemplaires sans cote",
     "chart": "Valeur jour par jour",
+    "historyError": "L'évolution de la valeur n'a pas pu être chargée.",
     "none": "Pas encore de cote. Elles arrivent chaque matin."
   },
   "account": {
@@ -103,7 +109,6 @@
       "title": "Corrections de noms",
       "filter": "Filtre",
       "filters": { "pending": "En attente", "all": "Toutes" },
-      "status": { "pending": "En attente", "accepted": "Acceptée", "rejected": "Refusée" },
       "total": "{{count}} proposition(s)",
       "empty": "Aucune proposition.",
       "col": { "card": "Carte", "english": "Nom anglais", "change": "Nom actuel → proposé", "language": "Langue", "author": "Auteur", "date": "Date" },
@@ -227,8 +232,9 @@
     "name": "Nom proposé",
     "send": "Envoyer",
     "sent": "Merci, ta proposition sera relue",
-    "pending": "Proposition en attente : {{name}}",
+    "pending": "Proposition en attente ({{language}}) : {{name}}",
     "mineTitle": "Mes propositions",
+    "status": { "pending": "En attente", "accepted": "Acceptée", "rejected": "Refusée" },
     "none": "Aucune proposition"
   },
   "quickEntry": {
@@ -276,6 +282,7 @@
     "chart": "Évolution de la cote",
     "source": "Cote Cardmarket du {{date}}",
     "none": "Pas encore de cote pour cette version.",
+    "error": "La cote n'a pas pu être chargée.",
     "loading": "Chargement de la cote…",
     "cardmarket": "Voir sur Cardmarket ↗",
     "ebay": "Ventes eBay ↗"
@@ -286,6 +293,7 @@
   "games": {
     "yugioh": {
       "quickEntrySyntax": { "one": "{{number}}", "copies": "{{number}}*3", "sameCard": "+1{{hint}}" },
+      "tileLabel": { "EA": "EXTENDED ART", "GMR": "GMR · /100" },
       "family": { "monster": "Monstre", "spell": "Magie", "trap": "Piège" },
       "tags": {
         "normal": "Normal",
@@ -323,11 +331,14 @@
   },
   "errors": {
     "unknown_error": "Une erreur inattendue est survenue.",
+    "invalid_page": "Numéro de page invalide.",
+    "invalid_query": "Recherche invalide.",
+    "invalid_status": "Filtre invalide.",
     "network_error": "Impossible de joindre le serveur. Vérifie ta connexion.",
     "validation_failed": "Certains champs sont invalides.",
     "invalid_email": "Cette adresse e-mail n'est pas valide.",
     "invalid_display_name": "Le nom affiché doit faire entre 2 et 40 caractères.",
-    "invalid_password": "Le mot de passe doit faire entre 10 et 4096 caractères.",
+    "invalid_password": "Le mot de passe doit faire de 10 à 4096 caractères (4096 octets au plus).",
     "invalid_card_language": "Cette langue de cartes n'est pas proposée.",
     "invalid_token": "Ce lien est invalide ou expiré.",
     "invalid_credentials": "Identifiants incorrects.",
@@ -348,6 +359,8 @@
     "invalid_delta": "La quantité doit aller de -999 à 999, sans être nulle.",
     "invalid_printing_id": "Version de carte invalide.",
     "invalid_client_request_id": "Requête invalide (identifiant de requête attendu).",
+    "invalid_text": "La saisie doit être un texte.",
+    "request_id_conflict": "Cet identifiant de requête a déjà servi pour une autre opération. Recommence l'action.",
     "invalid_limit": "Le nombre demandé doit aller de 1 à 50.",
     "correction_decided": "Déjà traitée",
     "correction_pending": "Tu as déjà une proposition en attente pour cette langue",

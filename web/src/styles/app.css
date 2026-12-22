@@ -37,12 +37,13 @@ button, input, select { font: inherit; color: inherit }
 .logo::after { content: ""; position: absolute; inset: 7px 5px 13px; border-radius: 2px; background: var(--panel) }
 
 /* Page de connexion */
-.auth-page { min-height: 100dvh; display: grid; place-items: center;
+.auth-page { min-height: 100dvh; display: grid; place-items: center; align-content: center;
   background: radial-gradient(1200px 600px at 20% -10%, color-mix(in srgb, var(--gold) 14%, transparent), transparent), var(--bg) }
 .auth { width: min(400px, calc(100vw - 32px)); display: grid; gap: 20px; padding: 32px 0 }
 .auth-brand { justify-content: center }
 .auth-card { display: grid; gap: 14px; padding: 24px }
 .auth-card h1 { font: 700 24px var(--f-display); margin: 0 }
+.legal-notice { max-width: 640px; margin: 0 auto; padding: 16px; text-align: center }
 .auth-links { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 13px }
 
 /* Application */
@@ -89,6 +90,8 @@ table.users th, table.users td { text-align: left; padding: 8px; border-bottom: 
 .dialog__head h2 { margin: 0 }
 .dialog__actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px }
 .dialog--confirm { width: min(460px, 100%) }
+/* Emplacement des notifications dans la fenêtre : sans boîte propre, la zone reste fixée au bas de l'écran. */
+.dialog__toasts { display: contents }
 
 /* Notifications : au-dessus des fenêtres, pour garder « Annuler » à portée */
 .toast-region { position: fixed; z-index: 60; left: 50%; bottom: 20px; transform: translateX(-50%); width: min(520px, calc(100vw - 32px));

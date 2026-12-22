@@ -135,4 +135,92 @@ describe('Administration des corrections', () => {
     await user.click(screen.getByRole('link', { name: 'Corrections' }));
     await waitFor(() => expect(router.state.location.pathname).toBe('/admin/corrections'));
   });
+
+  it('pagine : « Suivant » demande la page 2 et « Précédent » revient', async () => {
+    const api = mockApi({
+      'GET /api/me': reply.json(ADMIN),
+      [LIST]: reply.json({ ...PAGE, total: 45 }),
+    });
+    renderRoute('/admin/corrections');
+    const user = userEvent.setup();
+    await screen.findByText('Blue-Eyes White Dragon');
+    expect(screen.getByRole('button', { name: 'Précédent' })).toBeDisabled();
+
+    await user.click(screen.getByRole('button', { name: 'Suivant' }));
+    expect(await screen.findByText('Page 2')).toBeInTheDocument();
+    const urls = () => api.fetchMock.mock.calls.map((c) => String(c[0]));
+    await waitFor(() => expect(urls().some((u) => u.includes('page=2'))).toBe(true));
+
+    await user.click(screen.getByRole('button', { name: 'Précédent' }));
+    expect(await screen.findByText('Page 1')).toBeInTheDocument();
+  });
+
+  it('une ligne déjà décidée montre son état sans champ ni boutons', async () => {
+    mockApi({
+      'GET /api/me': reply.json(ADMIN),
+      [LIST]: reply.json({ ...PAGE, items: [{ ...ITEM, status: 'accepted', acceptedName: 'Dragon Blanc' }] }),
+    });
+    renderRoute('/admin/corrections');
+
+    const row = (await screen.findByText('Blue-Eyes White Dragon')).closest('tr') as HTMLElement;
+    expect(within(row).getByText('Acceptée')).toBeInTheDocument();
+    expect(within(row).queryByRole('button')).not.toBeInTheDocument();
+    expect(within(row).queryByLabelText('Nom proposé')).not.toBeInTheDocument();
+    expect(within(row).getByText('Français')).toBeInTheDocument();
+  });
+
+  it('la flèche du changement de nom est masquée aux lecteurs d’écran', async () => {
+    mockApi({ 'GET /api/me': reply.json(ADMIN), [LIST]: reply.json(PAGE) });
+    renderRoute('/admin/corrections');
+    const row = (await screen.findByText('Blue-Eyes White Dragon')).closest('tr') as HTMLElement;
+    expect(within(row).getByText('→')).toHaveAttribute('aria-hidden', 'true');
+  });
+
+  it('une erreur autre que 409 s’affiche, puis disparaît au changement de filtre', async () => {
+    mockApi({
+      'GET /api/me': reply.json(ADMIN),
+      [LIST]: reply.json(PAGE),
+      [ACCEPT]: reply.problem(500, 'internal_error'),
+    });
+    renderRoute('/admin/corrections');
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: 'Accepter' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Erreur du serveur. Réessaie plus tard.');
+
+    await user.click(screen.getByRole('button', { name: 'Toutes' }));
+    await waitFor(() => expect(screen.queryByRole('alert')).not.toBeInTheDocument());
+  });
+
+  it('l’erreur d’une décision disparaît au changement de page', async () => {
+    mockApi({
+      'GET /api/me': reply.json(ADMIN),
+      [LIST]: reply.json({ ...PAGE, total: 45 }),
+      [ACCEPT]: reply.problem(409, 'correction_decided'),
+    });
+    renderRoute('/admin/corrections');
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: 'Accepter' }));
+    expect(await screen.findByText('Déjà traitée')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Suivant' }));
+    await waitFor(() => expect(screen.queryByText('Déjà traitée')).not.toBeInTheDocument());
+  });
+
+  it('remettre le nom proposé d’origine après une modification envoie {}', async () => {
+    const api = mockApi({
+      'GET /api/me': reply.json(ADMIN),
+      [LIST]: reply.json(PAGE),
+      [ACCEPT]: reply.empty(),
+    });
+    renderRoute('/admin/corrections');
+    const user = userEvent.setup();
+    const input = await screen.findByLabelText('Nom proposé');
+    await user.clear(input);
+    await user.type(input, 'Dragon');
+    await user.clear(input);
+    await user.type(input, 'Dragon Blanc aux Yeux Bleus');
+    await user.click(screen.getByRole('button', { name: 'Accepter' }));
+    await waitFor(() => expect(api.called(ACCEPT)).toHaveLength(1));
+    expect(api.called(ACCEPT)[0].body).toEqual({});
+  });
 });

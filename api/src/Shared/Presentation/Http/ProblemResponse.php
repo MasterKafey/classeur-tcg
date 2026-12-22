@@ -14,8 +14,7 @@ use OpenApi\Attributes as OA;
 final readonly class ProblemResponse
 {
     /**
-     * @param list<Violation>                            $violations
-     * @param list<array{token: string, reason: string}> $rejected
+     * @param list<Violation> $violations
      */
     public function __construct(
         #[OA\Property(example: 'urn:classeur:problem:invalid_token')]
@@ -26,15 +25,6 @@ final readonly class ProblemResponse
         public string $code,
         #[OA\Property(type: 'array', items: new OA\Items(ref: new Model(type: Violation::class)))]
         public array $violations = [],
-        #[OA\Property(
-            description: 'quick_entry_invalid only: the pieces of the text that were not recognised.',
-            type: 'array',
-            items: new OA\Items(required: ['token', 'reason'], properties: [
-                new OA\Property(property: 'token', type: 'string', example: '999 c'),
-                new OA\Property(property: 'reason', type: 'string', enum: ['unknown_number', 'unknown_rarity', 'rarity_not_in_card', 'invalid_quantity']),
-            ], type: 'object'),
-        )]
-        public array $rejected = [],
     ) {
     }
 }

@@ -74,6 +74,24 @@ describe('LineChart', () => {
     expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
   });
 
+  it('the pointer leaving the chart keeps the keyboard position', async () => {
+    const user = userEvent.setup();
+    render(<LineChart title="Évolution de la cote" points={POINTS} formatValue={format} />);
+    const hit = screen.getByTestId('chart-hit');
+    hit.getBoundingClientRect = () => ({ left: 0, top: 0, width: 520, height: 170, right: 520, bottom: 170, x: 0, y: 0, toJSON: () => ({}) });
+
+    await user.tab();
+    await user.keyboard('{ArrowRight}');
+    expect(screen.getByRole('tooltip')).toHaveTextContent('12.5 €19/12/2026');
+    fireEvent.pointerMove(hit, { clientX: 520, clientY: 50 });
+    expect(screen.getByRole('tooltip')).toHaveTextContent('11 €20/12/2026');
+    fireEvent.pointerLeave(hit);
+
+    expect(screen.getByRole('tooltip')).toHaveTextContent('12.5 €19/12/2026');
+    await user.keyboard('{ArrowRight}');
+    expect(screen.getByRole('tooltip')).toHaveTextContent('11 €20/12/2026');
+  });
+
   it('touch: the tooltip stays after the finger lifts, an outside tap clears it', () => {
     render(
       <>

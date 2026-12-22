@@ -63,6 +63,21 @@ final readonly class DoctrineCardRepository implements CardRepository
         return $card;
     }
 
+    /**
+     * The card is detached first: find() would hand back the copy the identity map holds, whatever the database says now.
+     */
+    #[\Override]
+    public function findFresh(CardId $id): ?Card
+    {
+        $entityManager = $this->entityManager();
+        $loaded = $entityManager->getUnitOfWork()->tryGetById($id->toString(), Card::class);
+        if ($loaded instanceof Card) {
+            $entityManager->detach($loaded);
+        }
+
+        return $this->find($id);
+    }
+
     #[\Override]
     public function ofSet(SetId $setId): array
     {
@@ -104,7 +119,7 @@ final readonly class DoctrineCardRepository implements CardRepository
     }
 
     #[\Override]
-    public function setIdsWithMissingImages(array $setIds): array
+    public function setIdsWithMissingImages(array $setIds, \DateTimeImmutable $attemptedBefore): array
     {
         $wanted = array_values(array_unique(array_map(static fn (SetId $id): string => $id->toString(), $setIds)));
         if ([] === $wanted) {
@@ -113,9 +128,10 @@ final readonly class DoctrineCardRepository implements CardRepository
 
         /** @var list<string> $missing */
         $missing = $this->entityManager()->getConnection()->fetchFirstColumn(
-            'SELECT DISTINCT set_id FROM catalog_card WHERE set_id IN (:sets) AND image_key IS NULL',
-            ['sets' => $wanted],
-            ['sets' => ArrayParameterType::STRING],
+            'SELECT DISTINCT set_id FROM catalog_card
+             WHERE set_id IN (:sets) AND image_key IS NULL AND (image_attempted_at IS NULL OR image_attempted_at < :attempted_before)',
+            ['sets' => $wanted, 'attempted_before' => $attemptedBefore],
+            ['sets' => ArrayParameterType::STRING, 'attempted_before' => 'datetimetz_immutable'],
         );
 
         return array_values(array_map(SetId::fromString(...), array_filter($wanted, static fn (string $id): bool => \in_array($id, $missing, true))));

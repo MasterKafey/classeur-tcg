@@ -46,6 +46,7 @@ export function ConfirmEmailPage() {
     event.preventDefault();
     await run(async () => {
       setResendError(null);
+      setResent(false);
       try {
         await apiFetch('/api/auth/resend-confirmation', { method: 'POST', body: { email } });
         setResent(true);
@@ -94,11 +95,9 @@ export function ConfirmEmailPage() {
                 {errorText(t, resendError)}
               </p>
             )}
-            {resent && (
-              <p className="form-ok" role="status">
-                {t('auth.confirm.resent')}
-              </p>
-            )}
+            <p className="form-ok" role="status" aria-live="polite">
+              {resent && t('auth.confirm.resent')}
+            </p>
             <button className="btn" type="submit" disabled={busy}>
               {t('auth.confirm.resend')}
             </button>

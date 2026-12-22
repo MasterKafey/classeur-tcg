@@ -12,6 +12,7 @@ use App\Catalog\Domain\Exception\InvalidGameCode;
 use App\Catalog\Domain\Exception\SetNotFound;
 use App\Catalog\Domain\GameCode;
 use App\Catalog\Domain\NameCorrectionId;
+use App\Catalog\Domain\PrintingId;
 use App\Catalog\Domain\SetId;
 
 /**
@@ -65,5 +66,52 @@ final class Identifiers
         } catch (InvalidGameCode $e) {
             throw new GameNotFound(previous: $e);
         }
+    }
+
+    /**
+     * The set identifiers that are well formed, each once (a malformed one names nothing).
+     *
+     * @param list<string> $values
+     *
+     * @return array<string, SetId> by identifier
+     */
+    public static function distinctSetIds(array $values): array
+    {
+        return self::distinct($values, SetId::fromString(...));
+    }
+
+    /**
+     * The printing identifiers that are well formed, each once (a malformed one names nothing).
+     *
+     * @param list<string> $values
+     *
+     * @return array<string, PrintingId> by identifier
+     */
+    public static function distinctPrintingIds(array $values): array
+    {
+        return self::distinct($values, PrintingId::fromString(...));
+    }
+
+    /**
+     * @template T of SetId|PrintingId
+     *
+     * @param list<string>        $values
+     * @param \Closure(string): T $parse
+     *
+     * @return array<string, T>
+     */
+    private static function distinct(array $values, \Closure $parse): array
+    {
+        $ids = [];
+        foreach ($values as $value) {
+            try {
+                $id = $parse($value);
+            } catch (\InvalidArgumentException) {
+                continue;
+            }
+            $ids[$id->toString()] = $id;
+        }
+
+        return $ids;
     }
 }

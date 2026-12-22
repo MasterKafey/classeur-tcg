@@ -18,6 +18,12 @@ final class RateLimitTest extends ApiTestCase
         $this->login('jean@exemple.fr', 'mauvais-mot-de-passe');
 
         $this->assertProblem(429, 'too_many_requests');
+        // In seconds, from the limiter: at most the 15-minute window.
+        $retryAfter = $this->client->getResponse()->headers->get('Retry-After');
+        self::assertNotNull($retryAfter);
+        self::assertMatchesRegularExpression('/^\d+$/', $retryAfter);
+        self::assertGreaterThanOrEqual(1, (int) $retryAfter);
+        self::assertLessThanOrEqual(900, (int) $retryAfter);
     }
 
     public function test_the_sixth_registration_from_one_ip_in_an_hour_is_throttled(): void

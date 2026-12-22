@@ -73,11 +73,12 @@ final readonly class GetSetPricingAdminHandler implements QueryHandler
             $candidates,
             array_map(static function (PrintingView $printing) use ($mappings, $productNames): PrintingMappingView {
                 $mapping = $mappings[strtolower($printing->printingId)] ?? null;
+                $english = $printing->cardNames['en'] ?? '';
 
                 return new PrintingMappingView(
                     $printing->printingId,
                     $printing->number,
-                    $printing->cardNames['en'] ?? '',
+                    '' === $english ? null : $english,
                     $printing->rarityCode,
                     $printing->finish,
                     $mapping?->productId()->toInt(),

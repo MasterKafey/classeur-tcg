@@ -9,6 +9,9 @@
         <indexes>
             <index name="idx_catalog_set_game_release" columns="game,release_date"/>
             <index name="idx_catalog_set_status" columns="status"/>
+            <!-- GIN trigram indexes (see the migration): declared so that the comparison finds no difference. -->
+            <index name="idx_catalog_set_name_trgm" columns="name"/>
+            <index name="idx_catalog_set_code_trgm" columns="code"/>
         </indexes>
 
         <id name="id" type="catalog_set_id">

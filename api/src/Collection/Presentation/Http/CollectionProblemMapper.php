@@ -15,6 +15,7 @@ use App\Collection\Domain\Exception\InvalidLanguage;
 use App\Collection\Domain\Exception\NothingToRemove;
 use App\Collection\Domain\Exception\PrintingNotFound;
 use App\Collection\Domain\Exception\QuantityLimitReached;
+use App\Collection\Domain\Exception\RequestIdConflict;
 use App\Shared\Presentation\Http\ExceptionProblemMapper;
 use App\Shared\Presentation\Http\Problem;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -40,6 +41,7 @@ final readonly class CollectionProblemMapper implements ExceptionProblemMapper
             $error instanceof InvalidDays => Problem::response(422, 'invalid_days', 'The period must be between 7 and 365 days.'),
             $error instanceof InvalidDelta => Problem::violation('delta', 'invalid_delta'),
             $error instanceof NothingToRemove => Problem::response(409, 'nothing_to_remove', 'There is no copy to remove.'),
+            $error instanceof RequestIdConflict => Problem::response(409, 'request_id_conflict', 'The client request identifier was already used by another operation.'),
             $error instanceof BatchAlreadyUndone => Problem::response(409, 'batch_already_undone', 'The batch was already undone.'),
             $error instanceof BatchNotUndoable => Problem::response(409, 'batch_not_undoable', 'An undo or an import batch cannot be undone.'),
             $error instanceof BatchNotFound,

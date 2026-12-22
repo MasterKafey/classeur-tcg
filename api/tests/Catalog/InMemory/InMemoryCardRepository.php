@@ -46,6 +46,12 @@ final class InMemoryCardRepository implements CardRepository
     }
 
     #[\Override]
+    public function findFresh(CardId $id): ?Card
+    {
+        return $this->find($id);
+    }
+
+    #[\Override]
     public function ofSet(SetId $setId): array
     {
         $cards = array_values(array_filter($this->cards, static fn (Card $card): bool => $card->setId()->equals($setId)));
@@ -55,12 +61,12 @@ final class InMemoryCardRepository implements CardRepository
     }
 
     #[\Override]
-    public function setIdsWithMissingImages(array $setIds): array
+    public function setIdsWithMissingImages(array $setIds, \DateTimeImmutable $attemptedBefore): array
     {
         $found = [];
         foreach ($setIds as $setId) {
             foreach ($this->cards as $card) {
-                if ($card->setId()->equals($setId) && null === $card->imageKey()) {
+                if ($card->setId()->equals($setId) && null === $card->imageKey() && (null === $card->imageAttemptedAt() || $card->imageAttemptedAt() < $attemptedBefore)) {
                     $found[$setId->toString()] = $setId;
                     break;
                 }

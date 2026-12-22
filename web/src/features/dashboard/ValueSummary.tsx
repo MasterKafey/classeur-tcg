@@ -33,10 +33,12 @@ export function formatVariation(history: ValuePoint[]): string | null {
 interface ValueSummaryProps {
   value: CollectionValue;
   history: ValuePoint[];
+  /** Le chargement de l'historique a échoué : le total reste affiché, avec un message pour la courbe. */
+  historyFailed?: boolean;
 }
 
 /** Bloc « Valeur de la collection » du tableau de bord : total, variation, source de la cote et courbe sur 90 jours. */
-export function ValueSummary({ value, history }: ValueSummaryProps) {
+export function ValueSummary({ value, history, historyFailed = false }: ValueSummaryProps) {
   const { t } = useTranslation();
   const titleId = useId();
   const variation = formatVariation(history);
@@ -66,6 +68,11 @@ export function ValueSummary({ value, history }: ValueSummaryProps) {
           <p className="note dash-value__note">{t('value.source', { date: formatDay(value.priceDate) })}</p>
           {value.unpricedCopies > 0 && (
             <p className="note dash-value__note">{t('value.unpriced', { count: value.unpricedCopies })}</p>
+          )}
+          {historyFailed && (
+            <p className="form-err" role="alert">
+              {t('value.historyError')}
+            </p>
           )}
           <LineChart title={t('value.chart')} points={points} formatValue={formatCents} />
         </>

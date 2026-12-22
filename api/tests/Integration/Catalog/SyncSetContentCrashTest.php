@@ -22,6 +22,7 @@ use App\Shared\Domain\Clock;
 use App\Tests\Catalog\FakeCatalogSource;
 use App\Tests\Catalog\FakeGameModule;
 use App\Tests\Catalog\SpyCatalogLogger;
+use App\Tests\Catalog\SpyQuickEntryContents;
 use App\Tests\Shared\SpyAsyncCommandBus;
 use App\Tests\Shared\SpyEventPublisher;
 use Doctrine\DBAL\Connection;
@@ -42,10 +43,10 @@ final class SyncSetContentCrashTest extends KernelTestCase
         $sets->save($set);
 
         $source = new FakeCatalogSource();
-        // catalog_card.source_card_id is VARCHAR(64): the insert fails inside the merge transaction. (Not the number:
-        // a number that cannot be stored is now skipped before the merge.)
+        // catalog_card.cardmarket_id is an INT (4 bytes): the insert fails inside the merge transaction. (Not the number
+        // or the source id: a card whose bounded column cannot be stored is skipped before the merge.)
         $source->cards['Crash set'] = [
-            new SourceCard(str_repeat('9', 65), '001', ['en' => 'Too long a source id'], [], [new SourcePrinting(RarityCode::fromString('R'), Finish::Normal)]),
+            new SourceCard('1', '001', ['en' => 'Out of range'], [], [new SourcePrinting(RarityCode::fromString('R'), Finish::Normal)], 3_000_000_000),
         ];
         $logger = new SpyCatalogLogger();
         $handler = new SyncSetContentHandler(
@@ -58,6 +59,7 @@ final class SyncSetContentCrashTest extends KernelTestCase
             $container->get(Clock::class),
             $logger,
             new SpyEventPublisher(),
+            new SpyQuickEntryContents(),
         );
 
         try {

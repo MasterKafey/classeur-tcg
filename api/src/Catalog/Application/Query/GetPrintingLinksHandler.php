@@ -15,7 +15,7 @@ use App\Shared\Application\QueryHandler;
 
 /**
  * The marketplace links of one printing, in one of the supported languages. The English name is searched on the
- * marketplaces, the first available name when the card has none.
+ * marketplaces.
  */
 final readonly class GetPrintingLinksHandler implements QueryHandler
 {
@@ -52,8 +52,8 @@ final readonly class GetPrintingLinksHandler implements QueryHandler
         }
         $rarity ??= Rarity::unknown($details->game, $details->rarityCode, null);
 
-        $names = $details->cardNames;
-        $name = $names->get('en') ?? (array_values($names->toArray())[0] ?? '');
+        // The English name is mandatory for a card: the marketplaces are searched with it.
+        $name = $details->cardNames->get('en') ?? '';
 
         $links = $rules->marketLinks(new MarketLinkInput($details->setCode, $details->number, $name, $query->language, $rarity));
 

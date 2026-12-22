@@ -17,7 +17,13 @@ final class InMemoryRarityRepository implements RarityRepository
     public function upsertAll(GameCode $game, array $rarities): void
     {
         foreach ($rarities as $rarity) {
-            $this->rarities[$game->toString().'|'.$rarity->code->toString()] = $rarity;
+            $key = $game->toString().'|'.$rarity->code->toString();
+            $known = $this->rarities[$key] ?? null;
+            // Same rule as the database: a generated rarity without a label of the source keeps the label it had.
+            if (null !== $known && str_starts_with($rarity->code->toString(), 'X-') && $rarity->label === $rarity->code->toString()) {
+                $rarity = new Rarity($rarity->game, $rarity->code, $known->label, $known->shortLabel, $rarity->sortOrder, $rarity->prestige, $rarity->quickAliases, $rarity->ebayKeyword, $rarity->quickHint);
+            }
+            $this->rarities[$key] = $rarity;
         }
     }
 

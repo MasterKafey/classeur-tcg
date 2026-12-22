@@ -36,7 +36,7 @@ describe('Inscription', () => {
     await user.type(screen.getByLabelText(/Mot de passe/), 'court');
     await user.click(screen.getByRole('button', { name: 'Créer mon compte' }));
 
-    const message = await screen.findByText('Le mot de passe doit faire entre 10 et 4096 caractères.');
+    const message = await screen.findByText('Le mot de passe doit faire de 10 à 4096 caractères (4096 octets au plus).');
     expect(screen.getByLabelText(/Mot de passe/)).toHaveAccessibleDescription(message.textContent ?? '');
     expect(screen.queryByText('Vérifie ta boîte mail')).not.toBeInTheDocument();
   });
@@ -213,5 +213,43 @@ describe('Jeton de confirmation retiré de l’adresse', () => {
     expect(router.state.location.search).toBe('');
     expect(router.state.location.pathname).toBe('/confirmer-email');
     expect(api.called('POST /api/auth/confirm-email')[0].body).toEqual({ token: 'secret' });
+  });
+});
+
+describe('Corrections des écrans de compte', () => {
+  it('le bouton de connexion redevient disponible après un succès', async () => {
+    const api = mockApi({ 'POST /api/auth/login': reply.json(ME) });
+    renderRoute('/connexion?retour=/connexion');
+    const user = userEvent.setup();
+
+    await user.type(screen.getByLabelText('Adresse e-mail'), 'jean@exemple.fr');
+    await user.type(screen.getByLabelText('Mot de passe'), 'un-mot-de-passe-long');
+    await user.click(screen.getByRole('button', { name: 'Se connecter' }));
+
+    await waitFor(() => expect(api.called('POST /api/auth/login')).toHaveLength(1));
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Se connecter' })).toBeEnabled());
+  });
+
+  it('« Mot de passe oublié » retire la confirmation d’un envoi précédent quand le suivant échoue', async () => {
+    let calls = 0;
+    mockApi({
+      'POST /api/auth/password-reset/request': () => (++calls === 1 ? reply.empty(202) : reply.problem(429, 'too_many_requests')),
+    });
+    renderRoute('/mot-de-passe-oublie');
+    const user = userEvent.setup();
+
+    await user.type(screen.getByLabelText('Adresse e-mail'), 'jean@exemple.fr');
+    await user.click(screen.getByRole('button', { name: 'Envoyer le lien' }));
+    expect(await screen.findByText(/Si un compte existe pour cette adresse/)).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Envoyer le lien' }));
+    expect(await screen.findByRole('alert')).toBeInTheDocument();
+    expect(screen.queryByText(/Si un compte existe pour cette adresse/)).not.toBeInTheDocument();
+  });
+
+  it('la confirmation d’envoi est dans une zone annoncée présente dès l’affichage', () => {
+    mockApi({});
+    renderRoute('/mot-de-passe-oublie');
+    expect(screen.getByRole('status')).toHaveAttribute('aria-live', 'polite');
   });
 });

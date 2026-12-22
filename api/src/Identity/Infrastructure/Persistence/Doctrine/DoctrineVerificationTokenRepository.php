@@ -70,6 +70,16 @@ final readonly class DoctrineVerificationTokenRepository implements Verification
         $entityManager->flush();
     }
 
+    public function removeExpiredBefore(\DateTimeImmutable $limit): int
+    {
+        $removed = $this->entityManager()->createQuery('DELETE FROM '.VerificationToken::class.' t WHERE t.expiresAt < :limit')
+            ->setParameter('limit', $limit, 'datetimetz_immutable')
+            ->execute();
+        \assert(\is_int($removed));
+
+        return $removed;
+    }
+
     private function entityManager(): EntityManagerInterface
     {
         $entityManager = $this->registry->getManagerForClass(VerificationToken::class);

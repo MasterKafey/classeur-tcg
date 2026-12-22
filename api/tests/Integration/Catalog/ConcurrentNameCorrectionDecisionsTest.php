@@ -24,6 +24,7 @@ use App\Tests\Catalog\NameCorrectionFixtures;
 use App\Tests\Shared\SecondEntityManagerRegistry;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
+use Psr\Log\NullLogger;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 /**
@@ -68,7 +69,7 @@ final class ConcurrentNameCorrectionDecisionsTest extends KernelTestCase
 
         $second = new SecondEntityManagerRegistry($entityManager);
         $secondCorrections = new DoctrineNameCorrectionRepository($second);
-        $this->secondAccept = new AcceptNameCorrectionHandler(new DoctrineCardRepository($second), $secondCorrections, new DoctrineTransactionalSession($second), $clock);
+        $this->secondAccept = new AcceptNameCorrectionHandler(new DoctrineCardRepository($second), $secondCorrections, new DoctrineTransactionalSession($second, new NullLogger()), $clock);
         $this->secondReject = new RejectNameCorrectionHandler($secondCorrections, $clock);
 
         // The first request has read the proposal while it was still pending.

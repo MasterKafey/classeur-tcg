@@ -27,6 +27,30 @@ final class RarityCodeTest extends TestCase
         self::assertSame($code, RarityCode::fromString($code)->toString());
     }
 
+    public function test_a_generated_code_is_the_slug_of_the_label(): void
+    {
+        self::assertSame('X-mosaic-rare', RarityCode::generatedFrom('Mosaic Rare')?->toString());
+        self::assertSame('X-a-b', RarityCode::generatedFrom('--A  &  B--')?->toString());
+        self::assertNull(RarityCode::generatedFrom(' && '));
+        $forty = str_repeat('a', 40);
+        self::assertSame('X-'.$forty, RarityCode::generatedFrom($forty)?->toString(), 'forty characters still fit');
+    }
+
+    public function test_a_slug_beyond_forty_characters_is_cut_and_ends_with_a_hash_of_the_label(): void
+    {
+        $labelA = 'Duel Terminal Normal Parallel Rare With A Very Long Name A';
+        $labelB = 'Duel Terminal Normal Parallel Rare With A Very Long Name B';
+        $first = RarityCode::generatedFrom($labelA)?->toString();
+        $second = RarityCode::generatedFrom($labelB)?->toString();
+
+        self::assertNotNull($first);
+        self::assertNotNull($second);
+        self::assertSame(42, \strlen($first));
+        self::assertSame('X-duel-terminal-normal-parallel-r-'.substr(hash('sha256', $labelA), 0, 8), $first);
+        self::assertNotSame($first, $second, 'labels sharing their first 40 characters stay apart');
+        self::assertSame($first, RarityCode::generatedFrom($labelA)->toString(), 'stable');
+    }
+
     /**
      * @return iterable<string, array{string}>
      */

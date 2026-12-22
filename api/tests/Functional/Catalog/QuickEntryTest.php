@@ -58,14 +58,57 @@ final class QuickEntryTest extends CatalogApiTestCase
         $this->assertProblem(422, 'quick_entry_too_long');
     }
 
-    public function test_quick_entry_without_a_text_reads_as_empty(): void
+    public function test_a_text_that_is_not_a_string_is_422_invalid_text(): void
     {
         $id = $this->loadDemoSets();
         $this->loginAsMember();
 
-        $body = $this->postJson('/api/catalog/sets/'.$id.'/quick-entry', ['text' => 12]);
+        foreach ([12, null, ['001'], true] as $text) {
+            $this->postJson('/api/catalog/sets/'.$id.'/quick-entry', ['text' => $text]);
+
+            self::assertResponseStatusCodeSame(422);
+            self::assertSame(['field' => 'text', 'code' => 'invalid_text'], $this->firstViolation());
+        }
+        $this->postJson('/api/catalog/sets/'.$id.'/quick-entry');
+        self::assertResponseStatusCodeSame(422);
+        self::assertSame(['field' => 'text', 'code' => 'invalid_text'], $this->firstViolation());
+    }
+
+    public function test_an_empty_text_reads_as_empty(): void
+    {
+        $id = $this->loadDemoSets();
+        $this->loginAsMember();
+
+        $body = $this->postJson('/api/catalog/sets/'.$id.'/quick-entry', ['text' => '']);
 
         self::assertResponseStatusCodeSame(200);
         self::assertSame(['lines' => [], 'rejected' => []], $body);
+    }
+
+    public function test_previews_are_limited_to_120_a_minute_per_user(): void
+    {
+        $id = $this->loadDemoSets();
+        $this->loginAsMember();
+        // 119 of the 120 previews of the minute already spent (sending them would take as long as the window).
+        $limiter = static::getContainer()->get('limiter.quick_entry_preview');
+        self::assertTrue($limiter->create($this->currentUserId())->consume(119)->isAccepted());
+
+        $this->postJson('/api/catalog/sets/'.$id.'/quick-entry', ['text' => '001']);
+        self::assertResponseStatusCodeSame(200);
+
+        $this->postJson('/api/catalog/sets/'.$id.'/quick-entry', ['text' => '001']);
+        $this->assertProblem(429, 'too_many_requests');
+        self::assertResponseHasHeader('Retry-After');
+    }
+
+    public function test_previews_do_not_use_the_budget_of_collection_writes(): void
+    {
+        $id = $this->loadDemoSets();
+        $this->loginAsMember();
+        self::assertTrue(static::getContainer()->get('limiter.quick_entry_preview')->create($this->currentUserId())->consume(120)->isAccepted());
+
+        $this->postJson('/api/collection/followed-sets', ['setId' => $id]);
+
+        self::assertResponseStatusCodeSame(204);
     }
 }

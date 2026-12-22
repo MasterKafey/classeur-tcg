@@ -103,6 +103,12 @@ final class YuGiOhRulesTest extends TestCase
         self::assertSame('X-mosaic-rare', $this->rules()->rarityCodeFor('Mosaic Rare')?->toString());
         self::assertSame('X-a-b', $this->rules()->rarityCodeFor('--A  &  B--')?->toString());
         self::assertSame(42, \strlen($this->rules()->rarityCodeFor(str_repeat('a', 60))?->toString() ?? ''));
+        $shared = 'Duel Terminal Normal Parallel Rare ';
+        self::assertNotSame(
+            $this->rules()->rarityCodeFor($shared.'Alpha')?->toString(),
+            $this->rules()->rarityCodeFor($shared.'Beta')?->toString(),
+            'long labels sharing their first 40 characters',
+        );
     }
 
     public function test_default_rarity_is_common(): void

@@ -143,23 +143,40 @@ final class FollowedSetsTest extends CatalogApiTestCase
     {
         $demo1 = $this->loadDemoSets();
         $this->loginAsMember();
+        // 30 attempts an hour: the 30th is accepted, the 31st is not (sending them all is not needed).
+        $limiter = static::getContainer()->get('limiter.follow_set');
+        self::assertTrue($limiter->create($this->currentUserId())->consume(29)->isAccepted());
 
-        for ($attempt = 1; $attempt <= 30; ++$attempt) {
-            $this->postJson(self::URI, ['setId' => $demo1]);
-            self::assertResponseStatusCodeSame(204);
-        }
         $this->postJson(self::URI, ['setId' => $demo1]);
+        self::assertResponseStatusCodeSame(204);
+        $this->postJson(self::URI, ['setId' => '0197c4e0-5f3a-7b2c-9d1e-8a4b6c2d1e0f']);
 
         $this->assertProblem(429, 'too_many_requests');
+        self::assertResponseHasHeader('Retry-After');
+    }
+
+    public function test_following_again_a_followed_set_does_not_use_the_budget(): void
+    {
+        $demo1 = $this->loadDemoSets();
+        $this->loginAsMember();
+        $this->postJson(self::URI, ['setId' => $demo1]);
+        self::assertResponseStatusCodeSame(204);
+
+        for ($attempt = 1; $attempt <= 40; ++$attempt) {
+            $this->postJson(self::URI, ['setId' => strtoupper($demo1)]);
+            self::assertResponseStatusCodeSame(204);
+        }
+
+        // One attempt counted (the first follow): 29 remain.
+        $limit = static::getContainer()->get('limiter.follow_set')->create($this->currentUserId())->consume(0);
+        self::assertSame(29, $limit->getRemainingTokens());
     }
 
     public function test_unfollow_does_not_use_the_follow_budget(): void
     {
         $demo1 = $this->loadDemoSets();
         $this->loginAsMember();
-        for ($attempt = 1; $attempt <= 30; ++$attempt) {
-            $this->postJson(self::URI, ['setId' => $demo1]);
-        }
+        self::assertTrue(static::getContainer()->get('limiter.follow_set')->create($this->currentUserId())->consume(30)->isAccepted());
 
         $this->deleteFollowed($demo1);
 

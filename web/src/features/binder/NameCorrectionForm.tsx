@@ -46,7 +46,7 @@ export function NameCorrectionForm({ card, language }: NameCorrectionFormProps) 
     <div className="zoom__correction stack">
       {pending.map((item) => (
         <p key={item.id} className="note">
-          {t('correction.pending', { name: item.proposedName })}
+          {t('correction.pending', { language: t(`languages.${item.language}`), name: item.proposedName })}
         </p>
       ))}
       {sent && (
@@ -92,7 +92,14 @@ export function NameCorrectionForm({ card, language }: NameCorrectionFormProps) 
             <button type="submit" className="btn primary" disabled={propose.isPending}>
               {t('correction.send')}
             </button>
-            <button type="button" className="btn ghost" onClick={() => setOpen(false)}>
+            <button
+              type="button"
+              className="btn ghost"
+              onClick={() => {
+                setOpen(false);
+                setError(null);
+              }}
+            >
               {t('common.cancel')}
             </button>
           </div>

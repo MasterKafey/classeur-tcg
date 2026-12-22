@@ -4,21 +4,26 @@ declare(strict_types=1);
 
 namespace App\Pricing\Domain;
 
+use App\Pricing\Domain\Exception\InvalidSetMarketLink;
+
 /**
  * The Cardmarket expansion chosen for a catalogue set. A heuristic link is replaced at each computation;
  * a manual one is never touched by it.
  */
 final readonly class SetMarketLink
 {
+    /** The largest expansion identifier: the column is a 32-bit integer. */
+    public const MAX_EXPANSION_ID = 2147483647;
+
     private string $setId;
 
     /**
-     * @throws \InvalidArgumentException when the origin is exact: a link is heuristic or manual
+     * @throws InvalidSetMarketLink when the origin is exact, or the expansion is not a positive 32-bit integer
      */
     public function __construct(string $setId, private int $expansionId, private MappingOrigin $origin)
     {
-        if (MappingOrigin::Exact === $origin) {
-            throw new \InvalidArgumentException('A set link is heuristic or manual.');
+        if (MappingOrigin::Exact === $origin || $expansionId < 1 || $expansionId > self::MAX_EXPANSION_ID) {
+            throw new InvalidSetMarketLink();
         }
         $this->setId = strtolower($setId);
     }

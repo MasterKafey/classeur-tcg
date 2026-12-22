@@ -6,6 +6,7 @@
 .dash-set__link:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px }
 .dash-set__title { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; min-width: 0 }
 .dash-set__body { display: flex; align-items: center; gap: 18px; min-width: 0 }
+.dash-set__reserve { min-height: 92px }
 .dash-empty { justify-items: start }
 
 @media (max-width: 760px) {

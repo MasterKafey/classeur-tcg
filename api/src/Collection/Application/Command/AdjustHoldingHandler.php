@@ -14,6 +14,7 @@ use App\Collection\Domain\Exception\InvalidLanguage;
 use App\Collection\Domain\Exception\NothingToRemove;
 use App\Collection\Domain\Exception\PrintingNotFound;
 use App\Collection\Domain\Exception\QuantityLimitReached;
+use App\Collection\Domain\Exception\RequestIdConflict;
 use App\Collection\Domain\Holding;
 use App\Collection\Domain\Language;
 use App\Collection\Domain\Port\BatchRepository;
@@ -26,7 +27,8 @@ use App\Shared\Domain\Clock;
 /**
  * Adds or removes copies of one printing in an adjustment batch of the printing's set. A removal stops at 0 and
  * records the delta actually applied; a removal that would apply nothing creates no batch. Under the user's
- * lock, a client request identifier already recorded returns its batch and applies nothing.
+ * lock, a client request identifier already recorded returns its batch and applies nothing (before the command
+ * is validated); one recorded by a quick entry is a conflict.
  */
 final readonly class AdjustHoldingHandler implements CommandHandler
 {
@@ -41,6 +43,7 @@ final readonly class AdjustHoldingHandler implements CommandHandler
 
     /**
      * @throws InvalidDelta         for 0 or a delta beyond ±999
+     * @throws RequestIdConflict    when the identifier was recorded by a quick entry
      * @throws InvalidLanguage
      * @throws PrintingNotFound
      * @throws NothingToRemove      when removing from a quantity of 0
@@ -48,18 +51,22 @@ final readonly class AdjustHoldingHandler implements CommandHandler
      */
     public function __invoke(AdjustHolding $command): BatchRecorded
     {
-        if (0 === $command->delta || abs($command->delta) > AdjustHolding::MAX_DELTA) {
-            throw new InvalidDelta();
-        }
         $userId = $command->userId;
         $printingId = strtolower($command->printingId);
-        $language = Language::fromString($command->language);
 
-        return $this->transaction->transactional(function () use ($command, $userId, $printingId, $language): BatchRecorded {
+        return $this->transaction->transactional(function () use ($command, $userId, $printingId): BatchRecorded {
+            // First: an identifier already recorded answers with its batch, whatever the retry carries.
             $replayed = $this->batches->byClientRequestId($userId, $command->clientRequestId);
             if (null !== $replayed) {
+                $replayed->assertReplayableAs(BatchKind::Adjustment);
+
                 return new BatchRecorded($replayed->id(), true);
             }
+
+            if (0 === $command->delta || abs($command->delta) > AdjustHolding::MAX_DELTA) {
+                throw new InvalidDelta();
+            }
+            $language = Language::fromString($command->language);
 
             /** @var list<PrintingView> $printings */
             $printings = $this->queries->ask(new GetPrintings([$printingId]));

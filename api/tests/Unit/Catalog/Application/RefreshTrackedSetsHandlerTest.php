@@ -115,6 +115,49 @@ final class RefreshTrackedSetsHandlerTest extends TestCase
         ], $this->bus->dispatched, 'a set queued again gets its images after its synchronisation');
     }
 
+    public function test_an_image_not_found_is_not_tried_again_the_next_day_but_after_a_week(): void
+    {
+        $set = $this->set('ANOTFOUND', static fn (Set $s) => self::ready($s, '2026-12-18 00:00:00+00:00'), demand: true);
+        $this->card($set, '001', image: false, attemptedAt: '2026-12-18 04:30:00+00:00');
+        $this->card($set, '002', image: true);
+
+        ($this->handler)(new RefreshTrackedSets());
+        self::assertSame([], $this->bus->dispatched, 'tried yesterday: left alone');
+
+        $exactlyAWeek = $this->set('BWEEK', static fn (Set $s) => self::ready($s, '2026-12-18 00:00:00+00:00'), demand: true);
+        $this->card($exactlyAWeek, '001', image: false, attemptedAt: '2026-12-12 04:30:00+00:00');
+        $justOver = $this->set('BOVER', static fn (Set $s) => self::ready($s, '2026-12-18 00:00:00+00:00'), demand: true);
+        $this->card($justOver, '001', image: false, attemptedAt: '2026-12-12 04:29:59+00:00');
+        $eightDaysAgo = $this->set('CEIGHT', static fn (Set $s) => self::ready($s, '2026-12-18 00:00:00+00:00'), demand: true);
+        $this->card($eightDaysAgo, '001', image: false, attemptedAt: '2026-12-11 04:30:00+00:00');
+        $mixed = $this->set('DMIXED', static fn (Set $s) => self::ready($s, '2026-12-18 00:00:00+00:00'), demand: true);
+        $this->card($mixed, '001', image: false, attemptedAt: '2026-12-18 04:30:00+00:00');
+        $this->card($mixed, '002', image: false);
+
+        ($this->handler)(new RefreshTrackedSets());
+
+        self::assertEquals([
+            new DownloadSetImages($justOver->id()->toString()),
+            new DownloadSetImages($eightDaysAgo->id()->toString()),
+            new DownloadSetImages($mixed->id()->toString()),
+        ], $this->bus->dispatched, 'more than a week after the attempt, or a card never tried');
+    }
+
+    public function test_a_set_whose_source_was_empty_is_retried_only_a_week_later(): void
+    {
+        $recent = $this->set('AEMPTYRECENT', static fn (Set $s) => self::failed($s, SyncError::SourceEmpty, '2026-12-12 04:30:01+00:00'), demand: true);
+        $old = $this->set('BEMPTYOLD', static fn (Set $s) => self::failed($s, SyncError::SourceEmpty, '2026-12-12 04:29:59+00:00'), demand: true);
+        $unavailable = $this->set('CUNAVAILABLE', static fn (Set $s) => self::failed($s, SyncError::SourceUnavailable, '2026-12-18 04:30:00+00:00'), demand: true);
+
+        ($this->handler)(new RefreshTrackedSets());
+
+        self::assertEquals([
+            new SyncSetContent($old->id()->toString()),
+            new SyncSetContent($unavailable->id()->toString()),
+        ], $this->bus->dispatched);
+        self::assertSame(SetStatus::Failed, $this->sets->get($recent->id())->status());
+    }
+
     public function test_nothing_to_refresh_queues_nothing(): void
     {
         ($this->handler)(new RefreshTrackedSets());
@@ -138,19 +181,22 @@ final class RefreshTrackedSetsHandlerTest extends TestCase
         return $set;
     }
 
-    private function card(Set $set, string $number, bool $image): void
+    private function card(Set $set, string $number, bool $image, ?string $attemptedAt = null): void
     {
         $card = Card::create(CardId::generate(), $set->id(), $number, LocalizedNames::fromArray(['en' => 'Card '.$number]), [], $number);
         if ($image) {
             $card->attachImage('yugioh/'.$set->code().'/'.$number.'.jpg');
         }
+        if (null !== $attemptedAt) {
+            $card->recordImageAttempt(new \DateTimeImmutable($attemptedAt));
+        }
         $this->cards->seed($card);
     }
 
-    private static function failed(Set $set): void
+    private static function failed(Set $set, SyncError $error = SyncError::SourceUnavailable, string $at = '2026-01-01 00:00:00+00:00'): void
     {
         $set->markSyncing(new \DateTimeImmutable('2026-01-01 00:00:00+00:00'));
-        $set->markFailed(SyncError::SourceUnavailable, new \DateTimeImmutable('2026-01-01 00:00:00+00:00'));
+        $set->markFailed($error, new \DateTimeImmutable($at));
     }
 
     private static function ready(Set $set, string $at): void

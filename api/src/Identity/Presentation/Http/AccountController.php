@@ -10,6 +10,7 @@ use App\Identity\Application\Command\UpdateProfile;
 use App\Identity\Domain\Exception\InvalidPassword;
 use App\Identity\Infrastructure\Security\SecurityUser;
 use App\Identity\Infrastructure\Security\SecurityUserProvider;
+use App\Identity\Presentation\Http\Security\LoginSuccessHandler;
 use App\Shared\Application\CommandBus;
 use App\Shared\Application\PersonalData\ExportPersonalData;
 use App\Shared\Application\QueryBus;
@@ -84,7 +85,9 @@ final readonly class AccountController
         }
 
         // The stored hash changed, so this session would be signed out on its next request like the others:
-        // sign the current device in again with the fresh account (the session id is renewed).
+        // sign the current device in again with the fresh account (the session id is renewed). Not a sign-in:
+        // lastLoginAt is not touched.
+        $request->attributes->set(LoginSuccessHandler::SESSION_RENEWAL, true);
         $this->security->login($this->userProvider->refreshUser($user), firewallName: self::FIREWALL);
 
         return new Response(status: Response::HTTP_NO_CONTENT);

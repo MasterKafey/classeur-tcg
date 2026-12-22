@@ -26,8 +26,8 @@ final class YuGiOhQuickEntryParser
     private const SAME_CARD = '/^(\d{1,2})\s*([a-zA-Z].*)$/su';
     private const QUANTITY = '/[*x×]\s*(\d+)/iu';
     private const LEADING_QUANTITY = '/^\s*(\d+)\b/u';
-    /** "2sr" after a number: digits glued to letters. */
-    private const GLUED_QUANTITY = '/^\s*(\d+)(?=[a-zA-Z])/u';
+    /** "2sr" after a number: digits glued to letters, then what follows them. */
+    private const GLUED_QUANTITY = '/^\s*(\d+)(?=([a-zA-Z].*)$)/su';
 
     public function parse(string $text, QuickEntrySet $set): QuickEntryParse
     {
@@ -58,6 +58,8 @@ final class YuGiOhQuickEntryParser
                 $rejected[] = new QuickEntryRejection($token, RejectionReason::UnknownNumber);
                 continue;
             }
+
+            // The number is known to the set: "1sr" in the next piece refers to it, whatever becomes of this one.
             $previous = $number;
 
             if (null === $quantity) {
@@ -80,7 +82,7 @@ final class YuGiOhQuickEntryParser
                 continue;
             }
 
-            $lines[] = new QuickEntryLine($number, $rarity, $quantity);
+            $lines[] = new QuickEntryLine($number, $rarity, $quantity, token: $token);
         }
 
         return new QuickEntryParse($lines, $rejected);
@@ -88,7 +90,8 @@ final class YuGiOhQuickEntryParser
 
     /**
      * The first "*3", "x3" or "×3" sets the quantity and leaves the text, else digits at its start ("002 2", "034 2sr").
-     * Digits glued to letters stay in the text when the whole text is a rarity ("034 25th": the "25" alias).
+     * Digits glued to letters are a quantity when what follows them is a rarity ("034 2ext", "034 25sr"), else they
+     * stay in the text ("034 25th": the "25" alias).
      *
      * @param list<Rarity> $rarities sorted from the highest order
      *
@@ -102,7 +105,7 @@ final class YuGiOhQuickEntryParser
         if (1 === preg_match(self::LEADING_QUANTITY, $rest, $m)) {
             return [(int) $m[1], (string) preg_replace(self::LEADING_QUANTITY, ' ', $rest, 1)];
         }
-        if (1 === preg_match(self::GLUED_QUANTITY, $rest, $m) && null === $this->rarity($this->wanted($rest), $rarities)) {
+        if (1 === preg_match(self::GLUED_QUANTITY, $rest, $m) && null !== $this->rarity($this->wanted($m[2]), $rarities)) {
             return [(int) $m[1], (string) preg_replace(self::GLUED_QUANTITY, '', $rest, 1)];
         }
 

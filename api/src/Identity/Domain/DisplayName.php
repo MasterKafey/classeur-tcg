@@ -17,7 +17,12 @@ final readonly class DisplayName
 
     public static function fromString(string $value): self
     {
-        $trimmed = trim($value);
+        // Unicode spaces too (no-break, ideographic, em...), and the invisible zero-width space and byte order mark.
+        $trimmed = preg_replace('/^[\s\p{Z}\x{200B}\x{FEFF}]+|[\s\p{Z}\x{200B}\x{FEFF}]+$/u', '', $value);
+        if (null === $trimmed) {
+            // Not valid UTF-8.
+            throw new InvalidDisplayName();
+        }
         $length = mb_strlen($trimmed);
 
         if ($length < self::MIN_LENGTH || $length > self::MAX_LENGTH) {

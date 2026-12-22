@@ -30,14 +30,14 @@ final class YuGiOhQuickEntryParserTest extends TestCase
         return array_map(RarityCode::fromString(...), $codes);
     }
 
-    /** The test set of the named cases: 002, 003 (C, EA), 012 (C, R), 034 (C, SR, SCR) and A01 (C). */
+    /** The test set of the named cases: 002, 003 (C, EA), 012 (C, R), 034 (C, SR, EA, SCR) and A01 (C). */
     private function set(): QuickEntrySet
     {
         return new QuickEntrySet([
             '002' => $this->codes(['C', 'EA']),
             '003' => $this->codes(['C', 'EA']),
             '012' => $this->codes(['C', 'R']),
-            '034' => $this->codes(['C', 'SR', 'SCR']),
+            '034' => $this->codes(['C', 'SR', 'EA', 'SCR']),
             'A01' => $this->codes(['C']),
         ], (new YuGiOhRules())->rarities());
     }

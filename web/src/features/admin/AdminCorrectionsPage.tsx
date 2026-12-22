@@ -33,7 +33,7 @@ function CorrectionRow({
       </td>
       <td>{correction.englishName}</td>
       <td>
-        <span>{correction.currentName ?? t('admin.corrections.noCurrent')}</span> → <b>{correction.proposedName}</b>
+        <span>{correction.currentName ?? t('admin.corrections.noCurrent')}</span> <span aria-hidden="true">→</span> <b>{correction.proposedName}</b>
         {correction.acceptedName && correction.acceptedName !== correction.proposedName && (
           <span className="note"> ({correction.acceptedName})</span>
         )}
@@ -42,7 +42,7 @@ function CorrectionRow({
       <td>{correction.proposedByName ?? t('admin.corrections.deletedAccount')}</td>
       <td>{dateFormat.format(new Date(correction.proposedAt))}</td>
       <td>
-        <span className="badge">{t(`admin.corrections.status.${correction.status}`, { defaultValue: correction.status })}</span>
+        <span className="badge">{t(`correction.status.${correction.status}`, { defaultValue: correction.status })}</span>
       </td>
       <td>
         {pending && (
@@ -86,9 +86,11 @@ export function AdminCorrectionsPage() {
   const decideError = decide.error;
   const alreadyDecided = decideError instanceof ApiError && decideError.code === 'correction_decided';
 
-  function chooseFilter(next: CorrectionFilter) {
-    setStatus(next);
-    setPage(1);
+  // Une erreur de décision ne vaut que pour la liste affichée : on l'efface au changement de filtre ou de page.
+  function goTo(nextStatus: CorrectionFilter, nextPage: number) {
+    decide.reset();
+    setStatus(nextStatus);
+    setPage(nextPage);
   }
 
   return (
@@ -101,7 +103,7 @@ export function AdminCorrectionsPage() {
             type="button"
             className={status === value ? 'btn' : 'btn ghost'}
             aria-pressed={status === value}
-            onClick={() => chooseFilter(value)}
+            onClick={() => goTo(value, 1)}
           >
             {t(`admin.corrections.filters.${value}`)}
           </button>
@@ -153,11 +155,11 @@ export function AdminCorrectionsPage() {
             </div>
           )}
           <div className="row-actions">
-            <button className="btn ghost" type="button" disabled={page <= 1} onClick={() => setPage(page - 1)}>
+            <button className="btn ghost" type="button" disabled={page <= 1} onClick={() => goTo(status, page - 1)}>
               {t('common.previous')}
             </button>
             <span className="note">{t('admin.page', { page })}</span>
-            <button className="btn ghost" type="button" disabled={page >= lastPage} onClick={() => setPage(page + 1)}>
+            <button className="btn ghost" type="button" disabled={page >= lastPage} onClick={() => goTo(status, page + 1)}>
               {t('common.next')}
             </button>
           </div>

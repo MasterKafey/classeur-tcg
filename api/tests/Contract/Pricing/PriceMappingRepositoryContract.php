@@ -118,6 +118,16 @@ trait PriceMappingRepositoryContract
         self::assertCount(1, $repository->ofSet(self::SET_1));
     }
 
+    public function test_save_manual_always_stores_the_mapping_as_manual(): void
+    {
+        $repository = $this->mappings();
+
+        $repository->saveManual($this->heuristic(self::PRINTING_1, self::SET_1, 11));
+
+        self::assertSame(MappingOrigin::Manual, $repository->ofPrinting(self::PRINTING_1)?->origin());
+        self::assertSame(MappingOrigin::Manual, $repository->ofSet(self::SET_1)[0]->origin());
+    }
+
     public function test_remove_manual_removes_only_a_manual_mapping_and_is_idempotent(): void
     {
         $repository = $this->mappings();

@@ -95,6 +95,31 @@ final class AccountTest extends ApiTestCase
         self::assertResponseStatusCodeSame(200);
     }
 
+    public function test_changing_the_password_is_not_recorded_as_a_login(): void
+    {
+        $this->registerAndConfirm('jean@exemple.fr');
+        $this->login('jean@exemple.fr');
+        $users = static::getContainer()->get(UserRepository::class);
+        $user = $users->findByEmail(Email::fromString('jean@exemple.fr'));
+        self::assertNotNull($user);
+        $before = new \DateTimeImmutable('2026-01-01 10:00:00+00:00');
+        $user->recordLogin($before);
+        $users->save($user);
+
+        $this->postJson('/api/me/password', ['currentPassword' => self::PASSWORD, 'newPassword' => 'un-autre-mot-de-passe']);
+        self::assertResponseStatusCodeSame(204);
+
+        $users = static::getContainer()->get(UserRepository::class);
+        self::assertEquals($before, $users->getFresh($user->id())->lastLoginAt(), 'the session renewal is not a login');
+
+        // A real sign-in still is.
+        $this->postJson('/api/auth/logout');
+        $this->login('jean@exemple.fr', 'un-autre-mot-de-passe');
+        self::assertResponseStatusCodeSame(200);
+        $users = static::getContainer()->get(UserRepository::class);
+        self::assertGreaterThan($before, $users->getFresh($user->id())->lastLoginAt());
+    }
+
     public function test_a_wrong_current_password_is_refused(): void
     {
         $this->registerAndConfirm('jean@exemple.fr');

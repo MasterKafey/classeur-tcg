@@ -43,7 +43,7 @@ test('ajout rapide « 001*2+002 » sur DEMO1, annulation, puis tableau de bord �
   // « Annuler » dans la notification : la grille revient à 0
   await toasts.getByRole('button', { name: 'Annuler' }).click();
   await expect(toasts.getByText('Opération annulée.')).toBeVisible();
-  await dialog.getByRole('button', { name: 'Fermer' }).click();
+  await dialog.getByRole('button', { name: 'Fermer', exact: true }).click();
   await expect(tile('001').getByText('Manquante')).toBeVisible();
   await expect(tile('002').getByText('Manquante')).toBeVisible();
   await expect(grid.getByText(/^×\d+$/)).toHaveCount(0);

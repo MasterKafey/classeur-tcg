@@ -7,16 +7,18 @@ namespace App\Shared\Infrastructure\Persistence;
 use App\Shared\Application\TransactionalSession;
 use Doctrine\DBAL\Connection;
 use Doctrine\Persistence\ManagerRegistry;
+use Psr\Log\LoggerInterface;
 
 /**
  * A DBAL transaction plus a PostgreSQL transaction-scoped advisory lock, released on commit or rollback.
  *
  * The EntityManager is deliberately not closed on failure (as wrapInTransaction() would do): a business rule
  * violation raised inside the work is an ordinary outcome, and the request must be able to keep using it.
+ * A failing rollback is logged and never hides the exception raised by the work.
  */
 final readonly class DoctrineTransactionalSession implements TransactionalSession
 {
-    public function __construct(private ManagerRegistry $registry)
+    public function __construct(private ManagerRegistry $registry, private LoggerInterface $logger)
     {
     }
 
@@ -36,7 +38,7 @@ final readonly class DoctrineTransactionalSession implements TransactionalSessio
 
             return $result;
         } catch (\Throwable $error) {
-            $connection->rollBack();
+            SafeRollback::rollBack($connection, $this->logger);
 
             throw $error;
         }

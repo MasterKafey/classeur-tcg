@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Pricing\Presentation\Http;
 
 use App\Pricing\Application\Exception\InvalidDays;
+use App\Pricing\Domain\Exception\InvalidSetMarketLink;
 use App\Pricing\Domain\Exception\MarketProductNotFound;
 use App\Shared\Presentation\Http\ExceptionProblemMapper;
 use App\Shared\Presentation\Http\Problem;
@@ -22,6 +23,7 @@ final readonly class PricingProblemMapper implements ExceptionProblemMapper
         return match (true) {
             $error instanceof MarketProductNotFound => Problem::response(404, 'market_product_not_found', 'Cardmarket product not found.'),
             $error instanceof InvalidDays => Problem::response(422, 'invalid_days', 'The period must be between 7 and 730 days.'),
+            $error instanceof InvalidSetMarketLink => Problem::violation('expansionId', 'invalid_expansion_id'),
             default => null,
         };
     }

@@ -45,7 +45,7 @@ final readonly class AdjustmentsController
     #[OA\Response(response: 201, description: 'The batch created.', content: new OA\JsonContent(ref: new Model(type: BatchResponse::class)))]
     #[OA\Response(response: 200, description: 'Replayed clientRequestId: the batch recorded the first time.', content: new OA\JsonContent(ref: new Model(type: BatchResponse::class)))]
     #[ProblemDoc(404, 'Unknown printing (not_found).')]
-    #[ProblemDoc(409, 'Removing from a quantity of 0 (nothing_to_remove); no batch is created.')]
+    #[ProblemDoc(409, 'Removing from a quantity of 0 (nothing_to_remove), no batch is created; the clientRequestId was already used by a quick entry (request_id_conflict).')]
     #[ProblemDoc(422, 'A quantity over 99999 (quantity_limit_reached); invalid printingId, language, delta or clientRequestId (validation_failed).')]
     #[ProblemDoc(429, 'Too many writes (too_many_requests).')]
     public function adjust(Request $request): JsonResponse

@@ -29,6 +29,26 @@ final class DisplayNameTest extends TestCase
         DisplayName::fromString('  A  ');
     }
 
+    public function test_unicode_spaces_are_trimmed_too(): void
+    {
+        // No-break space, ideographic space, em space, zero-width space and byte order mark around the name.
+        self::assertSame('Jean Paul', DisplayName::fromString("\u{00A0}\u{3000}Jean Paul\u{2003}\u{200B}\u{FEFF}")->toString());
+    }
+
+    public function test_a_name_of_one_character_between_unicode_spaces_is_rejected(): void
+    {
+        $this->expectException(InvalidDisplayName::class);
+
+        DisplayName::fromString("\u{00A0}A\u{3000}");
+    }
+
+    public function test_a_name_made_of_unicode_spaces_only_is_rejected(): void
+    {
+        $this->expectException(InvalidDisplayName::class);
+
+        DisplayName::fromString("\u{00A0}\u{00A0}\u{3000}");
+    }
+
     public function test_it_accepts_40_characters(): void
     {
         self::assertSame(str_repeat('é', 40), DisplayName::fromString(str_repeat('é', 40))->toString());

@@ -25,6 +25,7 @@ use App\Tests\Catalog\FakeCatalogSource;
 use App\Tests\Catalog\FakeGameModule;
 use App\Tests\Catalog\InMemory\InMemoryRarityRepository;
 use App\Tests\Catalog\SpyCatalogLogger;
+use App\Tests\Catalog\SpyQuickEntryContents;
 use App\Tests\Shared\FrozenClock;
 use App\Tests\Shared\ImmediateTransactionalSession;
 use App\Tests\Shared\SpyAsyncCommandBus;
@@ -56,6 +57,7 @@ final class SyncSetNowHandlerTest extends TestCase
             $clock,
             new SpyCatalogLogger(),
             new SpyEventPublisher(),
+            new SpyQuickEntryContents(),
         );
         $this->handler = new SyncSetNowHandler($this->sets, $clock, $content);
     }
@@ -101,6 +103,21 @@ final class SyncSetNowHandlerTest extends TestCase
 
         $this->expectException(SetNotFound::class);
         ($this->handler)(new SyncSetNow('nope'));
+    }
+
+    public function test_a_set_that_cannot_be_queued_is_reported_as_not_found(): void
+    {
+        $set = $this->listedSet();
+        $this->sets->refuseTransitions = true;
+
+        try {
+            ($this->handler)(new SyncSetNow($set->id()->toString()));
+            self::fail('expected SetNotFound');
+        } catch (SetNotFound) {
+        }
+
+        self::assertSame(SetStatus::Listed, $this->sets->get($set->id())->status());
+        self::assertSame([], $this->bus->dispatched);
     }
 
     /** @param (callable(Set): mixed)|null $prepare */

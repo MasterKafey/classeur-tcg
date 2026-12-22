@@ -141,16 +141,18 @@ function PasswordForm() {
 
 function CorrectionsSection() {
   const { t } = useTranslation();
-  const { data } = useMyNameCorrections();
-  if (!data) {
-    return null;
-  }
+  const { data, error } = useMyNameCorrections();
   return (
     <section className="card stack">
       <h2>{t('correction.mineTitle')}</h2>
-      {data.length === 0 ? (
-        <p className="note">{t('correction.none')}</p>
-      ) : (
+      {error != null && !data && (
+        <p className="form-err" role="alert">
+          {errorText(t, error)}
+        </p>
+      )}
+      {!data && error == null && <p className="note">{t('app.loading')}</p>}
+      {data && data.length === 0 && <p className="note">{t('correction.none')}</p>}
+      {data && data.length > 0 && (
         <ul className="stack">
           {data.map((item) => (
             <li key={item.id}>
@@ -159,7 +161,7 @@ function CorrectionsSection() {
               </strong>
               <br />
               {t(`languages.${item.language}`)} · {item.proposedName} ·{' '}
-              <span className="note">{t(`admin.corrections.status.${item.status}`)}</span>
+              <span className="note">{t(`correction.status.${item.status}`)}</span>
             </li>
           ))}
         </ul>
@@ -289,7 +291,7 @@ export function AccountPage() {
   return (
     <>
       <h1>{t('account.title')}</h1>
-      <ProfileForm me={me} />
+      <ProfileForm key={me.id} me={me} />
       <PasswordForm />
       <CorrectionsSection />
       <ExportSection />

@@ -7,6 +7,7 @@ namespace App\Catalog\Application\Command;
 use App\Catalog\Application\Identifiers;
 use App\Catalog\Application\Port\CatalogLogger;
 use App\Catalog\Application\Port\GameRegistry;
+use App\Catalog\Application\Port\QuickEntryContents;
 use App\Catalog\Domain\Card;
 use App\Catalog\Domain\CardId;
 use App\Catalog\Domain\Event\SetContentSynced;
@@ -41,10 +42,13 @@ use App\Shared\Domain\Clock;
 final readonly class SyncSetContentHandler implements CommandHandler
 {
     /**
-     * The bounds of catalog_card.number: letters, digits, symbols and dagger of any game's collector numbers (123a,
-     * 7★, CLB-662). A card outside them is logged and skipped, the rest of the set goes on.
+     * The bounds of catalog_card.number: letters, digits, hyphen and the few marks collectors numbers use (123a,
+     * 7★, 5†, CLB-662); never "+", "<" or other symbols. A card outside them is logged and skipped, the rest of the set goes on.
      */
-    private const STORABLE_NUMBER = '/\A[\p{L}\p{N}\p{S}†-]{1,16}\z/u';
+    private const STORABLE_NUMBER = '/\A[\p{L}\p{N}★☆†‡•-]{1,16}\z/u';
+
+    /** The bound of catalog_card.source_card_id (VARCHAR(64)). A card beyond it is logged and skipped like the others. */
+    private const SOURCE_CARD_ID_MAX_LENGTH = 64;
 
     public function __construct(
         private GameRegistry $games,
@@ -56,6 +60,7 @@ final readonly class SyncSetContentHandler implements CommandHandler
         private Clock $clock,
         private CatalogLogger $logger,
         private EventPublisher $events,
+        private QuickEntryContents $quickEntryContents,
     ) {
     }
 
@@ -112,6 +117,8 @@ final readonly class SyncSetContentHandler implements CommandHandler
             },
             'catalog.set_content.'.$set->id()->toString(),
         );
+        // What the quick-entry preview kept of the set is outdated.
+        $this->quickEntryContents->forget($set->id());
 
         $set->markReady($this->clock->now());
         $this->sets->save($set);
@@ -231,24 +238,31 @@ final readonly class SyncSetContentHandler implements CommandHandler
     /**
      * @param list<SourceCard> $sourceCards
      *
-     * @return list<SourceCard> the cards whose number can be stored
+     * @return list<SourceCard> the cards whose number and source id can be stored
      */
     private function storable(Set $set, array $sourceCards): array
     {
         $kept = [];
         foreach ($sourceCards as $sourceCard) {
-            if (1 === preg_match(self::STORABLE_NUMBER, $sourceCard->number)) {
+            if (1 !== preg_match(self::STORABLE_NUMBER, $sourceCard->number)) {
+                $this->skipped('Catalog card number unfit for storage, card skipped', $set, $sourceCard);
+            } elseif (mb_strlen($sourceCard->sourceCardId) > self::SOURCE_CARD_ID_MAX_LENGTH) {
+                $this->skipped('Catalog card source id unfit for storage, card skipped', $set, $sourceCard);
+            } else {
                 $kept[] = $sourceCard;
-                continue;
             }
-            $this->logger->warning('Catalog card number unfit for storage, card skipped', [
-                'set' => $set->id()->toString(),
-                'code' => $set->code(),
-                'number' => $sourceCard->number,
-            ]);
         }
 
         return $kept;
+    }
+
+    private function skipped(string $message, Set $set, SourceCard $sourceCard): void
+    {
+        $this->logger->warning($message, [
+            'set' => $set->id()->toString(),
+            'code' => $set->code(),
+            'number' => $sourceCard->number,
+        ]);
     }
 
     private function fail(Set $set, SyncError $error): void

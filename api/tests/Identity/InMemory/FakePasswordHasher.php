@@ -12,6 +12,9 @@ final class FakePasswordHasher implements PasswordHasher
 {
     public int $hashCalls = 0;
 
+    /** Called on each verification (a test can observe when it happens). */
+    public ?\Closure $onVerify = null;
+
     public function hash(PlainPassword $plain): HashedPassword
     {
         ++$this->hashCalls;
@@ -21,6 +24,10 @@ final class FakePasswordHasher implements PasswordHasher
 
     public function verify(HashedPassword $hashed, #[\SensitiveParameter] string $plain): bool
     {
+        if (null !== $this->onVerify) {
+            ($this->onVerify)();
+        }
+
         return 'hashed:'.$plain === $hashed->toString();
     }
 }

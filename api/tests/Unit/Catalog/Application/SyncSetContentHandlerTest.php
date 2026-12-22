@@ -33,6 +33,7 @@ use App\Tests\Catalog\FakeCatalogSource;
 use App\Tests\Catalog\FakeGameModule;
 use App\Tests\Catalog\InMemory\InMemoryRarityRepository;
 use App\Tests\Catalog\SpyCatalogLogger;
+use App\Tests\Catalog\SpyQuickEntryContents;
 use App\Tests\Shared\FrozenClock;
 use App\Tests\Shared\ImmediateTransactionalSession;
 use App\Tests\Shared\SpyAsyncCommandBus;
@@ -50,6 +51,7 @@ final class SyncSetContentHandlerTest extends TestCase
     private ImmediateTransactionalSession $transaction;
     private SpyCatalogLogger $logger;
     private SpyEventPublisher $events;
+    private SpyQuickEntryContents $quickEntryContents;
     private YuGiOhRules $rules;
     private SyncSetContentHandler $handler;
 
@@ -64,6 +66,7 @@ final class SyncSetContentHandlerTest extends TestCase
         $this->transaction = new ImmediateTransactionalSession();
         $this->logger = new SpyCatalogLogger();
         $this->events = new SpyEventPublisher();
+        $this->quickEntryContents = new SpyQuickEntryContents();
         $this->rules = new YuGiOhRules();
         $this->handler = new SyncSetContentHandler(
             new TaggedGameRegistry([new FakeGameModule(rules: $this->rules, source: $this->source)]),
@@ -75,7 +78,28 @@ final class SyncSetContentHandlerTest extends TestCase
             $this->clock,
             $this->logger,
             $this->events,
+            $this->quickEntryContents,
         );
+    }
+
+    public function test_the_quick_entry_content_is_forgotten_once_the_content_is_merged(): void
+    {
+        $set = $this->queuedSet('LOB', 'Legend of Blue Eyes White Dragon');
+        $this->source->cards['Legend of Blue Eyes White Dragon'] = [$this->sourceCard('001', ['en' => 'Card'], ['Rare'])];
+
+        ($this->handler)(new SyncSetContent($set->id()->toString()));
+
+        self::assertSame([$set->id()->toString()], $this->quickEntryContents->forgotten);
+    }
+
+    public function test_the_quick_entry_content_is_kept_when_nothing_was_merged(): void
+    {
+        $set = $this->queuedSet('LOB', 'Legend of Blue Eyes White Dragon');
+        $this->source->cards['Legend of Blue Eyes White Dragon'] = [];
+
+        ($this->handler)(new SyncSetContent($set->id()->toString()));
+
+        self::assertSame([], $this->quickEntryContents->forgotten);
     }
 
     public function test_sync_content_creates_cards_and_printings_then_ready_and_queues_images(): void
@@ -365,7 +389,7 @@ final class SyncSetContentHandlerTest extends TestCase
         };
         $handler = new SyncSetContentHandler(
             new TaggedGameRegistry([new FakeGameModule(rules: $this->rules, source: $this->source)]),
-            $this->sets, $this->cards, $rarities, $this->transaction, $this->bus, $this->clock, $this->logger, $this->events,
+            $this->sets, $this->cards, $rarities, $this->transaction, $this->bus, $this->clock, $this->logger, $this->events, $this->quickEntryContents,
         );
 
         try {
@@ -460,6 +484,25 @@ final class SyncSetContentHandlerTest extends TestCase
         );
     }
 
+    public function test_a_card_whose_source_id_is_too_long_is_skipped_and_logged_and_the_others_are_kept(): void
+    {
+        $set = $this->queuedSet('LOB', 'LOB');
+        $this->source->cards['LOB'] = [
+            $this->sourceCard('001', ['en' => 'Kept'], ['Common'], str_repeat('a', 64)),
+            $this->sourceCard('002', ['en' => 'Too long'], ['Common'], str_repeat('b', 65)),
+            $this->sourceCard('003', ['en' => 'Kept too'], ['Common'], '3'),
+        ];
+
+        ($this->handler)(new SyncSetContent($set->id()->toString()));
+
+        self::assertSame(['001', '003'], array_map(static fn (Card $card): string => $card->number(), $this->cards->ofSet($set->id())));
+        self::assertSame(SetStatus::Ready, $this->sets->get($set->id())->status());
+        self::assertSame(
+            [['level' => 'warning', 'message' => 'Catalog card source id unfit for storage, card skipped', 'context' => ['set' => $set->id()->toString(), 'code' => 'LOB', 'number' => '002']]],
+            $this->logger->warnings(),
+        );
+    }
+
     public function test_collector_numbers_with_letters_and_symbols_are_stored(): void
     {
         $set = $this->queuedSet('LOB', 'LOB');
@@ -468,16 +511,21 @@ final class SyncSetContentHandlerTest extends TestCase
             $this->sourceCard('7★', ['en' => 'Star'], ['Common']),
             $this->sourceCard('5†', ['en' => 'Dagger'], ['Common']),
             $this->sourceCard('CLB-662', ['en' => 'Hyphen'], ['Common']),
+            $this->sourceCard('8☆', ['en' => 'White star'], ['Common']),
+            $this->sourceCard('9‡', ['en' => 'Double dagger'], ['Common']),
+            $this->sourceCard('4•', ['en' => 'Bullet'], ['Common']),
             $this->sourceCard('1 2', ['en' => 'Space'], ['Common']),
             $this->sourceCard('1/2', ['en' => 'Slash'], ['Common']),
+            $this->sourceCard('1+2', ['en' => 'Plus'], ['Common']),
+            $this->sourceCard('1<2', ['en' => 'Less than'], ['Common']),
         ];
 
         ($this->handler)(new SyncSetContent($set->id()->toString()));
 
         $numbers = array_map(static fn (Card $card): string => $card->number(), $this->cards->ofSet($set->id()));
         sort($numbers);
-        self::assertSame(['123a', '5†', '7★', 'CLB-662'], $numbers);
-        self::assertSame(['1 2', '1/2'], array_map(static fn (array $entry): string => (string) $entry['context']['number'], $this->logger->warnings()));
+        self::assertSame(['123a', '4•', '5†', '7★', '8☆', '9‡', 'CLB-662'], $numbers);
+        self::assertSame(['1 2', '1/2', '1+2', '1<2'], array_map(static fn (array $entry): string => (string) $entry['context']['number'], $this->logger->warnings()));
     }
 
     public function test_a_set_whose_every_card_number_is_unfit_is_source_empty(): void

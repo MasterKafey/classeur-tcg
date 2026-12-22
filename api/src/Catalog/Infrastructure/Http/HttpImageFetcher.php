@@ -53,6 +53,8 @@ final readonly class HttpImageFetcher implements ImageFetcher
             $response = $this->client->request('GET', $url, [
                 'timeout' => self::TIMEOUT_SECONDS,
                 'max_duration' => self::TIMEOUT_SECONDS,
+                // A redirection could lead to a scheme or a host the URL check above never saw: it is a failure.
+                'max_redirects' => 0,
                 // Aborts the transfer as soon as it grows beyond the limit.
                 'on_progress' => function (int $downloaded): void {
                     if ($downloaded > $this->maxBytes) {

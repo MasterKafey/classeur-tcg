@@ -16,9 +16,11 @@ interface SetCardProps {
   progress: SetProgress | undefined;
   /** `undefined` while the collection value is not loaded; `null` when the set has no copy held. */
   value: SetValue | null | undefined;
+  /** Progression en cours de chargement : la place de l'anneau est réservée pour que la carte ne saute pas. */
+  progressLoading: boolean;
 }
 
-function SetCard({ set, progress, value }: SetCardProps) {
+function SetCard({ set, progress, value, progressLoading }: SetCardProps) {
   const { t } = useTranslation();
   return (
     <li className="dash-set card">
@@ -28,6 +30,7 @@ function SetCard({ set, progress, value }: SetCardProps) {
           <span className="set-row__name">{set.name}</span>
         </span>
         <SetStatusBadge status={set.status} />
+        {!progress && progressLoading && <div className="dash-set__body dash-set__reserve" data-testid="progress-reserve" aria-hidden="true" />}
         {progress && (
           <div className="dash-set__body">
             <ProgressRing value={progress.ownedCards} total={progress.cardCount} />
@@ -101,13 +104,14 @@ export function DashboardPage() {
                 {errorText(t, value.error)}
               </p>
             )}
-            {value.data && <ValueSummary value={value.data} history={history.data ?? []} />}
+            {value.data && <ValueSummary value={value.data} history={history.data ?? []} historyFailed={history.isError} />}
             <ul className="dash-grid" aria-label={t('catalog.followed')}>
               {followedSets.data.map((set) => (
                 <SetCard
                   key={set.id}
                   set={set}
                   progress={bySet.get(set.id)}
+                  progressLoading={progress.isPending}
                   value={setValues ? (setValues.get(set.id) ?? null) : undefined}
                 />
               ))}

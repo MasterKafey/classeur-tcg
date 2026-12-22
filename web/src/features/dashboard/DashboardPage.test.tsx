@@ -52,16 +52,15 @@ describe('Tableau de bord', () => {
 
     const first = items[0];
     expect(await within(first).findByRole('img', { name: '66 % des cartes possédées' })).toBeInTheDocument();
-    expect(within(first).getByText('2 / 3')).toBeInTheDocument();
-    expect(within(first).getByText('5')).toBeInTheDocument();
-    expect(within(first).getByText('Exemplaires')).toBeInTheDocument();
-    expect(within(first).getByText('2')).toBeInTheDocument();
-    expect(within(first).getByText('Doubles')).toBeInTheDocument();
+    const stat = (label: string) => within(first).getByText(label).previousElementSibling;
+    expect(stat('Cartes possédées')).toHaveTextContent('2 / 3');
+    expect(stat('Exemplaires')).toHaveTextContent('5');
+    expect(stat('Doubles')).toHaveTextContent('2');
     expect(within(first).getByRole('link', { name: /Brumes du Marais/ })).toHaveAttribute('href', `/extensions/${DEMO1.id}`);
 
     expect(within(items[1]).getByRole('img', { name: '0 % des cartes possédées' })).toBeInTheDocument();
     expect(within(items[1]).getByRole('link', { name: /DEMO2/ })).toHaveAttribute('href', `/extensions/${DEMO2.id}`);
-    expect(screen.queryByText('Ton classeur arrive bientôt')).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Ton classeur arrive bientôt' })).not.toBeInTheDocument();
   });
 
   it('each set card shows its value, or a dash without price, under the collection value', async () => {
@@ -96,7 +95,7 @@ describe('Tableau de bord', () => {
     const list = screen.getByRole('list', { name: 'Extensions suivies' });
     const [first, second] = within(list).getAllByRole('listitem');
     expect(within(first).getByTestId('set-value')).toHaveTextContent('12,34 €');
-    expect(within(first).getByText('Valeur')).toBeInTheDocument();
+    expect(within(first).getByText('Valeur').previousElementSibling).toBe(within(first).getByTestId('set-value'));
     expect(within(second).getByTestId('set-value')).toHaveTextContent('—');
     expect(summary.compareDocumentPosition(list) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
@@ -109,8 +108,57 @@ describe('Tableau de bord', () => {
     });
     renderRoute('/');
 
-    expect(await screen.findByText('Ton classeur est vide.')).toBeInTheDocument();
+    expect(await screen.findByRole('link', { name: 'Choisir des extensions' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Choisir des extensions' })).toHaveAttribute('href', '/extensions');
     expect(screen.queryByRole('list', { name: 'Extensions suivies' })).not.toBeInTheDocument();
+  });
+
+  it('reserves the room of the progress ring while the progress loads, so the cards do not jump', async () => {
+    let release: () => void = () => {};
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    mockApi({
+      'GET /api/me': reply.json(ME),
+      'GET /api/collection/followed-sets': reply.json([DEMO1]),
+      'GET /api/collection/progress': async () => {
+        await gate;
+        return reply.json([progress(DEMO1, { cardCount: 3, ownedCards: 2, copies: 5, duplicates: 2 })]);
+      },
+      'GET /api/collection/value': reply.json({ currency: 'EUR', priceDate: null, totalCents: 0, pricedCopies: 0, unpricedCopies: 0, sets: [] }),
+      'GET /api/collection/value/history': reply.json([]),
+    });
+    renderRoute('/');
+
+    const list = await screen.findByRole('list', { name: 'Extensions suivies' });
+    const reserve = within(list).getByTestId('progress-reserve');
+    expect(reserve).toHaveAttribute('aria-hidden', 'true');
+    expect(within(list).queryByRole('img', { name: /des cartes possédées/ })).not.toBeInTheDocument();
+
+    release();
+    expect(await within(list).findByRole('img', { name: '66 % des cartes possédées' })).toBeInTheDocument();
+    expect(within(list).queryByTestId('progress-reserve')).not.toBeInTheDocument();
+  });
+
+  it('says the value history could not be loaded instead of ignoring the error', async () => {
+    mockApi({
+      'GET /api/me': reply.json(ME),
+      'GET /api/collection/followed-sets': reply.json([DEMO1]),
+      'GET /api/collection/progress': reply.json([progress(DEMO1, { cardCount: 3, ownedCards: 2, copies: 5, duplicates: 2 })]),
+      'GET /api/collection/value': reply.json({
+        currency: 'EUR',
+        priceDate: '2026-12-20',
+        totalCents: 1234,
+        pricedCopies: 5,
+        unpricedCopies: 0,
+        sets: [],
+      }),
+      'GET /api/collection/value/history': reply.problem(500, 'internal_error'),
+    });
+    renderRoute('/');
+
+    const summary = await screen.findByRole('region', { name: 'Valeur de la collection' });
+    expect(await within(summary).findByRole('alert')).toHaveTextContent("L'évolution de la valeur n'a pas pu être chargée.");
+    expect(within(summary).getByTestId('value-total')).toHaveTextContent('12,34 €');
   });
 });

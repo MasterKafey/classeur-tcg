@@ -15,7 +15,8 @@ use App\Shared\Application\TransactionalSession;
  * Returns whether the name shown changed, through the command bus (like SyncSetList returns its result); false
  * means it was already correct (it is still recorded as validated). Nothing is written when the same name was
  * already validated.
- * Serialised with the synchronisation of the card's set, so that a merge running meanwhile cannot lose it.
+ * Serialised with the synchronisation of the card's set, so that a merge running meanwhile cannot lose it: the card
+ * is read again under that lock, so that the names a merge finished before the lock are not written over.
  */
 final readonly class ValidateCardNameHandler implements CommandHandler
 {
@@ -36,10 +37,10 @@ final readonly class ValidateCardNameHandler implements CommandHandler
 
         return $this->transaction->transactional(
             function () use ($id, $command): bool {
-                // What the lock gives is that this write cannot interleave with the merge of the set, which takes it for
-                // its whole run. It does not give a fresh read: Doctrine's identity map hands back the entity read
-                // above, so a merge finished meanwhile is not seen here (the merge itself keeps validated names).
-                $card = $this->cards->find($id) ?? throw new CardNotFound();
+                // The lock keeps this write from interleaving with the merge of the set, which takes it for its whole
+                // run. The card read above, outside it, may predate a merge that finished meanwhile (Doctrine's
+                // identity map would hand it back as is): it is read again from the storage.
+                $card = $this->cards->findFresh($id) ?? throw new CardNotFound();
                 if ($card->isNameValidated($command->language, $command->name)) {
                     return false; // a relaunch: nothing to write
                 }

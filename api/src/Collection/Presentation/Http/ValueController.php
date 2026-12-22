@@ -49,8 +49,9 @@ final readonly class ValueController
     #[ProblemDoc(422, 'days outside 7 to 365 (invalid_days).')]
     public function history(Request $request): JsonResponse
     {
-        $setId = $request->query->get('setId');
-        if (null !== $setId && !Uuid::isValid($setId)) {
+        // all(): "setId[]=x" is a list, not a set identifier (get() would answer 400).
+        $setId = $request->query->all()['setId'] ?? null;
+        if (null !== $setId && (!\is_string($setId) || !Uuid::isValid($setId))) {
             return Problem::response(404, 'not_found', 'Not found.');
         }
 

@@ -100,6 +100,20 @@ describe('Historique des lots', () => {
     expect(within(rows[1]).getByRole('button', { name: 'Annuler' })).toBeInTheDocument();
   });
 
+  it('shows the finish of a movement next to its rarity, and nothing for a normal one', async () => {
+    const foil = { ...batch(1).movements[0], finish: 'foil' as const, rarityCode: 'R', rarityShortLabel: 'Rare', appliedDelta: 1 };
+    mockHistory({ [BATCHES_URL]: reply.json([batch(1, { movements: [batch(1).movements[0], foil] })]) });
+    const { history } = await openHistory();
+
+    const row = within(history).getAllByRole('listitem')[0];
+    expect(within(row).getByText('001 Commune +2')).toBeInTheDocument();
+    expect(within(row).getByText(/^001 Rare \+1/)).toBeInTheDocument();
+    // Only the foil movement carries a finish label.
+    expect(within(row).getAllByTitle('Foil')).toHaveLength(1);
+    expect(within(row).getByTitle('Foil')).toHaveTextContent('F');
+    expect(within(row).getByTitle('Foil').tagName).toBe('ABBR');
+  });
+
   it('shows an empty history', async () => {
     mockHistory({ [BATCHES_URL]: reply.json([]) });
     const user = userEvent.setup();

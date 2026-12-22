@@ -87,13 +87,7 @@ final class YuGiOhRules implements GameRules
             return RarityCode::fromString($known);
         }
 
-        $slug = trim((string) preg_replace('/[^a-z0-9]+/', '-', strtolower($name)), '-');
-        $slug = trim(substr($slug, 0, 40), '-');
-        if ('' === $slug) {
-            return null;
-        }
-
-        return RarityCode::fromString('X-'.$slug);
+        return RarityCode::generatedFrom($name);
     }
 
     public function rarities(): array
@@ -163,7 +157,7 @@ final class YuGiOhRules implements GameRules
 
     public function parseQuickEntry(string $text, QuickEntrySet $set): QuickEntryParse
     {
-        return new YuGiOhQuickEntryParser()->parse($text, $set);
+        return (new YuGiOhQuickEntryParser())->parse($text, $set);
     }
 
     public function marketLinks(MarketLinkInput $input): MarketLinks

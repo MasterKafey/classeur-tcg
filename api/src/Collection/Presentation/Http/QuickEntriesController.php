@@ -45,7 +45,8 @@ final readonly class QuickEntriesController
     #[OA\Response(response: 201, description: 'The batch created.', content: new OA\JsonContent(ref: new Model(type: BatchResponse::class)))]
     #[OA\Response(response: 200, description: 'Replayed clientRequestId: the batch recorded the first time.', content: new OA\JsonContent(ref: new Model(type: BatchResponse::class)))]
     #[ProblemDoc(404, 'Unknown set (not_found).')]
-    #[ProblemDoc(422, 'Refused pieces, listed in rejected (quick_entry_invalid); more than 4000 characters or 200 pieces (quick_entry_too_long); a quantity over 99999 (quantity_limit_reached); invalid setId, language or clientRequestId (validation_failed).')]
+    #[ProblemDoc(422, 'Refused pieces, listed in rejected (quick_entry_invalid); more than 4000 characters or 200 pieces (quick_entry_too_long); a quantity over 99999 (quantity_limit_reached); invalid setId, language, text or clientRequestId (validation_failed).', QuickEntryProblemResponse::class)]
+    #[ProblemDoc(409, 'The clientRequestId was already used by an adjustment (request_id_conflict).')]
     #[ProblemDoc(429, 'Too many writes (too_many_requests).')]
     public function record(Request $request): JsonResponse
     {
@@ -56,6 +57,9 @@ final readonly class QuickEntriesController
         $setId = $body->string('setId');
         if (!Uuid::isValid($setId)) {
             return Problem::violation('setId', 'invalid_set_id');
+        }
+        if (!$body->hasString('text')) {
+            return Problem::violation('text', 'invalid_text');
         }
         $clientRequestId = $body->string('clientRequestId');
         if (!Uuid::isValid($clientRequestId)) {

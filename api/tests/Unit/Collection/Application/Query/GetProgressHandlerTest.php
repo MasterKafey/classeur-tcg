@@ -48,6 +48,22 @@ final class GetProgressHandlerTest extends TestCase
         ], $views);
     }
 
+    public function test_a_set_followed_with_an_uppercase_identifier_is_counted_under_the_lowercase_one(): void
+    {
+        $followed = new InMemoryFollowedSetRepository();
+        $holdings = new InMemoryHoldingRepository();
+        $catalog = Catalog::catalog();
+        $catalog->setCardCount(Catalog::SET, 3);
+        $followed->add(new FollowedSet(self::ALICE, strtoupper(Catalog::SET), new \DateTimeImmutable('2026-01-02')));
+        $holding = Holding::open(self::ALICE, Catalog::P1_C, Language::French, Catalog::CARD_1, strtoupper(Catalog::SET), new \DateTimeImmutable());
+        $holding->apply(2, new \DateTimeImmutable());
+        $holdings->save($holding);
+
+        $views = (new GetProgressHandler($followed, $holdings, $catalog))(new GetProgress(self::ALICE));
+
+        self::assertEquals([new SetProgressView(Catalog::SET, 3, 1, 2, 1)], $views);
+    }
+
     public function test_no_followed_set_asks_nothing(): void
     {
         $catalog = Catalog::catalog();

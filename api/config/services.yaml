@@ -13,6 +13,8 @@ parameters:
     app.image_storage_root: '%kernel.project_dir%/var/storage/images'
     # Cardmarket files, each kept 20 hours (git-ignored).
     app.pricing_cache_directory: '%kernel.project_dir%/var/pricing'
+    # Window of the login throttling (security.yaml), also the longest Retry-After of a refused login.
+    app.login_throttling_interval: '15 minutes'
 
 services:
     # default configuration for services in *this* file
@@ -87,6 +89,12 @@ services:
             # file:// URLs (placeholder of the fixture source) are read from this directory only.
             $fixturesDirectory: '%kernel.project_dir%/fixtures'
     App\Catalog\Application\Port\CatalogLogger: '@App\Catalog\Infrastructure\Logging\PsrCatalogLogger'
+    # The preview of a quick entry reads a set at every pause in typing: its content is kept for a minute.
+    App\Catalog\Application\Port\QuickEntryContents: '@App\Catalog\Infrastructure\Cache\CachedQuickEntryContents'
+    App\Catalog\Infrastructure\Cache\CachedQuickEntryContents:
+        arguments:
+            $inner: '@App\Catalog\Infrastructure\Persistence\RepositoryQuickEntryContents'
+            $cache: '@cache.quick_entry'
 
     # Yu-Gi-Oh!: the source is chosen by CATALOG_SOURCE (ygoprodeck | fixture), see YuGiOhSourceSelector.
     # The tag priority fixes the order of GET /api/catalog/games (first = default tab): Yu-Gi-Oh!, then Magic.
@@ -153,7 +161,7 @@ services:
             $cacheDirectory: '%app.pricing_cache_directory%'
     App\Pricing\Infrastructure\Cardmarket\FixtureCardmarketSource:
         arguments:
-            $directory: '%kernel.project_dir%/tests/Fixtures/cardmarket'
+            $directory: '%kernel.project_dir%/fixtures/cardmarket'
 
     # LegacyImport: the old database of site/, read only, reached only when LEGACY_DATABASE_URL is set (api/.env.local).
     # No Doctrine connection is declared for it: the factory creates it on first use and fails clearly when unset.
@@ -221,5 +229,11 @@ when@test:
         App\Pricing\Application\Port\PriceSource: { alias: 'app.pricing.price_source', public: true }
         # Transport of every HTTP client in tests (framework.yaml): the tests queue responses and read the requests.
         App\Tests\Shared\Http\RecordingResponseFactory: { public: true }
+        # The pace of the HTTP clients costs no real pause in tests.
+        App\Shared\Infrastructure\Http\Sleeper: '@App\Tests\Shared\Http\NullSleeper'
+        App\Tests\Shared\Http\NullSleeper: ~
         # Tests never reach the old database of site/: the import reads a source filled by each test.
         App\LegacyImport\Application\Port\LegacySource: { class: App\Tests\LegacyImport\InMemory\InMemoryLegacySource, public: true }
+        # A subscriber of UserDeleted that a test can make fail (retries of the asynchronous event); idle otherwise.
+        App\Tests\Identity\FlakyUserDeletedSubscriber:
+            tags: [{ name: messenger.message_handler, bus: event.bus }]

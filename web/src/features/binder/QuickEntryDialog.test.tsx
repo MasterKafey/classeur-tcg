@@ -257,11 +257,19 @@ describe('Ajout rapide', () => {
     expect(examples).toEqual([
       '001 1 Commune',
       '001*3 3 exemplaires',
-      '+1ghost même carte',
+      '+1sr même carte',
       'c Commune',
       'sr Secret Rare',
       'ghost Ghost Rare',
     ]);
+  });
+
+  it('syntax reminder takes another rarity of the first card for the same-card example, else another one of the set', async () => {
+    mockQuickEntry({}, { ...DETAIL, cards: [card('001', { en: 'Only' }, [RARITIES.C]), card('002', { en: 'Rare one' }, [RARITIES.SR])] });
+    const { dialog } = await openDialog();
+
+    const examples = within(within(dialog).getByRole('list', { name: 'Syntaxe' })).getAllByRole('listitem').map((item) => item.textContent);
+    expect(examples).toContain('+1super même carte');
   });
 
   it('syntax reminder of a game without rarity hints still shows the copies and finish examples', async () => {

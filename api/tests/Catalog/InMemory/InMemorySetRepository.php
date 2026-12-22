@@ -34,6 +34,17 @@ final class InMemorySetRepository implements SetRepository
     }
 
     #[\Override]
+    public function add(Set $set): bool
+    {
+        if (null !== $this->findByCode($set->game(), $set->code())) {
+            return false;
+        }
+        $this->sets[$set->id()->toString()] = $set;
+
+        return true;
+    }
+
+    #[\Override]
     public function get(SetId $id): Set
     {
         return $this->sets[$id->toString()] ?? throw new SetNotFound();

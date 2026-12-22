@@ -13,6 +13,7 @@ use App\Identity\Domain\TokenPurpose;
 use App\Identity\Domain\UserId;
 use App\Identity\Domain\VerificationToken;
 use App\Identity\Domain\VerificationTokenId;
+use App\Tests\Identity\DetachedUserRepository;
 use App\Tests\Identity\InMemory\FakePasswordHasher;
 use App\Tests\Identity\InMemory\InMemoryUserRepository;
 use App\Tests\Identity\InMemory\InMemoryVerificationTokenRepository;
@@ -50,6 +51,19 @@ final class ChangePasswordHandlerTest extends TestCase
         self::assertTrue($this->hasher->verify($user->passwordHash(), 'nouveau-mot-de-passe'));
         self::assertCount(1, $this->events->published);
         self::assertInstanceOf(PasswordChanged::class, $this->events->published[0]);
+    }
+
+    public function test_the_new_password_is_saved_in_the_repository(): void
+    {
+        // A repository handing out copies: the change only survives if the handler saves the user.
+        $users = new DetachedUserRepository();
+        $user = UserFactory::active();
+        $users->save($user);
+        $handler = new ChangePasswordHandler($users, $this->hasher, $this->tokens, $this->events, new FrozenClock());
+
+        $handler(new ChangePassword($user->id()->toString(), UserFactory::PASSWORD, 'nouveau-mot-de-passe'));
+
+        self::assertTrue($this->hasher->verify($users->get($user->id())->passwordHash(), 'nouveau-mot-de-passe'));
     }
 
     public function test_a_wrong_current_password_is_refused_and_nothing_changes(): void

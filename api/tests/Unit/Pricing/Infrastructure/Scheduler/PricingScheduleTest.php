@@ -18,18 +18,17 @@ use Symfony\Component\Scheduler\Trigger\CronExpressionTrigger;
 
 final class PricingScheduleTest extends TestCase
 {
-    public function test_one_daily_refresh_per_pricing_module_at_6_in_paris(): void
+    public function test_two_daily_refreshes_per_pricing_module_at_6_and_14_in_paris(): void
     {
         $modules = new FixedPricingModules($this->module('yugioh', 3), $this->module('magic', 1));
 
         $recurring = array_values((new PricingSchedule($modules, new ArrayAdapter(), 'async'))->getSchedule()->getRecurringMessages());
 
-        self::assertCount(2, $recurring);
-        $games = [];
+        self::assertCount(4, $recurring);
+        $seen = [];
         foreach ($recurring as $message) {
             $trigger = $message->getTrigger();
             self::assertInstanceOf(CronExpressionTrigger::class, $trigger);
-            self::assertSame('0 6 * * *', (string) $trigger);
             $messages = iterator_to_array($message->getProvider()->getMessages(new MessageContext('pricing', 'id', $trigger, new \DateTimeImmutable())), false);
             self::assertCount(1, $messages);
             // Re-sent to the async transport: a failure of Cardmarket is retried there, then kept in "failed".
@@ -38,15 +37,19 @@ final class PricingScheduleTest extends TestCase
             $refresh = $messages[0]->envelope;
             self::assertInstanceOf(RefreshPrices::class, $refresh);
             self::assertNull($refresh->setIds);
-            $games[] = $refresh->game;
+            $seen[] = [$refresh->game, (string) $trigger, $refresh->skipIfPricedToday];
 
-            // 06:00 in Paris, not in UTC.
-            $next = $trigger->getNextRunDate(new \DateTimeImmutable('2026-12-19 12:00:00', new \DateTimeZone('UTC')));
+            // In Paris, not in UTC.
+            $next = $trigger->getNextRunDate(new \DateTimeImmutable('2026-12-19 04:00:00', new \DateTimeZone('UTC')));
             self::assertNotNull($next);
             self::assertSame('Europe/Paris', $next->getTimezone()->getName());
-            self::assertSame('2026-12-20 06:00', $next->format('Y-m-d H:i'));
+            self::assertSame('0 6 * * *' === (string) $trigger ? '2026-12-19 06:00' : '2026-12-19 14:00', $next->format('Y-m-d H:i'));
         }
-        self::assertSame(['yugioh', 'magic'], $games);
+        // The catch-up of 14:00 does nothing when the 06:00 run has recorded the prices of the day.
+        self::assertEqualsCanonicalizing([
+            ['yugioh', '0 6 * * *', false], ['magic', '0 6 * * *', false],
+            ['yugioh', '0 14 * * *', true], ['magic', '0 14 * * *', true],
+        ], $seen);
     }
 
     private function module(string $code, int $cardmarketGameId): PricingModule

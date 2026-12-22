@@ -10,12 +10,13 @@ namespace App\Pricing\Application\Query;
 final readonly class PrintingMappingView
 {
     /**
+     * @param string|null $englishName null when the card has no English name
      * @param string|null $productName null when there is no mapping or the product left the Cardmarket list
      */
     public function __construct(
         public string $printingId,
         public string $cardNumber,
-        public string $englishName,
+        public ?string $englishName,
         public string $rarityCode,
         public string $finish,
         public ?int $productId,

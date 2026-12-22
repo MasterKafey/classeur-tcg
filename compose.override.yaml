@@ -27,7 +27,18 @@ services:
     image: node:24
     working_dir: /app
     # node_modules dans un volume nommé : I/O rapides sous Windows/Mac
-    command: sh -c "npm ci && npm run dev -- --host"
+    # « npm ci » (qui vide node_modules) ne tourne que si package-lock.json a changé depuis la dernière
+    # installation : sa somme de contrôle est gardée dans le volume.
+    command:
+      - sh
+      - -ec
+      - |
+        sum=$$(sha256sum package-lock.json | cut -d' ' -f1)
+        if [ "$$sum" != "$$(cat node_modules/.package-lock.sum 2>/dev/null)" ]; then
+          npm ci
+          echo "$$sum" > node_modules/.package-lock.sum
+        fi
+        exec npm run dev -- --host
     environment:
       API_PROXY_TARGET: https://php
       VITE_WATCH_POLLING: "1"

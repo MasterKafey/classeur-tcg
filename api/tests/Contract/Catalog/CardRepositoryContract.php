@@ -94,6 +94,22 @@ trait CardRepositoryContract
         self::assertSame(['SR/normal'], $this->printingKeys($loaded->printings()));
     }
 
+    public function test_the_last_image_attempt_round_trips(): void
+    {
+        $repository = $this->cardRepository();
+        $setId = SetId::generate();
+        $card = $this->newCard($setId);
+        $card->recordImageAttempt(new \DateTimeImmutable('2026-12-20 04:30:00+00:00'));
+        $repository->save($card);
+        $repository->save($this->newCard($setId, '002'));
+        $this->forgetLoadedCards();
+
+        $cards = $repository->ofSet($setId);
+
+        self::assertEquals(new \DateTimeImmutable('2026-12-20 04:30:00+00:00'), $cards[0]->imageAttemptedAt());
+        self::assertNull($cards[1]->imageAttemptedAt());
+    }
+
     public function test_the_cardmarket_id_round_trips_and_is_in_the_printing_details(): void
     {
         $repository = $this->cardRepository();
@@ -234,13 +250,41 @@ trait CardRepositoryContract
         $repository->save($this->newCard($bare, '001'));
         $this->forgetLoadedCards();
 
-        $found = $repository->setIdsWithMissingImages([$bare, $complete, $empty, $partial, $bare]);
+        $found = $repository->setIdsWithMissingImages([$bare, $complete, $empty, $partial, $bare], new \DateTimeImmutable('2026-12-14 04:30:00+00:00'));
 
         self::assertSame(
             [$bare->toString(), $partial->toString()],
             array_map(static fn (SetId $id): string => $id->toString(), $found),
         );
-        self::assertSame([], $repository->setIdsWithMissingImages([]));
+        self::assertSame([], $repository->setIdsWithMissingImages([], new \DateTimeImmutable('2026-12-14 04:30:00+00:00')));
+    }
+
+    public function test_set_ids_with_missing_images_leaves_out_the_cards_attempted_since_the_given_date(): void
+    {
+        $repository = $this->cardRepository();
+        $since = new \DateTimeImmutable('2026-12-14 04:30:00+00:00');
+        $recentlyFailed = SetId::generate();
+        $longAgoFailed = SetId::generate();
+        $mixed = SetId::generate();
+
+        $recent = $this->newCard($recentlyFailed);
+        $recent->recordImageAttempt($since);
+        $repository->save($recent);
+        $old = $this->newCard($longAgoFailed);
+        $old->recordImageAttempt(new \DateTimeImmutable('2026-12-14 04:29:59+00:00'));
+        $repository->save($old);
+        $mixedRecent = $this->newCard($mixed, '001');
+        $mixedRecent->recordImageAttempt($since);
+        $repository->save($mixedRecent);
+        $repository->save($this->newCard($mixed, '002'));
+        $this->forgetLoadedCards();
+
+        $found = $repository->setIdsWithMissingImages([$recentlyFailed, $longAgoFailed, $mixed], $since);
+
+        self::assertSame(
+            [$longAgoFailed->toString(), $mixed->toString()],
+            array_map(static fn (SetId $id): string => $id->toString(), $found),
+        );
     }
 
     public function test_printing_details_single_query_ignores_unknown_ids(): void

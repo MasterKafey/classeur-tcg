@@ -65,7 +65,7 @@ final class MagicQuickEntryParser
                 $finish = \in_array(Finish::Normal, $finishes, true) ? Finish::Normal : ($finishes[0] ?? Finish::Normal);
             }
 
-            $lines[] = new QuickEntryLine($number, $rarity, $quantity, $finish);
+            $lines[] = new QuickEntryLine($number, $rarity, $quantity, $finish, $token);
         }
 
         return new QuickEntryParse($lines, $rejected);
