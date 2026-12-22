@@ -53,6 +53,38 @@ final class HttpImageFetcherTest extends TestCase
         self::assertSame([['GET', 'https://images.ygoprodeck.com/images/cards/89631139.jpg']], $this->requests);
     }
 
+    public function test_fetch_any_accepts_png_and_jpeg_but_fetch_still_wants_a_jpeg(): void
+    {
+        $png = "\x89PNG\r\n\x1A\nfake png";
+
+        self::assertSame($png, $this->fetcher(new MockResponse($png))->fetchAny('https://img.yugipedia.com/a.png'));
+        self::assertSame(self::JPEG, $this->fetcher(new MockResponse(self::JPEG))->fetchAny('https://img.yugipedia.com/a.jpg'));
+        self::assertSame(self::JPEG, $this->fetcher(new MockResponse(''))->fetchAny('file://'.$this->root.'/fixtures/catalog/placeholder.jpg'));
+        $this->expectException(ImageUnavailable::class);
+        $this->fetcher(new MockResponse($png))->fetch('https://img.yugipedia.com/a.png');
+    }
+
+    public function test_fetch_any_applies_the_same_checks(): void
+    {
+        $refused = [
+            ['http://img.yugipedia.com/a.png', new MockResponse(self::JPEG)],
+            ['file://'.$this->root.'/secret.jpg', new MockResponse('')],
+            ['https://img.yugipedia.com/a.gif', new MockResponse('GIF89a')],
+            ['https://img.yugipedia.com/a.jpg', new MockResponse(self::JPEG, ['http_code' => 302])],
+            ['https://img.yugipedia.com/a.jpg', new MockResponse(self::JPEG.str_repeat('x', 100))],
+        ];
+        $accepted = [];
+        foreach ($refused as $i => [$url, $response]) {
+            $fetcher = new HttpImageFetcher(new MockHttpClient($response), $this->root.'/fixtures', 50);
+            try {
+                $fetcher->fetchAny($url);
+                $accepted[] = $i;
+            } catch (ImageUnavailable) {
+            }
+        }
+        self::assertSame([], $accepted, 'cases that were not refused');
+    }
+
     public function test_a_redirection_is_not_followed(): void
     {
         $client = new MockHttpClient(function (string $method, string $url, array $options): MockResponse {

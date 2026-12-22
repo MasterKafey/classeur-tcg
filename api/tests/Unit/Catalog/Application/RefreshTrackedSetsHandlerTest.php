@@ -4,20 +4,25 @@ declare(strict_types=1);
 
 namespace App\Tests\Unit\Catalog\Application;
 
+use App\Catalog\Application\Command\DownloadPrintingImages;
 use App\Catalog\Application\Command\DownloadSetImages;
 use App\Catalog\Application\Command\RefreshTrackedSets;
 use App\Catalog\Application\Command\RefreshTrackedSetsHandler;
 use App\Catalog\Application\Command\SyncSetContent;
 use App\Catalog\Domain\Card;
 use App\Catalog\Domain\CardId;
+use App\Catalog\Domain\Finish;
 use App\Catalog\Domain\GameCode;
 use App\Catalog\Domain\LocalizedNames;
+use App\Catalog\Domain\PrintingId;
+use App\Catalog\Domain\RarityCode;
 use App\Catalog\Domain\Set;
 use App\Catalog\Domain\SetId;
 use App\Catalog\Domain\SetStatus;
 use App\Catalog\Domain\SyncError;
 use App\Tests\Catalog\DetachedCardRepository;
 use App\Tests\Catalog\DetachedSetRepository;
+use App\Tests\Catalog\InMemory\InMemoryPrintingImageRepository;
 use App\Tests\Catalog\InMemory\InMemorySetDemandRepository;
 use App\Tests\Catalog\InMemory\InMemorySetDemandStore;
 use App\Tests\Shared\FrozenClock;
@@ -31,6 +36,7 @@ final class RefreshTrackedSetsHandlerTest extends TestCase
     private DetachedSetRepository $sets;
     private DetachedCardRepository $cards;
     private InMemorySetDemandRepository $demands;
+    private InMemoryPrintingImageRepository $printingImages;
     private SpyAsyncCommandBus $bus;
     private RefreshTrackedSetsHandler $handler;
 
@@ -40,8 +46,9 @@ final class RefreshTrackedSetsHandlerTest extends TestCase
         $this->sets = new DetachedSetRepository($store);
         $this->demands = new InMemorySetDemandRepository($store);
         $this->cards = new DetachedCardRepository();
+        $this->printingImages = new InMemoryPrintingImageRepository($this->cards);
         $this->bus = new SpyAsyncCommandBus();
-        $this->handler = new RefreshTrackedSetsHandler($this->sets, $this->cards, $this->bus, new FrozenClock('2026-12-19 04:30:00+00:00'));
+        $this->handler = new RefreshTrackedSetsHandler($this->sets, $this->cards, $this->printingImages, $this->bus, new FrozenClock('2026-12-19 04:30:00+00:00'));
     }
 
     public function test_refresh_tracked_sets_requeues_failed_and_stale_tracked_only(): void
@@ -115,6 +122,30 @@ final class RefreshTrackedSetsHandlerTest extends TestCase
         ], $this->bus->dispatched, 'a set queued again gets its images after its synchronisation');
     }
 
+    public function test_tracked_ready_sets_with_a_printing_without_image_get_their_printing_images_downloaded_unless_tried_this_week(): void
+    {
+        $missing = $this->set('AMISSING', static fn (Set $s) => self::ready($s, '2026-12-18 00:00:00+00:00'), demand: true);
+        $recent = $this->set('BRECENT', static fn (Set $s) => self::ready($s, '2026-12-18 00:00:00+00:00'), demand: true);
+        $old = $this->set('COLD', static fn (Set $s) => self::ready($s, '2026-12-18 00:00:00+00:00'), admin: true);
+        $complete = $this->set('DCOMPLETE', static fn (Set $s) => self::ready($s, '2026-12-18 00:00:00+00:00'), demand: true);
+        $untracked = $this->set('EUNTRACKED', static fn (Set $s) => self::ready($s, '2026-12-18 00:00:00+00:00'));
+        $this->printed($missing);
+        $recentPrinting = $this->printed($recent);
+        $oldPrinting = $this->printed($old);
+        $completePrinting = $this->printed($complete);
+        $this->printed($untracked);
+        $this->printingImages->recordAttempt($recentPrinting, new \DateTimeImmutable('2026-12-18 04:30:00+00:00'));
+        $this->printingImages->recordAttempt($oldPrinting, new \DateTimeImmutable('2026-12-12 04:29:59+00:00'));
+        $this->printingImages->attach($completePrinting, 'yugioh/DCOMPLETE/001-UR.jpg');
+
+        ($this->handler)(new RefreshTrackedSets());
+
+        self::assertEquals([
+            new DownloadPrintingImages($missing->id()->toString()),
+            new DownloadPrintingImages($old->id()->toString()),
+        ], $this->bus->dispatched);
+    }
+
     public function test_an_image_not_found_is_not_tried_again_the_next_day_but_after_a_week(): void
     {
         $set = $this->set('ANOTFOUND', static fn (Set $s) => self::ready($s, '2026-12-18 00:00:00+00:00'), demand: true);
@@ -181,7 +212,15 @@ final class RefreshTrackedSetsHandlerTest extends TestCase
         return $set;
     }
 
-    private function card(Set $set, string $number, bool $image, ?string $attemptedAt = null): void
+    private function printed(Set $set): PrintingId
+    {
+        $id = $this->card($set, '001', image: true, rarity: 'UR');
+        self::assertNotNull($id);
+
+        return $id;
+    }
+
+    private function card(Set $set, string $number, bool $image, ?string $attemptedAt = null, ?string $rarity = null): ?PrintingId
     {
         $card = Card::create(CardId::generate(), $set->id(), $number, LocalizedNames::fromArray(['en' => 'Card '.$number]), [], $number);
         if ($image) {
@@ -190,7 +229,10 @@ final class RefreshTrackedSetsHandlerTest extends TestCase
         if (null !== $attemptedAt) {
             $card->recordImageAttempt(new \DateTimeImmutable($attemptedAt));
         }
+        $printing = null !== $rarity ? $card->addPrinting(RarityCode::fromString($rarity), Finish::Normal) : null;
         $this->cards->seed($card);
+
+        return $printing?->id();
     }
 
     private static function failed(Set $set, SyncError $error = SyncError::SourceUnavailable, string $at = '2026-01-01 00:00:00+00:00'): void

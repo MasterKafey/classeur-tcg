@@ -89,6 +89,7 @@ services:
     App\Catalog\Infrastructure\Storage\LocalImageStorage:
         arguments:
             $root: '%app.image_storage_root%'
+    App\Catalog\Application\Port\ImageConverter: '@App\Catalog\Infrastructure\Image\GdImageConverter'
     App\Catalog\Application\Port\ImageFetcher: '@App\Catalog\Infrastructure\Http\HttpImageFetcher'
     App\Catalog\Infrastructure\Http\HttpImageFetcher:
         arguments:

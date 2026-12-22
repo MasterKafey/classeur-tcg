@@ -12,11 +12,12 @@ use Symfony\Contracts\HttpClient\HttpClientInterface;
 /**
  * Downloads https:// images through the app HTTP client (User-Agent and per-host delay of the sources).
  * file:// is accepted only inside the fixtures directory, for the placeholder of the fixture source.
- * Whatever comes back must be a JPEG of reasonable size.
+ * Whatever comes back must be a JPEG (a PNG too for fetchAny) of reasonable size.
  */
 final readonly class HttpImageFetcher implements ImageFetcher
 {
     private const JPEG_MAGIC = "\xFF\xD8\xFF";
+    private const PNG_MAGIC = "\x89PNG\r\n\x1A\n";
     private const TIMEOUT_SECONDS = 30;
 
     public function __construct(
@@ -27,7 +28,29 @@ final readonly class HttpImageFetcher implements ImageFetcher
     ) {
     }
 
+    #[\Override]
     public function fetch(string $url): string
+    {
+        $bytes = $this->read($url);
+        if (!str_starts_with($bytes, self::JPEG_MAGIC)) {
+            throw new ImageUnavailable('not a JPEG');
+        }
+
+        return $bytes;
+    }
+
+    #[\Override]
+    public function fetchAny(string $url): string
+    {
+        $bytes = $this->read($url);
+        if (!str_starts_with($bytes, self::JPEG_MAGIC) && !str_starts_with($bytes, self::PNG_MAGIC)) {
+            throw new ImageUnavailable('not a PNG or JPEG');
+        }
+
+        return $bytes;
+    }
+
+    private function read(string $url): string
     {
         if (str_starts_with($url, 'https://')) {
             $bytes = $this->download($url);
@@ -39,9 +62,6 @@ final readonly class HttpImageFetcher implements ImageFetcher
 
         if (\strlen($bytes) > $this->maxBytes) {
             throw new ImageUnavailable('image too large');
-        }
-        if (!str_starts_with($bytes, self::JPEG_MAGIC)) {
-            throw new ImageUnavailable('not a JPEG');
         }
 
         return $bytes;

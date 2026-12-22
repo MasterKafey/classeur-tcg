@@ -119,19 +119,25 @@ final class CatalogReadTest extends CatalogApiTestCase
 
         $this->client->request('GET', '/api/catalog/sets/'.$id);
         $printings = $this->printingsOf($this->responseJson());
+        // Only the printing the fixture source gives an image to (DEMO1 006 SCR) has one after the synchronisation.
+        $withImage = [];
         foreach ($printings as $printing) {
             self::assertArrayHasKey('imageUrl', $printing);
-            self::assertNull($printing['imageUrl']);
+            if (null !== $printing['imageUrl']) {
+                $withImage[] = $printing['imageUrl'];
+            }
         }
-        self::assertNotSame([], $printings);
-        $first = array_key_first($printings);
+        self::assertSame(['/api/catalog/images/yugioh/DEMO1/006-SCR.jpg'], $withImage);
+        $without = array_keys(array_filter($printings, static fn (array $printing): bool => null === $printing['imageUrl']));
+        self::assertNotSame([], $without);
+        $first = $without[0];
 
         static::getContainer()->get(PrintingImageRepository::class)->attach(PrintingId::fromString($first), 'yugioh/DEMO1/001-EA.jpg');
         $this->client->request('GET', '/api/catalog/sets/'.$id);
 
         $urls = array_map(static fn (array $printing): mixed => $printing['imageUrl'], $this->printingsOf($this->responseJson()));
         self::assertSame('/api/catalog/images/yugioh/DEMO1/001-EA.jpg', $urls[$first]);
-        self::assertCount(1, array_filter($urls, static fn (mixed $url): bool => null !== $url));
+        self::assertCount(2, array_filter($urls, static fn (mixed $url): bool => null !== $url));
     }
 
     /**

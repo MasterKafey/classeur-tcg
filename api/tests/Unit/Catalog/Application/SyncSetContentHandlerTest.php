@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Unit\Catalog\Application;
 
+use App\Catalog\Application\Command\DownloadPrintingImages;
 use App\Catalog\Application\Command\DownloadSetImages;
 use App\Catalog\Application\Command\SyncSetContent;
 use App\Catalog\Application\Command\SyncSetContentHandler;
@@ -132,7 +133,7 @@ final class SyncSetContentHandlerTest extends TestCase
         self::assertEquals($this->clock->now(), $stored->contentSyncedAt());
         self::assertNull($stored->syncError());
         self::assertSame([SetStatus::Syncing, SetStatus::Ready], self::statuses($this->sets->saved));
-        self::assertEquals([new DownloadSetImages($set->id()->toString())], $this->bus->dispatched);
+        self::assertEquals([new DownloadSetImages($set->id()->toString()), new DownloadPrintingImages($set->id()->toString())], $this->bus->dispatched);
 
         self::assertEquals($this->rules->rarities(), $this->rarities->ofGame(GameCode::fromString('yugioh')));
         self::assertSame(['catalog.set_content.'.$set->id()->toString()], $this->transaction->locks, 'the merge is one transaction, serialized per set');

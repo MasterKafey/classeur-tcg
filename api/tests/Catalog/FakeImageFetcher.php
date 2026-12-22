@@ -28,6 +28,11 @@ final class FakeImageFetcher implements ImageFetcher
         return self::bytesFor($url);
     }
 
+    public function fetchAny(string $url): string
+    {
+        return $this->fetch($url);
+    }
+
     public static function bytesFor(string $url): string
     {
         return "\xFF\xD8\xFF".$url;
