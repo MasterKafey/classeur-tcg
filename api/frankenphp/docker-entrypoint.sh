@@ -1,6 +1,7 @@
 #!/bin/sh
 set -e
 
+# RUN_MIGRATIONS=0: do not migrate (the worker waits for the database but leaves the migrations to the php service).
 # SKIP_BOOTSTRAP=1: another container (the php service) owns composer install and migrations on the
 # shared bind mount; this one (e.g. the Messenger worker) starts only once it is healthy.
 if [ "${SKIP_BOOTSTRAP:-0}" != '1' ] && { [ "$1" = 'frankenphp' ] || [ "$1" = 'php' ] || [ "$1" = 'bin/console' ]; }; then
@@ -34,7 +35,7 @@ if [ "${SKIP_BOOTSTRAP:-0}" != '1' ] && { [ "$1" = 'frankenphp' ] || [ "$1" = 'p
 			echo 'The database is now ready and reachable'
 		fi
 
-		if find ./migrations -iname '*.php' -print -quit | grep --quiet .; then
+		if [ "${RUN_MIGRATIONS:-1}" = '1' ] && find ./migrations -iname '*.php' -print -quit | grep --quiet .; then
 			php bin/console doctrine:migrations:migrate --no-interaction --all-or-nothing
 		fi
 	fi
