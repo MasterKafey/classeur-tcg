@@ -10,12 +10,15 @@ use App\Identity\Domain\Port\VerificationTokenRepository;
 use App\Identity\Domain\UserStatus;
 use App\Shared\Application\CommandHandler;
 use App\Shared\Application\EventPublisher;
+use App\Shared\Application\RateLimitStateStore;
 use App\Shared\Application\TransactionalSession;
 use App\Shared\Domain\Clock;
 
 /**
  * An unconfirmed account is removed like a deleted one: with its tokens, and UserDeleted is published so that the
  * other contexts forget it too (it can hold nothing there, but the subscribers are idempotent).
+ *
+ * The expired rate-limiter states go too: they hold e-mail and IP addresses in clear.
  */
 final readonly class PurgeStaleAccountsHandler implements CommandHandler
 {
@@ -28,6 +31,7 @@ final readonly class PurgeStaleAccountsHandler implements CommandHandler
         private EventPublisher $events,
         private Clock $clock,
         private TransactionalSession $transaction,
+        private RateLimitStateStore $rateLimitStates,
     ) {
     }
 
@@ -62,6 +66,8 @@ final readonly class PurgeStaleAccountsHandler implements CommandHandler
                 $this->events->publish(...$events);
             }
         }
+
+        $this->rateLimitStates->pruneExpired();
 
         return new PurgeReport($expiredTokens, $accounts);
     }

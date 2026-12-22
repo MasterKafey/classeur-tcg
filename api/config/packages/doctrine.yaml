@@ -3,9 +3,7 @@ doctrine:
     dbal:
         url: '%env(resolve:DATABASE_URL)%'
 
-        # IMPORTANT: You MUST configure your server version,
-        # either here or in the DATABASE_URL env var (see .env file)
-        #server_version: '16'
+        # The server version (PostgreSQL 17) comes from DATABASE_URL (serverVersion=17, see .env and .env.prod.dist).
 
         profiling_collect_backtrace: '%kernel.debug%'
 

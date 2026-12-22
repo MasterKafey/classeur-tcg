@@ -12,6 +12,8 @@ use App\Pricing\Infrastructure\Scheduler\PricingSchedule;
 use App\Tests\Pricing\FixedPricingModules;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Cache\Adapter\ArrayAdapter;
+use Symfony\Component\Lock\LockFactory;
+use Symfony\Component\Lock\Store\InMemoryStore;
 use Symfony\Component\Messenger\Message\RedispatchMessage;
 use Symfony\Component\Scheduler\Generator\MessageContext;
 use Symfony\Component\Scheduler\Trigger\CronExpressionTrigger;
@@ -22,7 +24,7 @@ final class PricingScheduleTest extends TestCase
     {
         $modules = new FixedPricingModules($this->module('yugioh', 3), $this->module('magic', 1));
 
-        $recurring = array_values((new PricingSchedule($modules, new ArrayAdapter(), 'async'))->getSchedule()->getRecurringMessages());
+        $recurring = array_values((new PricingSchedule($modules, new ArrayAdapter(), new LockFactory(new InMemoryStore()), 'async'))->getSchedule()->getRecurringMessages());
 
         self::assertCount(4, $recurring);
         $seen = [];

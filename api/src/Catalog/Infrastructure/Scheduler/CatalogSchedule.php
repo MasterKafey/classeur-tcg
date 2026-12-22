@@ -7,6 +7,7 @@ namespace App\Catalog\Infrastructure\Scheduler;
 use App\Catalog\Application\Command\RefreshTrackedSets;
 use App\Catalog\Application\Command\SyncSetList;
 use App\Catalog\Application\Port\GameRegistry;
+use Symfony\Component\Lock\LockFactory;
 use Symfony\Component\Scheduler\Attribute\AsSchedule;
 use Symfony\Component\Scheduler\RecurringMessage;
 use Symfony\Component\Scheduler\Schedule;
@@ -19,7 +20,8 @@ use Symfony\Contracts\Cache\CacheInterface;
  * - 04:30 Paris: the content of the sets somebody follows.
  *
  * The schedule is stateful (cache.app): a run missed while the worker was down is played once on restart.
- * Single worker assumed (no lock component installed): two workers would both play the messages.
+ * Several workers may consume the transport: the schedule holds a lock (PostgreSQL advisory lock, see lock.yaml), so
+ * only one of them plays the messages.
  */
 #[AsSchedule('catalog')]
 final readonly class CatalogSchedule implements ScheduleProviderInterface
@@ -27,6 +29,7 @@ final readonly class CatalogSchedule implements ScheduleProviderInterface
     public function __construct(
         private GameRegistry $games,
         private CacheInterface $cache,
+        private LockFactory $lockFactory,
     ) {
     }
 
@@ -40,6 +43,8 @@ final readonly class CatalogSchedule implements ScheduleProviderInterface
         }
         $schedule->add(RecurringMessage::cron('30 4 * * *', new RefreshTrackedSets(), $paris));
 
-        return $schedule->stateful($this->cache)->processOnlyLastMissedRun(true);
+        return $schedule->stateful($this->cache)
+            ->processOnlyLastMissedRun(true)
+            ->lock($this->lockFactory->createLock('schedule_catalog'));
     }
 }

@@ -1,7 +1,7 @@
 {
     "name": "symfony/skeleton",
     "type": "project",
-    "license": "proprietary",
+    "license": "MIT",
     "description": "A minimal Symfony project recommended to create bare bones applications",
     "minimum-stability": "stable",
     "prefer-stable": true,
@@ -21,6 +21,7 @@
         "symfony/flex": "^2",
         "symfony/framework-bundle": "8.2.*",
         "symfony/http-client": "8.2.*",
+        "symfony/lock": "8.2.*",
         "symfony/mailer": "^8.2",
         "symfony/messenger": "^8.2",
         "symfony/property-info": "8.2.*",

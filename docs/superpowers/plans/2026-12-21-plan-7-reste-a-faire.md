@@ -43,4 +43,4 @@ Relevés pendant les relectures du plan 7 et volontairement reportés. Les ligne
 - Les anciens codes de rareté `X-` tronqués ne sont pas migrés.
 
 ## Mise en ligne
-- Rien de nouveau propre à la production : les points ci-dessus relèvent du code applicatif. Les entrées du plan 8 sont les sections « Mise en ligne » des autres fichiers `*-reste-a-faire.md`.
+- Rien de nouveau propre à la production : les points ci-dessus relèvent du code applicatif. Les entrées du plan 8 sont les sections « Mise en ligne » des autres fichiers `*-reste-a-faire.md`. — gardé : simple renvoi, sans ligne à faire ; les limites qui comptent en production sont dans `docs/deploiement.md` (« Limites connues »).

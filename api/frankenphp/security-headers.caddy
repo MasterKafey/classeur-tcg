@@ -1,0 +1,14 @@
+# Security headers of the production site.
+# Imported into the site block through CADDY_SERVER_EXTRA_DIRECTIVES, which only the prod image sets
+# (the dev stack does not, so it is unaffected).
+header {
+	Content-Security-Policy "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'"
+	X-Content-Type-Options "nosniff"
+	Referrer-Policy "strict-origin-when-cross-origin"
+	Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
+	-Server
+}
+
+# HSTS only when the request reached us over HTTPS (directly, or through a trusted proxy).
+@https expression `{scheme} == "https" || {header.X-Forwarded-Proto} == "https"`
+header @https Strict-Transport-Security "max-age=31536000; includeSubDomains"

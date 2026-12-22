@@ -1,0 +1,101 @@
+# Production : fichier autonome (n'utilise pas compose.override.yaml).
+#   cp .env.prod.dist .env.prod   # puis remplacer les valeurs factices
+#   docker compose -f compose.prod.yaml --env-file .env.prod up -d --build
+name: classeur-prod
+
+x-app-environment: &app-environment
+  APP_ENV: prod
+  APP_SECRET: ${APP_SECRET:?APP_SECRET manquant dans .env.prod}
+  DATABASE_URL: ${DATABASE_URL:?DATABASE_URL manquant dans .env.prod}
+  LOCK_DSN: ${LOCK_DSN:?LOCK_DSN manquant dans .env.prod}
+  MAILER_DSN: ${MAILER_DSN:?MAILER_DSN manquant dans .env.prod}
+  MAILER_FROM: ${MAILER_FROM:?MAILER_FROM manquant dans .env.prod}
+  APP_WEB_URL: ${APP_WEB_URL:?APP_WEB_URL manquant dans .env.prod}
+  DEFAULT_URI: ${APP_WEB_URL}
+  TRUSTED_PROXIES: ${TRUSTED_PROXIES:-}
+  CATALOG_SOURCE: ${CATALOG_SOURCE:-ygoprodeck}
+  MAGIC_CATALOG_SOURCE: ${MAGIC_CATALOG_SOURCE:-scryfall}
+  PRICE_SOURCE: ${PRICE_SOURCE:-cardmarket}
+
+services:
+  php:
+    build:
+      context: ./api
+      target: frankenphp_prod
+      additional_contexts:
+        web: ./web
+    restart: unless-stopped
+    environment:
+      <<: *app-environment
+      SERVER_NAME: ${SERVER_NAME:?SERVER_NAME manquant dans .env.prod}
+      # Seul ce service applique les migrations au démarrage.
+      RUN_MIGRATIONS: "1"
+    volumes:
+      - caddy_data:/data
+      - caddy_config:/config
+      # Images des cartes : écrites par le worker, servies par php, donc un volume commun.
+      - card_images:/app/var/storage/images
+    # HTTP_BIND / HTTPS_BIND : adresse de l'hôte sur laquelle écoutent les ports (vide : toutes, IPv4 et IPv6).
+    # Derrière un reverse proxy du même hôte : 127.0.0.1, pour que le HTTP en clair ne soit pas joignable de
+    # l'extérieur (voir docs/deploiement.md).
+    ports:
+      - "${HTTP_BIND:+${HTTP_BIND}:}${HTTP_PORT:-80}:80"
+      - "${HTTPS_BIND:+${HTTPS_BIND}:}${HTTPS_PORT:-443}:443"
+      - "${HTTPS_BIND:+${HTTPS_BIND}:}${HTTPS_PORT:-443}:443/udp"
+    depends_on:
+      database:
+        condition: service_healthy
+
+  # Consomme les messages asynchrones et joue les planifications. Redémarré toutes les heures par --time-limit.
+  worker:
+    build:
+      context: ./api
+      target: frankenphp_prod
+      additional_contexts:
+        web: ./web
+    restart: unless-stopped
+    command: ["php", "bin/console", "messenger:consume", "async", "scheduler_catalog", "scheduler_pricing", "scheduler_identity", "--time-limit=3600", "--memory-limit=256M"]
+    environment:
+      <<: *app-environment
+      RUN_MIGRATIONS: "0"
+    # L'image vérifie le serveur web, absent de ce service.
+    healthcheck:
+      disable: true
+    volumes:
+      - card_images:/app/var/storage/images
+    depends_on:
+      php:
+        condition: service_healthy
+      database:
+        condition: service_healthy
+
+  database:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-app}
+      POSTGRES_USER: ${POSTGRES_USER:-app}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD manquant dans .env.prod}
+    healthcheck:
+      test: ["CMD", "pg_isready", "-d", "${POSTGRES_DB:-app}", "-U", "${POSTGRES_USER:-app}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+    volumes:
+      - database_data:/var/lib/postgresql/data
+
+# Sous-réseau fixe (PROD_SUBNET, 172.30.42.0/24 par défaut) : un reverse proxy joint php depuis une adresse connue,
+# que TRUSTED_PROXIES peut nommer (la passerelle 172.30.42.1 pour un proxy sur l'hôte, le sous-réseau pour un
+# conteneur proxy relié à ce réseau). Voir docs/deploiement.md.
+networks:
+  default:
+    ipam:
+      config:
+        - subnet: ${PROD_SUBNET:-172.30.42.0/24}
+
+volumes:
+  card_images:
+  caddy_data:
+  caddy_config:
+  database_data:

@@ -28,6 +28,8 @@ security:
             login_throttling:
                 max_attempts: 5
                 interval: '%app.login_throttling_interval%'
+                # Shared by all the instances (PostgreSQL, see cache.yaml).
+                cache_pool: cache.rate_limiter
             logout:
                 path: api_auth_logout
 

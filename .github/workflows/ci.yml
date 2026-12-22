@@ -189,3 +189,67 @@ jobs:
       - name: Show the stack logs
         if: failure()
         run: docker compose logs --no-color --tail=300 php worker
+
+  prod-image:
+    name: Production image (build, smoke test, e2e)
+    # Builds the production image (never pushed: no registry login), starts compose.prod.yaml on port 8099, checks it,
+    # then replays the registration journey against it. The catalog and prices come from fixtures, never a real source.
+    needs: [api, web]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      # Same stack as the runner script (api/tests/Smoke/run-prod-compose.sh), reused by the Playwright global setup
+      # (docker compose exec php ...) and its Mailpit helper.
+      COMPOSE_FILE: compose.prod.yaml:compose.prod.ci.yaml
+      COMPOSE_PROJECT_NAME: classeur-prod-smoke
+      COMPOSE_ENV_FILES: ${{ github.workspace }}/.env.prod.smoke.tmp
+      E2E_BASE_URL: http://localhost:8099
+      MAILPIT_URL: http://localhost:8035
+      # Builds go through buildx bake, hence the buildx builder and its GHA cache (compose.prod.ci.yaml).
+      COMPOSE_BAKE: 'true'
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: Install Playwright
+        working-directory: web
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+
+      - uses: docker/setup-buildx-action@v3
+
+      # Exposes the runtime token and cache URL that the type=gha cache backend reads.
+      - uses: crazy-max/ghaction-github-runtime@v3
+
+      - name: Build and smoke-test the production stack
+        # KEEP_UP leaves the stack running for Playwright; the last step removes it.
+        env:
+          KEEP_UP: '1'
+          COMPOSE_EXTRA_FILE: compose.prod.ci.yaml
+          SMOKE_MAILER_DSN: smtp://mailer:1025
+          CATALOG_SOURCE: fixture
+          MAGIC_CATALOG_SOURCE: fixture
+          PRICE_SOURCE: fixture
+        run: bash api/tests/Smoke/run-prod-compose.sh
+
+      - name: Run Playwright against the production stack
+        working-directory: web
+        # auth.spec.ts and csp.spec.ts fail on any Content-Security-Policy violation (e2e/csp.ts); csp.spec.ts also
+        # checks that the header is served and visits the main pages, card images included.
+        env:
+          E2E_EXPECT_CSP: '1'
+        run: npx playwright test e2e/auth.spec.ts e2e/csp.spec.ts
+
+      - name: Show the stack logs on failure
+        if: failure()
+        run: docker compose logs --tail=100
+
+      - name: Remove the stack
+        if: always()
+        run: bash api/tests/Smoke/run-prod-compose.sh down

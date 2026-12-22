@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './csp';
 import { CONFIRM_LINK, RESET_LINK, waitForLink } from './mailpit';
 
 const run = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;

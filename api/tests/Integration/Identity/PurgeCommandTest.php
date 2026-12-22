@@ -78,6 +78,28 @@ final class PurgeCommandTest extends KernelTestCase
         $transport->reset();
     }
 
+    public function test_it_removes_the_expired_rate_limiter_states_and_keeps_the_live_ones(): void
+    {
+        // The limiter states hold e-mail addresses and IPs in clear (e.g. "register:jean@exemple.fr"): an expired one
+        // is deleted by the adapter only when the same key is read again, so the daily purge prunes the pool.
+        $pool = self::getContainer()->get('cache.rate_limiter');
+        $pool->clear();
+        $pool->save($pool->getItem('register-expired')->set('register:ancien@exemple.fr')->expiresAfter(1));
+        $pool->save($pool->getItem('register-live')->set('register:recent@exemple.fr')->expiresAfter(3600));
+        $connection = self::getContainer()->get('doctrine.dbal.default_connection');
+        // Both written a minute ago: the first one expired 59 seconds ago, the second one is still live.
+        $connection->executeStatement('UPDATE cache_items SET item_time = item_time - 60');
+        self::assertSame(2, $connection->fetchOne('SELECT COUNT(*)::int FROM cache_items'));
+
+        $kernel = self::$kernel;
+        self::assertNotNull($kernel);
+        self::assertSame(0, (new CommandTester((new Application($kernel))->find('app:identity:purge')))->execute([]));
+
+        self::assertSame(1, $connection->fetchOne('SELECT COUNT(*)::int FROM cache_items'));
+        self::assertTrue($pool->getItem('register-live')->isHit());
+        $pool->clear();
+    }
+
     public function test_it_is_scheduled_every_day_at_four_in_paris_and_handled_by_the_command_bus(): void
     {
         $recurring = array_values(self::getContainer()->get(IdentitySchedule::class)->getSchedule()->getRecurringMessages());

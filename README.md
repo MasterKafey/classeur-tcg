@@ -114,7 +114,7 @@ Planification (Symfony Scheduler, fuseau Europe/Paris) :
 - 04:00 : liste des extensions de chaque jeu ;
 - 04:30 : nouvel essai des extensions suivies en erreur et rafraîchissement de celles chargées depuis plus de 7 jours.
 
-Le service `worker` consomme `async scheduler_catalog scheduler_pricing scheduler_identity` : il traite la planification, la synchronisation du contenu, le téléchargement des images, la mise à jour quotidienne des cotes Cardmarket (6 h, heure de Paris), la purge quotidienne des jetons expirés et des comptes jamais confirmés (4 h, `app:identity:purge`) et les événements d'intégration (suppression d'un compte : ses données des autres contextes, avec 5 reprises espacées). Sans lui, une extension suivie reste « En préparation ».
+Le service `worker` consomme `async scheduler_catalog scheduler_pricing scheduler_identity` : il traite la planification, la synchronisation du contenu, le téléchargement des images, la mise à jour quotidienne des cotes Cardmarket (6 h, heure de Paris, et un rattrapage à 14 h si celle du matin a échoué), la purge quotidienne des jetons expirés, des comptes jamais confirmés et des états expirés des limiteurs (4 h, `app:identity:purge`) et les événements d'intégration (suppression d'un compte : ses données des autres contextes, avec 5 reprises espacées). Sans lui, une extension suivie reste « En préparation ».
 
 Les images sont téléchargées depuis la source puis servies par l'API (`/api/catalog/images/…`), jamais affichées depuis le serveur de la source. Elles sont stockées dans `api/var/storage/images`, ignoré par git : aucune image de carte n'est jamais commitée.
 
@@ -153,6 +153,17 @@ Le rapport donne, par extension, les exemplaires de l'ancienne base et ceux repr
 | `2` | Des lignes ne sont pas rapprochées (ou, en simulation, des extensions restent à charger), ou une extension n'a pas autant d'exemplaires repris que dans l'ancien site (signalée par un avertissement) ; le reste est repris. |
 
 Une fois la reprise faite, vide `LEGACY_DATABASE_URL` dans `api/.env.local`.
+
+## Déployer
+
+Une seule image de production et `compose.prod.yaml` (FrankenPHP/Caddy avec TLS automatique, worker, PostgreSQL) :
+
+```bash
+cp .env.prod.dist .env.prod        # remplacer toutes les valeurs factices
+docker compose -f compose.prod.yaml --env-file .env.prod up -d --build --wait
+```
+
+Variables, premier administrateur, reverse proxy, mises à jour, sauvegardes (`scripts/backup.sh`) et limites connues : [docs/deploiement.md](docs/deploiement.md). Licence : [MIT](LICENSE).
 
 ## Commandes
 

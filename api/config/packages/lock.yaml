@@ -1,0 +1,15 @@
+# yaml-language-server: $schema=../schema.json
+# Locks shared by all the instances: PostgreSQL advisory locks on the application database (LOCK_DSN, e.g.
+# postgresql+advisory://user:password@host:5432/db), on a connection of their own: an advisory lock belongs to the
+# database session, so it must not share the connection that the worker closes after each message.
+# Used by the schedules (one worker plays them) and by the rate limiters (consumptions are serialised).
+# Each HTTP request starts by closing that connection unless it holds a lock (CloseLockConnectionOnRequest), so a
+# restart of PostgreSQL never leaves a FrankenPHP worker with a dead connection.
+lock: '%env(LOCK_DSN)%'
+
+when@test:
+    # Same advisory locks, on the default connection of the test database (dbname suffix "_test"): LOCK_DSN points to
+    # the development database, whose worker holds the locks of the schedules.
+    lock:
+        service_id: doctrine.dbal.default_connection
+        advisory: true
