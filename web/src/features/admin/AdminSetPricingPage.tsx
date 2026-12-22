@@ -1,8 +1,9 @@
 import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link, useParams } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
 import { BusyButton } from '../../components/BusyButton';
 import { Loading } from '../../components/loading/Loading';
+import { Breadcrumbs } from '../../components/nav/Breadcrumbs';
 import { TableSkeleton } from '../../components/loading/Skeleton';
 import { errorText } from '../../api/errors';
 import {
@@ -120,9 +121,13 @@ export function AdminSetPricingPage() {
 
   return (
     <>
-      <p>
-        <Link to="/admin/catalogue">{t('admin.pricing.back')}</Link>
-      </p>
+      <Breadcrumbs
+        items={[
+          { label: t('nav.admin'), to: '/admin' },
+          { label: t('admin.tabs.catalog'), to: '/admin/catalogue' },
+          { label: detail.data ? `${detail.data.code} ${detail.data.name}` : t('admin.pricing.title') },
+        ]}
+      />
       <h1>
         {t('admin.pricing.title')}
         {detail.data && ` · ${detail.data.code} ${detail.data.name}`}

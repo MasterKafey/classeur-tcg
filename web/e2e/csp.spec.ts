@@ -30,6 +30,6 @@ test('les pages principales ne déclenchent aucune violation de la CSP', async (
   await expect(page.getByRole('list', { name: 'Cartes' }).getByRole('listitem')).toHaveCount(12);
   await page.getByRole('link', { name: 'Accueil', exact: true }).click();
   await expect(page).toHaveURL(/\/$/);
-  await page.getByRole('link', { name: 'Mon compte' }).click();
+  await page.getByRole('link', { name: 'Compte', exact: true }).click();
   await expect(page.getByLabel('Nom affiché')).toHaveValue(`CSP ${run}`);
 });

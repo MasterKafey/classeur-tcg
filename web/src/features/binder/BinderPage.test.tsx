@@ -80,6 +80,17 @@ describe("Chargement du classeur d'une extension", () => {
 });
 
 describe("Classeur d'une extension", () => {
+  it('affiche le fil d’Ariane Extensions › nom, sans lien de retour', async () => {
+    mockBinder(reply.json(DETAIL));
+    renderRoute(`/extensions/${DETAIL.id}`);
+
+    await screen.findByRole('heading', { level: 1, name: /Brumes du Marais/ });
+    const crumbs = screen.getByRole('navigation', { name: "Fil d'Ariane" });
+    expect(within(crumbs).getByRole('link', { name: 'Extensions' })).toHaveAttribute('href', '/extensions');
+    expect(within(crumbs).getByText('Brumes du Marais')).toHaveAttribute('aria-current', 'page');
+    expect(screen.queryByRole('link', { name: '← Mes extensions' })).toBeNull();
+  });
+
   it('shows cards in natural order with name in user card language falling back to english and placeholder when no image', async () => {
     mockBinder(reply.json(DETAIL));
     renderRoute(`/extensions/${DETAIL.id}`);

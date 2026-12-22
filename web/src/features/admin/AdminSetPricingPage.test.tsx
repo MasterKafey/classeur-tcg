@@ -43,6 +43,17 @@ function base(pricing: unknown = PRICING) {
 }
 
 describe("Cotes d'une extension", () => {
+  it('affiche le fil d’Ariane Administration › Catalogue › extension', async () => {
+    mockApi(base());
+    renderRoute('/admin/catalogue/set-1');
+
+    const crumbs = await screen.findByRole('navigation', { name: "Fil d'Ariane" });
+    expect(within(crumbs).getByRole('link', { name: 'Administration' })).toHaveAttribute('href', '/admin');
+    expect(within(crumbs).getByRole('link', { name: 'Catalogue' })).toHaveAttribute('href', '/admin/catalogue');
+    await waitFor(() => expect(within(crumbs).getByText(/MAMO/)).toHaveAttribute('aria-current', 'page'));
+    expect(screen.queryByRole('link', { name: '← Catalogue' })).toBeNull();
+  });
+
   it('affiche le lien actuel manuel, les candidates et les versions', async () => {
     mockApi(base());
     renderRoute('/admin/catalogue/set-1');

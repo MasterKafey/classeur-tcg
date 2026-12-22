@@ -30,10 +30,11 @@ test('inscription, confirmation, connexion, réinitialisation puis suppression d
   await expect(page.getByText('Ton classeur est vide.')).toBeVisible();
 
   // Le compte affiche le nom
-  await page.getByRole('link', { name: 'Mon compte' }).click();
+  await page.getByRole('link', { name: 'Compte', exact: true }).click();
   await expect(page.getByLabel('Nom affiché')).toHaveValue(name);
 
   // Mot de passe oublié
+  await page.getByRole('button', { name: 'Menu du compte' }).click();
   await page.getByRole('button', { name: 'Se déconnecter' }).click();
   await expect(page).toHaveURL(/\/connexion/);
   await page.getByRole('link', { name: 'Mot de passe oublié ?' }).click();
@@ -60,7 +61,7 @@ test('inscription, confirmation, connexion, réinitialisation puis suppression d
   await expect(page.getByText('Ton classeur est vide.')).toBeVisible();
 
   // Suppression du compte (deux étapes), puis connexion refusée
-  await page.getByRole('link', { name: 'Mon compte' }).click();
+  await page.getByRole('link', { name: 'Compte', exact: true }).click();
   await page.getByRole('button', { name: 'Supprimer mon compte' }).click();
   await page.getByLabel('Mot de passe, pour confirmer').fill(newPassword);
   await page.getByRole('button', { name: 'Confirmer la suppression définitive' }).click();

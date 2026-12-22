@@ -1,11 +1,12 @@
 import { useEffect, useId, useMemo, useRef, useState, type RefObject } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { apiFetch } from '../../api/client';
 import { errorText } from '../../api/errors';
 import { CARD_LANGUAGES, type CardLanguage, type Holding, type SetDetail } from '../../api/types';
 import { Loading } from '../../components/loading/Loading';
+import { Breadcrumbs } from '../../components/nav/Breadcrumbs';
 import { CardSkeletonGrid, Skeleton } from '../../components/loading/Skeleton';
 import { useSession } from '../auth/useSession';
 import { useSetPrices, type PriceView } from '../pricing/usePrices';
@@ -176,9 +177,7 @@ function Binder({ setId }: { setId: string }) {
 
   return (
     <div className="binder" data-game={data?.game}>
-      <p className="note">
-        <Link to="/extensions">{t('catalog.back')}</Link>
-      </p>
+      <Breadcrumbs items={[{ label: t('nav.sets'), to: '/extensions' }, { label: data?.name ?? followed?.name ?? '…' }]} />
       {error && (
         <p className="form-err" role="alert">
           {errorText(t, error)}

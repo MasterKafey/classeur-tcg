@@ -51,7 +51,7 @@ describe('Mes extensions', () => {
     expect(within(rows[1]).getByText('Prête')).toBeInTheDocument();
     expect(within(rows[2]).getByText('Erreur, nouvel essai prévu')).toBeInTheDocument();
     expect(within(rows[1]).getByRole('link', { name: /AAA3/ })).toHaveAttribute('href', `/extensions/${summary('AAA3', 'ready').id}`);
-    expect(screen.getByRole('link', { name: 'Mes extensions' })).toHaveAttribute('href', '/extensions');
+    expect(screen.getByRole('link', { name: 'Extensions' })).toHaveAttribute('href', '/extensions');
   });
 
   it('search shows results and follow button toggles to unfollow', async () => {

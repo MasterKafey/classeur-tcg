@@ -80,7 +80,7 @@ test('l\'administrateur cherche DEMO1 au catalogue, ouvre « Cotes » et voit le
     grantAdmin(account.email);
     await logOutAndIn(page, account);
     await page.getByRole('link', { name: 'Administration' }).click();
-    await page.getByRole('link', { name: 'Catalogue' }).click();
+    await page.getByRole('navigation', { name: 'Administration' }).getByRole('link', { name: 'Catalogue' }).click();
     await expect(page.getByRole('heading', { name: 'Catalogue', level: 1 })).toBeVisible();
 
     await page.getByLabel('Rechercher (code ou nom)').fill('DEMO1');
