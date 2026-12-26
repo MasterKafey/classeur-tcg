@@ -1,0 +1,33 @@
+{
+  "cardCount": {
+    "firstEd": 0,
+    "holo": 127,
+    "normal": 81,
+    "official": 131,
+    "reverse": 268,
+    "total": 180
+  },
+  "cards": [
+    {
+      "id": "sv08.5-033",
+      "image": "https://assets.tcgdex.net/fr/sv/sv08.5/033",
+      "localId": "033",
+      "name": "Mentali"
+    }
+  ],
+  "id": "sv08.5",
+  "legal": {
+    "expanded": true,
+    "standard": false
+  },
+  "logo": "https://assets.tcgdex.net/fr/sv/sv08.5/logo",
+  "name": "Évolutions Prismatiques",
+  "releaseDate": "2025-01-17",
+  "serie": {
+    "id": "sv",
+    "name": "Écarlate et Violet"
+  },
+  "abbreviation": {
+    "official": "PRE"
+  }
+}

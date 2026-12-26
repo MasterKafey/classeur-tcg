@@ -42,6 +42,11 @@ framework:
                 headers:
                     User-Agent: 'Classeur/1.0 (+https://github.com/MasterKafey/classeur-tcg)'
                     Accept: 'application/json'
+            tcgdex.client:
+                base_uri: 'https://api.tcgdex.net/v2/'
+                headers:
+                    User-Agent: 'Classeur/1.0 (+https://github.com/MasterKafey/classeur-tcg)'
+                    Accept: 'application/json'
             # Images per printing of Yu-Gi-Oh! (MediaWiki API); a redirection is never followed.
             yugipedia.client:
                 base_uri: 'https://yugipedia.com/'

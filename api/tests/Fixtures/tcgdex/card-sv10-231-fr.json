@@ -1,0 +1,84 @@
+{
+  "category": "Pokémon",
+  "id": "sv10-231",
+  "illustrator": "Iwamoto05",
+  "image": "https://assets.tcgdex.net/fr/sv/sv10/231",
+  "localId": "231",
+  "name": "Mewtwo-ex de la Team Rocket",
+  "rarity": "Illustration spéciale rare",
+  "set": {
+    "cardCount": {
+      "official": 182,
+      "total": 244
+    },
+    "id": "sv10",
+    "logo": "https://assets.tcgdex.net/fr/sv/sv10/logo",
+    "name": "Rivalités Destinées",
+    "symbol": "https://assets.tcgdex.net/univ/sv/sv10/symbol"
+  },
+  "variants": {
+    "firstEdition": false,
+    "holo": true,
+    "normal": false,
+    "reverse": false,
+    "wPromo": false
+  },
+  "variants_detailed": [
+    {
+      "type": "Holo",
+      "size": "Standard",
+      "thirdParty": {
+        "cardmarket": 826105,
+        "tcgplayer": 633031
+      },
+      "variantId": "jr7oetx1mqug9"
+    }
+  ],
+  "dexId": [
+    150
+  ],
+  "hp": 280,
+  "types": [
+    "Psy"
+  ],
+  "stage": "Base",
+  "suffix": "ex",
+  "abilities": [
+    {
+      "type": "Talent",
+      "name": "Économie de Puissance",
+      "effect": "Ce Pokémon ne peut attaquer que si vous avez 4 Pokémon de la Team Rocket ou plus en jeu."
+    }
+  ],
+  "attacks": [
+    {
+      "cost": [
+        "Psy",
+        "Psy",
+        "Incolore"
+      ],
+      "name": "Boule Effacement",
+      "effect": "Vous pouvez défausser jusqu'à 2 Énergies de vos Pokémon de Banc. Cette attaque inflige 60 dégâts supplémentaires pour chaque carte défaussée de cette façon.",
+      "damage": "160+"
+    }
+  ],
+  "weaknesses": [
+    {
+      "type": "Obscurité",
+      "value": "×2"
+    }
+  ],
+  "resistances": [
+    {
+      "type": "Combat",
+      "value": "-30"
+    }
+  ],
+  "retreat": 3,
+  "regulationMark": "I",
+  "legal": {
+    "standard": true,
+    "expanded": true
+  },
+  "updated": "2026-06-14T19:10:29+01:00"
+}

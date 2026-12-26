@@ -162,6 +162,9 @@ services:
         class: App\Catalog\Domain\Port\CatalogSource
         factory: ['@App\Catalog\Infrastructure\Game\Pokemon\PokemonSourceSelector', 'select']
         arguments: ['%env(POKEMON_CATALOG_SOURCE)%']
+    App\Catalog\Infrastructure\Game\Pokemon\TcgdexSource:
+        arguments:
+            $client: '@tcgdex.client'
     App\Catalog\Infrastructure\Game\Pokemon\FixturePokemonSource:
         arguments:
             $directory: '%kernel.project_dir%/fixtures/catalog/pokemon'

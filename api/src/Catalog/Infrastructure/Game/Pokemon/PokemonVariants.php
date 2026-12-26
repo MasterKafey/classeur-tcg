@@ -17,10 +17,11 @@ final class PokemonVariants
      * finish. Other combinations are ignored; a finish seen twice keeps its first entry.
      *
      * @param list<array{type: string, foil?: ?string, cardmarket?: ?int}> $variants
+     * @param (\Closure(string, ?string): void)|null                       $onSkipped called with the type and the foil of each ignored combination
      *
      * @return list<array{finish: Finish, cardmarketId: ?int}>
      */
-    public static function finishesOf(array $variants): array
+    public static function finishesOf(array $variants, ?\Closure $onSkipped = null): array
     {
         $hasNormal = false;
         foreach ($variants as $variant) {
@@ -40,6 +41,9 @@ final class PokemonVariants
                 default => null,
             };
             if (null === $finish) {
+                if (null !== $onSkipped) {
+                    $onSkipped($variant['type'], $variant['foil'] ?? null);
+                }
                 continue;
             }
             foreach ($result as $kept) {

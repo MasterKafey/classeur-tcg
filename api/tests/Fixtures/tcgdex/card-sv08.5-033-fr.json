@@ -1,0 +1,121 @@
+{
+  "category": "Pokémon",
+  "id": "sv08.5-033",
+  "illustrator": "Kariya",
+  "image": "https://assets.tcgdex.net/fr/sv/sv08.5/033",
+  "localId": "033",
+  "name": "Mentali",
+  "rarity": "Rare",
+  "set": {
+    "cardCount": {
+      "official": 131,
+      "total": 180
+    },
+    "id": "sv08.5",
+    "logo": "https://assets.tcgdex.net/fr/sv/sv08.5/logo",
+    "name": "Évolutions Prismatiques"
+  },
+  "variants": {
+    "firstEdition": false,
+    "holo": true,
+    "normal": false,
+    "reverse": true,
+    "wPromo": false
+  },
+  "variants_detailed": [
+    {
+      "type": "Reverse",
+      "size": "Standard",
+      "thirdParty": {
+        "cardmarket": 805422,
+        "tcgplayer": 610388
+      },
+      "variantId": "cm4kqul3x1bwlz1f"
+    },
+    {
+      "type": "Holo",
+      "size": "Standard",
+      "thirdParty": {
+        "cardmarket": 805422,
+        "tcgplayer": 610388
+      },
+      "variantId": "jr7oetx1mqug9"
+    },
+    {
+      "type": "Reverse",
+      "size": "Standard",
+      "foil": "Pokéball",
+      "thirdParty": {
+        "cardmarket": 806448,
+        "tcgplayer": 610557
+      },
+      "variantId": "3739bbtj3i910y5ynn9xc6ryf"
+    },
+    {
+      "type": "Reverse",
+      "size": "Standard",
+      "foil": "Masterball",
+      "thirdParty": {
+        "cardmarket": 806449,
+        "tcgplayer": 610658
+      },
+      "variantId": "2asus05yghmpd1ud1sdmlq3as4e"
+    },
+    {
+      "type": "Holo",
+      "size": "Standard",
+      "foil": "Cosmos",
+      "thirdParty": {
+        "cardmarket": 858733
+      },
+      "variantId": "5zs5af49g93yryvw1ftj"
+    }
+  ],
+  "dexId": [
+    196
+  ],
+  "hp": 110,
+  "types": [
+    "Psy"
+  ],
+  "evolveFrom": "Évoli",
+  "stage": "Niveau 1",
+  "attacks": [
+    {
+      "cost": [
+        "Psy"
+      ],
+      "name": "Assaut Psychique",
+      "effect": "Cette attaque inflige 10 dégâts supplémentaires pour chaque marqueur de dégâts sur le Pokémon Actif de votre adversaire.",
+      "damage": "30+"
+    },
+    {
+      "cost": [
+        "Psy",
+        "Incolore"
+      ],
+      "name": "Choc Mental",
+      "effect": "Lancez une pièce. Si c'est face, le Pokémon Actif de votre adversaire est maintenant Paralysé.",
+      "damage": 60
+    }
+  ],
+  "weaknesses": [
+    {
+      "type": "Obscurité",
+      "value": "×2"
+    }
+  ],
+  "resistances": [
+    {
+      "type": "Combat",
+      "value": "-30"
+    }
+  ],
+  "retreat": 1,
+  "regulationMark": "G",
+  "legal": {
+    "standard": false,
+    "expanded": true
+  },
+  "updated": "2026-06-14T19:08:43+01:00"
+}

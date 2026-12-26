@@ -1,0 +1,260 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Tests\Unit\Catalog\Infrastructure\Game\Pokemon;
+
+use App\Catalog\Application\Exception\ImageUnavailable;
+use App\Catalog\Domain\Exception\CatalogSourceUnavailable;
+use App\Catalog\Domain\Port\SourceCard;
+use App\Catalog\Domain\Port\SourceSet;
+use App\Catalog\Infrastructure\Game\Pokemon\PokemonRules;
+use App\Catalog\Infrastructure\Game\Pokemon\TcgdexSource;
+use PHPUnit\Framework\TestCase;
+use Psr\Log\AbstractLogger;
+use Symfony\Component\HttpClient\MockHttpClient;
+use Symfony\Component\HttpClient\Response\MockResponse;
+
+/** Reduced real responses of TCGdex (tests/Fixtures/tcgdex), never the network. */
+final class TcgdexSourceTest extends TestCase
+{
+    private const FIXTURES = __DIR__.'/../../../../../Fixtures/tcgdex/';
+
+    /** @var list<string> the paths asked to the mocked API */
+    private array $requests = [];
+
+    /** @var list<array{string, string}> the log records (level, message) */
+    private array $logs = [];
+
+    /** @param array<string, string> $overrides path (e.g. "fr/cards/sv10-001") => body, replacing the fixture file */
+    private function source(array $overrides = [], int $forcedStatus = 0): TcgdexSource
+    {
+        $logs = &$this->logs;
+        $logger = new class($logs) extends AbstractLogger {
+            /** @param list<array{string, string}> $logs */
+            public function __construct(private array &$logs)
+            {
+            }
+
+            public function log(mixed $level, string|\Stringable $message, array $context = []): void
+            {
+                $this->logs[] = [\is_string($level) ? $level : 'unknown', (string) $message];
+            }
+        };
+
+        $client = new MockHttpClient(function (string $method, string $url) use ($overrides, $forcedStatus): MockResponse {
+            $path = (string) preg_replace('#\A/v2/#', '', (string) parse_url($url, \PHP_URL_PATH));
+            $this->requests[] = $path;
+
+            if ($forcedStatus > 0) {
+                return new MockResponse('{"title":"error"}', ['http_code' => $forcedStatus]);
+            }
+            if (isset($overrides[$path])) {
+                return new MockResponse($overrides[$path]);
+            }
+            $file = self::FIXTURES.$this->fileFor($path);
+            if (!is_file($file)) {
+                return new MockResponse('{"type":"https://tcgdex.dev/errors/not-found","status":404}', ['http_code' => 404]);
+            }
+
+            return new MockResponse((string) file_get_contents($file));
+        }, 'https://api.tcgdex.net/v2/');
+
+        return new TcgdexSource($client, new PokemonRules(), $logger);
+    }
+
+    private function fileFor(string $path): string
+    {
+        if ('fr/sets' === $path) {
+            return 'sets-fr.json';
+        }
+        if ('fr/series/tcgp' === $path) {
+            return 'series-tcgp.json';
+        }
+        if (1 === preg_match('#\A(fr|en)/(sets|cards)/([A-Za-z0-9.-]+)\z#', $path, $m)) {
+            return ('sets' === $m[2] ? 'set-' : 'card-').$m[3].'-'.$m[1].'.json';
+        }
+
+        return 'none';
+    }
+
+    /** @return array<int|string, SourceCard> by number */
+    private function cardsOf(string $ref = 'sv10', ?TcgdexSource $source = null): array
+    {
+        $cards = [];
+        foreach (($source ?? $this->source())->fetchSet($ref, 'X') as $card) {
+            $cards[$card->number] = $card;
+        }
+
+        return $cards;
+    }
+
+    /** @return array<string, ?int> finish value => Cardmarket id */
+    private static function versions(SourceCard $card): array
+    {
+        $result = [];
+        foreach ($card->printings as $printing) {
+            $result[$printing->finish->value] = $printing->cardmarketId;
+        }
+
+        return $result;
+    }
+
+    /** @return array<string, SourceSet> by source reference */
+    private function setsByRef(): array
+    {
+        $sets = [];
+        foreach ($this->source()->listSets() as $set) {
+            $sets[$set->sourceRef] = $set;
+        }
+
+        return $sets;
+    }
+
+    public function test_lists_sets_without_tcgp(): void
+    {
+        self::assertSame(['dp7', 'swsh1', 'swsh3', 'sv08.5', 'sv10'], array_keys($this->setsByRef()));
+        self::assertNotContains('fr/sets/A1', $this->requests);
+    }
+
+    public function test_set_code_falls_back_to_official_then_id(): void
+    {
+        $sets = $this->setsByRef();
+
+        self::assertSame('RVD', $sets['sv10']->code);
+        self::assertSame('PRE', $sets['sv08.5']->code);
+        // dp7 and swsh3 share the localized "TEM": the second one, in the order of the source, takes its id.
+        self::assertSame('TEM', $sets['dp7']->code);
+        self::assertSame('SWSH3', $sets['swsh3']->code);
+    }
+
+    public function test_set_code_is_the_uppercase_id_without_any_abbreviation(): void
+    {
+        $list = (string) json_encode([['id' => 'xy9', 'name' => 'Xy']]);
+        $detail = (string) json_encode(['id' => 'xy9', 'name' => 'Xy', 'cardCount' => ['total' => 3]]);
+
+        $sets = $this->source(['fr/sets' => $list, 'fr/sets/xy9' => $detail])->listSets();
+
+        self::assertSame('XY9', $sets[0]->code);
+    }
+
+    public function test_set_name_is_french_and_ref_is_tcgdex_id(): void
+    {
+        $set = $this->setsByRef()['sv10'];
+
+        self::assertSame('Rivalités Destinées', $set->name);
+        self::assertSame('sv10', $set->sourceRef);
+        self::assertSame(244, $set->declaredCardCount);
+        self::assertSame('2025-05-30', $set->releaseDate?->format('Y-m-d'));
+    }
+
+    public function test_fetch_set_gives_french_and_english_names(): void
+    {
+        $cards = $this->cardsOf();
+
+        self::assertSame(['001', '002', '003', '231'], array_map('strval', array_keys($cards)));
+        self::assertSame('Scarabrute de Luth', $cards['001']->names['fr']);
+        self::assertSame("Ethan's Pinsir", $cards['001']->names['en']);
+        self::assertNull($cards['001']->cardmarketId);
+        self::assertSame(['category', 'hp', 'types', 'stage', 'illustrator', 'regulationMark'], array_keys($cards['001']->attributes));
+    }
+
+    public function test_requests_are_the_set_in_both_languages_then_one_card_each(): void
+    {
+        $this->cardsOf();
+
+        self::assertSame(
+            ['fr/sets/sv10', 'en/sets/sv10', 'fr/cards/sv10-001', 'fr/cards/sv10-002', 'fr/cards/sv10-003', 'en/cards/sv10-003', 'fr/cards/sv10-231'],
+            $this->requests,
+        );
+    }
+
+    public function test_card_versions_carry_their_cardmarket_id(): void
+    {
+        $card = $this->cardsOf()['001'];
+        self::assertSame(['normal' => 825875, 'reverse' => 825875], self::versions($card));
+        self::assertSame('U', $card->printings[0]->rarity->toString());
+        self::assertSame('Peu Commune', $card->printings[0]->sourceLabel);
+
+        // The Holo of this card, which has no Normal, is its base version; the order is the one of the source.
+        self::assertEquals(
+            ['normal' => 805422, 'reverse' => 805422, 'pokeball' => 806448, 'masterball' => 806449, 'cosmos' => 858733],
+            self::versions($this->cardsOf('sv08.5')['033']),
+        );
+    }
+
+    public function test_holo_only_card_has_one_normal_version(): void
+    {
+        self::assertSame(['normal' => 826105], self::versions($this->cardsOf()['231']));
+    }
+
+    public function test_card_without_detailed_variants_uses_flags(): void
+    {
+        self::assertSame(['normal' => null, 'reverse' => null], self::versions($this->cardsOf('swsh1')['2']));
+    }
+
+    public function test_card_without_rarity_gets_default(): void
+    {
+        $printing = $this->cardsOf()['002']->printings[0];
+
+        self::assertSame('C', $printing->rarity->toString());
+        self::assertNull($printing->sourceLabel);
+    }
+
+    public function test_unknown_variant_is_logged_as_a_warning_and_skipped(): void
+    {
+        $card = (string) json_encode([
+            'id' => 'sv10-001', 'localId' => '001', 'name' => 'A', 'rarity' => 'Commune', 'image' => 'https://assets.tcgdex.net/fr/sv/sv10/001',
+            'variants_detailed' => [['type' => 'Normal', 'thirdParty' => ['cardmarket' => 5]], ['type' => 'Holo', 'foil' => 'Mystery']],
+        ]);
+
+        $cards = $this->cardsOf('sv10', $this->source(['fr/cards/sv10-001' => $card]));
+
+        self::assertSame(['normal' => 5], self::versions($cards['001']));
+        $warnings = array_values(array_filter($this->logs, static fn (array $l): bool => 'warning' === $l[0]));
+        self::assertCount(1, $warnings);
+        self::assertStringContainsString('variant', $warnings[0][1]);
+    }
+
+    public function test_card_missing_in_french_uses_english(): void
+    {
+        // The fixtures hold no French detail for sv10-003: the English one is read, and its name serves both languages.
+        $cards = $this->cardsOf();
+
+        self::assertContains('fr/cards/sv10-003', $this->requests);
+        self::assertContains('en/cards/sv10-003', $this->requests);
+        self::assertSame('Yanmega ex', $cards['003']->names['en']);
+        self::assertSame('Yanmega ex', $cards['003']->names['fr']);
+        self::assertSame('RR', $cards['003']->printings[0]->rarity->toString());
+    }
+
+    public function test_image_url_is_french_high_png_with_english_fallback(): void
+    {
+        $source = $this->source();
+        $cards = $this->cardsOf('sv10', $source);
+
+        self::assertSame('https://assets.tcgdex.net/fr/sv/sv10/001/high.png', $source->imageUrl($cards['001']));
+        self::assertSame('https://assets.tcgdex.net/fr/sv/sv10/001/high.png', $source->imageUrl($cards['001']->sourceCardId));
+        self::assertSame('https://assets.tcgdex.net/en/sv/sv10/003/high.png', $source->imageUrl($cards['003']));
+    }
+
+    public function test_image_url_refuses_an_unusable_id(): void
+    {
+        $this->expectException(ImageUnavailable::class);
+
+        $this->source()->imageUrl('sv10-001');
+    }
+
+    public function test_unavailable_source_throws(): void
+    {
+        $this->expectException(CatalogSourceUnavailable::class);
+
+        $this->source([], 503)->listSets();
+    }
+
+    public function test_unknown_set_is_empty(): void
+    {
+        self::assertSame([], $this->source()->fetchSet('nope', 'X'));
+        self::assertSame([], $this->source()->fetchSet('../x', 'X'));
+    }
+}

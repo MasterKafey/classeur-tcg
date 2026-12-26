@@ -57,6 +57,24 @@ final class PokemonVariantsTest extends TestCase
         self::assertSame([], PokemonVariants::finishesOf([['type' => 'Reverse', 'foil' => 'Etoile']]));
     }
 
+    public function test_ignored_combinations_are_reported_to_the_callback(): void
+    {
+        $skipped = [];
+        $result = PokemonVariants::finishesOf(
+            [
+                ['type' => 'Normal'],
+                ['type' => 'Holo', 'foil' => 'Mystery'],
+                ['type' => 'Shiny'],
+            ],
+            static function (string $type, ?string $foil) use (&$skipped): void {
+                $skipped[] = [$type, $foil];
+            },
+        );
+
+        self::assertCount(1, $result);
+        self::assertSame([['Holo', 'Mystery'], ['Shiny', null]], $skipped);
+    }
+
     public function test_duplicate_finish_keeps_first(): void
     {
         $result = PokemonVariants::finishesOf([

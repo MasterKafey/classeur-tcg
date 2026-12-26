@@ -15,7 +15,7 @@ use Symfony\Component\DependencyInjection\Attribute\AutowireLocator;
 final readonly class PokemonSourceSelector
 {
     public function __construct(
-        #[AutowireLocator(['fixture' => FixturePokemonSource::class])]
+        #[AutowireLocator(['tcgdex' => TcgdexSource::class, 'fixture' => FixturePokemonSource::class])]
         private ContainerInterface $sources,
     ) {
     }

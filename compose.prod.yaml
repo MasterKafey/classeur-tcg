@@ -15,6 +15,7 @@ x-app-environment: &app-environment
   TRUSTED_PROXIES: ${TRUSTED_PROXIES:-}
   CATALOG_SOURCE: ${CATALOG_SOURCE:-ygoprodeck}
   MAGIC_CATALOG_SOURCE: ${MAGIC_CATALOG_SOURCE:-scryfall}
+  POKEMON_CATALOG_SOURCE: ${POKEMON_CATALOG_SOURCE:-tcgdex}
   PRICE_SOURCE: ${PRICE_SOURCE:-cardmarket}
 
 services:
