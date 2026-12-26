@@ -139,6 +139,43 @@ trait CardRepositoryContract
         self::assertSame([999, null], array_map(static fn ($detail): ?int => $detail->cardmarketId, $details));
     }
 
+    public function test_the_cardmarket_id_of_a_printing_round_trips_and_wins_over_the_card_one_in_the_details(): void
+    {
+        $repository = $this->cardRepository();
+        $game = GameCode::fromString('yugioh');
+        $set = Set::list(SetId::generate(), $game, 'PKB', 'Printing Cardmarket Set', null, 1, 'ref', new \DateTimeImmutable('2026-01-01 00:00:00+00:00'));
+        $this->seedSet($set);
+        $this->seedRarities($game, [new Rarity($game, RarityCode::fromString('SR'), 'Super Rare', 'Super', 30, false, '^super$', 'super rare', 'super')]);
+        $card = $this->newCard($set->id(), '001', 805390);
+        $normal = $card->addPrinting(RarityCode::fromString('SR'), Finish::Normal);
+        $pokeball = $card->addPrinting(RarityCode::fromString('SR'), Finish::Pokeball, 806408);
+        self::assertNotNull($normal);
+        self::assertNotNull($pokeball);
+        $repository->save($card);
+        $this->forgetLoadedCards();
+
+        $printings = $repository->ofSet($set->id())[0]->printings();
+        $byFinish = [];
+        foreach ($printings as $printing) {
+            $byFinish[$printing->finish()->value] = $printing->cardmarketId();
+        }
+        ksort($byFinish);
+        self::assertSame(['normal' => null, 'pokeball' => 806408], $byFinish);
+
+        $details = $repository->printingDetails([$normal->id(), $pokeball->id()]);
+        self::assertSame([805390, 806408], array_map(static fn ($detail): ?int => $detail->cardmarketId, $details));
+        self::assertSame([Finish::Normal, Finish::Pokeball], array_map(static fn ($detail): Finish => $detail->finish, $details));
+
+        // A known id follows a later save, a null one never erases it.
+        $loaded = $repository->ofSet($set->id())[0];
+        self::assertNull($loaded->addPrinting(RarityCode::fromString('SR'), Finish::Pokeball, 806999));
+        self::assertNull($loaded->addPrinting(RarityCode::fromString('SR'), Finish::Normal));
+        $repository->save($loaded);
+        $this->forgetLoadedCards();
+        $details = $repository->printingDetails([$normal->id(), $pokeball->id()]);
+        self::assertSame([805390, 806999], array_map(static fn ($detail): ?int => $detail->cardmarketId, $details));
+    }
+
     public function test_validated_names_round_trip(): void
     {
         $repository = $this->cardRepository();

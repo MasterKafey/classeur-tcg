@@ -22,6 +22,8 @@ use Psr\Log\NullLogger;
  * size of the file (15 MB and more for the price guide). Only these shapes are read, other fields are ignored:
  * {"createdAt", "products": [{"idProduct", "name", "idExpansion"}]} and
  * {"createdAt", "priceGuides": [{"idProduct", "avg", "low", "trend", "avg1", "avg7", "avg30", "avg-foil", ...}]}.
+ * The shiny price of a product is in its "-foil" fields (Magic, Yu-Gi-Oh!) or "-holo" fields (Pokemon): each
+ * field reads "X-foil", else "X-holo", else nothing.
  */
 final readonly class CardmarketFileReader
 {
@@ -137,12 +139,22 @@ final readonly class CardmarketFileReader
                 yield new GuideEntry(
                     $id,
                     Price::fromEuros($entry['avg'] ?? null, $entry['low'] ?? null, $entry['trend'] ?? null, $entry['avg1'] ?? null, $entry['avg7'] ?? null, $entry['avg30'] ?? null),
-                    Price::fromEuros($entry['avg-foil'] ?? null, $entry['low-foil'] ?? null, $entry['trend-foil'] ?? null, $entry['avg1-foil'] ?? null, $entry['avg7-foil'] ?? null, $entry['avg30-foil'] ?? null),
+                    Price::fromEuros(self::shiny($entry, 'avg'), self::shiny($entry, 'low'), self::shiny($entry, 'trend'), self::shiny($entry, 'avg1'), self::shiny($entry, 'avg7'), self::shiny($entry, 'avg30')),
                 );
             }
         } finally {
             $this->logSkipped($path, $skipped);
         }
+    }
+
+    /**
+     * The shiny value of $field: "$field-foil", else "$field-holo", else null.
+     *
+     * @param array<mixed> $entry
+     */
+    private static function shiny(array $entry, string $field): mixed
+    {
+        return $entry[$field.'-foil'] ?? $entry[$field.'-holo'] ?? null;
     }
 
     /**

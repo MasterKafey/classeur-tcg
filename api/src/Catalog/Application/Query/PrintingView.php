@@ -13,9 +13,9 @@ final readonly class PrintingView
 {
     /**
      * @param array<string, string> $cardNames       language => name
-     * @param string                $finish          normal | foil | etched
+     * @param string                $finish          normal | foil | etched | holo | reverse | pokeball | masterball | cosmos
      * @param int                   $raritySortOrder order of the rarity inside its game (lowest first)
-     * @param ?int                  $cardmarketId    product id on Cardmarket given by the source, when it knows it
+     * @param ?int                  $cardmarketId    product id on Cardmarket of the printing, else of its card, when the source knows it
      */
     public function __construct(
         public string $printingId,

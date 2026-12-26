@@ -1005,7 +1005,7 @@ export interface components {
                 /** @example SCR */
                 rarityCode: string;
                 /** @enum {string} */
-                finish: "normal" | "foil" | "etched";
+                finish: "normal" | "foil" | "etched" | "holo" | "reverse" | "pokeball" | "masterball" | "cosmos";
                 /** @enum {string} */
                 language: "fr" | "en" | "de" | "it" | "es" | "pt";
                 /** @example -2 */
@@ -1064,7 +1064,7 @@ export interface components {
                 /** @example 1 */
                 quantity: number;
                 /** @enum {string} */
-                finish: "normal" | "foil" | "etched";
+                finish: "normal" | "foil" | "etched" | "holo" | "reverse" | "pokeball" | "masterball" | "cosmos";
                 cardNames: {
                     [key: string]: string;
                 };
@@ -3928,7 +3928,7 @@ export interface operations {
                             englishName: string | null;
                             rarityCode: string;
                             /** @enum {string} */
-                            finish: "normal" | "foil" | "etched";
+                            finish: "normal" | "foil" | "etched" | "holo" | "reverse" | "pokeball" | "masterball" | "cosmos";
                             mapping: {
                                 productId: number;
                                 /** @description Null when the product left the Cardmarket list. */

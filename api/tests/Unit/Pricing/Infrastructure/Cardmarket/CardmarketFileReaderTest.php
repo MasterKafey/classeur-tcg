@@ -77,6 +77,24 @@ final class CardmarketFileReaderTest extends TestCase
         self::assertSame(1, $this->logged[0][1]['count']);
     }
 
+    public function test_holo_fields_fill_the_foil_price_when_foil_fields_are_absent(): void
+    {
+        file_put_contents($this->file, '{"createdAt": "2026-12-20T02:43:49+0100", "priceGuides": ['
+            .'{"idProduct":825875,"avg":0.03,"low":0.02,"trend":0.04,"avg1":0.02,"avg7":0.03,"avg30":0.03,"avg-holo":0.2,"low-holo":0.02,"trend-holo":0.17,"avg1-holo":0.15,"avg7-holo":0.18,"avg30-holo":0.21},'
+            .'{"idProduct":7,"trend-foil":1.5,"trend-holo":9.99,"avg30-holo":2.0}'
+            .']}');
+
+        $entries = iterator_to_array($this->reader()->priceGuide($this->file)->entries, false);
+
+        self::assertSame(825875, $entries[0]->productId);
+        self::assertSame(17, $entries[0]->foil->trend);
+        self::assertSame(21, $entries[0]->foil->avg30);
+        self::assertSame(4, $entries[0]->normal->trend);
+        self::assertSame(150, $entries[1]->foil->trend, 'a "-foil" field wins over its "-holo" twin');
+        self::assertSame(200, $entries[1]->foil->avg30, 'each field falls back on its own');
+        self::assertNull($entries[1]->foil->avg);
+    }
+
     public function test_nothing_is_logged_when_no_entry_is_skipped(): void
     {
         file_put_contents($this->file, '{"createdAt": "2026-12-20T02:43:49+0100", "priceGuides": [{"idProduct": 5}]}');

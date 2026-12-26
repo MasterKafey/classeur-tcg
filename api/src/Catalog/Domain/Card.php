@@ -124,17 +124,22 @@ final class Card
     }
 
     /**
-     * Printings are never removed. Returns null when this rarity and finish already exist.
+     * Printings are never removed. Returns null when this rarity and finish already exist: the existing printing
+     * then takes $cardmarketId when it is not null (see Printing::refreshCardmarketId()).
+     *
+     * @param ?int $cardmarketId product id on Cardmarket of this printing, when it has one apart from the card's
      */
-    public function addPrinting(RarityCode $rarity, Finish $finish): ?Printing
+    public function addPrinting(RarityCode $rarity, Finish $finish, ?int $cardmarketId = null): ?Printing
     {
         foreach ($this->printings as $printing) {
             if ($printing->rarity()->equals($rarity) && $printing->finish() === $finish) {
+                $printing->refreshCardmarketId($cardmarketId);
+
                 return null;
             }
         }
 
-        return $this->printings[] = new Printing(PrintingId::generate(), $this->id, $rarity, $finish);
+        return $this->printings[] = new Printing(PrintingId::generate(), $this->id, $rarity, $finish, $cardmarketId);
     }
 
     public function id(): CardId

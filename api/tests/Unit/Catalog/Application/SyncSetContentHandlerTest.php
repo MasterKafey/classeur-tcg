@@ -8,6 +8,7 @@ use App\Catalog\Application\Command\DownloadPrintingImages;
 use App\Catalog\Application\Command\DownloadSetImages;
 use App\Catalog\Application\Command\SyncSetContent;
 use App\Catalog\Application\Command\SyncSetContentHandler;
+use App\Catalog\Application\Query\PrintingView;
 use App\Catalog\Domain\Card;
 use App\Catalog\Domain\CardId;
 use App\Catalog\Domain\Event\SetContentSynced;
@@ -20,6 +21,8 @@ use App\Catalog\Domain\LocalizedNames;
 use App\Catalog\Domain\Port\RarityRepository;
 use App\Catalog\Domain\Port\SourceCard;
 use App\Catalog\Domain\Port\SourcePrinting;
+use App\Catalog\Domain\Printing;
+use App\Catalog\Domain\PrintingId;
 use App\Catalog\Domain\Rarity;
 use App\Catalog\Domain\RarityCode;
 use App\Catalog\Domain\Set;
@@ -59,8 +62,8 @@ final class SyncSetContentHandlerTest extends TestCase
     protected function setUp(): void
     {
         $this->sets = new DetachedSetRepository();
-        $this->cards = new DetachedCardRepository();
         $this->rarities = new InMemoryRarityRepository();
+        $this->cards = new DetachedCardRepository($this->sets, $this->rarities);
         $this->source = new FakeCatalogSource();
         $this->bus = new SpyAsyncCommandBus();
         $this->clock = new FrozenClock('2026-12-19 10:00:00');
@@ -186,6 +189,40 @@ final class SyncSetContentHandlerTest extends TestCase
         $this->source->cards[$ref] = [$this->sourceCard('001', ['en' => 'Card'], ['Rare'])];
         ($this->handler)(new SyncSetContent($set->id()->toString()));
         self::assertSame(777, $this->cards->ofSet($set->id())[0]->cardmarketId(), 'a missing id does not erase a known one');
+    }
+
+    public function test_the_cardmarket_id_of_a_source_printing_is_stored_on_the_printing_and_others_inherit_the_card_one(): void
+    {
+        $set = $this->queuedSet('LOB', 'Legend of Blue Eyes White Dragon');
+        $ref = 'Legend of Blue Eyes White Dragon';
+        $rare = $this->rules->rarityCodeFor('Rare');
+        self::assertNotNull($rare);
+
+        $this->source->cards[$ref] = [new SourceCard('1', '001', ['en' => 'Card'], [], [
+            new SourcePrinting($rare, Finish::Normal, 'Rare'),
+            new SourcePrinting($rare, Finish::Pokeball, 'Rare', cardmarketId: 806408),
+        ], 805390)];
+        ($this->handler)(new SyncSetContent($set->id()->toString()));
+
+        $card = $this->cards->ofSet($set->id())[0];
+        self::assertSame([null, 806408], array_map(static fn (Printing $printing): ?int => $printing->cardmarketId(), $card->printings()));
+        $views = array_map(PrintingView::fromDetails(...), $this->cards->printingDetails(array_map(static fn (Printing $printing): PrintingId => $printing->id(), $card->printings())));
+        $byFinish = [];
+        foreach ($views as $view) {
+            $byFinish[$view->finish] = $view->cardmarketId;
+        }
+        self::assertSame(['normal' => 805390, 'pokeball' => 806408], $byFinish);
+
+        // A later id follows the source, a missing one never erases it.
+        $this->source->cards[$ref] = [new SourceCard('1', '001', ['en' => 'Card'], [], [
+            new SourcePrinting($rare, Finish::Pokeball, 'Rare', cardmarketId: 806999),
+        ])];
+        ($this->handler)(new SyncSetContent($set->id()->toString()));
+        self::assertSame(806999, $this->cards->ofSet($set->id())[0]->printings()[1]->cardmarketId());
+
+        $this->source->cards[$ref] = [new SourceCard('1', '001', ['en' => 'Card'], [], [new SourcePrinting($rare, Finish::Pokeball, 'Rare')])];
+        ($this->handler)(new SyncSetContent($set->id()->toString()));
+        self::assertSame(806999, $this->cards->ofSet($set->id())[0]->printings()[1]->cardmarketId());
     }
 
     public function test_a_validated_name_survives_a_resync_and_the_other_names_follow_the_source(): void

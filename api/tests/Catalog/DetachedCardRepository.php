@@ -7,6 +7,9 @@ namespace App\Tests\Catalog;
 use App\Catalog\Domain\Card;
 use App\Catalog\Domain\CardId;
 use App\Catalog\Domain\Port\CardRepository;
+use App\Catalog\Domain\Port\RarityRepository;
+use App\Catalog\Domain\Port\SetRepository;
+use App\Catalog\Domain\Printing;
 use App\Catalog\Domain\SetId;
 use App\Tests\Catalog\InMemory\InMemoryCardRepository;
 
@@ -22,14 +25,15 @@ final class DetachedCardRepository implements CardRepository
     /** When set, thrown by every save(). */
     public ?\Throwable $failOnSave = null;
 
-    public function __construct()
+    /** The sets and rarities that printingDetails() reads, as InMemoryCardRepository takes them. */
+    public function __construct(?SetRepository $sets = null, ?RarityRepository $rarities = null)
     {
-        $this->inner = new InMemoryCardRepository();
+        $this->inner = new InMemoryCardRepository($sets, $rarities);
     }
 
     public function seed(Card $card): void
     {
-        $this->inner->save(clone $card);
+        $this->inner->save(self::copy($card));
     }
 
     #[\Override]
@@ -39,7 +43,7 @@ final class DetachedCardRepository implements CardRepository
             throw $this->failOnSave;
         }
         ++$this->saves;
-        $this->inner->save(clone $card);
+        $this->inner->save(self::copy($card));
     }
 
     #[\Override]
@@ -47,7 +51,7 @@ final class DetachedCardRepository implements CardRepository
     {
         $card = $this->inner->find($id);
 
-        return null === $card ? null : clone $card;
+        return null === $card ? null : self::copy($card);
     }
 
     #[\Override]
@@ -59,7 +63,7 @@ final class DetachedCardRepository implements CardRepository
     #[\Override]
     public function ofSet(SetId $setId): array
     {
-        return array_map(static fn (Card $card): Card => clone $card, $this->inner->ofSet($setId));
+        return array_map(self::copy(...), $this->inner->ofSet($setId));
     }
 
     #[\Override]
@@ -78,5 +82,19 @@ final class DetachedCardRepository implements CardRepository
     public function countBySets(array $setIds): array
     {
         return $this->inner->countBySets($setIds);
+    }
+
+    /**
+     * A copy that shares nothing mutable with the original: the card and each of its printings.
+     */
+    private static function copy(Card $card): Card
+    {
+        $copy = clone $card;
+        $property = new \ReflectionProperty(Card::class, 'printings');
+        /** @var list<Printing> $printings */
+        $printings = $property->getValue($copy);
+        $property->setValue($copy, array_map(static fn (Printing $printing): Printing => clone $printing, $printings));
+
+        return $copy;
     }
 }

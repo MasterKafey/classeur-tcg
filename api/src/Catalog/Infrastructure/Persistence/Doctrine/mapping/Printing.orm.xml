@@ -14,5 +14,6 @@
         <field name="cardId" type="catalog_card_id"/>
         <field name="rarity" type="catalog_rarity_code" length="48"/>
         <field name="finish" type="string" length="16" enum-type="App\Catalog\Domain\Finish"/>
+        <field name="cardmarketId" column="cardmarket_id" type="integer" nullable="true"/>
     </entity>
 </doctrine-mapping>
