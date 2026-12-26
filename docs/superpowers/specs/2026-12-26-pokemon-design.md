@@ -162,7 +162,7 @@ Les codes et l'ordre ci-dessous servent pour la vitrine et les filtres. TCGdex p
 
 ### 5.7 Liens marché
 
-Le lien Cardmarket pointe vers le produit exact, dans la langue choisie, comme pour Magic.
+Comme pour Magic : recherche Cardmarket par nom anglais (`https://www.cardmarket.com/fr/Pokemon/Products/Search?searchString=…`) et recherche eBay des ventes conclues avec nom anglais, code et numéro.
 
 ### 5.8 Interface
 
