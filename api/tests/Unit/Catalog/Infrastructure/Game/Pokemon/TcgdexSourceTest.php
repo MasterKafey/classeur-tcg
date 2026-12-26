@@ -138,6 +138,49 @@ final class TcgdexSourceTest extends TestCase
         self::assertSame('XY9', $sets[0]->code);
     }
 
+    /**
+     * @param list<array{string, array<string, string>}> $sets id => abbreviation, in the order of the source
+     *
+     * @return list<string> the codes
+     */
+    private function codesOf(array $sets): array
+    {
+        $overrides = ['fr/sets' => (string) json_encode(array_map(static fn (array $s): array => ['id' => $s[0], 'name' => 'N'], $sets))];
+        foreach ($sets as [$id, $abbreviation]) {
+            $overrides['fr/sets/'.$id] = (string) json_encode(['id' => $id, 'name' => 'N', 'abbreviation' => $abbreviation, 'cardCount' => ['total' => 1]]);
+        }
+
+        return array_map(static fn (SourceSet $s): string => $s->code, $this->source($overrides)->listSets());
+    }
+
+    public function test_set_codes_are_always_storable(): void
+    {
+        $codes = $this->codesOf([
+            ['sv10.5b', []],
+            ['swsh1', ['official' => 'SSH', 'localized' => 'E&B']],
+            ['x1', ['official' => 'ÉV.1']],
+            ['x2', ['localized' => '--', 'official' => 'AB']],
+            ['x3', ['localized' => 'ABCDEFGHIJKLMNOP']],
+        ]);
+
+        self::assertSame(['SV10-5B', 'E-B', 'V-1', 'AB', 'ABCDEFGHIJKL'], $codes);
+        foreach ($codes as $code) {
+            self::assertMatchesRegularExpression('/\A[A-Z0-9-]{1,12}\z/', $code);
+        }
+    }
+
+    public function test_set_code_collision_takes_the_normalised_id_then_a_counter(): void
+    {
+        $codes = $this->codesOf([
+            ['a', ['localized' => 'TEM']],
+            ['sv10.5b', ['localized' => 'TEM']],
+            ['sv10-5b', ['localized' => 'TEM']],
+            ['SV10.5B', ['localized' => 'TEM']],
+        ]);
+
+        self::assertSame(['TEM', 'SV10-5B', 'SV10-5B-2', 'SV10-5B-3'], $codes);
+    }
+
     public function test_set_name_is_french_and_ref_is_tcgdex_id(): void
     {
         $set = $this->setsByRef()['sv10'];

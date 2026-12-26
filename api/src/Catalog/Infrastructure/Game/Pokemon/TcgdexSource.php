@@ -211,8 +211,9 @@ final readonly class TcgdexSource implements CatalogSource
     }
 
     /**
-     * The abbreviation printed on the cards, else the official one, else the id; a code already given to a set of the
-     * list falls back to the id.
+     * The abbreviation printed on the cards, else the official one, else the id, always in the storable form of a set
+     * code (A-Z, 0-9 and "-", 12 characters at most). A code already given to a set of the list falls back to the
+     * id, then to the id followed by a counter.
      *
      * @param array<string, true> $taken
      */
@@ -221,14 +222,35 @@ final readonly class TcgdexSource implements CatalogSource
         $abbreviation = \is_array($abbreviation) ? $abbreviation : [];
         foreach (['localized', 'official'] as $key) {
             $value = $abbreviation[$key] ?? null;
-            if (\is_string($value) && '' !== trim($value)) {
-                $code = mb_strtoupper(trim($value));
-
-                return isset($taken[$code]) ? mb_strtoupper($id) : $code;
+            $code = \is_string($value) ? self::storable($value) : '';
+            if ('' !== $code) {
+                if (!isset($taken[$code])) {
+                    return $code;
+                }
+                break;
             }
         }
 
-        return mb_strtoupper($id);
+        $base = self::storable($id);
+        if ('' === $base) {
+            $base = 'SET';
+        }
+        $code = $base;
+        for ($n = 2; isset($taken[$code]); ++$n) {
+            $suffix = '-'.$n;
+            $code = rtrim(mb_substr($base, 0, 12 - \strlen($suffix)), '-').$suffix;
+        }
+
+        return $code;
+    }
+
+    /** "E&B" -> "E-B", "sv10.5b" -> "SV10-5B"; empty when nothing usable is left. */
+    private static function storable(string $text): string
+    {
+        $code = (string) preg_replace('/[^A-Z0-9-]/', '-', mb_strtoupper(trim($text)));
+        $code = trim((string) preg_replace('/-{2,}/', '-', $code), '-');
+
+        return rtrim(mb_substr($code, 0, 12), '-');
     }
 
     /**
