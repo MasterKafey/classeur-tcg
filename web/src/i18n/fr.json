@@ -333,6 +333,9 @@
         "counter": "Contre-Piège"
       }
     },
+    "pokemon": {
+      "quickEntrySyntax": { "one": "{{number}}", "copies": "{{number}}*3", "finish": "{{number}} r", "finishCaption": "reverse (r), holo (h), Poké Ball (pb), Master Ball (mb), Cosmos (c)" }
+    },
     "magic": {
       "quickEntrySyntax": { "one": "{{number}}", "copies": "{{number}}*3", "finish": "{{number}} f", "finishCaption": "en foil (f), gravée (e)" },
       "family": {
