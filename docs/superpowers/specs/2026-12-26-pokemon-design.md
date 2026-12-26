@@ -4,7 +4,7 @@
 
 ## 1. Intention
 
-L'utilisateur collectionne aussi des cartes Pokémon (série Écarlate et Violet, par exemple Rivalités Destinées). Il veut :
+L'utilisateur collectionne aussi des cartes Pokémon (série Écarlate et Violet, par exemple Rivalités Destinées). Le but :
 - les suivre dans le même classeur que ses cartes Yu-Gi-Oh et Magic ;
 - les saisir rapidement ;
 - voir leurs cotes et sa progression ;
@@ -23,7 +23,7 @@ La spec d'origine (`2026-12-19-classeur-multi-tcg-design.md`, §1) promet qu'« 
 - **Versions distinctes, chacune avec ses quantités et sa cote :**
   - l'impression de base (normale ou holo selon la carte) ;
   - la reverse ;
-  - les reverses à motif Poké Ball et Master Ball quand elles existent (par exemple Évolutions Prismatiques).
+  - les reverses à motif Poké Ball et Master Ball, l'holo d'une carte qui existe aussi en normale, et l'holo Cosmos, quand elles existent (détail au §5.3).
 - Cotes Cardmarket exactes : l'identifiant de produit vient de la source.
 - Saisie rapide propre à Pokémon.
 - Ordre officiel des raretés pour la vitrine, les filtres et les effets visuels.
