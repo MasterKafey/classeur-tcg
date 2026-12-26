@@ -281,6 +281,17 @@ final class TcgdexSourceTest extends TestCase
         self::assertSame('https://assets.tcgdex.net/en/sv/sv10/003/high.png', $source->imageUrl($cards['003']));
     }
 
+    public function test_french_card_without_image_uses_the_english_one_of_the_set_listing(): void
+    {
+        $detail = (string) json_encode(['id' => 'sv10-001', 'localId' => '001', 'name' => 'Scarabrute de Luth', 'rarity' => 'Commune']);
+        $source = $this->source(['fr/cards/sv10-001' => $detail]);
+
+        $card = $this->cardsOf('sv10', $source)['001'];
+
+        self::assertSame('en/sv/sv10/001', $card->sourceCardId);
+        self::assertSame('https://assets.tcgdex.net/en/sv/sv10/001/high.png', $source->imageUrl($card));
+    }
+
     public function test_image_url_refuses_an_unusable_id(): void
     {
         $this->expectException(ImageUnavailable::class);

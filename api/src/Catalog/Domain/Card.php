@@ -33,7 +33,7 @@ final class Card
         private readonly string $number,
         private LocalizedNames $names,
         private array $attributes,
-        private readonly string $sourceCardId,
+        private string $sourceCardId,
         private ?int $cardmarketId = null,
     ) {
     }
@@ -107,6 +107,14 @@ final class Card
     {
         if (null !== $cardmarketId) {
             $this->cardmarketId = $cardmarketId;
+        }
+    }
+
+    /** A source id may change; a source that gives none keeps the known one. */
+    public function refreshSourceCardId(string $sourceCardId): void
+    {
+        if ('' !== $sourceCardId) {
+            $this->sourceCardId = $sourceCardId;
         }
     }
 

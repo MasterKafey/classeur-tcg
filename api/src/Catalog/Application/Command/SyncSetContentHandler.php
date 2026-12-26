@@ -232,6 +232,7 @@ final readonly class SyncSetContentHandler implements CommandHandler
                 $card->rename($entry['names']);
                 $card->changeAttributes($source->attributes);
                 $card->refreshCardmarketId($source->cardmarketId);
+                $card->refreshSourceCardId($source->sourceCardId);
             }
 
             foreach ($entry['printings'] as [$rarity, $finish, $cardmarketId]) {

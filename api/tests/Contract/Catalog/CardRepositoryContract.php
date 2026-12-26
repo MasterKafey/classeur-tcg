@@ -110,6 +110,21 @@ trait CardRepositoryContract
         self::assertNull($cards[1]->imageAttemptedAt());
     }
 
+    public function test_a_refreshed_source_card_id_is_persisted(): void
+    {
+        $repository = $this->cardRepository();
+        $setId = SetId::generate();
+        $repository->save($this->newCard($setId));
+        $this->forgetLoadedCards();
+
+        $card = $repository->ofSet($setId)[0];
+        $card->refreshSourceCardId('fr/sv/sv10/001');
+        $repository->save($card);
+        $this->forgetLoadedCards();
+
+        self::assertSame('fr/sv/sv10/001', $repository->ofSet($setId)[0]->sourceCardId());
+    }
+
     public function test_the_cardmarket_id_round_trips_and_is_in_the_printing_details(): void
     {
         $repository = $this->cardRepository();

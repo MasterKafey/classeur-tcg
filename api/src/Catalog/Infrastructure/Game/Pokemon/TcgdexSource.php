@@ -92,9 +92,16 @@ final readonly class TcgdexSource implements CatalogSource
         $english = $this->get('en/sets/'.$ref) ?? [];
 
         $englishNames = [];
+        $englishImages = [];
         foreach ($this->entries($english, 'cards') as $card) {
-            if (\is_string($card['id'] ?? null) && \is_string($card['name'] ?? null)) {
+            if (!\is_string($card['id'] ?? null)) {
+                continue;
+            }
+            if (\is_string($card['name'] ?? null)) {
                 $englishNames[$card['id']] = $this->rules->normalizeName($card['name']);
+            }
+            if (\is_string($card['image'] ?? null)) {
+                $englishImages[$card['id']] = $card['image'];
             }
         }
 
@@ -104,7 +111,7 @@ final readonly class TcgdexSource implements CatalogSource
             if (!\is_string($id) || 1 !== preg_match(self::CARD_REF, $id)) {
                 continue;
             }
-            $card = $this->cardOf($id, $entry, $englishNames[$id] ?? null);
+            $card = $this->cardOf($id, $entry, $englishNames[$id] ?? null, $englishImages[$id] ?? null);
             if (null !== $card) {
                 $cards[] = $card;
             }
@@ -126,7 +133,7 @@ final readonly class TcgdexSource implements CatalogSource
     /**
      * @param array<mixed> $entry the card as listed by its set
      */
-    private function cardOf(string $id, array $entry, ?string $englishName): ?SourceCard
+    private function cardOf(string $id, array $entry, ?string $englishName, ?string $englishImage): ?SourceCard
     {
         $number = $entry['localId'] ?? null;
         if (!\is_string($number) || '' === $number) {
@@ -152,17 +159,30 @@ final readonly class TcgdexSource implements CatalogSource
         $french = '' === $french ? $english : $french;
         $english = '' === $english ? $french : $english;
 
-        $image = \is_string($detail['image'] ?? null) && str_starts_with($detail['image'], self::ASSETS_PREFIX)
-            ? substr($detail['image'], \strlen(self::ASSETS_PREFIX))
-            : '';
+        // The image of the detail (French, else English), else the English one of the set listing.
+        $image = $this->imageBase($detail['image'] ?? null);
+        if ('' === $image) {
+            $image = $this->imageBase($englishImage);
+        }
 
         return new SourceCard(
-            1 === preg_match(self::IMAGE_BASE, $image) ? $image : $id,
+            '' === $image ? $id : $image,
             $this->rules->numberFromSourceCode($number),
             ['fr' => $french, 'en' => $english],
             $this->rules->attributesFrom(array_filter($detail, is_string(...), \ARRAY_FILTER_USE_KEY)),
             $this->printingsOf($id, $detail),
         );
+    }
+
+    /** "https://assets.tcgdex.net/fr/sv/sv10/001" -> "fr/sv/sv10/001"; empty when it is not an image base. */
+    private function imageBase(mixed $url): string
+    {
+        if (!\is_string($url) || !str_starts_with($url, self::ASSETS_PREFIX)) {
+            return '';
+        }
+        $base = substr($url, \strlen(self::ASSETS_PREFIX));
+
+        return 1 === preg_match(self::IMAGE_BASE, $base) ? $base : '';
     }
 
     /**

@@ -191,6 +191,20 @@ final class SyncSetContentHandlerTest extends TestCase
         self::assertSame(777, $this->cards->ofSet($set->id())[0]->cardmarketId(), 'a missing id does not erase a known one');
     }
 
+    public function test_the_source_card_id_follows_the_source_when_it_changes(): void
+    {
+        $set = $this->queuedSet('LOB', 'Legend of Blue Eyes White Dragon');
+        $ref = 'Legend of Blue Eyes White Dragon';
+
+        $this->source->cards[$ref] = [$this->sourceCard('001', ['en' => 'Card'], ['Rare'], id: 'old-id')];
+        ($this->handler)(new SyncSetContent($set->id()->toString()));
+        self::assertSame('old-id', $this->cards->ofSet($set->id())[0]->sourceCardId());
+
+        $this->source->cards[$ref] = [$this->sourceCard('001', ['en' => 'Card'], ['Rare'], id: 'new-id')];
+        ($this->handler)(new SyncSetContent($set->id()->toString()));
+        self::assertSame('new-id', $this->cards->ofSet($set->id())[0]->sourceCardId());
+    }
+
     public function test_the_cardmarket_id_of_a_source_printing_is_stored_on_the_printing_and_others_inherit_the_card_one(): void
     {
         $set = $this->queuedSet('LOB', 'Legend of Blue Eyes White Dragon');
