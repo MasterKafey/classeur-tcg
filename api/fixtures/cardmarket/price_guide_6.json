@@ -1,0 +1,15 @@
+{
+    "version": 1,
+    "createdAt": "2026-12-26T10:00:00+0100",
+    "priceGuides": [
+        {"idProduct": 2990001, "idCategory": 51, "avg": 0.11, "low": 0.05, "trend": 0.1, "avg1": 0.1, "avg7": 0.1, "avg30": 0.11, "avg-holo": 0.55, "low-holo": 0.25, "trend-holo": 0.5, "avg1-holo": 0.5, "avg7-holo": 0.5, "avg30-holo": 0.55},
+        {"idProduct": 2990002, "idCategory": 51, "avg": 0.22, "low": 0.1, "trend": 0.2, "avg1": 0.2, "avg7": 0.2, "avg30": 0.22, "avg-holo": 0.88, "low-holo": 0.4, "trend-holo": 0.8, "avg1-holo": 0.8, "avg7-holo": 0.8, "avg30-holo": 0.88},
+        {"idProduct": 2990102, "idCategory": 51, "avg": 3.3, "low": 1.5, "trend": 3.0, "avg1": 3.0, "avg7": 3.0, "avg30": 3.3, "avg-holo": null, "low-holo": null, "trend-holo": null, "avg1-holo": null, "avg7-holo": null, "avg30-holo": null},
+        {"idProduct": 2990202, "idCategory": 51, "avg": 27.5, "low": 12.5, "trend": 25.0, "avg1": 25.0, "avg7": 25.0, "avg30": 27.5, "avg-holo": null, "low-holo": null, "trend-holo": null, "avg1-holo": null, "avg7-holo": null, "avg30-holo": null},
+        {"idProduct": 2990003, "idCategory": 51, "avg": 1.65, "low": 0.75, "trend": 1.5, "avg1": 1.5, "avg7": 1.5, "avg30": 1.65, "avg-holo": null, "low-holo": null, "trend-holo": null, "avg1-holo": null, "avg7-holo": null, "avg30-holo": null},
+        {"idProduct": 2990004, "idCategory": 51, "avg": 0.44, "low": 0.2, "trend": 0.4, "avg1": 0.4, "avg7": 0.4, "avg30": 0.44, "avg-holo": 1.32, "low-holo": 0.6, "trend-holo": 1.2, "avg1-holo": 1.2, "avg7-holo": 1.2, "avg30-holo": 1.32},
+        {"idProduct": 2990104, "idCategory": 51, "avg": 2.2, "low": 1.0, "trend": 2.0, "avg1": 2.0, "avg7": 2.0, "avg30": 2.2, "avg-holo": null, "low-holo": null, "trend-holo": null, "avg1-holo": null, "avg7-holo": null, "avg30-holo": null},
+        {"idProduct": 2990005, "idCategory": 51, "avg": 66.0, "low": 30.0, "trend": 60.0, "avg1": 60.0, "avg7": 60.0, "avg30": 66.0, "avg-holo": null, "low-holo": null, "trend-holo": null, "avg1-holo": null, "avg7-holo": null, "avg30-holo": null},
+        {"idProduct": 2990006, "idCategory": 51, "avg": 8.8, "low": 4.0, "trend": 8.0, "avg1": 8.0, "avg7": 8.0, "avg30": 8.8, "avg-holo": null, "low-holo": null, "trend-holo": null, "avg1-holo": null, "avg7-holo": null, "avg30-holo": null}
+    ]
+}
