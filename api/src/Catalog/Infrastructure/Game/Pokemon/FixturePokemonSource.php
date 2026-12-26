@@ -102,7 +102,7 @@ final readonly class FixturePokemonSource implements CatalogSource
 
         return array_map(
             static fn (array $v): SourcePrinting => new SourcePrinting($rarity, $v['finish'], '' === $label ? null : $label, $v['cardmarketId']),
-            PokemonVariants::finishesOf($variants),
+            PokemonVariants::orBase(PokemonVariants::finishesOf($variants)),
         );
     }
 

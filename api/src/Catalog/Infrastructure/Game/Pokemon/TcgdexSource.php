@@ -31,9 +31,10 @@ final readonly class TcgdexSource implements CatalogSource
 {
     private const string EXCLUDED_SERIES = 'tcgp';
     private const string ASSETS_PREFIX = 'https://assets.tcgdex.net/';
-    private const string IMAGE_BASE = '/\A(?:fr|en)\/[A-Za-z0-9._-]+\/[A-Za-z0-9._-]+\/[A-Za-z0-9._-]+\z/';
-    private const string SET_REF = '/\A[A-Za-z0-9._-]{1,32}\z/';
-    private const string CARD_REF = '/\A[A-Za-z0-9._-]{1,48}\z/';
+    // Path segments of letters, digits, ".", "_" and "-", never made of dots only ("." and ".." would move the path).
+    private const string IMAGE_BASE = '/\A(?:fr|en)(?:\/(?!\.+(?:\/|\z))[A-Za-z0-9._-]+){3}\z/';
+    private const string SET_REF = '/\A(?!\.+\z)[A-Za-z0-9._-]{1,32}\z/';
+    private const string CARD_REF = '/\A(?!\.+\z)[A-Za-z0-9._-]{1,48}\z/';
 
     public function __construct(
         private HttpClientInterface $client,
@@ -59,7 +60,13 @@ final readonly class TcgdexSource implements CatalogSource
                 continue;
             }
 
-            $detail = $this->get('fr/sets/'.$id);
+            // One set out of reach (5xx or transport error, after the client's retries) does not hide the others.
+            try {
+                $detail = $this->get('fr/sets/'.$id);
+            } catch (CatalogSourceUnavailable) {
+                $this->logger->warning('TCGdex set {set} skipped: its detail is unavailable.', ['set' => $id]);
+                continue;
+            }
             if (null === $detail) {
                 continue;
             }
@@ -127,7 +134,8 @@ final readonly class TcgdexSource implements CatalogSource
             throw new ImageUnavailable('the card has no image on TCGdex');
         }
 
-        return self::ASSETS_PREFIX.$id.'/high.png';
+        // The fetcher accepts JPEG only and images are stored as .jpg: high.jpg is served as image/jpeg.
+        return self::ASSETS_PREFIX.$id.'/high.jpg';
     }
 
     /**
@@ -224,9 +232,10 @@ final readonly class TcgdexSource implements CatalogSource
             ]);
         }
 
+        // A card always keeps one printing, so that its rarity is never lost.
         return array_map(
             static fn (array $v): SourcePrinting => new SourcePrinting($rarity, $v['finish'], '' === $label ? null : $label, $v['cardmarketId']),
-            $versions,
+            PokemonVariants::orBase($versions),
         );
     }
 

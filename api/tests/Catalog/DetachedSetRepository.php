@@ -100,6 +100,14 @@ final class DetachedSetRepository implements SetRepository
     }
 
     #[\Override]
+    public function findBySourceRef(GameCode $game, string $sourceRef): ?Set
+    {
+        $set = $this->inner->findBySourceRef($game, $sourceRef);
+
+        return null === $set ? null : clone $set;
+    }
+
+    #[\Override]
     public function search(GameCode $game, string $q, int $limit): array
     {
         return array_map(static fn (Set $set): Set => clone $set, $this->inner->search($game, $q, $limit));

@@ -10,6 +10,7 @@ use App\Catalog\Domain\Port\SourceCard;
 use App\Catalog\Domain\Port\SourceSet;
 use App\Catalog\Infrastructure\Game\Pokemon\PokemonRules;
 use App\Catalog\Infrastructure\Game\Pokemon\TcgdexSource;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\AbstractLogger;
 use Symfony\Component\HttpClient\MockHttpClient;
@@ -29,18 +30,7 @@ final class TcgdexSourceTest extends TestCase
     /** @param array<string, string> $overrides path (e.g. "fr/cards/sv10-001") => body, replacing the fixture file */
     private function source(array $overrides = [], int $forcedStatus = 0): TcgdexSource
     {
-        $logs = &$this->logs;
-        $logger = new class($logs) extends AbstractLogger {
-            /** @param list<array{string, string}> $logs */
-            public function __construct(private array &$logs)
-            {
-            }
-
-            public function log(mixed $level, string|\Stringable $message, array $context = []): void
-            {
-                $this->logs[] = [\is_string($level) ? $level : 'unknown', (string) $message];
-            }
-        };
+        $logger = $this->logger();
 
         $client = new MockHttpClient(function (string $method, string $url) use ($overrides, $forcedStatus): MockResponse {
             $path = (string) preg_replace('#\A/v2/#', '', (string) parse_url($url, \PHP_URL_PATH));
@@ -61,6 +51,41 @@ final class TcgdexSourceTest extends TestCase
         }, 'https://api.tcgdex.net/v2/');
 
         return new TcgdexSource($client, new PokemonRules(), $logger);
+    }
+
+    /** A logger that records into $this->logs, the context interpolated into the message. */
+    private function logger(): AbstractLogger
+    {
+        $logs = &$this->logs;
+
+        return new class($logs) extends AbstractLogger {
+            /** @param list<array{string, string}> $logs */
+            public function __construct(private array &$logs)
+            {
+            }
+
+            public function log(mixed $level, string|\Stringable $message, array $context = []): void
+            {
+                $text = (string) $message;
+                foreach ($context as $key => $value) {
+                    $text = str_replace('{'.$key.'}', \is_scalar($value) ? (string) $value : '', $text);
+                }
+                $this->logs[] = [\is_string($level) ? $level : 'unknown', $text];
+            }
+        };
+    }
+
+    /** @param \Closure(string): MockResponse $byPath path (e.g. "fr/sets") => response */
+    private function sourceAnswering(\Closure $byPath): TcgdexSource
+    {
+        $client = new MockHttpClient(function (string $method, string $url) use ($byPath): MockResponse {
+            $path = (string) preg_replace('#\A/v2/#', '', (string) parse_url($url, \PHP_URL_PATH));
+            $this->requests[] = $path;
+
+            return $byPath($path);
+        }, 'https://api.tcgdex.net/v2/');
+
+        return new TcgdexSource($client, new PokemonRules(), $this->logger());
     }
 
     private function fileFor(string $path): string
@@ -271,14 +296,14 @@ final class TcgdexSourceTest extends TestCase
         self::assertSame('RR', $cards['003']->printings[0]->rarity->toString());
     }
 
-    public function test_image_url_is_french_high_png_with_english_fallback(): void
+    public function test_image_url_is_french_high_jpg_with_english_fallback(): void
     {
         $source = $this->source();
         $cards = $this->cardsOf('sv10', $source);
 
-        self::assertSame('https://assets.tcgdex.net/fr/sv/sv10/001/high.png', $source->imageUrl($cards['001']));
-        self::assertSame('https://assets.tcgdex.net/fr/sv/sv10/001/high.png', $source->imageUrl($cards['001']->sourceCardId));
-        self::assertSame('https://assets.tcgdex.net/en/sv/sv10/003/high.png', $source->imageUrl($cards['003']));
+        self::assertSame('https://assets.tcgdex.net/fr/sv/sv10/001/high.jpg', $source->imageUrl($cards['001']));
+        self::assertSame('https://assets.tcgdex.net/fr/sv/sv10/001/high.jpg', $source->imageUrl($cards['001']->sourceCardId));
+        self::assertSame('https://assets.tcgdex.net/en/sv/sv10/003/high.jpg', $source->imageUrl($cards['003']));
     }
 
     public function test_french_card_without_image_uses_the_english_one_of_the_set_listing(): void
@@ -289,7 +314,7 @@ final class TcgdexSourceTest extends TestCase
         $card = $this->cardsOf('sv10', $source)['001'];
 
         self::assertSame('en/sv/sv10/001', $card->sourceCardId);
-        self::assertSame('https://assets.tcgdex.net/en/sv/sv10/001/high.png', $source->imageUrl($card));
+        self::assertSame('https://assets.tcgdex.net/en/sv/sv10/001/high.jpg', $source->imageUrl($card));
     }
 
     public function test_image_url_refuses_an_unusable_id(): void
@@ -310,5 +335,157 @@ final class TcgdexSourceTest extends TestCase
     {
         self::assertSame([], $this->source()->fetchSet('nope', 'X'));
         self::assertSame([], $this->source()->fetchSet('../x', 'X'));
+    }
+
+    public function test_image_url_is_always_a_jpeg(): void
+    {
+        // The image fetcher accepts JPEG only and stored images are .jpg: TCGdex serves high.jpg as image/jpeg.
+        $source = $this->source();
+        $cards = $this->cardsOf('sv10', $source);
+
+        self::assertNotSame([], $cards);
+        foreach ($cards as $card) {
+            self::assertStringEndsWith('/high.jpg', $source->imageUrl($card));
+        }
+    }
+
+    /** @return iterable<string, array{string}> */
+    public static function dotSegmentImageIds(): iterable
+    {
+        yield 'parent segment' => ['fr/sv/../001'];
+        yield 'current segment' => ['fr/./sv10/001'];
+        yield 'dotted last segment' => ['fr/sv/sv10/..'];
+        yield 'three dots' => ['fr/.../sv10/001'];
+    }
+
+    #[DataProvider('dotSegmentImageIds')]
+    public function test_image_url_refuses_dot_only_segments(string $id): void
+    {
+        $this->expectException(ImageUnavailable::class);
+
+        $this->source()->imageUrl($id);
+    }
+
+    public function test_dot_only_set_refs_are_never_requested(): void
+    {
+        $list = (string) json_encode([['id' => '..', 'name' => 'A'], ['id' => '.', 'name' => 'B'], ['id' => 'xy9', 'name' => 'Xy']]);
+        $detail = (string) json_encode(['id' => 'xy9', 'name' => 'Xy', 'cardCount' => ['total' => 3]]);
+
+        $sets = $this->source(['fr/sets' => $list, 'fr/sets/xy9' => $detail])->listSets();
+        $fetched = [...$this->source()->fetchSet('..', 'X'), ...$this->source()->fetchSet('.', 'X')];
+
+        self::assertSame(['xy9'], array_map(static fn (SourceSet $s): string => $s->sourceRef, $sets));
+        self::assertSame([], $fetched);
+        // A ".." path would be resolved by the client ("fr/sets/.." -> "fr/"): only the expected paths are asked.
+        self::assertSame(['fr/series/tcgp', 'fr/sets', 'fr/sets/xy9'], $this->requests);
+    }
+
+    public function test_dot_only_card_refs_are_never_requested(): void
+    {
+        $set = (string) json_encode(['id' => 'sv10', 'name' => 'R', 'cards' => [['id' => '..', 'localId' => '1', 'name' => 'A'], ['id' => '...', 'localId' => '2', 'name' => 'B']]]);
+
+        self::assertSame([], $this->source(['fr/sets/sv10' => $set])->fetchSet('sv10', 'X'));
+        self::assertSame(['fr/sets/sv10', 'en/sets/sv10'], $this->requests);
+    }
+
+    private static function setList(string ...$ids): string
+    {
+        return (string) json_encode(array_map(static fn (string $id): array => ['id' => $id, 'name' => 'N'], $ids));
+    }
+
+    private static function setDetail(string $path): MockResponse
+    {
+        $id = substr($path, \strlen('fr/sets/'));
+
+        return new MockResponse((string) json_encode(['id' => $id, 'name' => 'N '.$id, 'cardCount' => ['total' => 3]]));
+    }
+
+    public function test_a_set_whose_detail_fails_is_skipped_with_a_warning(): void
+    {
+        $source = $this->sourceAnswering(static fn (string $path): MockResponse => match ($path) {
+            'fr/series/tcgp' => new MockResponse('{"id":"tcgp","sets":[]}'),
+            'fr/sets' => new MockResponse(self::setList('xy9', 'xy10', 'xy11')),
+            'fr/sets/xy10' => new MockResponse('{"title":"error"}', ['http_code' => 502]),
+            default => self::setDetail($path),
+        });
+
+        $sets = $source->listSets();
+
+        self::assertSame(['xy9', 'xy11'], array_map(static fn (SourceSet $s): string => $s->sourceRef, $sets));
+        $warnings = array_values(array_filter($this->logs, static fn (array $l): bool => 'warning' === $l[0]));
+        self::assertCount(1, $warnings);
+        self::assertStringContainsString('xy10', $warnings[0][1]);
+    }
+
+    public function test_a_set_whose_detail_has_a_transport_error_is_skipped(): void
+    {
+        $source = $this->sourceAnswering(static fn (string $path): MockResponse => match ($path) {
+            'fr/series/tcgp' => new MockResponse('{"id":"tcgp","sets":[]}'),
+            'fr/sets' => new MockResponse(self::setList('xy9', 'xy10')),
+            'fr/sets/xy10' => new MockResponse('', ['error' => 'connection reset']),
+            default => self::setDetail($path),
+        });
+
+        self::assertSame(['xy9'], array_map(static fn (SourceSet $s): string => $s->sourceRef, $source->listSets()));
+    }
+
+    public function test_a_failing_set_list_still_throws(): void
+    {
+        $source = $this->sourceAnswering(static fn (string $path): MockResponse => 'fr/sets' === $path
+            ? new MockResponse('{"title":"error"}', ['http_code' => 503])
+            : new MockResponse('{"id":"tcgp","sets":[]}'));
+
+        $this->expectException(CatalogSourceUnavailable::class);
+
+        $source->listSets();
+    }
+
+    public function test_a_failing_tcgp_series_still_throws(): void
+    {
+        $source = $this->sourceAnswering(static fn (string $path): MockResponse => 'fr/series/tcgp' === $path
+            ? new MockResponse('', ['error' => 'timeout'])
+            : new MockResponse(self::setList('xy9')));
+
+        $this->expectException(CatalogSourceUnavailable::class);
+
+        $source->listSets();
+    }
+
+    /** @return iterable<string, array{array<string, mixed>}> */
+    public static function cardsWithoutAnyKnownVersion(): iterable
+    {
+        yield 'every detailed variant skipped' => [['variants_detailed' => [['type' => 'Reverse', 'foil' => 'Etoile'], ['type' => 'Shiny']]]];
+        yield 'every flag false' => [['variants' => ['normal' => false, 'holo' => false, 'reverse' => false]]];
+        yield 'no variants at all' => [[]];
+    }
+
+    /** @param array<string, mixed> $variants */
+    #[DataProvider('cardsWithoutAnyKnownVersion')]
+    public function test_a_card_without_any_known_version_keeps_one_normal_with_its_rarity(array $variants): void
+    {
+        $card = (string) json_encode(['id' => 'sv10-001', 'localId' => '001', 'name' => 'A', 'rarity' => 'Hyper rare', 'image' => 'https://assets.tcgdex.net/fr/sv/sv10/001'] + $variants);
+
+        $printings = $this->cardsOf('sv10', $this->source(['fr/cards/sv10-001' => $card]))['001']->printings;
+
+        self::assertCount(1, $printings);
+        self::assertSame('normal', $printings[0]->finish->value);
+        self::assertSame('HR', $printings[0]->rarity->toString());
+        self::assertNull($printings[0]->cardmarketId);
+    }
+
+    public function test_a_gold_holo_alone_is_the_normal_version(): void
+    {
+        // RVD 239-244 as TCGdex gives them: a single Holo with the "Or" pattern.
+        $card = (string) json_encode([
+            'id' => 'sv10-001', 'localId' => '001', 'name' => 'A', 'rarity' => 'Hyper rare', 'image' => 'https://assets.tcgdex.net/fr/sv/sv10/001',
+            'variants_detailed' => [['type' => 'Holo', 'foil' => 'Or', 'thirdParty' => ['cardmarket' => 826118]]],
+        ]);
+
+        $printings = $this->cardsOf('sv10', $this->source(['fr/cards/sv10-001' => $card]))['001']->printings;
+
+        self::assertCount(1, $printings);
+        self::assertSame('normal', $printings[0]->finish->value);
+        self::assertSame(826118, $printings[0]->cardmarketId);
+        self::assertSame('HR', $printings[0]->rarity->toString());
     }
 }

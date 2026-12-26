@@ -64,6 +64,17 @@ final class InMemorySetRepository implements SetRepository
     }
 
     #[\Override]
+    public function findBySourceRef(GameCode $game, string $sourceRef): ?Set
+    {
+        $found = array_values(array_filter(
+            $this->sets,
+            static fn (Set $set): bool => $set->game()->equals($game) && $set->sourceRef() === $sourceRef,
+        ));
+
+        return 1 === \count($found) ? $found[0] : null;
+    }
+
+    #[\Override]
     public function search(GameCode $game, string $q, int $limit): array
     {
         $q = mb_strtolower(trim($q));

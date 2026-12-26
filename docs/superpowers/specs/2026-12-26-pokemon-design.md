@@ -69,14 +69,14 @@ L'utilisateur a approuvé TCGdex.
   - `abbreviation` `{official: "DRI", localized: "RVD"}` ;
   - `cardCount` `{official: 182, total: 244}` ;
   - `cards[]` avec `id`, `localId` (« 001 ») et `name`.
-- **Carte :** `GET /v2/fr/cards/sv10-001` renvoie `name`, `rarity` (en français : « Peu Commune », « Illustration spéciale rare »…), `variants`, et `variants_detailed[]`. Chaque élément de `variants_detailed` contient `type` (« Normal », « Holo », « Reverse »), un éventuel `foil` (« Pokéball », « Masterball ») et `thirdParty.cardmarket` (identifiant de produit). `image` donne la base de l'URL de l'image ; on ajoute `/high.webp` ou `/high.png`.
+- **Carte :** `GET /v2/fr/cards/sv10-001` renvoie `name`, `rarity` (en français : « Peu Commune », « Illustration spéciale rare »…), `variants`, et `variants_detailed[]`. Chaque élément de `variants_detailed` contient `type` (« Normal », « Holo », « Reverse »), un éventuel `foil` (« Pokéball », « Masterball ») et `thirdParty.cardmarket` (identifiant de produit). `image` donne la base de l'URL de l'image ; on ajoute `/high.jpg` (servie en `image/jpeg` ; `/high.webp` et `/high.png` existent aussi, mais le téléchargeur d'images n'accepte que le JPEG).
 - **Noms anglais :** `GET /v2/en/sets/{id}` donne le `name` anglais de chaque carte en un appel, ce qui remplit `names.en`, obligatoire dans `SourceCard`.
 
 ### 5.2 Extension
 
 - **Code (`catalog_set.code`) :** l'abréviation française imprimée sur les cartes (`localized`, par exemple `RVD`). À défaut, l'abréviation officielle (`DRI`). À défaut, l'identifiant TCGdex en majuscules (`SV10`). En cas de collision dans le jeu, l'identifiant TCGdex.
 - **Nom :** le nom français, avec repli sur l'anglais.
-- **Référence source :** l'identifiant TCGdex (`sv10`).
+- **Référence source :** l'identifiant TCGdex (`sv10`). Une extension connue se retrouve d'abord par sa référence source (le code, tiré d'une abréviation modifiable, peut changer) : elle garde alors son code. Une nouvelle extension qui reçoit le code d'une extension encore listée est ignorée, avec un avertissement.
 - **Nombre de cartes déclaré :** `cardCount.total`, cartes secrètes comprises. La complétion compte donc les 244 cartes.
 
 ### 5.3 Cartes, versions, finitions
@@ -84,7 +84,7 @@ L'utilisateur a approuvé TCGdex.
 - **Numéro :** `localId` tel quel (« 001 », « 231 », « TG05 », « SWSH001 »).
 - **Noms :** `fr` et `en`.
 - **Attributs :** `category`, `hp`, `types`, `stage`, `illustrator`, `regulationMark`.
-- **Image :** une par carte, en français, avec repli sur l'image anglaise si elle manque. Une reverse ne change pas l'illustration, donc `printingImages()` renvoie null, comme pour Magic.
+- **Image :** une par carte, en français (`{image}/high.jpg`), avec repli sur l'image anglaise si elle manque. Une reverse ne change pas l'illustration, donc `printingImages()` renvoie null, comme pour Magic.
 - **Finitions :** les versions d'une carte sont ses finitions. Le domaine gagne des valeurs neutres : `holo`, `reverse`, `pokeball`, `masterball` et `cosmos`. *Choix de Claude, après vérification de `sv08.5-033`, qui a `Holo`, `Reverse`, `Reverse`+`Pokéball`, `Reverse`+`Masterball` et `Holo`+`Cosmos`.*
 
   | Version TCGdex | Finition | Libellé |
@@ -97,7 +97,9 @@ L'utilisateur a approuvé TCGdex.
   | `Reverse` + `Masterball` | `masterball` | « Reverse Master Ball » |
   | `Holo` + `Cosmos` | `cosmos` | « Holo Cosmos » |
 
+  - Un `Normal` ou un `Holo` à motif inconnu (le `Holo` + « Or » des Hyper rares de Rivalités Destinées, 239 à 244) devient la version `normal`, avec son identifiant Cardmarket, quand la carte n'a ni `Normal` ni `Holo` sans motif.
   - Toute autre combinaison (motif inconnu, type inconnu) est ignorée, avec un avertissement dans les journaux de synchronisation. Elle n'arrête pas la synchronisation.
+  - Une carte dont aucune version n'est retenue garde une version `normal`, avec sa vraie rareté et sans identifiant Cardmarket : la rareté n'est jamais perdue.
   - Deux entrées qui donnent la même finition pour une carte n'en font qu'une, la première ; la clé reste (carte, finition).
 - **Carte sans `variants_detailed`** (anciennes extensions, par exemple `swsh1-001`) : les versions viennent des drapeaux `variants` (`normal`, `holo`, `reverse`), avec la même table, et sans identifiant Cardmarket. *Choix de Claude.*
 - **Carte sans rareté :** rareté par défaut du jeu, `C`, comme le prévoit `defaultRarity()`.

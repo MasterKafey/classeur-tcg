@@ -14,7 +14,9 @@ final class PokemonVariants
 {
     /**
      * A Holo without pattern is the card's base printing when the card has no Normal version, else a distinct
-     * finish. Other combinations are ignored; a finish seen twice keeps its first entry.
+     * finish. A Normal or Holo with an unknown pattern (the gold Holo of the Hyper rares) is the base printing when the
+     * card has neither a plain Normal nor a plain Holo; only the first such entry, the next ones being ignored. Other
+     * combinations are ignored; a finish seen twice keeps its first entry.
      *
      * @param list<array{type: string, foil?: ?string, cardmarket?: ?int}> $variants
      * @param (\Closure(string, ?string): void)|null                       $onSkipped called with the type and the foil of each ignored combination
@@ -24,14 +26,20 @@ final class PokemonVariants
     public static function finishesOf(array $variants, ?\Closure $onSkipped = null): array
     {
         $hasNormal = false;
+        $hasPlainBase = false;
         foreach ($variants as $variant) {
-            $hasNormal = $hasNormal || 'normal' === self::key($variant['type']);
+            $type = self::key($variant['type']);
+            $hasNormal = $hasNormal || 'normal' === $type;
+            $plain = !isset($variant['foil']) || '' === self::key($variant['foil']);
+            $hasPlainBase = $hasPlainBase || ($plain && \in_array($type, ['normal', 'holo'], true));
         }
 
         $result = [];
+        $baseTaken = false;
         foreach ($variants as $variant) {
+            $type = self::key($variant['type']);
             $foil = isset($variant['foil']) ? self::key($variant['foil']) : '';
-            $finish = match ([self::key($variant['type']), $foil]) {
+            $finish = match ([$type, $foil]) {
                 ['normal', ''] => Finish::Normal,
                 ['holo', ''] => $hasNormal ? Finish::Holo : Finish::Normal,
                 ['reverse', ''] => Finish::Reverse,
@@ -40,6 +48,10 @@ final class PokemonVariants
                 ['holo', 'cosmos'] => Finish::Cosmos,
                 default => null,
             };
+            if (null === $finish && !$hasPlainBase && !$baseTaken && \in_array($type, ['normal', 'holo'], true)) {
+                $finish = Finish::Normal;
+                $baseTaken = true;
+            }
             if (null === $finish) {
                 if (null !== $onSkipped) {
                     $onSkipped($variant['type'], $variant['foil'] ?? null);
@@ -55,6 +67,19 @@ final class PokemonVariants
         }
 
         return $result;
+    }
+
+    /**
+     * The versions as given, or one normal version without Cardmarket id when none is left: a card always keeps a
+     * printing, so that its rarity is never lost.
+     *
+     * @param list<array{finish: Finish, cardmarketId: ?int}> $versions
+     *
+     * @return non-empty-list<array{finish: Finish, cardmarketId: ?int}>
+     */
+    public static function orBase(array $versions): array
+    {
+        return [] === $versions ? [['finish' => Finish::Normal, 'cardmarketId' => null]] : $versions;
     }
 
     /**

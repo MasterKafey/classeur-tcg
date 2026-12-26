@@ -31,7 +31,7 @@
   - numéro = `localId` tel quel ;
   - noms `fr` et `en` (le nom anglais remplace le français s'il manque) ;
   - attributs : `category`, `hp`, `types`, `stage`, `illustrator`, `regulationMark` ;
-  - image française `{image}/high.png`, avec repli sur l'image anglaise ;
+  - image française `{image}/high.jpg` (servie en `image/jpeg` : le téléchargeur n'accepte que le JPEG et les images sont stockées en `.jpg`), avec repli sur l'image anglaise ;
   - `printingImages()` renvoie null.
 - **Nouvelles valeurs de `Finish` :** `holo`, `reverse`, `pokeball`, `masterball`, `cosmos`. La colonne est `VARCHAR(16)`, ces valeurs y tiennent.
 - **Correspondance version TCGdex → finition :**
@@ -46,7 +46,9 @@
   | `Reverse` + `foil` « Masterball » | `masterball` |
   | `Holo` + `foil` « Cosmos » | `cosmos` |
 
+  - `Normal` ou `Holo` avec un `foil` inconnu (le `Holo` + « Or » des Hyper rares) devient la version `normal`, avec son identifiant Cardmarket, quand la carte n'a ni `Normal` ni `Holo` sans motif (la première seulement).
   - Toute autre combinaison est ignorée avec un avertissement dans les journaux de synchronisation.
+  - Une carte dont toutes les versions sont ignorées (ou sans aucun drapeau) garde une version `normal`, avec sa vraie rareté et sans identifiant Cardmarket.
   - Un doublon (même finition) garde la première entrée.
   - Sans `variants_detailed`, les drapeaux `variants.normal|holo|reverse` passent par la même table, sans identifiant Cardmarket.
   - Sans rareté, on prend `C`.
@@ -265,7 +267,7 @@
   - `test_card_without_detailed_variants_uses_flags` ;
   - `test_card_without_rarity_gets_default` ;
   - `test_card_missing_in_french_uses_english` : le détail français répond 404 ; on lit le détail anglais, nom français = nom anglais ;
-  - `test_image_url_is_french_high_png_with_english_fallback` : `https://assets.tcgdex.net/fr/sv/sv10/001/high.png`, et l'URL anglaise quand la carte n'a pas d'`image` en français ;
+  - `test_image_url_is_french_high_jpg_with_english_fallback` : `https://assets.tcgdex.net/fr/sv/sv10/001/high.jpg`, et l'URL anglaise quand la carte n'a pas d'`image` en français ;
   - `test_unavailable_source_throws` : une erreur 5xx lève `CatalogSourceUnavailable`.
 - [ ] **Step 2:** lancer ces tests et constater qu'ils échouent.
 - [ ] **Step 3:** implémenter. Appels par extension : `sets/{id}` en français, `sets/{id}` en anglais, puis `cards/{id}` en français pour chaque carte. Pas de parallélisme : la limitation par hôte suffit.

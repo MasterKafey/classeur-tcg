@@ -114,6 +114,14 @@ final readonly class DoctrineSetRepository implements SetRepository
         ]);
     }
 
+    #[\Override]
+    public function findBySourceRef(GameCode $game, string $sourceRef): ?Set
+    {
+        $sets = $this->entityManager()->getRepository(Set::class)->findBy(['game' => $game, 'sourceRef' => $sourceRef], null, 2);
+
+        return 1 === \count($sets) ? $sets[0] : null;
+    }
+
     /**
      * Ranking: 1) the code is the query, 2) the normalised name starts with the normalised query,
      * 3) the name contains it or the code starts with the query; then newest release first (undated last), then code.
