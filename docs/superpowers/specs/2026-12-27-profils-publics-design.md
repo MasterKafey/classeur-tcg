@@ -6,6 +6,8 @@ Chacun doit pouvoir montrer sa collection : la consulter soi-même comme un visi
 
 ## Objectifs
 
+Deux volets livrés ensemble : les profils publics, et une reprise de la page d'une extension (que le profil public réutilise en lecture seule).
+
 - Un réglage « Profil public » par compte, **désactivé par défaut**.
 - Un **pseudo** unique et stable par compte, qui forme l'adresse `/u/{pseudo}`.
 - Une page de profil en lecture seule, accessible **sans compte** : nom affiché, extensions suivies en tuiles magazine (éventail de couverture, complétion), et pour chaque extension le classeur en lecture seule (grille, filtres, regroupement, zoom avec versions et quantités).
@@ -41,14 +43,16 @@ Chacun doit pouvoir montrer sa collection : la consulter soi-même comme un visi
 - `PATCH /api/me` accepte `handle` et `profilePublic` (null = inchangé, comme les champs actuels). Pseudo déjà pris → 409 problem+json ; invalide ou réservé → 422.
 - `GET /api/me` expose `handle` et `profilePublic`.
 - Changer de pseudo prend effet immédiatement ; l'ancienne adresse répond 404.
+- Changements de pseudo limités par compte (nouveau limiteur `handle_change`, 10 par heure, 429 au-delà). *Choix du concepteur.*
+- Le 409 « pseudo déjà pris » révèle qu'un compte porte ce pseudo, même privé : c'est accepté. L'anti-objectif « deviner qu'un compte privé existe » porte sur les routes `/api/profiles/…` seulement. *Choix du concepteur.*
 
 ### Lectures publiques (contexte Collection, s'appuie sur Identity et Catalog)
 
 Routes **ouvertes sans session** (ajoutées à `access_control`), limitées par IP (nouveau limiteur `public_profile`, 120 requêtes par minute, 429 au-delà) :
 
-- `GET /api/profiles/{handle}` → `{ handle, displayName, cardLanguage, followedSets: [{ id, game, code, name, releaseDate, declaredCardCount, status, ownedCardCount, cover }] }` — mêmes extensions et même couverture que `GET /api/collection/followed-sets`, plus le nombre de cartes distinctes possédées pour afficher la complétion ; pas de `followedAt`.
+- `GET /api/profiles/{handle}` → `{ handle, displayName, cardLanguage, followedSets: [{ id, game, code, name, releaseDate, declaredCardCount, status, cardCount, ownedCardCount, cover }] }` — mêmes extensions et même couverture que `GET /api/collection/followed-sets` ; `cardCount` (cartes réellement au catalogue, comme `GetSetCardCounts`) et `ownedCardCount` (cartes distinctes possédées) donnent la même complétion que celle que voit le propriétaire sur sa tuile ; pas de `followedAt`. *Choix du concepteur.*
 - `GET /api/profiles/{handle}/sets/{setId}` → le détail de l'extension (comme `GET /api/catalog/sets/{id}`) et les possessions (comme `GET /api/collection/sets/{setId}/holdings` : `printingId`, `language`, `quantity`). 404 si l'extension n'est pas suivie par le propriétaire.
-- Profil privé, pseudo inconnu, extension non suivie : **404 identique**.
+- Profil privé, pseudo inconnu, compte non confirmé ou **bloqué** par un administrateur, extension non suivie : **404 identique**. Bloquer reste la façon de retirer un pseudo ou un nom affiché injurieux. *Choix du concepteur.*
 - Le propriétaire connecté voit son propre profil même privé (aperçu) ; la page le signale par un bandeau « Ton profil est privé : toi seul le vois ».
 - Les images de cartes (`/api/catalog/images/…`) deviennent publiques : ce sont des données de catalogue, pas des données de compte.
 - Aucune route de prix, de valeur, de lots ou de corrections n'est ouverte.
@@ -57,10 +61,22 @@ Routes **ouvertes sans session** (ajoutées à `access_control`), limitées par 
 ### Site (web)
 
 - Routes `/u/:handle` et `/u/:handle/:setId`, **hors** `RequireAuth`. En-tête : la barre habituelle si le visiteur est connecté, sinon une barre minimale (logo, « Classeur », « Se connecter »).
-- Page profil : nom affiché, nombre d'extensions et de cartes, tuiles magazine (`SetTile`) qui mènent à `/u/:handle/:setId`. Aucune extension suivie → « Aucune extension pour l'instant ».
+- Page profil : nom affiché, nombre d'extensions suivies et nombre de cartes distinctes possédées (somme des `ownedCardCount`), tuiles magazine (`SetTile`) qui mènent à `/u/:handle/:setId`. Aucune extension suivie → « Aucune extension pour l'instant ».
 - Classeur public : `BinderPage` en mode lecture seule, alimenté par la route publique. Sont absents : valeur, « Ajout rapide », historique, boutons + / −, panneau de cote, correction de nom. Fil d'Ariane : « {nom affiché} › {extension} ». Les noms de cartes suivent la langue du propriétaire (`cardLanguage` du profil).
 - 404 de l'API → page « Ce profil n'existe pas ou n'est pas public. »
 - « Mon compte », nouvelle section « Profil public » : champ pseudo (avec aperçu de l'adresse), interrupteur « Rendre mon profil public », bouton « Copier l'adresse », lien « Voir mon profil ».
+
+### Reprise de la page d'une extension (propriétaire et profil public)
+
+Retour de l'utilisateur après le plan 14 : grandes marges de chaque côté, panneau de détail qui resserre la grille, trois barres de défilement qui coupent le design.
+
+- **Pleine largeur** : la page d'une extension n'est plus limitée à 1320 px ; elle occupe toute la largeur avec une gouttière de 24 px (16 px sous 900 px). La grille gagne des colonnes.
+- **Panneau de détail en surimpression** (≥ 900 px) : il glisse depuis la droite **par-dessus** la page (position fixe, sous la barre du haut, environ 380 px, ombre), la grille ne se resserre plus et la troisième colonne disparaît. Il reste non modal : pas de fond assombri, la partie visible de la grille reste cliquable, cliquer une autre carte change son contenu, Échap et « Fermer » le referment, le focus revient à la tuile. Sous 900 px, inchangé : tiroir modal du bas.
+- **Défilement** :
+  - la colonne de résumé n'a plus sa propre barre : collante en haut si elle tient dans la hauteur de l'écran, sinon elle défile avec la page ;
+  - le panneau garde son défilement interne, avec `overscroll-behavior: contain` pour ne pas entraîner la page ;
+  - barres fines aux couleurs du thème sur tout le site (`scrollbar-width: thin`, `scrollbar-color` à partir de jetons, équivalent `::-webkit-scrollbar`), en clair comme en sombre.
+- Les comportements du plan 14 restent (Ajout rapide qui suspend le panneau, Échap ciblé, flèches, tiroir mobile), ainsi que les libellés e2e.
 
 ## Contraintes
 
