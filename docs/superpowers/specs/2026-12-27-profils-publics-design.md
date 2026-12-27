@@ -43,6 +43,7 @@ Deux volets livrés ensemble : les profils publics, et une reprise de la page d'
 - `PATCH /api/me` accepte `handle` et `profilePublic` (null = inchangé, comme les champs actuels). Pseudo déjà pris → 409 problem+json ; invalide ou réservé → 422.
 - `GET /api/me` expose `handle` et `profilePublic`.
 - Changer de pseudo prend effet immédiatement ; l'ancienne adresse répond 404.
+- Un pseudo abandonné (changement ou suppression du compte) se libère immédiatement et peut être repris par un autre compte (décision de l'utilisateur, 2026-12-27).
 - Changements de pseudo limités par compte (nouveau limiteur `handle_change`, 10 par heure, 429 au-delà). *Choix du concepteur.*
 - Le 409 « pseudo déjà pris » révèle qu'un compte porte ce pseudo, même privé : c'est accepté. L'anti-objectif « deviner qu'un compte privé existe » porte sur les routes `/api/profiles/…` seulement. *Choix du concepteur.*
 
