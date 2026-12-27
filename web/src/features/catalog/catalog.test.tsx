@@ -25,7 +25,7 @@ function summary(code: string, status: SetSummary['status'], overrides: Partial<
 }
 
 function followed(set: SetSummary): FollowedSet {
-  return { ...set, followedAt: '2026-12-19T10:00:00+00:00' };
+  return { ...set, followedAt: '2026-12-19T10:00:00+00:00', cover: [] };
 }
 
 const DEMO1 = summary('DEMO1', 'listed', { name: 'Brumes du Marais' });
