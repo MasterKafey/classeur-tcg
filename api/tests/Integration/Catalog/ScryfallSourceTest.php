@@ -210,4 +210,10 @@ final class ScryfallSourceTest extends TestCase
         $this->expectException(InvalidSourceData::class);
         $this->source(static fn (): MockResponse => self::file('sets'))->imageUrl('../../etc/passwd');
     }
+
+    public function test_set_references_are_stable(): void
+    {
+        self::assertTrue($this->source(static fn (): MockResponse => throw new \LogicException('No request expected.'))->hasStableSetRefs(), 'one Scryfall set code per set');
+        self::assertSame([], $this->requests);
+    }
 }

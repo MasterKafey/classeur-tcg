@@ -51,4 +51,9 @@ final class FixturePokemonSourceTest extends TestCase
         self::assertSame([['normal', 'HR', null]], $this->printingsOf([['type' => 'Reverse', 'foil' => 'Etoile', 'cardmarket' => 5]]));
         self::assertSame([['normal', 'HR', null]], $this->printingsOf([]));
     }
+
+    public function test_set_references_are_stable(): void
+    {
+        self::assertTrue((new FixturePokemonSource($this->directory, new PokemonRules()))->hasStableSetRefs(), 'it stands for TCGdex');
+    }
 }

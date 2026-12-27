@@ -76,7 +76,7 @@ L'utilisateur a approuvé TCGdex.
 
 - **Code (`catalog_set.code`) :** l'abréviation française imprimée sur les cartes (`localized`, par exemple `RVD`). À défaut, l'abréviation officielle (`DRI`). À défaut, l'identifiant TCGdex en majuscules (`SV10`). En cas de collision dans le jeu, l'identifiant TCGdex.
 - **Nom :** le nom français, avec repli sur l'anglais.
-- **Référence source :** l'identifiant TCGdex (`sv10`). Une extension connue se retrouve d'abord par sa référence source (le code, tiré d'une abréviation modifiable, peut changer) : elle garde alors son code. Une nouvelle extension qui reçoit le code d'une extension encore listée est ignorée, avec un avertissement.
+- **Référence source :** l'identifiant TCGdex (`sv10`). Cette référence est stable et propre à une extension : la source le déclare (`CatalogSource::hasStableSetRefs()` vaut vrai pour TCGdex et Scryfall, faux pour YGOPRODeck, dont la référence est le nom de l'extension, modifiable et partagé par plusieurs codes). Pour une source à références stables seulement, une extension connue se retrouve d'abord par sa référence source (le code, tiré d'une abréviation modifiable, peut changer) : elle garde alors son code. Sinon elle se retrouve par son code ; si l'extension trouvée par code a une autre référence, l'entrée est toujours ignorée, avec un avertissement, que l'extension qui détient le code soit encore listée ou non. Une source sans références stables (Yu-Gi-Oh!) garde la recherche par code seul, et la liste peut changer la référence d'une extension.
 - **Nombre de cartes déclaré :** `cardCount.total`, cartes secrètes comprises. La complétion compte donc les 244 cartes.
 
 ### 5.3 Cartes, versions, finitions

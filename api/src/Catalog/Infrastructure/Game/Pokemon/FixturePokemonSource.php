@@ -77,6 +77,12 @@ final readonly class FixturePokemonSource implements CatalogSource
         return $cards;
     }
 
+    /** It stands for TCGdex: one reference per set. */
+    public function hasStableSetRefs(): bool
+    {
+        return true;
+    }
+
     public function imageUrl(SourceCard|string $sourceCardId): string
     {
         return 'file://'.$this->directory.'/placeholder.jpg';

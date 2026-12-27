@@ -23,6 +23,9 @@ final class FakeCatalogSource implements CatalogSource
 
     public ?\Throwable $failure = null;
 
+    /** What hasStableSetRefs() answers: false, as Yu-Gi-Oh!, unless the test says otherwise. */
+    public bool $stableSetRefs = false;
+
     /** @var list<array{string, string}> source ref and code of each fetchSet() call */
     public array $fetched = [];
 
@@ -44,6 +47,11 @@ final class FakeCatalogSource implements CatalogSource
         }
 
         return $this->cards[$ref] ?? [];
+    }
+
+    public function hasStableSetRefs(): bool
+    {
+        return $this->stableSetRefs;
     }
 
     public function imageUrl(SourceCard|string $sourceCardId): string

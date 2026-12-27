@@ -26,6 +26,7 @@
 - **Source :** TCGdex `https://api.tcgdex.net/v2/{fr|en}/…`, User-Agent `Classeur/1.0 (+https://github.com/MasterKafey/classeur-tcg)`, `Accept: application/json`, le `ThrottledHttpClient` existant (100 ms par hôte). Jamais l'e-mail de l'auteur.
 - **Extensions :** toutes celles de `GET /v2/fr/sets`, **sauf celles de la série `tcgp`** (Pokémon TCG Pocket).
 - **Code d'extension :** `abbreviation.localized`, sinon `abbreviation.official`, sinon l'identifiant TCGdex en majuscules. En cas de collision dans le jeu, l'identifiant TCGdex en majuscules.
+- **Référence d'extension :** l'identifiant TCGdex, stable (`hasStableSetRefs()` vrai). Pour les seules sources à références stables, la liste des extensions retrouve une extension connue par sa référence d'abord (elle garde son code), puis par son code ; une extension trouvée par code avec une autre référence est ignorée avec un avertissement. Yu-Gi-Oh! (référence = nom de l'extension) garde la recherche par code seul.
 - **Nom d'extension :** le nom français, avec repli sur l'anglais. **Référence source :** l'identifiant TCGdex (`sv10`). **Nombre déclaré :** `cardCount.total`.
 - **Carte :**
   - numéro = `localId` tel quel ;

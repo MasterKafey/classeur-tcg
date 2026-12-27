@@ -127,6 +127,12 @@ final readonly class TcgdexSource implements CatalogSource
         return $cards;
     }
 
+    /** The TCGdex set id, unlike the abbreviation the code comes from, never changes. */
+    public function hasStableSetRefs(): bool
+    {
+        return true;
+    }
+
     public function imageUrl(SourceCard|string $sourceCardId): string
     {
         $id = $sourceCardId instanceof SourceCard ? $sourceCardId->sourceCardId : $sourceCardId;

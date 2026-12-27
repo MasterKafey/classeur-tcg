@@ -126,6 +126,12 @@ final readonly class YgoProDeckSource implements CatalogSource
         return $result;
     }
 
+    /** The reference is the set name: it changes, and several codes share it. */
+    public function hasStableSetRefs(): bool
+    {
+        return false;
+    }
+
     public function imageUrl(SourceCard|string $sourceCardId): string
     {
         $id = $sourceCardId instanceof SourceCard ? $sourceCardId->sourceCardId : $sourceCardId;

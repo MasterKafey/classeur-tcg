@@ -488,4 +488,10 @@ final class TcgdexSourceTest extends TestCase
         self::assertSame(826118, $printings[0]->cardmarketId);
         self::assertSame('HR', $printings[0]->rarity->toString());
     }
+
+    public function test_set_references_are_stable(): void
+    {
+        self::assertTrue($this->source()->hasStableSetRefs(), 'the TCGdex set id never changes, unlike the abbreviation behind the code');
+        self::assertSame([], $this->requests);
+    }
 }

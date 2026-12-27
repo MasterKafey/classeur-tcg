@@ -108,6 +108,12 @@ final readonly class ScryfallSource implements CatalogSource
         return $cards;
     }
 
+    /** The Scryfall set code: one per set. */
+    public function hasStableSetRefs(): bool
+    {
+        return true;
+    }
+
     public function imageUrl(SourceCard|string $sourceCardId): string
     {
         $id = $sourceCardId instanceof SourceCard ? $sourceCardId->sourceCardId : $sourceCardId;
