@@ -341,4 +341,10 @@ final class YgoProDeckSourceTest extends KernelTestCase
             self::assertStringNotContainsString('@', $header, 'never an e-mail address');
         }
     }
+
+    public function test_set_references_are_not_stable(): void
+    {
+        self::assertFalse($this->source(static fn (): MockResponse => throw new \LogicException('No request expected.'))->hasStableSetRefs(), 'the reference is the set name: it changes and several codes share it');
+        self::assertSame([], $this->requests);
+    }
 }

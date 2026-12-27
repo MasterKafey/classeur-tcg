@@ -176,14 +176,14 @@
       "fix": "Fixer",
       "remove": "Retirer",
       "noMapping": "(aucun)",
-      "finish": { "normal": "Normale", "foil": "Foil", "etched": "Gravée" },
+      "finish": { "normal": "Normale", "foil": "Foil", "etched": "Gravée", "holo": "Holo", "reverse": "Reverse", "pokeball": "Reverse Poké Ball", "masterball": "Reverse Master Ball", "cosmos": "Holo Cosmos" },
       "col": { "expansion": "Identifiant", "matched": "Noms en commun", "products": "Produits", "samples": "Exemples", "number": "Numéro", "name": "Nom", "rarity": "Rareté", "finish": "Finition", "product": "Produit lié", "origin": "Origine" }
     }
   },
   "catalog": {
     "title": "Mes extensions",
-    "finish": { "normal": "Normale", "foil": "Foil", "etched": "Gravée" },
-    "finishShort": { "foil": "F", "etched": "G" },
+    "finish": { "normal": "Normale", "foil": "Foil", "etched": "Gravée", "holo": "Holo", "reverse": "Reverse", "pokeball": "Reverse Poké Ball", "masterball": "Reverse Master Ball", "cosmos": "Holo Cosmos" },
+    "finishShort": { "foil": "F", "etched": "G", "holo": "H", "reverse": "R", "pokeball": "PB", "masterball": "MB", "cosmos": "C" },
     "followed": "Extensions suivies",
     "noneFollowed": "Tu ne suis encore aucune extension. Cherche-en une ci-dessous.",
     "add": "Ajouter une extension",
@@ -332,6 +332,9 @@
         "field": "Terrain",
         "counter": "Contre-Piège"
       }
+    },
+    "pokemon": {
+      "quickEntrySyntax": { "one": "{{number}}", "copies": "{{number}}*3", "finish": "{{number}} r", "finishCaption": "reverse (r), holo (h), Poké Ball (pb), Master Ball (mb), Cosmos (c)" }
     },
     "magic": {
       "quickEntrySyntax": { "one": "{{number}}", "copies": "{{number}}*3", "finish": "{{number}} f", "finishCaption": "en foil (f), gravée (e)" },

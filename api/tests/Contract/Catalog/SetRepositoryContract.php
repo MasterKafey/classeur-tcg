@@ -156,6 +156,23 @@ trait SetRepositoryContract
         self::assertNull($repository->findByCode(GameCode::fromString('magic'), 'MAMO'));
     }
 
+    public function test_find_by_source_ref_scoped_to_the_game_and_only_when_unique(): void
+    {
+        $repository = $this->setRepository();
+        $set = $this->saved('RVD', 'sv10');
+        $this->saved('DUP1', 'shared ref');
+        $this->saved('DUP2', 'shared ref');
+        $this->forgetLoadedSets();
+
+        $found = $repository->findBySourceRef(GameCode::fromString('yugioh'), 'sv10');
+        self::assertNotNull($found);
+        self::assertTrue($set->id()->equals($found->id()));
+        self::assertNull($repository->findBySourceRef(GameCode::fromString('yugioh'), 'SV10'), 'the reference is exact');
+        self::assertNull($repository->findBySourceRef(GameCode::fromString('magic'), 'sv10'));
+        self::assertNull($repository->findBySourceRef(GameCode::fromString('yugioh'), 'nope'));
+        self::assertNull($repository->findBySourceRef(GameCode::fromString('yugioh'), 'shared ref'), 'two sets share it: none');
+    }
+
     public function test_search_ranks_exact_code_then_name_prefix_then_contains_then_by_date(): void
     {
         $repository = $this->setRepository();

@@ -123,7 +123,7 @@ final class InMemoryCardRepository implements CardRepository
                 $short,
                 $printing->finish(),
                 $order,
-                $card->cardmarketId(),
+                $printing->cardmarketId() ?? $card->cardmarketId(),
             );
         }
 

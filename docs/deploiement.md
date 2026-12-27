@@ -9,7 +9,7 @@ Trois services : `php` (le site, TLS compris, et les migrations au démarrage), 
 - Un hôte avec Docker et Docker Compose (v2).
 - Un nom de domaine dont l'enregistrement DNS pointe vers l'hôte, et les ports 80 et 443 ouverts : Caddy obtient et renouvelle seul le certificat TLS.
 - Un serveur SMTP pour les e-mails (confirmation d'adresse, mot de passe oublié).
-- Un accès sortant vers YGOPRODeck, Scryfall et Cardmarket (catalogue et cotes).
+- Un accès sortant vers YGOPRODeck, Scryfall, TCGdex (`api.tcgdex.net` et `assets.tcgdex.net`, pour les images) et Cardmarket (catalogue et cotes).
 
 ## Variables
 
@@ -34,6 +34,7 @@ Elles se règlent dans `.env.prod`, copié de `.env.prod.dist` (dont toutes les 
 | `TRUSTED_PROXIES` | IP ou CIDR du proxy placé devant l'application, séparés par des virgules ; vide sans proxy (voir « Derrière un reverse proxy ») | vide |
 | `CATALOG_SOURCE` | Source du catalogue Yu-Gi-Oh! : `ygoprodeck` ou `fixture` | `ygoprodeck` |
 | `MAGIC_CATALOG_SOURCE` | Source du catalogue Magic : `scryfall` ou `fixture` | `scryfall` |
+| `POKEMON_CATALOG_SOURCE` | Source du catalogue Pokémon : `tcgdex` ou `fixture` | `tcgdex` |
 | `PRICE_SOURCE` | Source des cotes : `cardmarket` ou `fixture` | `cardmarket` |
 
 Le mot de passe PostgreSQL est repris tel quel dans les deux adresses : n'y mets que des caractères hexadécimaux (ou d'autres caractères sûrs dans une URL). Le démarrage échoue, avec le nom de la variable, si l'une des variables obligatoires manque. `php` et `worker` refusent aussi de démarrer si `APP_SECRET`, `DATABASE_URL` ou `LOCK_DSN` contient encore une valeur factice de `.env.prod.dist` (`replace-me-…`) ; les autres valeurs factices (`MAILER_DSN`, domaine…) ne sont pas détectées : pense à les remplacer toutes.
@@ -58,6 +59,7 @@ Le catalogue se remplit seul : la liste des extensions est synchronisée chaque 
 ```bash
 docker compose -f compose.prod.yaml --env-file .env.prod exec php bin/console app:catalog:sync-sets yugioh
 docker compose -f compose.prod.yaml --env-file .env.prod exec php bin/console app:catalog:sync-sets magic
+docker compose -f compose.prod.yaml --env-file .env.prod exec php bin/console app:catalog:sync-sets pokemon
 ```
 
 ## Créer le premier administrateur

@@ -84,6 +84,12 @@ final readonly class FixtureYuGiOhSource implements CatalogSource
         return $cards;
     }
 
+    /** It stands for YGOPRODeck, whose references are set names. */
+    public function hasStableSetRefs(): bool
+    {
+        return false;
+    }
+
     public function imageUrl(SourceCard|string $sourceCardId): string
     {
         return 'file://'.$this->directory.'/placeholder.jpg';

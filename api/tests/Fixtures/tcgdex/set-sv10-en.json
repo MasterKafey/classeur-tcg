@@ -1,0 +1,52 @@
+{
+  "cardCount": {
+    "firstEd": 0,
+    "holo": 119,
+    "normal": 152,
+    "official": 182,
+    "reverse": 165,
+    "total": 244
+  },
+  "cards": [
+    {
+      "id": "sv10-001",
+      "image": "https://assets.tcgdex.net/en/sv/sv10/001",
+      "localId": "001",
+      "name": "Ethan's Pinsir"
+    },
+    {
+      "id": "sv10-002",
+      "image": "https://assets.tcgdex.net/en/sv/sv10/002",
+      "localId": "002",
+      "name": "Yanma"
+    },
+    {
+      "id": "sv10-003",
+      "image": "https://assets.tcgdex.net/en/sv/sv10/003",
+      "localId": "003",
+      "name": "Yanmega ex"
+    },
+    {
+      "id": "sv10-231",
+      "image": "https://assets.tcgdex.net/en/sv/sv10/231",
+      "localId": "231",
+      "name": "Team Rocket's Mewtwo ex"
+    }
+  ],
+  "id": "sv10",
+  "legal": {
+    "expanded": true,
+    "standard": false
+  },
+  "logo": "https://assets.tcgdex.net/en/sv/sv10/logo",
+  "name": "Destined Rivals",
+  "releaseDate": "2025-05-30",
+  "serie": {
+    "id": "sv",
+    "name": "Scarlet & Violet"
+  },
+  "symbol": "https://assets.tcgdex.net/univ/sv/sv10/symbol",
+  "abbreviation": {
+    "official": "DRI"
+  }
+}

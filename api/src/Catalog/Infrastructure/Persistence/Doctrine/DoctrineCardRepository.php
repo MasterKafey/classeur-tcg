@@ -39,14 +39,27 @@ final readonly class DoctrineCardRepository implements CardRepository
 
             foreach ($card->printings() as $printing) {
                 $entityManager->getConnection()->executeStatement(
-                    'INSERT INTO catalog_printing (id, card_id, rarity, finish) VALUES (:id, :card, :rarity, :finish) ON CONFLICT DO NOTHING',
+                    'INSERT INTO catalog_printing (id, card_id, rarity, finish, cardmarket_id) VALUES (:id, :card, :rarity, :finish, :cardmarket_id) ON CONFLICT DO NOTHING',
                     [
                         'id' => $printing->id()->toString(),
                         'card' => $card->id()->toString(),
                         'rarity' => $printing->rarity()->toString(),
                         'finish' => $printing->finish()->value,
+                        'cardmarket_id' => $printing->cardmarketId(),
                     ],
                 );
+                // A known id follows the source on the stored printing (found by its key), null never erases one.
+                if (null !== $printing->cardmarketId()) {
+                    $entityManager->getConnection()->executeStatement(
+                        'UPDATE catalog_printing SET cardmarket_id = :cardmarket_id WHERE card_id = :card AND rarity = :rarity AND finish = :finish AND cardmarket_id IS DISTINCT FROM :cardmarket_id',
+                        [
+                            'cardmarket_id' => $printing->cardmarketId(),
+                            'card' => $card->id()->toString(),
+                            'rarity' => $printing->rarity()->toString(),
+                            'finish' => $printing->finish()->value,
+                        ],
+                    );
+                }
             }
         });
     }
@@ -149,7 +162,7 @@ final readonly class DoctrineCardRepository implements CardRepository
         $rows = $this->entityManager()->getConnection()->fetchAllAssociative(
             'SELECT p.id, p.card_id, c.set_id, s.game, s.code AS set_code, s.name AS set_name, c.number, c.names, p.rarity,
                     COALESCE(r.label, p.rarity) AS rarity_label, COALESCE(r.short_label, p.rarity) AS rarity_short_label, p.finish,
-                    COALESCE(r.sort_order, 900) AS sort_order, c.cardmarket_id
+                    COALESCE(r.sort_order, 900) AS sort_order, COALESCE(p.cardmarket_id, c.cardmarket_id) AS cardmarket_id
              FROM catalog_printing p
              JOIN catalog_card c ON c.id = p.card_id
              JOIN catalog_set s ON s.id = c.set_id

@@ -75,4 +75,9 @@ final class FixtureYuGiOhSourceTest extends TestCase
         self::assertSame("\xFF\xD8", substr($bytes, 0, 2), 'a JPEG');
         self::assertLessThan(5000, \strlen($bytes), 'a tiny synthetic image');
     }
+
+    public function test_set_references_are_not_stable(): void
+    {
+        self::assertFalse($this->source()->hasStableSetRefs(), 'it stands for YGOPRODeck, whose references are set names');
+    }
 }

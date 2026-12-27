@@ -1,0 +1,89 @@
+{
+  "category": "Pokémon",
+  "id": "sv10-002",
+  "illustrator": "svlt",
+  "image": "https://assets.tcgdex.net/fr/sv/sv10/002",
+  "localId": "002",
+  "name": "Yanma",
+  "set": {
+    "cardCount": {
+      "official": 182,
+      "total": 244
+    },
+    "id": "sv10",
+    "logo": "https://assets.tcgdex.net/fr/sv/sv10/logo",
+    "name": "Rivalités Destinées",
+    "symbol": "https://assets.tcgdex.net/univ/sv/sv10/symbol"
+  },
+  "variants": {
+    "firstEdition": false,
+    "holo": false,
+    "normal": true,
+    "reverse": true,
+    "wPromo": false
+  },
+  "variants_detailed": [
+    {
+      "type": "Normal",
+      "size": "Standard",
+      "thirdParty": {
+        "cardmarket": 825876,
+        "tcgplayer": 632830
+      },
+      "variantId": "endfynwn4n10gzq"
+    },
+    {
+      "type": "Reverse",
+      "size": "Standard",
+      "thirdParty": {
+        "cardmarket": 825876,
+        "tcgplayer": 632830
+      },
+      "variantId": "cm4kqul3x1bwlz1f"
+    }
+  ],
+  "dexId": [
+    193
+  ],
+  "hp": 70,
+  "types": [
+    "Plante"
+  ],
+  "stage": "Base",
+  "attacks": [
+    {
+      "cost": [
+        "Incolore"
+      ],
+      "name": "Cyclone",
+      "effect": "Envoyez le Pokémon Actif de l'adversaire sur le Banc. (Votre adversaire choisit le nouveau Pokémon Actif.)"
+    },
+    {
+      "cost": [
+        "Plante",
+        "Incolore"
+      ],
+      "name": "Aile Tranchante",
+      "damage": 30
+    }
+  ],
+  "weaknesses": [
+    {
+      "type": "Électrique",
+      "value": "×2"
+    }
+  ],
+  "resistances": [
+    {
+      "type": "Combat",
+      "value": "-30"
+    }
+  ],
+  "retreat": 1,
+  "regulationMark": "I",
+  "legal": {
+    "standard": true,
+    "expanded": true
+  },
+  "updated": "2026-06-14T19:10:29+01:00"
+}

@@ -87,4 +87,9 @@ final class FixtureMagicSourceTest extends TestCase
         self::assertStringEndsWith('/placeholder.jpg', $url);
         self::assertSame("\xFF\xD8", substr((string) file_get_contents($url), 0, 2), 'a JPEG');
     }
+
+    public function test_set_references_are_stable(): void
+    {
+        self::assertTrue($this->source()->hasStableSetRefs(), 'it stands for Scryfall');
+    }
 }

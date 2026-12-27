@@ -234,6 +234,146 @@ final class SyncSetListHandlerTest extends TestCase
         self::assertSame('Other game set', $this->sets->findByCode(GameCode::fromString('magic'), 'MAMO')?->name());
     }
 
+    public function test_a_set_whose_code_changed_at_the_source_is_found_by_its_reference_and_keeps_its_code(): void
+    {
+        $this->source->stableSetRefs = true;
+        $game = GameCode::fromString('yugioh');
+        $stored = Set::list(SetId::generate(), $game, 'RVD', 'Rivalités Destinées', null, 244, 'sv10', new \DateTimeImmutable('2026-01-01 00:00:00+00:00'));
+        $this->sets->seed($stored);
+        $this->source->sets = [new SourceSet('DRI', 'Rivalités Destinées', null, 245, 'sv10')];
+
+        $result = ($this->handler)(new SyncSetList('yugioh'));
+
+        self::assertEquals(new SyncSetListResult(created: 0, updated: 1, unchanged: 0), $result);
+        $kept = $this->sets->get($stored->id());
+        self::assertSame('RVD', $kept->code(), 'the stored code is kept');
+        self::assertSame(245, $kept->declaredCardCount());
+        self::assertNull($this->sets->findByCode($game, 'DRI'), 'no duplicate');
+        self::assertCount(1, $this->sets->search($game, '', 25));
+
+        $again = ($this->handler)(new SyncSetList('yugioh'));
+        self::assertEquals(new SyncSetListResult(created: 0, updated: 0, unchanged: 1), $again);
+    }
+
+    public function test_two_sets_swapping_their_codes_at_the_source_keep_their_own_rows(): void
+    {
+        $this->source->stableSetRefs = true;
+        $game = GameCode::fromString('yugioh');
+        $a = Set::list(SetId::generate(), $game, 'AAA', 'Set A', null, 1, 'ref-a', new \DateTimeImmutable('2026-01-01 00:00:00+00:00'));
+        $b = Set::list(SetId::generate(), $game, 'BBB', 'Set B', null, 2, 'ref-b', new \DateTimeImmutable('2026-01-01 00:00:00+00:00'));
+        $this->sets->seed($a);
+        $this->sets->seed($b);
+        $this->source->sets = [new SourceSet('BBB', 'Set A', null, 1, 'ref-a'), new SourceSet('AAA', 'Set B', null, 2, 'ref-b')];
+
+        $result = ($this->handler)(new SyncSetList('yugioh'));
+
+        self::assertEquals(new SyncSetListResult(created: 0, updated: 0, unchanged: 2), $result);
+        self::assertSame(['AAA', 'ref-a'], [$this->sets->get($a->id())->code(), $this->sets->get($a->id())->sourceRef()]);
+        self::assertSame(['BBB', 'ref-b'], [$this->sets->get($b->id())->code(), $this->sets->get($b->id())->sourceRef()]);
+    }
+
+    public function test_a_new_set_taking_the_code_of_a_still_listed_set_is_skipped_without_touching_it(): void
+    {
+        $this->source->stableSetRefs = true;
+        $game = GameCode::fromString('yugioh');
+        // dp7 was stored as TEM; the source now gives TEM to swsh3 and another code to dp7.
+        $stored = Set::list(SetId::generate(), $game, 'TEM', 'Tempête', null, 100, 'dp7', new \DateTimeImmutable('2026-01-01 00:00:00+00:00'));
+        $this->sets->seed($stored);
+        $this->source->sets = [
+            new SourceSet('TEM', 'Ténèbres Embrasées', null, 189, 'swsh3'),
+            new SourceSet('DP7', 'Tempête', null, 100, 'dp7'),
+        ];
+
+        $result = ($this->handler)(new SyncSetList('yugioh'));
+
+        self::assertEquals(new SyncSetListResult(created: 0, updated: 0, unchanged: 1, skipped: 1), $result);
+        $kept = $this->sets->get($stored->id());
+        self::assertSame(['TEM', 'dp7', 'Tempête', 100], [$kept->code(), $kept->sourceRef(), $kept->name(), $kept->declaredCardCount()]);
+        self::assertNull($this->sets->findByCode($game, 'DP7'));
+        self::assertNull($this->sets->findBySourceRef($game, 'swsh3'));
+        self::assertCount(1, $this->sets->search($game, '', 25));
+        self::assertSame([], $this->sets->saved, 'the stored set is never written');
+        $warnings = $this->logger->warnings();
+        self::assertCount(1, $warnings);
+        self::assertSame(['game' => 'yugioh', 'code' => 'TEM', 'sourceRef' => 'swsh3', 'heldBy' => 'dp7'], $warnings[0]['context']);
+    }
+
+    public function test_a_reference_listed_under_several_codes_falls_back_to_the_codes(): void
+    {
+        $game = GameCode::fromString('yugioh');
+        $one = Set::list(SetId::generate(), $game, 'DL09', 'Duelist League', null, 1, 'Duelist League', new \DateTimeImmutable('2026-01-01 00:00:00+00:00'));
+        $this->sets->seed($one);
+        $this->source->sets = [
+            new SourceSet('DL09', 'Duelist League', null, 1, 'Duelist League'),
+            new SourceSet('DL11', 'Duelist League', null, 3, 'Duelist League'),
+        ];
+
+        $result = ($this->handler)(new SyncSetList('yugioh'));
+
+        self::assertEquals(new SyncSetListResult(created: 1, updated: 0, unchanged: 1), $result);
+        self::assertSame('DL09', $this->sets->get($one->id())->code());
+        self::assertSame(3, $this->sets->findByCode($game, 'DL11')?->declaredCardCount());
+    }
+
+    public function test_a_new_set_taking_the_code_of_an_unlisted_set_is_skipped_without_touching_it(): void
+    {
+        $this->source->stableSetRefs = true;
+        $game = GameCode::fromString('yugioh');
+        // dp7 is stored as TEM and missing from this listing (its detail failed); swsh3 now gets TEM.
+        $stored = Set::list(SetId::generate(), $game, 'TEM', 'Tempête', null, 100, 'dp7', new \DateTimeImmutable('2026-01-01 00:00:00+00:00'));
+        $this->sets->seed($stored);
+        $this->source->sets = [new SourceSet('TEM', 'Ténèbres Embrasées', null, 189, 'swsh3')];
+
+        $result = ($this->handler)(new SyncSetList('yugioh'));
+
+        self::assertEquals(new SyncSetListResult(created: 0, updated: 0, unchanged: 0, skipped: 1), $result);
+        $kept = $this->sets->get($stored->id());
+        self::assertSame(['TEM', 'dp7', 'Tempête', 100], [$kept->code(), $kept->sourceRef(), $kept->name(), $kept->declaredCardCount()]);
+        self::assertNull($this->sets->findBySourceRef($game, 'swsh3'));
+        self::assertSame([], $this->sets->saved, 'the stored set is never written');
+        $warnings = $this->logger->warnings();
+        self::assertCount(1, $warnings);
+        self::assertSame('Catalog set code held by another set, set skipped', $warnings[0]['message']);
+        self::assertSame(['game' => 'yugioh', 'code' => 'TEM', 'sourceRef' => 'swsh3', 'heldBy' => 'dp7'], $warnings[0]['context']);
+    }
+
+    public function test_without_stable_references_a_renamed_set_takes_its_new_reference_and_a_new_code_sharing_the_old_name_is_created(): void
+    {
+        $game = GameCode::fromString('yugioh');
+        $stored = Set::list(SetId::generate(), $game, 'AAA', 'Promo Pack', null, 5, 'Promo Pack', new \DateTimeImmutable('2026-01-01 00:00:00+00:00'));
+        $this->sets->seed($stored);
+        $this->source->sets = [
+            new SourceSet('AAA', 'Promo Pack 1', null, 5, 'Promo Pack 1'),
+            new SourceSet('BBB', 'Promo Pack', null, 7, 'Promo Pack'),
+        ];
+
+        $result = ($this->handler)(new SyncSetList('yugioh'));
+
+        self::assertEquals(new SyncSetListResult(created: 1, updated: 1, unchanged: 0), $result);
+        $kept = $this->sets->get($stored->id());
+        self::assertSame(['AAA', 'Promo Pack 1', 'Promo Pack 1', 5], [$kept->code(), $kept->name(), $kept->sourceRef(), $kept->declaredCardCount()]);
+        $created = $this->sets->findByCode($game, 'BBB');
+        self::assertNotNull($created);
+        self::assertSame(['Promo Pack', 7], [$created->sourceRef(), $created->declaredCardCount()]);
+        self::assertSame([], $this->logger->warnings());
+    }
+
+    public function test_without_stable_references_a_new_code_reusing_a_stored_reference_is_a_new_set(): void
+    {
+        $game = GameCode::fromString('yugioh');
+        $stored = Set::list(SetId::generate(), $game, 'AAA', 'X', null, 5, 'X', new \DateTimeImmutable('2026-01-01 00:00:00+00:00'));
+        $this->sets->seed($stored);
+        $this->source->sets = [new SourceSet('BBB', 'X', null, 9, 'X')];
+
+        $result = ($this->handler)(new SyncSetList('yugioh'));
+
+        self::assertEquals(new SyncSetListResult(created: 1, updated: 0, unchanged: 0), $result);
+        $kept = $this->sets->get($stored->id());
+        self::assertSame(['AAA', 'X', 5], [$kept->code(), $kept->sourceRef(), $kept->declaredCardCount()]);
+        self::assertSame(9, $this->sets->findByCode($game, 'BBB')?->declaredCardCount());
+        self::assertSame(['BBB'], array_map(static fn (Set $set): string => $set->code(), $this->sets->saved), 'only the new set is written');
+    }
+
     public function test_unknown_game_is_refused(): void
     {
         $this->expectException(GameNotFound::class);

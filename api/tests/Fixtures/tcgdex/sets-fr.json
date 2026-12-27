@@ -1,0 +1,60 @@
+[
+  {
+    "id": "dp7",
+    "name": "Tempête",
+    "logo": "https://assets.tcgdex.net/fr/dp/dp7/logo",
+    "symbol": "https://assets.tcgdex.net/univ/dp/dp7/symbol",
+    "cardCount": {
+      "total": 106,
+      "official": 100
+    }
+  },
+  {
+    "id": "swsh1",
+    "name": "Épée et Bouclier",
+    "logo": "https://assets.tcgdex.net/fr/swsh/swsh1/logo",
+    "symbol": "https://assets.tcgdex.net/univ/swsh/swsh1/symbol",
+    "cardCount": {
+      "total": 216,
+      "official": 202
+    }
+  },
+  {
+    "id": "swsh3",
+    "name": "Ténèbres Embrasées",
+    "logo": "https://assets.tcgdex.net/fr/swsh/swsh3/logo",
+    "symbol": "https://assets.tcgdex.net/univ/swsh/swsh3/symbol",
+    "cardCount": {
+      "total": 201,
+      "official": 189
+    }
+  },
+  {
+    "id": "A1",
+    "name": "Puissance Génétique",
+    "symbol": "https://assets.tcgdex.net/univ/tcgp/A1/symbol",
+    "cardCount": {
+      "total": 286,
+      "official": 226
+    }
+  },
+  {
+    "id": "sv08.5",
+    "name": "Évolutions Prismatiques",
+    "logo": "https://assets.tcgdex.net/fr/sv/sv08.5/logo",
+    "cardCount": {
+      "total": 180,
+      "official": 131
+    }
+  },
+  {
+    "id": "sv10",
+    "name": "Rivalités Destinées",
+    "logo": "https://assets.tcgdex.net/fr/sv/sv10/logo",
+    "symbol": "https://assets.tcgdex.net/univ/sv/sv10/symbol",
+    "cardCount": {
+      "total": 244,
+      "official": 182
+    }
+  }
+]

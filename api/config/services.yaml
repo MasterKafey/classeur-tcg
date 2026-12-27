@@ -105,7 +105,7 @@ services:
             $cache: '@cache.quick_entry'
 
     # Yu-Gi-Oh!: the source is chosen by CATALOG_SOURCE (ygoprodeck | fixture), see YuGiOhSourceSelector.
-    # The tag priority fixes the order of GET /api/catalog/games (first = default tab): Yu-Gi-Oh!, then Magic.
+    # The tag priority fixes the order of GET /api/catalog/games (first = default tab): Yu-Gi-Oh!, then Magic, then Pokémon.
     App\Catalog\Infrastructure\Game\YuGiOh\YuGiOhModule:
         arguments:
             $source: '@app.catalog.yugioh_source'
@@ -151,6 +151,23 @@ services:
     App\Catalog\Infrastructure\Game\Magic\FixtureMagicSource:
         arguments:
             $directory: '%kernel.project_dir%/fixtures/catalog/magic'
+
+    # Pokémon: the source is chosen by POKEMON_CATALOG_SOURCE (tcgdex | fixture), see PokemonSourceSelector.
+    App\Catalog\Infrastructure\Game\Pokemon\PokemonModule:
+        arguments:
+            $source: '@app.catalog.pokemon_source'
+        tags:
+            - { name: app.game_module, priority: 5 }
+    app.catalog.pokemon_source:
+        class: App\Catalog\Domain\Port\CatalogSource
+        factory: ['@App\Catalog\Infrastructure\Game\Pokemon\PokemonSourceSelector', 'select']
+        arguments: ['%env(POKEMON_CATALOG_SOURCE)%']
+    App\Catalog\Infrastructure\Game\Pokemon\TcgdexSource:
+        arguments:
+            $client: '@tcgdex.client'
+    App\Catalog\Infrastructure\Game\Pokemon\FixturePokemonSource:
+        arguments:
+            $directory: '%kernel.project_dir%/fixtures/catalog/pokemon'
 
     # Collection ports -> adapters
     App\Collection\Domain\Port\FollowedSetRepository: '@App\Collection\Infrastructure\Persistence\Doctrine\DoctrineFollowedSetRepository'

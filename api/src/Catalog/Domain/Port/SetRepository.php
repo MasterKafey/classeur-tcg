@@ -29,6 +29,12 @@ interface SetRepository
     public function findByCode(GameCode $game, string $code): ?Set;
 
     /**
+     * The set of the game whose source reference is exactly $sourceRef; null when there is none, or when several
+     * sets share it (a reference is not unique for every source).
+     */
+    public function findBySourceRef(GameCode $game, string $sourceRef): ?Set;
+
+    /**
      * @return list<Set> at most $limit sets, best matches first
      */
     public function search(GameCode $game, string $q, int $limit): array;

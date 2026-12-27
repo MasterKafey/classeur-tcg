@@ -1,0 +1,36 @@
+{
+  "cardCount": {
+    "firstEd": 0,
+    "holo": 68,
+    "normal": 148,
+    "official": 202,
+    "reverse": 164,
+    "total": 216
+  },
+  "cards": [
+    {
+      "id": "swsh1-2",
+      "image": "https://assets.tcgdex.net/fr/swsh/swsh1/2",
+      "localId": "2",
+      "name": "RosÃ©lia"
+    }
+  ],
+  "id": "swsh1",
+  "legal": {
+    "expanded": true,
+    "standard": false
+  },
+  "logo": "https://assets.tcgdex.net/fr/swsh/swsh1/logo",
+  "name": "Épée et Bouclier",
+  "releaseDate": "2020-02-07",
+  "serie": {
+    "id": "swsh",
+    "name": "Épée et Bouclier"
+  },
+  "symbol": "https://assets.tcgdex.net/univ/swsh/swsh1/symbol",
+  "tcgOnline": "SSH",
+  "abbreviation": {
+    "official": "SSH",
+    "localized": "E&B"
+  }
+}

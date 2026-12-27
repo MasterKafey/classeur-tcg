@@ -11,7 +11,7 @@ import { dirname, resolve } from 'node:path';
  * local, le parcours du catalogue est ignoré (E2E_CATALOG_FIXTURE) ; en CI, l'exécution échoue. De même, le parcours
  * des cotes n'est activé (E2E_PRICE_FIXTURE) que si la pile tourne avec PRICE_SOURCE=fixture : sinon il est ignoré
  * en local et l'exécution échoue en CI. Le parcours Magic suit la même logique avec MAGIC_CATALOG_SOURCE=fixture
- * (E2E_MAGIC_FIXTURE).
+ * (E2E_MAGIC_FIXTURE), et le parcours Pokémon avec POKEMON_CATALOG_SOURCE=fixture (E2E_POKEMON_FIXTURE).
  */
 export default function globalSetup(): void {
   const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
@@ -46,6 +46,18 @@ export default function globalSetup(): void {
     throw new Error(`MAGIC_CATALOG_SOURCE=${magicSource || '(vide)'} : la CI e2e exige une pile démarrée avec MAGIC_CATALOG_SOURCE=fixture.`);
   } else {
     process.stdout.write(`MAGIC_CATALOG_SOURCE=${magicSource} : parcours Magic ignoré (relancer la pile avec MAGIC_CATALOG_SOURCE=fixture).
+`);
+  }
+
+  const pokemonSource = phpEnv('POKEMON_CATALOG_SOURCE');
+  if (pokemonSource === 'fixture') {
+    binConsole('app:catalog:sync-sets', 'pokemon');
+    process.env.E2E_POKEMON_FIXTURE = '1';
+  } else if (process.env.CI) {
+    // En CI, le parcours Pokémon doit tourner : ne jamais l'ignorer en silence.
+    throw new Error(`POKEMON_CATALOG_SOURCE=${pokemonSource || '(vide)'} : la CI e2e exige une pile démarrée avec POKEMON_CATALOG_SOURCE=fixture.`);
+  } else {
+    process.stdout.write(`POKEMON_CATALOG_SOURCE=${pokemonSource} : parcours Pokémon ignoré (relancer la pile avec POKEMON_CATALOG_SOURCE=fixture).
 `);
   }
 

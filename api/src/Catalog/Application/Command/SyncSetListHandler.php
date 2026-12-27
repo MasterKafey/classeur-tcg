@@ -19,6 +19,12 @@ use App\Shared\Domain\Clock;
  * Never deletes a set, never touches the content status. An entry whose code cannot be stored is logged and
  * skipped: one odd entry of the source must not stop the whole list. Two runs at once do not clash: the insertion
  * is idempotent (SetRepository::add()), the loser reads the set again and updates it.
+ *
+ * A known set is found by its code, and the listing may change its source reference (Yu-Gi-Oh!: the reference is
+ * the set name). When the source has stable set references (CatalogSource::hasStableSetRefs()), a known set is
+ * first found by its reference and keeps its stored code (the source may derive the code from mutable data); a set
+ * found by code only, whose reference differs, belongs to another set: the entry is logged and skipped, so that one
+ * set's reference never lands on another one's row.
  */
 final readonly class SyncSetListHandler implements CommandHandler
 {
@@ -38,15 +44,20 @@ final readonly class SyncSetListHandler implements CommandHandler
         $game = Identifiers::gameCode($command->game);
         $module = $this->games->get($game);
 
+        $source = $module->source();
+        $stableRefs = $source->hasStableSetRefs();
+
         $created = $updated = $unchanged = $skipped = 0;
-        foreach (self::oneEntryPerCode($module->source()->listSets()) as $code => $entry) {
+        foreach (self::oneEntryPerCode($source->listSets()) as $code => $entry) {
             $code = (string) $code; // a numeric code became an integer key
             if (1 !== preg_match(self::STORABLE_CODE, $code)) {
                 $this->logger->warning('Catalog set code unfit for storage, set skipped', ['game' => $game->toString(), 'code' => $code]);
                 ++$skipped;
                 continue;
             }
-            $set = $this->sets->findByCode($game, $code);
+
+            $set = $stableRefs ? $this->sets->findBySourceRef($game, $entry->sourceRef) : null;
+            $set ??= $this->sets->findByCode($game, $code);
             if (null === $set) {
                 if ($this->sets->add(Set::list(SetId::generate(), $game, $code, $entry->name, $entry->releaseDate, $entry->declaredCardCount, $entry->sourceRef, $this->clock->now()))) {
                     ++$created;
@@ -54,6 +65,16 @@ final readonly class SyncSetListHandler implements CommandHandler
                 }
                 // A concurrent synchronisation inserted it between the read and the insert: read it again.
                 $set = $this->sets->findByCode($game, $code) ?? throw new \LogicException('A set refused as a duplicate must exist.');
+            }
+            if ($stableRefs && $set->sourceRef() !== $entry->sourceRef) {
+                $this->logger->warning('Catalog set code held by another set, set skipped', [
+                    'game' => $game->toString(),
+                    'code' => $code,
+                    'sourceRef' => $entry->sourceRef,
+                    'heldBy' => $set->sourceRef(),
+                ]);
+                ++$skipped;
+                continue;
             }
 
             if (self::sameListing($set, $entry)) {

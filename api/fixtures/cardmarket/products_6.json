@@ -1,0 +1,15 @@
+{
+    "version": 1,
+    "createdAt": "2026-12-26T10:00:00+0100",
+    "products": [
+        {"idProduct": 2990001, "name": "Ember Pup", "idCategory": 51, "categoryName": "Pokemon Single", "idExpansion": 9961, "idMetacard": 2990001, "dateAdded": "2026-01-16 10:00:00"},
+        {"idProduct": 2990002, "name": "Tide Otter", "idCategory": 51, "categoryName": "Pokemon Single", "idExpansion": 9961, "idMetacard": 2990002, "dateAdded": "2026-01-16 10:00:00"},
+        {"idProduct": 2990102, "name": "Tide Otter (Poké Ball)", "idCategory": 51, "categoryName": "Pokemon Single", "idExpansion": 9961, "idMetacard": 2990102, "dateAdded": "2026-01-16 10:00:00"},
+        {"idProduct": 2990202, "name": "Tide Otter (Master Ball)", "idCategory": 51, "categoryName": "Pokemon Single", "idExpansion": 9961, "idMetacard": 2990202, "dateAdded": "2026-01-16 10:00:00"},
+        {"idProduct": 2990003, "name": "Grove Stag", "idCategory": 51, "categoryName": "Pokemon Single", "idExpansion": 9961, "idMetacard": 2990003, "dateAdded": "2026-01-16 10:00:00"},
+        {"idProduct": 2990004, "name": "Spark Fox", "idCategory": 51, "categoryName": "Pokemon Single", "idExpansion": 9961, "idMetacard": 2990004, "dateAdded": "2026-01-16 10:00:00"},
+        {"idProduct": 2990104, "name": "Spark Fox (Cosmos Holo)", "idCategory": 51, "categoryName": "Pokemon Single", "idExpansion": 9961, "idMetacard": 2990104, "dateAdded": "2026-01-16 10:00:00"},
+        {"idProduct": 2990005, "name": "Moon Owl", "idCategory": 51, "categoryName": "Pokemon Single", "idExpansion": 9961, "idMetacard": 2990005, "dateAdded": "2026-01-16 10:00:00"},
+        {"idProduct": 2990006, "name": "Dusk Dragon", "idCategory": 51, "categoryName": "Pokemon Single", "idExpansion": 9961, "idMetacard": 2990006, "dateAdded": "2026-01-16 10:00:00"}
+    ]
+}

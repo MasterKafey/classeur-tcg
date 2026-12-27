@@ -14,7 +14,7 @@ final readonly class QuickEntrySet
     /**
      * @param array<string, list<RarityCode>>            $raritiesByNumber versions of each number, sorted by rarity order
      * @param list<Rarity>                               $rarities         rarities of the game, in any order
-     * @param array<string, array<string, list<Finish>>> $finishesByNumber finishes of each version, by number then rarity code: normal, foil, etched
+     * @param array<string, array<string, list<Finish>>> $finishesByNumber finishes of each version, by number then rarity code (Finish values)
      */
     public function __construct(
         private array $raritiesByNumber,

@@ -37,7 +37,7 @@ use App\Shared\Domain\Clock;
  * names are updated, nothing is ever removed. A source failure marks the set failed with a code and is not
  * rethrown (no Messenger retry: RefreshTrackedSets tries again).
  *
- * @phpstan-type PlannedCard array{source: SourceCard, names: LocalizedNames, printings: list<array{RarityCode, Finish}>}
+ * @phpstan-type PlannedCard array{source: SourceCard, names: LocalizedNames, printings: list<array{RarityCode, Finish, ?int}>}
  */
 final readonly class SyncSetContentHandler implements CommandHandler
 {
@@ -144,6 +144,8 @@ final readonly class SyncSetContentHandler implements CommandHandler
         $raritiesByNumber = [];
         /** @var array<string, array<string, list<Finish>>> $finishes number => rarity => finishes, in source order */
         $finishes = [];
+        /** @var array<string, array<string, array<string, int>>> $cardmarketIds number => rarity => finish => first id given by the source */
+        $cardmarketIds = [];
         /** @var array<string, string|null> $labels rarity => first label given by the source */
         $labels = [];
 
@@ -170,6 +172,9 @@ final readonly class SyncSetContentHandler implements CommandHandler
                 if (!\in_array($printing->finish, $finishes[$number][$code], true)) {
                     $finishes[$number][$code][] = $printing->finish;
                 }
+                if (null !== $printing->cardmarketId) {
+                    $cardmarketIds[$number][$code][$printing->finish->value] ??= $printing->cardmarketId;
+                }
                 $labels[$code] ??= $printing->sourceLabel;
             }
         }
@@ -189,7 +194,7 @@ final readonly class SyncSetContentHandler implements CommandHandler
             foreach ($codes as $code) {
                 // A rarity added by the set rules has no finish in the source: normal.
                 foreach ($finishes[$number][$code->toString()] ?? [Finish::Normal] as $finish) {
-                    $printings[] = [$code, $finish];
+                    $printings[] = [$code, $finish, $cardmarketIds[$number][$code->toString()][$finish->value] ?? null];
                 }
                 if (!\in_array($code->toString(), $known, true)) {
                     $unknown[$code->toString()] = Rarity::unknown($set->game(), $code, $labels[$code->toString()] ?? null);
@@ -227,10 +232,11 @@ final readonly class SyncSetContentHandler implements CommandHandler
                 $card->rename($entry['names']);
                 $card->changeAttributes($source->attributes);
                 $card->refreshCardmarketId($source->cardmarketId);
+                $card->refreshSourceCardId($source->sourceCardId);
             }
 
-            foreach ($entry['printings'] as [$rarity, $finish]) {
-                $card->addPrinting($rarity, $finish);
+            foreach ($entry['printings'] as [$rarity, $finish, $cardmarketId]) {
+                $card->addPrinting($rarity, $finish, $cardmarketId);
             }
             $this->cards->save($card);
         }

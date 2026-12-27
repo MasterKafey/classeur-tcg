@@ -42,6 +42,16 @@ framework:
                 headers:
                     User-Agent: 'Classeur/1.0 (+https://github.com/MasterKafey/classeur-tcg)'
                     Accept: 'application/json'
+            # A sync reads hundreds of resources: a transient error (5xx, 429, transport) is retried twice, 1 s then
+            # 2 s later. The retries go through the throttled transport, so the pace per host still holds.
+            tcgdex.client:
+                base_uri: 'https://api.tcgdex.net/v2/'
+                headers:
+                    User-Agent: 'Classeur/1.0 (+https://github.com/MasterKafey/classeur-tcg)'
+                    Accept: 'application/json'
+                retry_failed:
+                    max_retries: 2
+                    delay: 1000
             # Images per printing of Yu-Gi-Oh! (MediaWiki API); a redirection is never followed.
             yugipedia.client:
                 base_uri: 'https://yugipedia.com/'

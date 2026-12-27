@@ -1,0 +1,86 @@
+{
+  "category": "Pokémon",
+  "id": "sv10-001",
+  "illustrator": "GIDORA",
+  "image": "https://assets.tcgdex.net/fr/sv/sv10/001",
+  "localId": "001",
+  "name": "Scarabrute de Luth",
+  "rarity": "Peu Commune",
+  "set": {
+    "cardCount": {
+      "official": 182,
+      "total": 244
+    },
+    "id": "sv10",
+    "logo": "https://assets.tcgdex.net/fr/sv/sv10/logo",
+    "name": "Rivalités Destinées",
+    "symbol": "https://assets.tcgdex.net/univ/sv/sv10/symbol"
+  },
+  "variants": {
+    "firstEdition": false,
+    "holo": false,
+    "normal": true,
+    "reverse": true,
+    "wPromo": false
+  },
+  "variants_detailed": [
+    {
+      "type": "Normal",
+      "size": "Standard",
+      "thirdParty": {
+        "cardmarket": 825875,
+        "tcgplayer": 632829
+      },
+      "variantId": "endfynwn4n10gzq"
+    },
+    {
+      "type": "Reverse",
+      "size": "Standard",
+      "thirdParty": {
+        "cardmarket": 825875,
+        "tcgplayer": 632829
+      },
+      "variantId": "cm4kqul3x1bwlz1f"
+    }
+  ],
+  "dexId": [
+    127
+  ],
+  "hp": 120,
+  "types": [
+    "Plante"
+  ],
+  "stage": "Base",
+  "attacks": [
+    {
+      "cost": [
+        "Plante"
+      ],
+      "name": "Force Poigne",
+      "damage": 20
+    },
+    {
+      "cost": [
+        "Incolore",
+        "Incolore",
+        "Incolore"
+      ],
+      "name": "Corne de Ralliement",
+      "effect": "Si au moins l'un de vos Pokémon de Luth a été mis K.O. par les dégâts d'une attaque pendant le dernier tour de votre adversaire, cette attaque inflige 100 dégâts supplémentaires.",
+      "damage": "70+"
+    }
+  ],
+  "weaknesses": [
+    {
+      "type": "Feu",
+      "value": "×2"
+    }
+  ],
+  "retreat": 2,
+  "regulationMark": "I",
+  "legal": {
+    "standard": true,
+    "expanded": true
+  },
+  "updated": "2026-06-14T19:10:29+01:00"
+}
