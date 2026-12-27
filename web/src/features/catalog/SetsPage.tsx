@@ -136,7 +136,7 @@ export function SetsPage() {
                   busy={busy}
                   working={workingId === set.id}
                   unfollowBlocked={progress.isPending}
-                  onUnfollow={(target) => onToggle(target, false)}
+                  onUnfollow={() => onToggle(set, false)}
                 />
               ))}
             </ul>

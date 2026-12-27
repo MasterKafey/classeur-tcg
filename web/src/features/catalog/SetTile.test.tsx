@@ -108,6 +108,21 @@ describe('SetTile', () => {
   });
 });
 
+describe('SetTile en lecture seule', () => {
+  it('mène à l’adresse donnée et n’a pas de bouton « Ne plus suivre » sans onUnfollow', () => {
+    render(
+      <MemoryRouter>
+        <ul>
+          <SetTile set={SET} gameName={undefined} progress={{ ownedCards: 2, cardCount: 12 }} to="/u/jean/abc" />
+        </ul>
+      </MemoryRouter>,
+    );
+    expect(screen.getByRole('link', { name: /DEMO1/ })).toHaveAttribute('href', '/u/jean/abc');
+    expect(screen.queryByRole('button', { name: 'Ne plus suivre' })).toBeNull();
+    expect(screen.getByText('2 / 12')).toBeInTheDocument();
+  });
+});
+
 describe('SetTilesSkeleton', () => {
   it('renders three decorative tile silhouettes', () => {
     const { container } = render(<SetTilesSkeleton />);

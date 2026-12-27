@@ -140,7 +140,7 @@ describe('Compte', () => {
     const name = await screen.findByLabelText('Nom affiché');
     await user.clear(name);
     await user.type(name, 'Jeanne');
-    await user.click(screen.getByRole('button', { name: 'Enregistrer' }));
+    await user.click(within(name.closest('form') as HTMLElement).getByRole('button', { name: 'Enregistrer' }));
     await screen.findByText('Profil enregistré.');
     expect(screen.getByLabelText('Nom affiché')).toHaveValue('Jeanne');
 
@@ -167,5 +167,77 @@ describe('Compte', () => {
     fail();
     expect(await within(section).findByRole('alert')).toHaveTextContent('Erreur du serveur. Réessaie plus tard.');
     expect(within(section).queryByText('Chargement…')).not.toBeInTheDocument();
+  });
+});
+
+describe('Compte — Profil public', () => {
+  const section = async () => (await screen.findByRole('heading', { name: 'Profil public' })).closest('section') as HTMLElement;
+
+  it('montre le pseudo, l’aperçu de l’adresse, l’interrupteur et le lien vers le profil', async () => {
+    mockApi({ 'GET /api/me': reply.json(ME) });
+    renderRoute('/compte');
+    const profile = await section();
+
+    expect(within(profile).getByLabelText('Pseudo')).toHaveValue('jean');
+    expect(within(profile).getByText(`${location.origin}/u/jean`)).toBeInTheDocument();
+    expect(within(profile).getByRole('switch', { name: 'Rendre mon profil public' })).not.toBeChecked();
+    expect(within(profile).getByRole('link', { name: 'Voir mon profil' })).toHaveAttribute('href', '/u/jean');
+  });
+
+  it('l’aperçu suit le pseudo saisi ; enregistrer envoie le pseudo et le réglage', async () => {
+    const api = mockApi({
+      'GET /api/me': reply.json(ME),
+      'PATCH /api/me': (body) => reply.json({ ...ME, ...(body as object) }),
+    });
+    renderRoute('/compte');
+    const user = userEvent.setup();
+    const profile = await section();
+
+    const handle = within(profile).getByLabelText('Pseudo');
+    await user.clear(handle);
+    await user.type(handle, 'mon-pseudo');
+    expect(within(profile).getByText(`${location.origin}/u/mon-pseudo`)).toBeInTheDocument();
+    await user.click(within(profile).getByRole('switch', { name: 'Rendre mon profil public' }));
+    await user.click(within(profile).getByRole('button', { name: 'Enregistrer' }));
+
+    await waitFor(() => expect(api.called('PATCH /api/me')).toHaveLength(1));
+    expect(api.called('PATCH /api/me')[0].body).toEqual({ handle: 'mon-pseudo', profilePublic: true });
+    expect(await within(profile).findByRole('status')).toHaveTextContent('Profil public enregistré.');
+    expect(within(profile).getByRole('link', { name: 'Voir mon profil' })).toHaveAttribute('href', '/u/mon-pseudo');
+  });
+
+  it('un pseudo déjà pris (409) s’affiche sous le champ', async () => {
+    mockApi({ 'GET /api/me': reply.json(ME), 'PATCH /api/me': reply.problem(409, 'handle_taken') });
+    renderRoute('/compte');
+    const user = userEvent.setup();
+    const profile = await section();
+
+    await user.click(within(profile).getByRole('button', { name: 'Enregistrer' }));
+    expect(await within(profile).findByText('Ce pseudo est déjà pris.')).toBeInTheDocument();
+    expect(within(profile).getByRole('textbox', { name: /^Pseudo/ })).toHaveAttribute('aria-invalid', 'true');
+  });
+
+  it('un pseudo invalide (422) s’affiche sous le champ', async () => {
+    mockApi({
+      'GET /api/me': reply.json(ME),
+      'PATCH /api/me': reply.problem(422, 'validation_failed', [{ field: 'handle', code: 'invalid_handle' }]),
+    });
+    renderRoute('/compte');
+    const user = userEvent.setup();
+    const profile = await section();
+
+    await user.click(within(profile).getByRole('button', { name: 'Enregistrer' }));
+    expect(await within(profile).findByText(/Le pseudo doit faire de 3 à 30 caractères/)).toBeInTheDocument();
+  });
+
+  it('« Copier l’adresse » copie l’adresse complète du profil', async () => {
+    mockApi({ 'GET /api/me': reply.json(ME) });
+    renderRoute('/compte');
+    const user = userEvent.setup();
+    const profile = await section();
+
+    await user.click(within(profile).getByRole('button', { name: "Copier l'adresse" }));
+    expect(await navigator.clipboard.readText()).toBe(`${location.origin}/u/jean`);
+    expect(await within(profile).findByText('Adresse copiée.')).toBeInTheDocument();
   });
 });

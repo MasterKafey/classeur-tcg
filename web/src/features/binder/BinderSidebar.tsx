@@ -38,10 +38,12 @@ interface BinderSidebarProps {
   prefs: BinderPrefs;
   /** Holdings state: without them, neither ring nor counters (they would be zero by mistake). */
   holdings: 'ready' | 'loading' | 'unavailable';
+  /** Public profile: no value, no quick entry, no history. */
+  readOnly?: boolean;
   /** Value of the holdings in cents and date of the price list; null value when nothing is priced. */
-  value: { cents: number | null; priceDate: string | null };
+  value?: { cents: number | null; priceDate: string | null };
   /** The « Ajout rapide » button and its note. */
-  quickEntry: ReactNode;
+  quickEntry?: ReactNode;
   onChange(patch: Partial<BinderPrefs>): void;
   onSelectRarity(code: string): void;
 }
@@ -60,6 +62,7 @@ export function BinderSidebar({
   statusCounts,
   prefs,
   holdings,
+  readOnly = false,
   value,
   quickEntry,
   onChange,
@@ -127,13 +130,15 @@ export function BinderSidebar({
               <b>{summary.duplicates}</b>
               <span>{t('binder.duplicates')}</span>
             </div>
-            <div>
-              <b>{formatCents(value.cents)}</b>
-              <span>{t('binder.value')}</span>
-              {value.cents !== null && value.priceDate && (
-                <small className="binder-dash__note">{t('binder.priceDate', { date: formatDay(value.priceDate) })}</small>
-              )}
-            </div>
+            {!readOnly && value && (
+              <div>
+                <b>{formatCents(value.cents)}</b>
+                <span>{t('binder.value')}</span>
+                {value.cents !== null && value.priceDate && (
+                  <small className="binder-dash__note">{t('binder.priceDate', { date: formatDay(value.priceDate) })}</small>
+                )}
+              </div>
+            )}
           </div>
         </div>
       )}
@@ -211,14 +216,16 @@ export function BinderSidebar({
             ))}
           </div>
         )}
-        <div className="binder-side__actions">{quickEntry}</div>
+        {!readOnly && quickEntry && <div className="binder-side__actions">{quickEntry}</div>}
       </div>
 
-      <details className="binder-side__history" onToggle={(event) => setHistoryOpen(event.currentTarget.open)}>
-        <summary>{t('history.title')}</summary>
-        {/* Mounted only once opened: the batches are not fetched for a closed history. */}
-        {historyOpen && <BatchHistory hideTitle />}
-      </details>
+      {!readOnly && (
+        <details className="binder-side__history" onToggle={(event) => setHistoryOpen(event.currentTarget.open)}>
+          <summary>{t('history.title')}</summary>
+          {/* Mounted only once opened: the batches are not fetched for a closed history. */}
+          {historyOpen && <BatchHistory hideTitle />}
+        </details>
+      )}
     </aside>
   );
 }

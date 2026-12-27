@@ -29,3 +29,6 @@ export type SetValue = CollectionValue['sets'][number];
 export type Showcase = components['schemas']['ShowcaseResponse'];
 export type ShowcaseCard = Showcase['cards'][number];
 export type ValuePoint = components['schemas']['ValuePoint'];
+export type PublicProfile = components['schemas']['PublicProfileResponse'];
+export type PublicProfileSet = PublicProfile['followedSets'][number];
+export type PublicSet = components['schemas']['PublicSetResponse'];

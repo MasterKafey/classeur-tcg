@@ -1,8 +1,8 @@
-import { useState, type FormEvent } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useId, useState, type FormEvent } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { apiFetch } from '../../api/client';
+import { ApiError, apiFetch } from '../../api/client';
 import { errorText, fieldError, generalError } from '../../api/errors';
 import { CARD_LANGUAGES, type Me } from '../../api/types';
 import { Field } from '../../components/Field';
@@ -76,6 +76,107 @@ function ProfileForm({ me }: { me: Me }) {
         {t('common.save')}
       </BusyButton>
     </form>
+  );
+}
+
+/** Absolute address of a public profile, as shared with others. */
+function profileAddress(handle: string): string {
+  return `${window.location.origin}/u/${handle}`;
+}
+
+function PublicProfileSection({ me }: { me: Me }) {
+  const { t } = useTranslation();
+  const queryClient = useQueryClient();
+  const switchId = useId();
+  const [handle, setHandle] = useState(me.handle);
+  const [profilePublic, setProfilePublic] = useState(me.profilePublic);
+  const [error, setError] = useState<unknown>(null);
+  const [saved, setSaved] = useState(false);
+  const [copy, setCopy] = useState<'done' | 'failed' | null>(null);
+  const { busy, run } = useGuarded();
+
+  async function submit(event: FormEvent) {
+    event.preventDefault();
+    await run(async () => {
+      setError(null);
+      setSaved(false);
+      try {
+        const updated = await apiFetch<Me>('/api/me', { method: 'PATCH', body: { handle, profilePublic } });
+        queryClient.setQueryData(ME_KEY, updated);
+        setSaved(true);
+      } catch (e) {
+        setError(e);
+      }
+    });
+  }
+
+  async function copyAddress() {
+    try {
+      await navigator.clipboard.writeText(profileAddress(me.handle));
+      setCopy('done');
+    } catch {
+      setCopy('failed');
+    }
+  }
+
+  const taken = error instanceof ApiError && error.code === 'handle_taken';
+  const handleError = taken ? t('profile.handleTaken') : fieldError(t, error, 'handle');
+  const general = taken ? undefined : generalError(t, error, ['handle', 'profilePublic']);
+
+  return (
+    <section className="card stack" aria-labelledby={`${switchId}-title`}>
+      <h2 id={`${switchId}-title`}>{t('profile.title')}</h2>
+      <p className="note">{t('profile.intro')}</p>
+      <form className="stack" onSubmit={(e) => void submit(e)} noValidate>
+        <Field
+          label={t('profile.handle')}
+          name="handle"
+          autoComplete="off"
+          spellCheck={false}
+          autoCapitalize="none"
+          maxLength={30}
+          value={handle}
+          onChange={(e) => setHandle(e.target.value)}
+          error={handleError}
+        />
+        <p className="profile-address note">
+          <span>{t('profile.address')}</span> <code>{profileAddress(handle)}</code>
+        </p>
+        <label className="switch" htmlFor={switchId}>
+          <input
+            id={switchId}
+            type="checkbox"
+            role="switch"
+            checked={profilePublic}
+            onChange={(e) => setProfilePublic(e.target.checked)}
+          />
+          <span>{t('profile.makePublic')}</span>
+        </label>
+        {general && (
+          <p className="form-err" role="alert">
+            {general}
+          </p>
+        )}
+        {saved && (
+          <p className="form-ok" role="status">
+            {t('profile.saved')}
+          </p>
+        )}
+        <div className="row-actions">
+          <BusyButton className="btn primary" type="submit" busy={busy}>
+            {t('common.save')}
+          </BusyButton>
+          <button className="btn" type="button" onClick={() => void copyAddress()}>
+            {t('profile.copy')}
+          </button>
+          <Link className="btn ghost" to={`/u/${me.handle}`}>
+            {t('profile.view')}
+          </Link>
+        </div>
+        {copy === 'done' && <p className="form-ok" role="status">{t('profile.copied')}</p>}
+        {copy === 'failed' && <p className="form-err" role="alert">{t('profile.copyFailed')}</p>}
+      </form>
+    </section>
   );
 }
 
@@ -299,6 +400,7 @@ export function AccountPage() {
     <>
       <h1>{t('account.title')}</h1>
       <ProfileForm key={me.id} me={me} />
+      <PublicProfileSection key={`public-${me.id}`} me={me} />
       <PasswordForm />
       <CorrectionsSection />
       <ExportSection />

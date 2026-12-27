@@ -17,6 +17,9 @@ import { ResetPasswordPage } from '../features/auth/ResetPasswordPage';
 import { BinderPage } from '../features/binder/BinderPage';
 import { SetsPage } from '../features/catalog/SetsPage';
 import { DashboardPage } from '../features/dashboard/DashboardPage';
+import { ProfilePage } from '../features/profile/ProfilePage';
+import { PublicBinderPage } from '../features/profile/PublicBinderPage';
+import { PublicHeader } from '../features/profile/PublicHeader';
 
 export const routes: RouteObject[] = [
   {
@@ -27,6 +30,14 @@ export const routes: RouteObject[] = [
       { path: '/confirmer-email', element: <ConfirmEmailPage /> },
       { path: '/mot-de-passe-oublie', element: <ForgotPasswordPage /> },
       { path: '/reinitialiser-mot-de-passe', element: <ResetPasswordPage /> },
+    ],
+  },
+  {
+    // Public profiles: readable without a session, with the usual bar for a signed-in visitor.
+    element: <AppShell header={<PublicHeader />} />,
+    children: [
+      { path: '/u/:handle', element: <ProfilePage /> },
+      { path: '/u/:handle/:setId', element: <PublicBinderPage /> },
     ],
   },
   {

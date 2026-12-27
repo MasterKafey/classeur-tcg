@@ -1,0 +1,8 @@
+/* Public profile page and the minimal header of the public pages. */
+.public-header { justify-content: space-between }
+.public-header__login { flex: none }
+.profile-head { display: grid; gap: 4px; min-width: 0 }
+.profile-head h1 { margin: 0; overflow-wrap: anywhere }
+.profile-banner { margin: 0; padding: 10px 14px; border-radius: 10px; border: 1px solid var(--line); background: var(--gold-soft); color: var(--ink); font-size: 14px }
+.profile-missing { display: grid; gap: 8px; text-align: center; padding: 32px 18px }
+.profile-missing h1 { margin: 0; font-size: 20px }

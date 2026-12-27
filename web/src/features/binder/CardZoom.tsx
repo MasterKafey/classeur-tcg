@@ -49,6 +49,8 @@ interface CardZoomProps {
   modal: boolean;
   /** Set aside while another dialog (quick entry) is open: hidden and inert, its state kept. */
   suspended?: boolean;
+  /** Public profile: versions and quantities only (no language choice, −/+, price, « Cote » or name correction). */
+  readOnly?: boolean;
   onPrevious(): void;
   onNext(): void;
   onClose(): void;
@@ -58,7 +60,22 @@ interface CardZoomProps {
  * Zoom d'une carte, dans un panneau latéral par-dessus la page (ou un tiroir modal sur mobile) : grande image, versions avec leurs quantités par langue, leur cote et l'ajustement −/+ de la langue
  * choisie, puis le panneau « Cote » de la version sélectionnée (celle de la tuile cliquée, sinon la première, à chaque carte).
  */
-export function CardZoom({ card, game, setId, holdings, prices = {}, language, initialPrintingId, count, modal, suspended = false, onPrevious, onNext, onClose }: CardZoomProps) {
+export function CardZoom({
+  card,
+  game,
+  setId,
+  holdings,
+  prices = {},
+  language,
+  initialPrintingId,
+  count,
+  modal,
+  suspended = false,
+  readOnly = false,
+  onPrevious,
+  onNext,
+  onClose,
+}: CardZoomProps) {
   const { t } = useTranslation();
   const [selected, setSelected] = useState<CardLanguage>(language);
   const [picked, setPicked] = useState<string | null>(null);
@@ -127,16 +144,18 @@ export function CardZoom({ card, game, setId, holdings, prices = {}, language, i
             <span className="binder-item__number">{card.number}</span>
           </p>
           {type && <p className="zoom__type">{type}</p>}
-          <div className="field">
-            <label htmlFor={languageId}>{t('zoom.language')}</label>
-            <select id={languageId} value={selected} onChange={(event) => setSelected(event.target.value as CardLanguage)}>
-              {CARD_LANGUAGES.map((code) => (
-                <option key={code} value={code}>
-                  {t(`languages.${code}`)}
-                </option>
-              ))}
-            </select>
-          </div>
+          {!readOnly && (
+            <div className="field">
+              <label htmlFor={languageId}>{t('zoom.language')}</label>
+              <select id={languageId} value={selected} onChange={(event) => setSelected(event.target.value as CardLanguage)}>
+                {CARD_LANGUAGES.map((code) => (
+                  <option key={code} value={code}>
+                    {t(`languages.${code}`)}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
           {card.printings.length > 0 && (
             <ul className="zoom__versions" aria-label={t('zoom.versions')}>
               {card.printings.map((printing) => (
@@ -148,13 +167,14 @@ export function CardZoom({ card, game, setId, holdings, prices = {}, language, i
                   holdings={holdings.filter((holding) => holding.printingId === printing.id)}
                   reference={prices[printing.id]?.reference ?? null}
                   selected={printing.id === selectedPrinting?.id}
+                  readOnly={readOnly}
                   onSelect={() => setPicked(printing.id)}
                 />
               ))}
             </ul>
           )}
-          {selectedPrinting && <PricePanel printingId={selectedPrinting.id} language={selected} />}
-          <NameCorrectionForm key={card.id} card={card} language={language} />
+          {!readOnly && selectedPrinting && <PricePanel printingId={selectedPrinting.id} language={selected} />}
+          {!readOnly && <NameCorrectionForm key={card.id} card={card} language={language} />}
           <div className="zoom__nav">
             <button type="button" className="btn ghost" disabled={count < 2} onClick={onPrevious}>
               {t('zoom.previous')}
@@ -179,19 +199,59 @@ interface VersionRowProps {
   reference: number | null;
   /** Version dont le panneau « Cote » est affiché. */
   selected: boolean;
+  /** Quantities only: no price, no −/+ (the stepper and its mutations are not even mounted). */
+  readOnly: boolean;
   onSelect(): void;
 }
 
-function VersionRow({ printing, setId, language, holdings, reference, selected, onSelect }: VersionRowProps) {
+/** Short label of a printing: rarity, then its finish when not normal. */
+function rarityLabel(t: TFunction, printing: Printing): string {
+  const finish = printing.finish === 'normal' ? '' : ` · ${t(`catalog.finish.${printing.finish}`, { defaultValue: printing.finish })}`;
+  return `${printing.rarity.shortLabel}${finish}`;
+}
+
+function VersionRow({ printing, setId, language, holdings, reference, selected, readOnly, onSelect }: VersionRowProps) {
+  const { t } = useTranslation();
+  const quantityIn = (code: CardLanguage) => holdings.find((holding) => holding.language === code)?.quantity ?? 0;
+  const owned = CARD_LANGUAGES.map((code) => ({ code, quantity: quantityIn(code) })).filter((entry) => entry.quantity > 0);
+
+  return (
+    <li className="zoom__version">
+      <button type="button" className="zoom__pick" aria-pressed={selected} onClick={onSelect}>
+        <RarityChip rarity={printing.rarity} finish={printing.finish} />
+        <span className="zoom__owned">
+          {owned.length === 0
+            ? t('zoom.none')
+            : owned.map((entry) => (
+                <span key={entry.code}>{t('zoom.owned', { language: entry.code.toUpperCase(), count: entry.quantity })}</span>
+              ))}
+        </span>
+        {!readOnly && (
+          <span className="zoom__price" data-testid="version-price">
+            {formatCents(reference)}
+          </span>
+        )}
+      </button>
+      {!readOnly && <VersionStepper printing={printing} setId={setId} language={language} current={quantityIn(language)} />}
+    </li>
+  );
+}
+
+interface VersionStepperProps {
+  printing: Printing;
+  setId: string;
+  language: CardLanguage;
+  /** Copies of the version held in that language. */
+  current: number;
+}
+
+/** −/+ of one version in the chosen language, with an undo toast. */
+function VersionStepper({ printing, setId, language, current }: VersionStepperProps) {
   const { t } = useTranslation();
   const toast = useToast();
   const { adjust } = useCollectionMutations();
   const { undoBatch } = useUndoBatch();
-  const finish = printing.finish === 'normal' ? '' : ` · ${t(`catalog.finish.${printing.finish}`, { defaultValue: printing.finish })}`;
-  const rarity = `${printing.rarity.shortLabel}${finish}`;
-  const quantityIn = (code: CardLanguage) => holdings.find((holding) => holding.language === code)?.quantity ?? 0;
-  const current = quantityIn(language);
-  const owned = CARD_LANGUAGES.map((code) => ({ code, quantity: quantityIn(code) })).filter((entry) => entry.quantity > 0);
+  const rarity = rarityLabel(t, printing);
 
   async function change(delta: 1 | -1) {
     try {
@@ -212,35 +272,20 @@ function VersionRow({ printing, setId, language, holdings, reference, selected, 
   }
 
   return (
-    <li className="zoom__version">
-      <button type="button" className="zoom__pick" aria-pressed={selected} onClick={onSelect}>
-        <RarityChip rarity={printing.rarity} finish={printing.finish} />
-        <span className="zoom__owned">
-          {owned.length === 0
-            ? t('zoom.none')
-            : owned.map((entry) => (
-                <span key={entry.code}>{t('zoom.owned', { language: entry.code.toUpperCase(), count: entry.quantity })}</span>
-              ))}
-        </span>
-        <span className="zoom__price" data-testid="version-price">
-          {formatCents(reference)}
-        </span>
+    <span className="zoom__stepper">
+      <button
+        type="button"
+        className="btn ghost"
+        aria-label={t('zoom.remove', { rarity })}
+        disabled={current === 0}
+        onClick={() => void change(-1)}
+      >
+        −
       </button>
-      <span className="zoom__stepper">
-        <button
-          type="button"
-          className="btn ghost"
-          aria-label={t('zoom.remove', { rarity })}
-          disabled={current === 0}
-          onClick={() => void change(-1)}
-        >
-          −
-        </button>
-        <output aria-label={t('zoom.quantity', { language: t(`languages.${language}`).toLocaleLowerCase('fr'), rarity })}>{current}</output>
-        <button type="button" className="btn ghost" aria-label={t('zoom.add', { rarity })} onClick={() => void change(1)}>
-          +
-        </button>
-      </span>
-    </li>
+      <output aria-label={t('zoom.quantity', { language: t(`languages.${language}`).toLocaleLowerCase('fr'), rarity })}>{current}</output>
+      <button type="button" className="btn ghost" aria-label={t('zoom.add', { rarity })} onClick={() => void change(1)}>
+        +
+      </button>
+    </span>
   );
 }
