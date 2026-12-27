@@ -66,3 +66,10 @@ framework:
             limit: 120
             interval: '1 minute'
             cache_pool: cache.rate_limiter
+        # Public profile reads (open without a session): 120 per minute and per IP address, counted on every
+        # request, found or not, so that handles cannot be enumerated quickly.
+        public_profile:
+            policy: sliding_window
+            limit: 120
+            interval: '1 minute'
+            cache_pool: cache.rate_limiter

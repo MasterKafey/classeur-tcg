@@ -15,11 +15,13 @@ final readonly class SecurityCurrentUser implements CurrentUser
 
     public function id(): string
     {
-        $user = $this->security->getUser();
-        if (!$user instanceof SecurityUser) {
-            throw new \LogicException('No authenticated user.');
-        }
+        return $this->idIfAuthenticated() ?? throw new \LogicException('No authenticated user.');
+    }
 
-        return $user->id();
+    public function idIfAuthenticated(): ?string
+    {
+        $user = $this->security->getUser();
+
+        return $user instanceof SecurityUser ? $user->id() : null;
     }
 }

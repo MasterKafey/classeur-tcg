@@ -38,6 +38,9 @@ security:
         - { path: '^/api/(auth/(register|confirm-email|resend-confirmation|login|logout|password-reset/(request|confirm))|health|doc\.json)$', roles: PUBLIC_ACCESS }
         # Administration: administrators only (anonymous gets 401, a plain user 403).
         - { path: ^/api/admin(/|$), roles: ROLE_ADMIN }
+        # Public profiles (read-only, limited per IP) and card images (catalogue data) are open to visitors.
+        - { path: ^/api/profiles/, roles: PUBLIC_ACCESS }
+        - { path: ^/api/catalog/images/, roles: PUBLIC_ACCESS }
         # Everything else under /api needs a session.
         - { path: ^/api, roles: IS_AUTHENTICATED_FULLY }
 

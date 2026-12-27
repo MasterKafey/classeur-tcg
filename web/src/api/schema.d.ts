@@ -185,7 +185,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** A card or printing image (JPEG) */
+        /**
+         * A card or printing image (JPEG)
+         * @description Open without a session.
+         */
         get: operations["get_api_catalog_image"];
         put?: never;
         post?: never;
@@ -451,6 +454,46 @@ export interface paths {
          * @description One entry per followed set, by set id.
          */
         get: operations["get_api_collection_progress"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/profiles/{handle}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A public profile and the sets its owner follows
+         * @description Open without a session; the signed-in owner also sees their private profile. 120 requests per minute per IP address.
+         */
+        get: operations["get_api_public_profile"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/profiles/{handle}/sets/{setId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A set of a public profile, with what its owner holds
+         * @description Only a ready set the owner follows. Open without a session; 120 requests per minute per IP address, shared with the profile.
+         */
+        get: operations["get_api_public_profile_set"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1369,6 +1412,52 @@ export interface components {
              * @example 2026-02-03T10:00:00+00:00
              */
             followedAt: string;
+            /**
+             * The cover as the API shows it (also on public profiles).
+             * @description Up to three printings that stand for the set, the owned and the rarer first; empty when the set is not ready or has no image.
+             */
+            cover: {
+                /** @example /api/catalog/images/yugioh/MAMO/001.jpg */
+                imageUrl: string;
+                /**
+                 * @description Code of the rarity.
+                 * @example SR
+                 */
+                rarity: string;
+                /** @example 001 */
+                number: string;
+            }[];
+        };
+        PublicProfileSetResponse: {
+            /**
+             * Format: uuid
+             * @example 0197c4e0-5f3a-7b2c-9d1e-8a4b6c2d1e0f
+             */
+            id: string;
+            /** @example yugioh */
+            game: string;
+            /** @example MAMO */
+            code: string;
+            /** @example Mystic Armory */
+            name: string;
+            /**
+             * Format: date
+             * @example 2026-01-16
+             */
+            releaseDate: string | null;
+            declaredCardCount: number;
+            /** @enum {string} */
+            status: "listed" | "queued" | "syncing" | "ready" | "failed";
+            /**
+             * @description Cards of the set in the catalogue (0 while it is not synchronised).
+             * @example 12
+             */
+            cardCount: number;
+            /**
+             * @description Distinct cards of the set the owner holds.
+             * @example 2
+             */
+            ownedCardCount: number;
             /** @description Up to three printings that stand for the set, the owned and the rarer first; empty when the set is not ready or has no image. */
             cover: {
                 /** @example /api/catalog/images/yugioh/MAMO/001.jpg */
@@ -1381,6 +1470,24 @@ export interface components {
                 /** @example 001 */
                 number: string;
             }[];
+        };
+        PublicProfileResponse: {
+            /** @example etoily */
+            handle: string;
+            /** @example Etoily */
+            displayName: string;
+            /**
+             * @description The language the owner reads card names in.
+             * @example fr
+             * @enum {string}
+             */
+            cardLanguage: "fr" | "en" | "de" | "it" | "es" | "pt";
+            /** @description Sorted by name, as the owner sees them. */
+            followedSets: components["schemas"]["PublicProfileSetResponse"][];
+        };
+        PublicSetResponse: {
+            set: components["schemas"]["SetDetailResponse"];
+            holdings: components["schemas"]["HoldingView"][];
         };
         QuickEntryProblemResponse: {
             /** @description The pieces of the text that were not recognised (empty when the text has nothing to add). */
@@ -2035,15 +2142,6 @@ export interface operations {
                 };
                 content: {
                     "image/jpeg": string;
-                };
-            };
-            /** @description Not signed in (unauthenticated). */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemResponse"];
                 };
             };
             /** @description Unknown or invalid image path (not_found). */
@@ -2765,6 +2863,87 @@ export interface operations {
             };
             /** @description Not signed in (unauthenticated). */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemResponse"];
+                };
+            };
+        };
+    };
+    get_api_public_profile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                handle: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The profile. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicProfileResponse"];
+                };
+            };
+            /** @description No public profile, or no such set on it (not_found): the reason is never told. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemResponse"];
+                };
+            };
+            /** @description Too many requests from this address (too_many_requests). */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemResponse"];
+                };
+            };
+        };
+    };
+    get_api_public_profile_set: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                handle: string;
+                setId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The set and the holdings. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicSetResponse"];
+                };
+            };
+            /** @description No public profile, or no such set on it (not_found): the reason is never told. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemResponse"];
+                };
+            };
+            /** @description Too many requests from this address (too_many_requests). */
+            429: {
                 headers: {
                     [name: string]: unknown;
                 };

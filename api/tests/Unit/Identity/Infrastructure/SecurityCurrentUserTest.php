@@ -41,4 +41,16 @@ final class SecurityCurrentUserTest extends TestCase
 
         (new SecurityCurrentUser($security))->id();
     }
+
+    public function test_the_optional_id_is_null_when_nobody_or_a_foreign_user_is_authenticated(): void
+    {
+        $user = SecurityUser::fromUser(UserFactory::active());
+        $security = $this->createStub(Security::class);
+        $security->method('getUser')->willReturn($user, null, new InMemoryUser('x', null));
+        $currentUser = new SecurityCurrentUser($security);
+
+        self::assertSame($user->id(), $currentUser->idIfAuthenticated());
+        self::assertNull($currentUser->idIfAuthenticated());
+        self::assertNull($currentUser->idIfAuthenticated());
+    }
 }

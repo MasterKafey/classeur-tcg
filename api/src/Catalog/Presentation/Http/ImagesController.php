@@ -13,10 +13,10 @@ use Symfony\Component\Routing\Attribute\Route;
 
 /**
  * Serves the card and printing images kept by the API. The path is strictly validated by the route requirements
- * (no traversal is possible), then once more by the storage.
+ * (no traversal is possible), then once more by the storage. Open without a session (see access_control): images
+ * are catalogue data, shown on public profiles too.
  */
 #[OA\Tag(name: 'Catalogue')]
-#[ProblemDoc(401, 'Not signed in (unauthenticated).')]
 final readonly class ImagesController
 {
     public function __construct(private ImageStorage $storage)
@@ -29,7 +29,7 @@ final readonly class ImagesController
         requirements: ['game' => '[a-z0-9-]{2,20}', 'setCode' => '[A-Z0-9-]{1,12}', 'file' => '[A-Za-z0-9-]{1,16}\.jpg'],
         methods: ['GET'],
     )]
-    #[OA\Get(summary: 'A card or printing image (JPEG)')]
+    #[OA\Get(summary: 'A card or printing image (JPEG)', description: 'Open without a session.', security: [])]
     #[OA\Parameter(name: 'game', in: 'path', required: true, schema: new OA\Schema(type: 'string', pattern: '^[a-z0-9-]{2,20}$'))]
     #[OA\Parameter(name: 'setCode', in: 'path', required: true, schema: new OA\Schema(type: 'string', pattern: '^[A-Z0-9-]{1,12}$'))]
     #[OA\Parameter(name: 'file', in: 'path', required: true, schema: new OA\Schema(type: 'string', pattern: '^[A-Za-z0-9-]{1,16}\.jpg$'))]
@@ -50,8 +50,7 @@ final readonly class ImagesController
     }
 
     /**
-     * Anything else under the images prefix: a 404 problem+json, reached only once the firewall has
-     * required a session (an anonymous caller gets 401 whatever the path).
+     * Anything else under the images prefix: a 404 problem+json, to visitors as to signed-in users.
      */
     #[Route('/api/catalog/images/{path}', name: 'api_catalog_image_invalid', requirements: ['path' => '.+'], methods: ['GET'], priority: -10)]
     public function invalid(string $path): never

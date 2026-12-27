@@ -14,4 +14,9 @@ interface CurrentUser
      * @throws \LogicException when nobody is authenticated
      */
     public function id(): string;
+
+    /**
+     * The identifier of the authenticated user, null when nobody is (on a route open to visitors).
+     */
+    public function idIfAuthenticated(): ?string;
 }

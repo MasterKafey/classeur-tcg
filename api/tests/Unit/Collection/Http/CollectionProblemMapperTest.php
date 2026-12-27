@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Unit\Collection\Http;
 
 use App\Collection\Application\Exception\InvalidDays;
+use App\Collection\Application\Exception\PublicProfileNotFound;
 use App\Collection\Application\Exception\QuickEntryInvalid;
 use App\Collection\Domain\Exception\BatchAlreadyUndone;
 use App\Collection\Domain\Exception\BatchNotFound;
@@ -34,6 +35,7 @@ final class CollectionProblemMapperTest extends TestCase
         yield 'invalid days' => [new InvalidDays(), 422, 'invalid_days'];
         yield 'unknown batch' => [new BatchNotFound(), 404, 'not_found'];
         yield 'unknown printing' => [new PrintingNotFound(), 404, 'not_found'];
+        yield 'public profile not visible' => [new PublicProfileNotFound(), 404, 'not_found'];
     }
 
     #[DataProvider('problems')]

@@ -701,6 +701,7 @@
                     "Catalogue"
                 ],
                 "summary": "A card or printing image (JPEG)",
+                "description": "Open without a session.",
                 "operationId": "get_api_catalog_image",
                 "parameters": [
                     {
@@ -752,18 +753,9 @@
                                 }
                             }
                         }
-                    },
-                    "401": {
-                        "description": "Not signed in (unauthenticated).",
-                        "content": {
-                            "application/problem+json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/ProblemResponse"
-                                }
-                            }
-                        }
                     }
-                }
+                },
+                "security": []
             }
         },
         "/api/catalog/cards/{id}/name-corrections": {
@@ -1746,6 +1738,123 @@
                         }
                     }
                 }
+            }
+        },
+        "/api/profiles/{handle}": {
+            "get": {
+                "tags": [
+                    "Public profiles"
+                ],
+                "summary": "A public profile and the sets its owner follows",
+                "description": "Open without a session; the signed-in owner also sees their private profile. 120 requests per minute per IP address.",
+                "operationId": "get_api_public_profile",
+                "parameters": [
+                    {
+                        "name": "handle",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "example": "etoily"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "The profile.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PublicProfileResponse"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "No public profile, or no such set on it (not_found): the reason is never told.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests from this address (too_many_requests).",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": []
+            }
+        },
+        "/api/profiles/{handle}/sets/{setId}": {
+            "get": {
+                "tags": [
+                    "Public profiles"
+                ],
+                "summary": "A set of a public profile, with what its owner holds",
+                "description": "Only a ready set the owner follows. Open without a session; 120 requests per minute per IP address, shared with the profile.",
+                "operationId": "get_api_public_profile_set",
+                "parameters": [
+                    {
+                        "name": "handle",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "example": "etoily"
+                        }
+                    },
+                    {
+                        "name": "setId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "The set and the holdings.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PublicSetResponse"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "No public profile, or no such set on it (not_found): the reason is never told.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests from this address (too_many_requests).",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": []
             }
         },
         "/api/collection/quick-entries": {
@@ -4652,6 +4761,7 @@
                         "example": "2026-02-03T10:00:00+00:00"
                     },
                     "cover": {
+                        "title": "The cover as the API shows it (also on public profiles).",
                         "description": "Up to three printings that stand for the set, the owned and the rarer first; empty when the set is not ready or has no image.",
                         "type": "array",
                         "items": {
@@ -4678,6 +4788,156 @@
                             "type": "object"
                         },
                         "maxItems": 3
+                    }
+                },
+                "type": "object"
+            },
+            "PublicProfileSetResponse": {
+                "required": [
+                    "id",
+                    "game",
+                    "code",
+                    "name",
+                    "releaseDate",
+                    "declaredCardCount",
+                    "status",
+                    "cardCount",
+                    "ownedCardCount",
+                    "cover"
+                ],
+                "properties": {
+                    "id": {
+                        "type": "string",
+                        "format": "uuid",
+                        "example": "0197c4e0-5f3a-7b2c-9d1e-8a4b6c2d1e0f"
+                    },
+                    "game": {
+                        "type": "string",
+                        "example": "yugioh"
+                    },
+                    "code": {
+                        "type": "string",
+                        "example": "MAMO"
+                    },
+                    "name": {
+                        "type": "string",
+                        "example": "Mystic Armory"
+                    },
+                    "releaseDate": {
+                        "type": "string",
+                        "format": "date",
+                        "example": "2026-01-16",
+                        "nullable": true
+                    },
+                    "declaredCardCount": {
+                        "type": "integer"
+                    },
+                    "status": {
+                        "type": "string",
+                        "enum": [
+                            "listed",
+                            "queued",
+                            "syncing",
+                            "ready",
+                            "failed"
+                        ]
+                    },
+                    "cardCount": {
+                        "description": "Cards of the set in the catalogue (0 while it is not synchronised).",
+                        "type": "integer",
+                        "example": 12,
+                        "minimum": 0
+                    },
+                    "ownedCardCount": {
+                        "description": "Distinct cards of the set the owner holds.",
+                        "type": "integer",
+                        "example": 2,
+                        "minimum": 0
+                    },
+                    "cover": {
+                        "description": "Up to three printings that stand for the set, the owned and the rarer first; empty when the set is not ready or has no image.",
+                        "type": "array",
+                        "items": {
+                            "required": [
+                                "imageUrl",
+                                "rarity",
+                                "number"
+                            ],
+                            "properties": {
+                                "imageUrl": {
+                                    "type": "string",
+                                    "example": "/api/catalog/images/yugioh/MAMO/001.jpg"
+                                },
+                                "rarity": {
+                                    "description": "Code of the rarity.",
+                                    "type": "string",
+                                    "example": "SR"
+                                },
+                                "number": {
+                                    "type": "string",
+                                    "example": "001"
+                                }
+                            },
+                            "type": "object"
+                        },
+                        "maxItems": 3
+                    }
+                },
+                "type": "object"
+            },
+            "PublicProfileResponse": {
+                "required": [
+                    "handle",
+                    "displayName",
+                    "cardLanguage",
+                    "followedSets"
+                ],
+                "properties": {
+                    "handle": {
+                        "type": "string",
+                        "example": "etoily"
+                    },
+                    "displayName": {
+                        "type": "string",
+                        "example": "Etoily"
+                    },
+                    "cardLanguage": {
+                        "description": "The language the owner reads card names in.",
+                        "type": "string",
+                        "example": "fr",
+                        "enum": [
+                            "fr",
+                            "en",
+                            "de",
+                            "it",
+                            "es",
+                            "pt"
+                        ]
+                    },
+                    "followedSets": {
+                        "description": "Sorted by name, as the owner sees them.",
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/PublicProfileSetResponse"
+                        }
+                    }
+                },
+                "type": "object"
+            },
+            "PublicSetResponse": {
+                "required": [
+                    "set",
+                    "holdings"
+                ],
+                "properties": {
+                    "set": {
+                        "$ref": "#/components/schemas/SetDetailResponse"
+                    },
+                    "holdings": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/HoldingView"
+                        }
                     }
                 },
                 "type": "object"
@@ -5015,6 +5275,9 @@
         },
         {
             "name": "Collection"
+        },
+        {
+            "name": "Public profiles"
         },
         {
             "name": "Account"

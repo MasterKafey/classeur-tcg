@@ -81,9 +81,37 @@ final class AccessControlTest extends ApiTestCase
         self::assertSame('ROLE_ADMIN', $rules[1]['roles']);
         self::assertSame(1, preg_match('#'.$rules[1]['path'].'#', '/api/admin/users'));
         self::assertSame(0, preg_match('#'.$rules[1]['path'].'#', '/api/administrator'));
+        // Public profiles and card images are open to visitors, nothing else is.
+        self::assertSame(['^/api/profiles/', 'PUBLIC_ACCESS'], [$rules[2]['path'], $rules[2]['roles']]);
+        self::assertSame(['^/api/catalog/images/', 'PUBLIC_ACCESS'], [$rules[3]['path'], $rules[3]['roles']]);
         // The catch-all rule that follows demands a session for everything else under /api.
-        self::assertSame('IS_AUTHENTICATED_FULLY', $rules[2]['roles']);
-        self::assertSame('^/api', $rules[2]['path']);
+        self::assertSame('IS_AUTHENTICATED_FULLY', $rules[4]['roles']);
+        self::assertSame('^/api', $rules[4]['path']);
+        self::assertCount(5, $rules);
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function privateReads(): iterable
+    {
+        $set = '0197c4e0-5f3a-7b2c-9d1e-8a4b6c2d1e0f';
+        yield 'prices of a set' => ['/api/pricing/sets/'.$set.'/prices'];
+        yield 'price history' => ['/api/pricing/printings/'.$set.'/history'];
+        yield 'collection value' => ['/api/collection/value'];
+        yield 'value history' => ['/api/collection/value/history'];
+        yield 'batches' => ['/api/collection/batches'];
+        yield 'own holdings' => ['/api/collection/sets/'.$set.'/holdings'];
+        yield 'catalogue set' => ['/api/catalog/sets/'.$set];
+        yield 'own name corrections' => ['/api/me/name-corrections'];
+    }
+
+    #[DataProvider('privateReads')]
+    public function test_no_price_value_batch_or_correction_route_is_public(string $path): void
+    {
+        $this->client->request('GET', $path);
+
+        $this->assertProblem(401, 'unauthenticated');
     }
 
     public function test_the_documentation_json_stays_public(): void

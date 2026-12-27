@@ -85,10 +85,12 @@ final class ImagesTest extends CatalogApiTestCase
         }
     }
 
-    public function test_tampered_image_path_is_401_when_anonymous(): void
+    public function test_images_are_public_but_a_tampered_path_is_still_404(): void
     {
-        $this->client->request('GET', '/api/catalog/images/yugioh/testimg/001.png');
+        $this->client->request('GET', '/api/catalog/images/'.self::KEY);
+        self::assertResponseStatusCodeSame(200);
 
-        $this->assertProblem(401, 'unauthenticated');
+        $this->client->request('GET', '/api/catalog/images/yugioh/testimg/001.png');
+        $this->assertProblem(404, 'not_found');
     }
 }

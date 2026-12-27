@@ -11,7 +11,8 @@ final class CatalogReadTest extends CatalogApiTestCase
 {
     public function test_anonymous_gets_401_on_catalog_routes(): void
     {
-        foreach (['/api/catalog/games', '/api/catalog/games/yugioh/sets', '/api/catalog/sets/0197c4e0-5f3a-7b2c-9d1e-8a4b6c2d1e0f', '/api/catalog/images/yugioh/DEMO1/001.jpg'] as $uri) {
+        // Card images are the only public catalogue route (see ImagesTest).
+        foreach (['/api/catalog/games', '/api/catalog/games/yugioh/sets', '/api/catalog/sets/0197c4e0-5f3a-7b2c-9d1e-8a4b6c2d1e0f'] as $uri) {
             $this->client->request('GET', $uri);
             $this->assertProblem(401, 'unauthenticated');
         }

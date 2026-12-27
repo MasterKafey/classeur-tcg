@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Collection\Presentation\Http;
 
 use App\Collection\Application\Exception\InvalidDays;
+use App\Collection\Application\Exception\PublicProfileNotFound;
 use App\Collection\Application\Exception\QuickEntryInvalid;
 use App\Collection\Domain\Exception\BatchAlreadyUndone;
 use App\Collection\Domain\Exception\BatchNotFound;
@@ -45,7 +46,8 @@ final readonly class CollectionProblemMapper implements ExceptionProblemMapper
             $error instanceof BatchAlreadyUndone => Problem::response(409, 'batch_already_undone', 'The batch was already undone.'),
             $error instanceof BatchNotUndoable => Problem::response(409, 'batch_not_undoable', 'An undo or an import batch cannot be undone.'),
             $error instanceof BatchNotFound,
-            $error instanceof PrintingNotFound => Problem::response(404, 'not_found', 'Not found.'),
+            $error instanceof PrintingNotFound,
+            $error instanceof PublicProfileNotFound => Problem::response(404, 'not_found', 'Not found.'),
             default => null,
         };
     }

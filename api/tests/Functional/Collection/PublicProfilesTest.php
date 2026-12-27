@@ -1,0 +1,258 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Tests\Functional\Collection;
+
+use App\Catalog\Application\Port\ImageStorage;
+use App\Catalog\Domain\GameCode;
+use App\Catalog\Domain\Port\SetRepository;
+use App\Catalog\Domain\Set;
+use App\Catalog\Domain\SetId;
+use App\Collection\Domain\FollowedSet;
+use App\Collection\Domain\Port\FollowedSetRepository;
+use App\Identity\Domain\Email;
+use App\Identity\Domain\Port\UserRepository;
+use App\Identity\Domain\User;
+
+/**
+ * The anonymous, read-only views of a profile: GET /api/profiles/{handle} and /api/profiles/{handle}/sets/{setId}.
+ */
+final class PublicProfilesTest extends CollectionApiTestCase
+{
+    private const FOLLOWED_SETS = '/api/collection/followed-sets';
+
+    public function test_public_profile_is_readable_without_session(): void
+    {
+        $demo1 = $this->loadDemoSets();
+        $this->loginAsMember();
+        $this->postJson(self::FOLLOWED_SETS, ['setId' => $demo1]);
+        // 001 twice and 003: two distinct cards.
+        $this->quickEntry($demo1, '001*2+003');
+        $this->patchJson('/api/me', ['handle' => 'jean-public', 'profilePublic' => true, 'cardLanguage' => 'en']);
+        self::assertResponseStatusCodeSame(200);
+        $this->logout();
+
+        $this->client->request('GET', '/api/profiles/jean-public');
+
+        self::assertResponseStatusCodeSame(200);
+        $profile = $this->responseJson();
+        self::assertSame(['handle', 'displayName', 'cardLanguage', 'followedSets'], array_keys($profile));
+        self::assertSame('jean-public', $profile['handle']);
+        self::assertSame('Jean', $profile['displayName']);
+        self::assertSame('en', $profile['cardLanguage']);
+        self::assertIsArray($profile['followedSets']);
+        self::assertCount(1, $profile['followedSets']);
+        $set = $profile['followedSets'][0];
+        self::assertIsArray($set);
+        self::assertSame(['id', 'game', 'code', 'name', 'releaseDate', 'declaredCardCount', 'status', 'cardCount', 'ownedCardCount', 'cover'], array_keys($set));
+        self::assertSame($demo1, $set['id']);
+        self::assertSame('DEMO1', $set['code']);
+        self::assertSame('ready', $set['status']);
+        self::assertSame(12, $set['cardCount']);
+        self::assertSame(2, $set['ownedCardCount']);
+        self::assertIsArray($set['cover']);
+
+        $content = strtolower((string) $this->client->getResponse()->getContent());
+        foreach (['email', 'jean@exemple.fr', '"value"', 'price', 'followedat'] as $forbidden) {
+            self::assertStringNotContainsString($forbidden, $content);
+        }
+    }
+
+    public function test_the_cover_is_the_one_the_owner_sees(): void
+    {
+        $demo1 = $this->loadDemoSets();
+        $this->loginAsMember();
+        $this->postJson(self::FOLLOWED_SETS, ['setId' => $demo1]);
+        $this->quickEntry($demo1, '006 scr');
+        $this->client->request('GET', self::FOLLOWED_SETS);
+        $owned = $this->responseList();
+        self::assertIsArray($owned[0]);
+        $this->patchJson('/api/me', ['handle' => 'jean-public', 'profilePublic' => true]);
+        $this->logout();
+
+        $this->client->request('GET', '/api/profiles/jean-public');
+
+        $followedSets = $this->responseJson()['followedSets'];
+        self::assertIsArray($followedSets);
+        self::assertIsArray($followedSets[0]);
+        self::assertSame($owned[0]['cover'], $followedSets[0]['cover']);
+    }
+
+    public function test_private_unknown_blocked_and_unconfirmed_answer_the_same_404(): void
+    {
+        $this->registerAndConfirm('prive@exemple.fr');
+        $this->login('prive@exemple.fr');
+        $this->patchJson('/api/me', ['handle' => 'prive']);
+        self::assertResponseStatusCodeSame(200);
+        $this->logout();
+        // Public, then blocked by an administrator.
+        $this->registerAndConfirm('bloque@exemple.fr');
+        $blocked = $this->user('bloque@exemple.fr');
+        $blocked->makeProfilePublic();
+        $blocked->block();
+        $this->users()->save($blocked);
+        // Public, but the e-mail address was never confirmed.
+        $this->register('attente@exemple.fr', 'Pas Confirme');
+        $pending = $this->user('attente@exemple.fr');
+        $pending->makeProfilePublic();
+        $this->users()->save($pending);
+
+        $bodies = [];
+        foreach (['prive', 'inconnu', $blocked->handle()->toString(), $pending->handle()->toString(), 'Pas-Valide!'] as $handle) {
+            foreach (['/api/profiles/'.$handle, '/api/profiles/'.$handle.'/sets/0197c4e0-5f3a-7b2c-9d1e-8a4b6c2d1e0f'] as $uri) {
+                $this->client->request('GET', $uri);
+                $this->assertProblem(404, 'not_found');
+                $bodies[] = (string) $this->client->getResponse()->getContent();
+            }
+        }
+
+        self::assertCount(1, array_unique($bodies), 'every case answers the very same body');
+    }
+
+    public function test_owner_sees_own_private_profile(): void
+    {
+        $this->loginAsMember();
+        $this->patchJson('/api/me', ['handle' => 'jean-prive']);
+
+        $this->client->request('GET', '/api/profiles/jean-prive');
+
+        self::assertResponseStatusCodeSame(200);
+        self::assertSame('jean-prive', $this->responseJson()['handle']);
+        self::assertSame([], $this->responseJson()['followedSets']);
+
+        // Another signed-in user does not see it.
+        $this->logout();
+        $this->registerAndConfirm('autre@exemple.fr');
+        $this->login('autre@exemple.fr');
+        $this->client->request('GET', '/api/profiles/jean-prive');
+        $this->assertProblem(404, 'not_found');
+    }
+
+    public function test_public_set_returns_detail_and_holdings(): void
+    {
+        $demo1 = $this->loadDemoSets();
+        $this->loginAsMember();
+        $this->postJson(self::FOLLOWED_SETS, ['setId' => $demo1]);
+        $this->quickEntry($demo1, '001*2');
+        $common = $this->printingOf($demo1, '001');
+        $this->client->request('GET', '/api/catalog/sets/'.$demo1);
+        $catalogue = $this->responseJson();
+        $this->patchJson('/api/me', ['handle' => 'jean-public', 'profilePublic' => true]);
+        $this->logout();
+
+        $this->client->request('GET', '/api/profiles/jean-public/sets/'.strtoupper($demo1));
+
+        self::assertResponseStatusCodeSame(200);
+        $body = $this->responseJson();
+        self::assertSame(['set', 'holdings'], array_keys($body));
+        // The same detail as the catalogue route, which stays closed to visitors.
+        self::assertSame($catalogue, $body['set']);
+        self::assertSame([['printingId' => $common, 'language' => 'fr', 'quantity' => 2]], $body['holdings']);
+    }
+
+    public function test_unfollowed_or_not_ready_set_is_404(): void
+    {
+        $demo1 = $this->loadDemoSets();
+        $this->loginAsMember();
+        // Cards held in DEMO1, but the set is not followed.
+        $this->quickEntry($demo1, '001');
+        // A followed set that was never synchronised.
+        $listed = Set::list(SetId::generate(), GameCode::fromString('yugioh'), 'NOTREADY', 'Not ready yet', null, 5, 'ref', new \DateTimeImmutable());
+        static::getContainer()->get(SetRepository::class)->save($listed);
+        static::getContainer()->get(FollowedSetRepository::class)->add(new FollowedSet($this->currentUserId(), $listed->id()->toString(), new \DateTimeImmutable()));
+        $this->patchJson('/api/me', ['handle' => 'jean-public', 'profilePublic' => true]);
+        $this->logout();
+
+        // The profile shows the set with its status...
+        $this->client->request('GET', '/api/profiles/jean-public');
+        self::assertResponseStatusCodeSame(200);
+        $followedSets = $this->responseJson()['followedSets'];
+        self::assertIsArray($followedSets);
+        self::assertCount(1, $followedSets);
+        self::assertIsArray($followedSets[0]);
+        self::assertSame('listed', $followedSets[0]['status']);
+        self::assertSame(0, $followedSets[0]['cardCount']);
+        self::assertSame([], $followedSets[0]['cover']);
+
+        // ...but neither it nor an unfollowed, unknown or malformed set can be opened.
+        foreach ([$listed->id()->toString(), $demo1, '0197c4e0-5f3a-7b2c-9d1e-8a4b6c2d1e0f', 'pas-un-uuid'] as $setId) {
+            $this->client->request('GET', '/api/profiles/jean-public/sets/'.$setId);
+            $this->assertProblem(404, 'not_found');
+        }
+    }
+
+    public function test_old_handle_is_404_after_change(): void
+    {
+        $this->loginAsMember();
+        $this->patchJson('/api/me', ['handle' => 'ancien', 'profilePublic' => true]);
+        $this->patchJson('/api/me', ['handle' => 'nouveau']);
+        self::assertResponseStatusCodeSame(200);
+        $this->logout();
+
+        $this->client->request('GET', '/api/profiles/ancien');
+        $this->assertProblem(404, 'not_found');
+
+        $this->client->request('GET', '/api/profiles/nouveau');
+        self::assertResponseStatusCodeSame(200);
+    }
+
+    public function test_card_images_are_served_without_session(): void
+    {
+        $key = 'yugioh/TESTIMG/001.jpg';
+        $bytes = (string) file_get_contents(self::getContainer()->getParameter('kernel.project_dir').'/fixtures/catalog/yugioh/placeholder.jpg');
+        $storage = static::getContainer()->get(ImageStorage::class);
+        $storage->put($key, $bytes);
+
+        try {
+            $this->client->request('GET', '/api/catalog/images/'.$key);
+
+            self::assertResponseStatusCodeSame(200);
+            self::assertResponseHeaderSame('Content-Type', 'image/jpeg');
+            self::assertSame($bytes, $this->client->getInternalResponse()->getContent());
+        } finally {
+            $path = $storage->absolutePath($key);
+            if (null !== $path) {
+                @unlink($path);
+                @rmdir(\dirname($path));
+            }
+        }
+    }
+
+    public function test_public_profile_rate_limit(): void
+    {
+        $this->client->setServerParameter('REMOTE_ADDR', '203.0.113.7');
+        // Both routes share the budget of the IP address, whatever the answer.
+        for ($request = 1; $request <= 120; ++$request) {
+            $this->client->request('GET', 0 === $request % 2 ? '/api/profiles/inconnu' : '/api/profiles/inconnu/sets/0197c4e0-5f3a-7b2c-9d1e-8a4b6c2d1e0f');
+            self::assertResponseStatusCodeSame(404);
+        }
+
+        $this->client->request('GET', '/api/profiles/inconnu');
+        $this->assertProblem(429, 'too_many_requests');
+
+        // Another address keeps its own budget.
+        $this->client->setServerParameter('REMOTE_ADDR', '203.0.113.8');
+        $this->client->request('GET', '/api/profiles/inconnu');
+        $this->assertProblem(404, 'not_found');
+    }
+
+    private function logout(): void
+    {
+        $this->postJson('/api/auth/logout');
+        $this->client->getCookieJar()->clear();
+    }
+
+    private function users(): UserRepository
+    {
+        return static::getContainer()->get(UserRepository::class);
+    }
+
+    private function user(string $email): User
+    {
+        $user = $this->users()->findByEmail(Email::fromString($email));
+        self::assertNotNull($user);
+
+        return $user;
+    }
+}
