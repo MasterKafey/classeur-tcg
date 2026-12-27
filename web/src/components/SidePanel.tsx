@@ -3,6 +3,19 @@ import { useTranslation } from 'react-i18next';
 import { hasOpenModal, lockPageScroll, trapTab } from './Dialog';
 import { ToastHostContext } from './toast';
 
+const NON_TEXT_INPUTS = ['button', 'checkbox', 'radio', 'submit', 'reset', 'range', 'color', 'file', 'image'];
+
+/** Whether the key event target is a text entry field, which handles Escape itself (e.g. clearing a search). */
+function isTextEntry(target: EventTarget | null): boolean {
+  if (!(target instanceof HTMLElement)) {
+    return false;
+  }
+  if (target instanceof HTMLInputElement) {
+    return !NON_TEXT_INPUTS.includes(target.type);
+  }
+  return target instanceof HTMLTextAreaElement || target instanceof HTMLSelectElement || target.isContentEditable;
+}
+
 /** Downward drag, in px, past which releasing the drawer's grip or header closes it. */
 export const DRAWER_CLOSE_DRAG_PX = 80;
 
@@ -15,7 +28,10 @@ interface SidePanelProps {
    */
   modal: boolean;
   onClose(): void;
-  /** Non-modal only: CSS selector of a page region where Escape also closes the panel (e.g. the grid it details). */
+  /**
+   * Non-modal only: CSS selector of a page region where Escape also closes the panel (e.g. the grid it details), except
+   * from a text field of that region, which keeps Escape for itself.
+   */
   escapeScope?: string;
   className?: string;
   children: ReactNode;
@@ -57,9 +73,9 @@ export function SidePanel({ title, subtitle, modal, onClose, escapeScope, classN
         return;
       }
       const target = event.target;
-      const inside =
-        target instanceof Node &&
-        (panel.current?.contains(target) || (escapeScope !== undefined && target instanceof Element && target.closest(escapeScope) !== null));
+      const inPanel = target instanceof Node && panel.current?.contains(target);
+      const inScope = escapeScope !== undefined && target instanceof Element && target.closest(escapeScope) !== null && !isTextEntry(target);
+      const inside = inPanel || inScope;
       if (inside) {
         onClose();
       }

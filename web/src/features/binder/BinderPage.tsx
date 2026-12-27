@@ -191,6 +191,8 @@ function Binder({ setId }: { setId: string }) {
   // Tant que les possessions ne sont pas là (chargement ou échec), rien n'est affiché comme manquant ni compté à zéro.
   const holdingsState = holdingsKnown ? 'ready' : holdings.isError ? 'unavailable' : 'loading';
   const ready = data?.status === 'ready' && cards.length > 0;
+  // The quick entry is the only dialog while open: the zoom steps aside and comes back on the same card afterwards.
+  const zoomShown = zoom !== null && !quickEntryOpen;
   const cardLanguage: CardLanguage = CARD_LANGUAGES.find((code) => code === language) ?? 'en';
 
   /** Déplace le zoom dans les éléments filtrés (circulaire) ; si l'élément affiché a disparu des filtres, repart de sa place. */
@@ -233,7 +235,7 @@ function Binder({ setId }: { setId: string }) {
       )}
       {data && (
         <>
-          <div className={zoom ? 'binder-layout binder-layout--panel' : 'binder-layout'}>
+          <div className={zoomShown ? 'binder-layout binder-layout--panel' : 'binder-layout'}>
             <BinderSidebar
               breadcrumbs={breadcrumbs}
               set={data}
@@ -285,7 +287,7 @@ function Binder({ setId }: { setId: string }) {
                 </>
               )}
             </div>
-            {zoom && (
+            {zoom && zoomShown && (
               <CardZoom
                 card={cards.find((candidate) => candidate.id === zoom.item.card.id) ?? zoom.item.card}
                 game={data.game}

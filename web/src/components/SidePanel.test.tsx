@@ -98,6 +98,23 @@ describe('Panneau latéral non modal', () => {
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
+  it('leaves Escape to a text field of the escapeScope region', async () => {
+    const onClose = vi.fn();
+    render(
+      <>
+        <div className="grid-area">
+          <input type="search" aria-label="Recherche" />
+        </div>
+        <SidePanel title="Carte" modal={false} onClose={onClose} escapeScope=".grid-area">
+          <p>contenu</p>
+        </SidePanel>
+      </>,
+    );
+    screen.getByRole('searchbox', { name: 'Recherche' }).focus();
+    await userEvent.setup().keyboard('{Escape}');
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
   it('a modal Dialog on top takes Escape for itself only', async () => {
     const panelClose = vi.fn();
     function Page() {

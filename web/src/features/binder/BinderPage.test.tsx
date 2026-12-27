@@ -669,20 +669,57 @@ describe('Panneau du zoom', () => {
     expect(screen.getByRole('dialog')).toHaveAccessibleName('Strange Relic');
   });
 
-  it('« Ajout rapide » opened over the panel: Escape closes the quick entry only', async () => {
+  it('« Ajout rapide » opened over the panel is the only dialog, then the panel comes back on its card', async () => {
+    stubViewport(1280);
+    mockPanel();
+    const user = userEvent.setup();
+    const { container } = renderRoute(`/extensions/${DETAIL.id}`);
+
+    await user.click(await screen.findByRole('button', { name: /Sentinelle/ }));
+    await user.click(screen.getByRole('button', { name: 'Ajout rapide' }));
+    expect(screen.getByRole('dialog', { name: 'Ajout rapide' })).toHaveAttribute('aria-modal', 'true');
+    // The panel steps aside while the quick entry is open: one dialog only.
+    expect(screen.getAllByRole('dialog')).toHaveLength(1);
+    expect(container.querySelector('.binder-layout')).not.toHaveClass('binder-layout--panel');
+
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog', { name: 'Ajout rapide' })).not.toBeInTheDocument();
+    expect(screen.getAllByRole('dialog')).toHaveLength(1);
+    expect(screen.getByRole('dialog')).toHaveAccessibleName('Sentinelle Gardebrume');
+    expect(container.querySelector('.binder-layout')).toHaveClass('binder-layout--panel');
+    // The panel opens again and takes the focus, as on any opening; Escape then closes it.
+    expect(screen.getByRole('dialog')).toContainElement(document.activeElement as HTMLElement);
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Sentinelle/ })).toHaveFocus();
+  });
+
+  it('Escape in the search field is left to the field: the panel stays open', async () => {
     stubViewport(1280);
     mockPanel();
     const user = userEvent.setup();
     renderRoute(`/extensions/${DETAIL.id}`);
 
     await user.click(await screen.findByRole('button', { name: /Sentinelle/ }));
-    await user.click(screen.getByRole('button', { name: 'Ajout rapide' }));
-    expect(screen.getByRole('dialog', { name: 'Ajout rapide' })).toHaveAttribute('aria-modal', 'true');
-
+    await user.click(screen.getByRole('searchbox', { name: 'Rechercher une carte (numéro ou nom)' }));
     await user.keyboard('{Escape}');
-    expect(screen.queryByRole('dialog', { name: 'Ajout rapide' })).not.toBeInTheDocument();
-    expect(screen.getAllByRole('dialog')).toHaveLength(1);
     expect(screen.getByRole('dialog')).toHaveAccessibleName('Sentinelle Gardebrume');
+  });
+
+  it('arrow keys move the panel from a grid tile, not from the sidebar', async () => {
+    stubViewport(1280);
+    mockPanel();
+    const user = userEvent.setup();
+    renderRoute(`/extensions/${DETAIL.id}`);
+
+    await user.click(await screen.findByRole('button', { name: /Sentinelle/ }));
+    screen.getByRole('button', { name: /Possédées/ }).focus();
+    await user.keyboard('{ArrowRight}');
+    expect(screen.getByRole('dialog')).toHaveAccessibleName('Sentinelle Gardebrume');
+
+    screen.getByRole('button', { name: /Sentinelle/ }).focus();
+    await user.keyboard('{ArrowRight}');
+    expect(screen.getByRole('dialog')).toHaveAccessibleName('Mistwarden Archer');
   });
 
   it('turns into a modal drawer below 900 px and back, keeping its card and giving the scroll back', async () => {

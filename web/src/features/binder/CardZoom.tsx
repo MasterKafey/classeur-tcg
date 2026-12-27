@@ -84,9 +84,8 @@ export function CardZoom({ card, game, setId, holdings, prices = {}, language, i
       if (typing || event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) {
         return;
       }
-      // The panel is not modal: arrows typed in another dialog on top (quick entry) are not for it.
-      const dialog = target instanceof Element ? target.closest('[role="dialog"]') : null;
-      if (dialog && !dialog.classList.contains('zoom')) {
+      // The panel is not modal: only arrows typed in it or on the card grid are for it (not the sidebar, not another dialog).
+      if (!(target instanceof Element) || target.closest('.zoom, .binder-grid') === null) {
         return;
       }
       if (event.key === 'ArrowLeft') {
