@@ -8,7 +8,8 @@ const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), selec
 let openDialogs = 0;
 let overflowBeforeDialogs = '';
 
-function lockPageScroll(): () => void {
+/** Locks the page scroll for a modal surface (Dialog, drawer); returns the unlock. Nested locks share one count. */
+export function lockPageScroll(): () => void {
   if (openDialogs === 0) {
     overflowBeforeDialogs = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
@@ -20,6 +21,32 @@ function lockPageScroll(): () => void {
       document.body.style.overflow = overflowBeforeDialogs;
     }
   };
+}
+
+/** Whether a modal surface (a Dialog or a modal drawer) is open, from the scroll lock count. */
+export function hasOpenModal(): boolean {
+  return openDialogs > 0;
+}
+
+/** Keeps Tab and Shift+Tab inside `container` (focus trap of a modal surface); other keys are left alone. */
+export function trapTab(event: KeyboardEvent<HTMLElement>, container: HTMLElement): void {
+  if (event.key !== 'Tab') {
+    return;
+  }
+  const focusable = Array.from(container.querySelectorAll<HTMLElement>(FOCUSABLE));
+  if (focusable.length === 0) {
+    event.preventDefault();
+    return;
+  }
+  const first = focusable[0];
+  const last = focusable[focusable.length - 1];
+  if (event.shiftKey && (document.activeElement === first || document.activeElement === container)) {
+    event.preventDefault();
+    last.focus();
+  } else if (!event.shiftKey && document.activeElement === last) {
+    event.preventDefault();
+    first.focus();
+  }
 }
 
 interface DialogProps {
@@ -61,22 +88,8 @@ export function Dialog({ title, subtitle, onClose, initialFocus, className, chil
       onClose();
       return;
     }
-    if (event.key !== 'Tab' || !panel.current) {
-      return;
-    }
-    const focusable = Array.from(panel.current.querySelectorAll<HTMLElement>(FOCUSABLE));
-    if (focusable.length === 0) {
-      event.preventDefault();
-      return;
-    }
-    const first = focusable[0];
-    const last = focusable[focusable.length - 1];
-    if (event.shiftKey && (document.activeElement === first || document.activeElement === panel.current)) {
-      event.preventDefault();
-      last.focus();
-    } else if (!event.shiftKey && document.activeElement === last) {
-      event.preventDefault();
-      first.focus();
+    if (panel.current) {
+      trapTab(event, panel.current);
     }
   }
 

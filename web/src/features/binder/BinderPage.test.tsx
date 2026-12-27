@@ -1,7 +1,8 @@
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { ME, mockApi, renderRoute, reply, type Handler } from '../../test-utils';
+import { ME, mockApi, renderRoute, reply, stubViewport, type Handler } from '../../test-utils';
+import { BATCHES_URL } from './quickEntryTestData';
 import type { Holding, SetDetail } from '../../api/types';
 import { card, CARDS, DETAIL, holding, printingId, RARITIES } from './testData';
 import { priceView } from '../pricing/priceTestData';
@@ -616,5 +617,91 @@ describe("Classeur d'une extension", () => {
     await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
     expect(within(summary).getByText('Valeur').previousSibling).toHaveTextContent('—');
     expect(screen.queryByText(/^Cote du/)).not.toBeInTheDocument();
+  });
+});
+
+describe('Panneau du zoom', () => {
+  function mockPanel(holdings: Holding[] = []) {
+    return mockApi({
+      'GET /api/me': reply.json(ME),
+      [SET_URL]: reply.json(DETAIL),
+      [HOLDINGS_URL]: reply.json(holdings),
+      [BATCHES_URL]: reply.json([]),
+    });
+  }
+
+  it('on a wide screen, opens beside the grid, follows the clicked tile and gives the focus back on Escape', async () => {
+    stubViewport(1280);
+    mockPanel();
+    const user = userEvent.setup();
+    const { container } = renderRoute(`/extensions/${DETAIL.id}`);
+
+    await user.click(await screen.findByRole('button', { name: /Sentinelle/ }));
+    const panel = screen.getByRole('dialog', { name: 'Sentinelle Gardebrume' });
+    expect(panel).toHaveAttribute('aria-modal', 'false');
+    expect(container.querySelector('.binder-layout')).toHaveClass('binder-layout--panel');
+    expect(container.querySelector('.binder-layout')).toContainElement(panel);
+    expect(document.body.style.overflow).toBe('');
+
+    const archer = screen.getByRole('button', { name: /Mistwarden Archer/ });
+    await user.click(archer);
+    expect(screen.getAllByRole('dialog')).toHaveLength(1);
+    expect(screen.getByRole('dialog')).toHaveAccessibleName('Mistwarden Archer');
+
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(container.querySelector('.binder-layout')).not.toHaveClass('binder-layout--panel');
+    expect(archer).toHaveFocus();
+  });
+
+  it('stays on its card when it leaves the filters, and « Carte suivante » starts from its place', async () => {
+    stubViewport(1280);
+    mockPanel([holding('001', 'C', 1), holding('A01', 'C', 1)]);
+    const user = userEvent.setup();
+    renderRoute(`/extensions/${DETAIL.id}`);
+
+    await user.click(await screen.findByRole('button', { name: /Mistwarden Archer/ }));
+    await user.click(screen.getByRole('button', { name: /Possédées/ }));
+    await waitFor(() => expect(tileNumbers()).toEqual(['001', 'A01']));
+    expect(screen.getByRole('dialog')).toHaveAccessibleName('Mistwarden Archer');
+
+    await user.click(screen.getByRole('button', { name: 'Carte suivante' }));
+    expect(screen.getByRole('dialog')).toHaveAccessibleName('Strange Relic');
+  });
+
+  it('« Ajout rapide » opened over the panel: Escape closes the quick entry only', async () => {
+    stubViewport(1280);
+    mockPanel();
+    const user = userEvent.setup();
+    renderRoute(`/extensions/${DETAIL.id}`);
+
+    await user.click(await screen.findByRole('button', { name: /Sentinelle/ }));
+    await user.click(screen.getByRole('button', { name: 'Ajout rapide' }));
+    expect(screen.getByRole('dialog', { name: 'Ajout rapide' })).toHaveAttribute('aria-modal', 'true');
+
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog', { name: 'Ajout rapide' })).not.toBeInTheDocument();
+    expect(screen.getAllByRole('dialog')).toHaveLength(1);
+    expect(screen.getByRole('dialog')).toHaveAccessibleName('Sentinelle Gardebrume');
+  });
+
+  it('turns into a modal drawer below 900 px and back, keeping its card and giving the scroll back', async () => {
+    const viewport = stubViewport(1280);
+    mockPanel();
+    const user = userEvent.setup();
+    renderRoute(`/extensions/${DETAIL.id}`);
+
+    await user.click(await screen.findByRole('button', { name: /Mistwarden Archer/ }));
+    expect(screen.getByRole('dialog')).toHaveAttribute('aria-modal', 'false');
+
+    act(() => viewport.setWidth(375));
+    const drawer = screen.getByRole('dialog', { name: 'Mistwarden Archer' });
+    expect(drawer).toHaveAttribute('aria-modal', 'true');
+    expect(document.body.style.overflow).toBe('hidden');
+    expect(drawer).toContainElement(document.activeElement as HTMLElement);
+
+    act(() => viewport.setWidth(1280));
+    expect(screen.getByRole('dialog', { name: 'Mistwarden Archer' })).toHaveAttribute('aria-modal', 'false');
+    expect(document.body.style.overflow).toBe('');
   });
 });

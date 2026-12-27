@@ -9,6 +9,7 @@ import { Loading } from '../../components/loading/Loading';
 import { Breadcrumbs } from '../../components/nav/Breadcrumbs';
 import { CardSkeletonGrid, Skeleton } from '../../components/loading/Skeleton';
 import { useDelayedFlag } from '../../components/loading/useDelayedFlag';
+import { useMediaQuery } from '../../hooks/useMediaQuery';
 import { useSession } from '../auth/useSession';
 import { useSetPrices, type PriceView } from '../pricing/usePrices';
 import { isPending, POLL_INTERVAL_MS, useFollowedSets } from '../catalog/useFollowedSets';
@@ -137,6 +138,8 @@ function Binder({ setId }: { setId: string }) {
   const focusAfterClose = useRef<string | null>(null);
   const gridList = useRef<HTMLUListElement>(null);
   const notReadyId = useId();
+  // Wide screens show the zoom as a side panel beside the grid, narrow ones as a modal bottom drawer.
+  const wide = useMediaQuery('(min-width: 900px)');
 
   const data = set.data;
   const cards = useMemo(() => data?.cards ?? [], [data]);
@@ -230,7 +233,7 @@ function Binder({ setId }: { setId: string }) {
       )}
       {data && (
         <>
-          <div className="binder-layout">
+          <div className={zoom ? 'binder-layout binder-layout--panel' : 'binder-layout'}>
             <BinderSidebar
               breadcrumbs={breadcrumbs}
               set={data}
@@ -282,25 +285,26 @@ function Binder({ setId }: { setId: string }) {
                 </>
               )}
             </div>
+            {zoom && (
+              <CardZoom
+                card={cards.find((candidate) => candidate.id === zoom.item.card.id) ?? zoom.item.card}
+                game={data.game}
+                setId={setId}
+                holdings={owned}
+                prices={priceMap}
+                language={cardLanguage}
+                initialPrintingId={zoom.item.printing?.id}
+                count={view.items.length}
+                modal={!wide}
+                onPrevious={() => moveZoom(-1)}
+                onNext={() => moveZoom(1)}
+                onClose={() => {
+                  focusAfterClose.current = itemKey(zoom.item);
+                  setZoom(null);
+                }}
+              />
+            )}
           </div>
-          {zoom && (
-            <CardZoom
-              card={cards.find((candidate) => candidate.id === zoom.item.card.id) ?? zoom.item.card}
-              game={data.game}
-              setId={setId}
-              holdings={owned}
-              prices={priceMap}
-              language={cardLanguage}
-              initialPrintingId={zoom.item.printing?.id}
-              count={view.items.length}
-              onPrevious={() => moveZoom(-1)}
-              onNext={() => moveZoom(1)}
-              onClose={() => {
-                focusAfterClose.current = itemKey(zoom.item);
-                setZoom(null);
-              }}
-            />
-          )}
           {quickEntryOpen && ready && (
             <QuickEntryDialog
               set={data}

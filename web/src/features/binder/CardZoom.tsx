@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import { errorText } from '../../api/errors';
 import { CARD_LANGUAGES, type CardLanguage, type CatalogCard, type Holding } from '../../api/types';
-import { Dialog } from '../../components/Dialog';
+import { SidePanel } from '../../components/SidePanel';
 import { useToast } from '../../components/toast';
 import { formatCents } from '../../lib/money';
 import { PricePanel } from '../pricing/PricePanel';
@@ -45,16 +45,18 @@ interface CardZoomProps {
   initialPrintingId?: string;
   /** Nombre d'éléments parcourus par précédent / suivant. */
   count: number;
+  /** Modal bottom drawer (narrow screens) instead of the side panel beside the grid. */
+  modal: boolean;
   onPrevious(): void;
   onNext(): void;
   onClose(): void;
 }
 
 /**
- * Zoom d'une carte : grande image, versions avec leurs quantités par langue, leur cote et l'ajustement −/+ de la langue
+ * Zoom d'une carte, dans un panneau latéral à côté de la grille (ou un tiroir modal sur mobile) : grande image, versions avec leurs quantités par langue, leur cote et l'ajustement −/+ de la langue
  * choisie, puis le panneau « Cote » de la version sélectionnée (celle de la tuile cliquée, sinon la première, à chaque carte).
  */
-export function CardZoom({ card, game, setId, holdings, prices = {}, language, initialPrintingId, count, onPrevious, onNext, onClose }: CardZoomProps) {
+export function CardZoom({ card, game, setId, holdings, prices = {}, language, initialPrintingId, count, modal, onPrevious, onNext, onClose }: CardZoomProps) {
   const { t } = useTranslation();
   const [selected, setSelected] = useState<CardLanguage>(language);
   const [picked, setPicked] = useState<string | null>(null);
@@ -82,6 +84,11 @@ export function CardZoom({ card, game, setId, holdings, prices = {}, language, i
       if (typing || event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) {
         return;
       }
+      // The panel is not modal: arrows typed in another dialog on top (quick entry) are not for it.
+      const dialog = target instanceof Element ? target.closest('[role="dialog"]') : null;
+      if (dialog && !dialog.classList.contains('zoom')) {
+        return;
+      }
       if (event.key === 'ArrowLeft') {
         event.preventDefault();
         onPrevious();
@@ -95,7 +102,14 @@ export function CardZoom({ card, game, setId, holdings, prices = {}, language, i
   }, [onPrevious, onNext]);
 
   return (
-    <Dialog title={name} subtitle={english && english !== name ? english : undefined} onClose={onClose} className="zoom">
+    <SidePanel
+      title={name}
+      subtitle={english && english !== name ? english : undefined}
+      modal={modal}
+      onClose={onClose}
+      escapeScope=".binder-main"
+      className="zoom"
+    >
       <div className="zoom__body">
         <div className="zoom__visual">
           {image ? (
@@ -147,7 +161,7 @@ export function CardZoom({ card, game, setId, holdings, prices = {}, language, i
           </div>
         </div>
       </div>
-    </Dialog>
+    </SidePanel>
   );
 }
 
