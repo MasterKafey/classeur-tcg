@@ -213,6 +213,11 @@ function Binder({ setId }: { setId: string }) {
           : (zoom.index - 1 + count) % count
         : (found + step + count) % count;
     setZoom({ item: view.items[index], index });
+    // Beside the panel the page follows: the tile of the card shown stays in view (the drawer locks the scroll).
+    if (wide) {
+      const tile = document.querySelector<HTMLElement>(`[data-item-key="${CSS.escape(itemKey(view.items[index]))}"]`);
+      tile?.scrollIntoView?.({ block: 'nearest' });
+    }
   }
 
   const breadcrumbs = (

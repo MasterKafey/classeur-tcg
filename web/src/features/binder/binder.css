@@ -11,6 +11,7 @@
 .app-shell main:has(.binder) { max-width: none; padding-inline: 24px } /* full width, the grid takes the room */
 .binder-layout { display: grid; gap: 16px; min-width: 0 }
 .binder-main { display: grid; gap: 16px; min-width: 0; align-content: start }
+.binder-grid [data-item-key] { scroll-margin-block: 8px } /* keeps the focus ring in view */
 .binder-side { display: grid; gap: 14px; min-width: 0; align-content: start }
 .binder-side__top { display: flex; flex-direction: column; align-items: center; gap: 12px; min-width: 0 }
 .binder-side__title { display: grid; gap: 8px; min-width: 0; width: 100% }
@@ -41,10 +42,13 @@
 .binder-side__history summary { cursor: pointer; font-weight: 600; padding: 4px 0 }
 .binder-side__history[open] summary { margin-bottom: 6px }
 
-/* Ordinateur : deux colonnes ; la colonne de résumé reste en vue si elle tient dans la fenêtre, sinon défile avec la page */
+/* Ordinateur : deux colonnes ; la colonne de résumé reste collée en haut si elle tient dans la fenêtre ; sinon elle défile
+   avec la page jusqu'à montrer son bas, puis reste collée en bas (align-self: end est nécessaire au collage en bas ;
+   en haut de page, le bloc conteneur la retient à sa place) */
 @media (min-width: 900px) {
   .binder-layout { grid-template-columns: 260px minmax(0, 1fr); gap: 24px; align-items: start }
   .binder-side--sticky { position: sticky; top: 16px }
+  .binder-side--tall { position: sticky; bottom: 16px; align-self: end }
 }
 
 /* Moins de 900 px : résumé compact au-dessus de la grille, statuts et raretés en puces défilantes */

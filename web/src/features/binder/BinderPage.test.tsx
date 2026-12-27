@@ -777,7 +777,7 @@ describe('Panneau du zoom', () => {
   it.each([
     [600, true],
     [1200, false],
-  ])('la colonne de résumé (%i px) est collante seulement si elle tient', async (height, sticky) => {
+  ])('la colonne de résumé (%i px) colle en haut si elle tient, sinon en bas', async (height, sticky) => {
     vi.stubGlobal('innerHeight', 800);
     vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(height);
     mockPanel();
@@ -786,6 +786,28 @@ describe('Panneau du zoom', () => {
 
     const aside = screen.getByRole('complementary', { name: /Résumé de l/ });
     expect(aside.classList.contains('binder-side--sticky')).toBe(sticky);
+    expect(aside.classList.contains('binder-side--tall')).toBe(!sticky);
+  });
+
+  it('les flèches gardent la tuile affichée en vue sur grand écran seulement', async () => {
+    const viewport = stubViewport(1280);
+    const scrolled: [string | null, unknown][] = [];
+    HTMLElement.prototype.scrollIntoView = function (options) {
+      scrolled.push([this.getAttribute('data-item-key'), options]);
+    };
+    mockPanel();
+    const user = userEvent.setup();
+    renderRoute(`/extensions/${DETAIL.id}`);
+
+    await user.click(await screen.findByRole('button', { name: /Sentinelle/ }));
+    await user.keyboard('{ArrowRight}');
+    const archer = screen.getByRole('button', { name: /Mistwarden Archer/ });
+    expect(scrolled).toEqual([[archer.getAttribute('data-item-key'), { block: 'nearest' }]]);
+
+    act(() => viewport.setWidth(375));
+    await user.click(screen.getByRole('button', { name: 'Carte suivante' }));
+    expect(scrolled).toHaveLength(1);
+    delete (HTMLElement.prototype as Partial<HTMLElement>).scrollIntoView;
   });
 
   it('passer de 1280 à 375 puis 1280 panneau ouvert ne laisse pas de verrou', async () => {

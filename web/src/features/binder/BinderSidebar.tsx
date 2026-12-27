@@ -48,7 +48,8 @@ interface BinderSidebarProps {
 
 /**
  * Summary column of a set page: cover, title, progress, status and rarity filters, grouping, quick entry and history.
- * On the left from 900 px, sticky when it fits in the window height (no scrollbar of its own); a compact block above the grid below (the filters then scroll horizontally as chips).
+ * On the left from 900 px, with no scrollbar of its own: sticky to the top when it fits in the window height, else
+ * scrolling with the page until its bottom shows, then sticky to the bottom; a compact block above the grid below (the filters then scroll horizontally as chips).
  */
 export function BinderSidebar({
   breadcrumbs,
@@ -73,7 +74,7 @@ export function BinderSidebar({
   const hasCards = set.cards.length > 0;
 
   return (
-    <aside ref={column} className={fits ? 'binder-side binder-side--sticky' : 'binder-side'} aria-label={t('binder.summary')}>
+    <aside ref={column} className={fits ? 'binder-side binder-side--sticky' : 'binder-side binder-side--tall'} aria-label={t('binder.summary')}>
       {breadcrumbs}
       <div className="binder-side__top">
         <div className="binder-side__cover">

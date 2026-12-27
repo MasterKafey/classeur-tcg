@@ -29,6 +29,8 @@
   --on-gold: #ffffff;
   /* Lifted card (fans): a tighter contact shadow under a wide soft one. */
   --shadow-card: 0 1px 3px rgba(16, 20, 40, .14), 0 12px 28px rgba(16, 20, 40, .2);
+  /* Panel laid over the page: cast leftwards. */
+  --shadow-overlay: -12px 0 32px rgba(16, 20, 40, .18);
   color-scheme: light;
 }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
@@ -36,6 +38,7 @@
   --line: #262c45; --slot: #20263d; --gold: #e6b84a; --gold-soft: #3a3016; --silver: #b0b8d2; --violet: #a685ec;
   --good: #4cc784; --bad: #ec8580; --focus: #8ea2ff; --on-gold: #1d1503; --shadow: 0 1px 2px rgba(0,0,0,.3), 0 8px 24px rgba(0,0,0,.25);
   --shadow-card: 0 1px 3px rgba(0,0,0,.45), 0 14px 32px rgba(0,0,0,.55);
+  --shadow-overlay: -12px 0 36px rgba(0,0,0,.6);
   --scrollbar-thumb: #2e3552; --scrollbar-track: transparent;
   color-scheme: dark } }
 :root[data-theme="dark"] {
@@ -43,6 +46,7 @@
   --line: #262c45; --slot: #20263d; --gold: #e6b84a; --gold-soft: #3a3016; --silver: #b0b8d2; --violet: #a685ec;
   --good: #4cc784; --bad: #ec8580; --focus: #8ea2ff; --on-gold: #1d1503; --shadow: 0 1px 2px rgba(0,0,0,.3), 0 8px 24px rgba(0,0,0,.25);
   --shadow-card: 0 1px 3px rgba(0,0,0,.45), 0 14px 32px rgba(0,0,0,.55);
+  --shadow-overlay: -12px 0 36px rgba(0,0,0,.6);
   --scrollbar-thumb: #2e3552; --scrollbar-track: transparent;
   color-scheme: dark }
 
