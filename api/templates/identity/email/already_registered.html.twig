@@ -1,3 +1,6 @@
+{% extends 'identity/email/_layout.html.twig' %}
+
+{% block content %}
 <p>Bonjour {{ displayName }},</p>
 
 <p>Quelqu'un vient de tenter de créer un compte Classeur avec cette adresse e-mail, mais tu en as déjà un.</p>
@@ -7,3 +10,4 @@
 <p><a href="{{ resetUrl }}">{{ resetUrl }}</a></p>
 
 <p>Si tu n'es pas à l'origine de cette demande, tu peux ignorer ce message : ton compte n'a pas été modifié.</p>
+{% endblock %}

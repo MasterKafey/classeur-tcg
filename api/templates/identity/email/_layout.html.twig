@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="fr">
+<body style="margin:0;padding:0;background:#f2f3f7;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f2f3f7;padding:24px 12px;">
+  <tr>
+    <td align="center">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff;border-radius:12px;border:1px solid #e1e4ee;">
+        <tr>
+          <td style="padding:20px 28px;background:#0c0f1a;border-radius:12px 12px 0 0;">
+            <img src="{{ email.image('@email_assets/logo.png') }}" width="40" height="40" alt="" style="vertical-align:middle;border:0;">
+            <span style="vertical-align:middle;margin-left:10px;font:700 20px Arial,Helvetica,sans-serif;color:#e8eaf4;letter-spacing:.02em;">Classeur</span>
+          </td>
+        </tr>
+        <tr>
+          <td style="padding:24px 28px;font:15px/1.55 Arial,Helvetica,sans-serif;color:#1c2033;">
+            {% block content %}{% endblock %}
+          </td>
+        </tr>
+      </table>
+      <p style="max-width:560px;margin:14px auto 0;font:12px/1.5 Arial,Helvetica,sans-serif;color:#6c7290;">Classeur, collection de cartes. Projet personnel non officiel.</p>
+    </td>
+  </tr>
+</table>
+</body>
+</html>

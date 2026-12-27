@@ -19,5 +19,7 @@ web/dist/
 !docs/**/*.png
 !docs/**/*.jpg
 !api/fixtures/catalog/**/placeholder.jpg
+!web/public/*.png
+!api/assets/email/logo.png
 .env.prod.smoke.tmp
 /backups/

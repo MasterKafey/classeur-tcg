@@ -84,9 +84,10 @@
   background: repeating-linear-gradient(180deg, var(--slot) 0 3px, transparent 3px 7px);
 }
 .splash__word {
-  position: relative; font: 600 26px/1 var(--f-display); letter-spacing: .06em; color: var(--ink);
+  position: relative; display: flex; align-items: center; gap: 10px; font: 600 26px/1 var(--f-display); letter-spacing: .06em; color: var(--ink);
   padding-bottom: 12px;
 }
+.splash__logo { width: 32px; height: 32px; flex: none }
 .splash__word::after {
   content: ""; position: absolute; left: 50%; bottom: 0; width: 28px; height: 2px; border-radius: 2px;
   transform: translateX(-50%); background: var(--gold);

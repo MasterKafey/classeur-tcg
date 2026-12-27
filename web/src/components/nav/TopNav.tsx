@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { useLogout } from '../../features/auth/useLogout';
 import { useSession } from '../../features/auth/useSession';
 import { AccountMenu } from './AccountMenu';
+import { Logo } from '../Logo';
 
 export function TopNav() {
   const { t } = useTranslation();
@@ -35,7 +36,7 @@ export function TopNav() {
   return (
     <header className="topnav">
       <Link to="/" className="brand" onClick={() => setMobileOpen(false)}>
-        <span className="logo" aria-hidden="true" />
+        <Logo />
         <b>{t('app.name')}</b>
       </Link>
       <nav className="topnav__links" aria-label={t('nav.label')}>

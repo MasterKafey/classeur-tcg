@@ -15,7 +15,7 @@ describe('AppShell', () => {
 
 describe('Mention légale', () => {
   const NOTICE =
-    'Classeur est un projet personnel non officiel, sans lien avec Konami ni Wizards of the Coast. Les images de cartes appartiennent à leurs ayants droit.';
+    'Classeur est un projet personnel non officiel, sans lien avec Konami, Wizards of the Coast, Nintendo ni The Pokémon Company. Les images de cartes appartiennent à leurs ayants droit.';
 
   it('s’affiche en pied de page des écrans connectés', async () => {
     mockApi({ 'GET /api/me': reply.json(ME) });
