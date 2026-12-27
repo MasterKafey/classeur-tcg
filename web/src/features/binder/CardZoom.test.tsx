@@ -1,7 +1,7 @@
 import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterEach, describe, expect, it, vi } from 'vitest';
-import { ME, mockApi, renderRoute, reply, type Handler } from '../../test-utils';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { ME, mockApi, renderRoute, reply, stubViewport, type Handler } from '../../test-utils';
 import type { Holding } from '../../api/types';
 import { batch, batchId, BATCHES_URL, HOLDINGS_URL, undoUrl } from './quickEntryTestData';
 import { card, DETAIL, holding, printingId, RARITIES } from './testData';
@@ -33,16 +33,29 @@ function mockZoom(holdings: Holding[] = [], overrides: Record<string, Handler> =
   });
 }
 
+// Same behaviour as a side panel on a wide screen and as a modal drawer on a narrow one.
+const MODES = [
+  { mode: 'panneau latéral', width: 1280, modal: false },
+  { mode: 'tiroir', width: 375, modal: true },
+];
+let expectedModal = false;
+
 async function openTile(name: RegExp) {
   const user = userEvent.setup();
   renderRoute(`/extensions/${DETAIL.id}`);
   const tile = await screen.findByRole('button', { name });
   await user.click(tile);
   const dialog = await screen.findByRole('dialog');
+  expect(dialog).toHaveAttribute('aria-modal', String(expectedModal));
   return { user, dialog, tile };
 }
 
-describe("Zoom d'une carte", () => {
+describe.each(MODES)("Zoom d'une carte ($mode)", ({ width, modal }) => {
+  beforeEach(() => {
+    stubViewport(width);
+    expectedModal = modal;
+  });
+
   it('shows every printing with quantities per language and the type line', async () => {
     mockZoom([holding('001', 'C', 2), holding('001', 'C', 1, 'en'), holding('001', 'SCR', 1)]);
     const { dialog } = await openTile(/Sentinelle/);

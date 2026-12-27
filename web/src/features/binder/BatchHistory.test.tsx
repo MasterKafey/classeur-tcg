@@ -35,7 +35,7 @@ function mockHistory(overrides: Record<string, Handler> = {}) {
 async function openHistory() {
   const user = userEvent.setup();
   renderRoute(`/extensions/${DETAIL.id}`);
-  await user.click(await screen.findByRole('button', { name: 'Ajout rapide' }));
+  await user.click(await screen.findByText('Historique'));
   const history = await screen.findByRole('list', { name: 'Historique' });
   await within(history).findAllByRole('listitem');
   return { user, history };
@@ -118,7 +118,7 @@ describe('Historique des lots', () => {
     mockHistory({ [BATCHES_URL]: reply.json([]) });
     const user = userEvent.setup();
     renderRoute(`/extensions/${DETAIL.id}`);
-    await user.click(await screen.findByRole('button', { name: 'Ajout rapide' }));
+    await user.click(await screen.findByText('Historique'));
 
     expect(await screen.findByText("Rien pour l'instant.")).toBeInTheDocument();
   });

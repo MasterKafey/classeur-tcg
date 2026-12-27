@@ -1,7 +1,8 @@
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { ME, mockApi, renderRoute, reply, type Handler } from '../../test-utils';
+import { ME, mockApi, renderRoute, reply, stubViewport, type Handler } from '../../test-utils';
+import { BATCHES_URL } from './quickEntryTestData';
 import type { Holding, SetDetail } from '../../api/types';
 import { card, CARDS, DETAIL, holding, printingId, RARITIES } from './testData';
 import { priceView } from '../pricing/priceTestData';
@@ -83,7 +84,7 @@ describe("Chargement du classeur d'une extension", () => {
 
     await waitFor(() => expect(container.querySelectorAll('.card-skeleton-grid .skeleton--card')).toHaveLength(12));
     expect((container.querySelector('.skeleton--card') as HTMLElement).style.aspectRatio).toBe('421 / 614');
-    expect(container.querySelector('.binder-dash')).not.toBeNull();
+    expect(container.querySelector('.binder-layout .binder-side .skeleton--block')).not.toBeNull();
   });
 });
 
@@ -97,6 +98,22 @@ describe("Classeur d'une extension", () => {
     expect(within(crumbs).getByRole('link', { name: 'Extensions' })).toHaveAttribute('href', '/extensions');
     expect(within(crumbs).getByText('Brumes du Marais')).toHaveAttribute('aria-current', 'page');
     expect(screen.queryByRole('link', { name: '← Mes extensions' })).toBeNull();
+  });
+
+  it('lays the page out in two columns: a summary aside and the main area with the grid', async () => {
+    mockBinder(reply.json(DETAIL));
+    const { container } = renderRoute(`/extensions/${DETAIL.id}`);
+
+    await screen.findByRole('heading', { level: 1, name: /Brumes du Marais/ });
+    const layout = container.querySelector('.binder-layout') as HTMLElement;
+    const side = layout.querySelector('aside.binder-side') as HTMLElement;
+    const main = layout.querySelector('.binder-main') as HTMLElement;
+    expect(within(side).getByRole('navigation', { name: "Fil d'Ariane" })).toBeInTheDocument();
+    expect(within(side).getByRole('heading', { level: 1 })).toBeInTheDocument();
+    expect(within(side).getByRole('button', { name: 'Ajout rapide' })).toBeInTheDocument();
+    expect(within(main).getByRole('searchbox', { name: 'Rechercher une carte (numéro ou nom)' })).toBeInTheDocument();
+    expect(within(main).getByRole('list', { name: 'Cartes' })).toBeInTheDocument();
+    expect(within(main).queryByRole('button', { name: 'Possédées' })).not.toBeInTheDocument();
   });
 
   it('shows cards in natural order with name in user card language falling back to english and placeholder when no image', async () => {
@@ -196,7 +213,7 @@ describe("Classeur d'une extension", () => {
       expect(screen.queryByText('Manquante')).not.toBeInTheDocument();
       expect(within(grid()).getAllByTestId('card-tile').some((tile) => tile.classList.contains('tile--missing'))).toBe(false);
       expect(screen.queryByRole('img', { name: /des cartes possédées/ })).not.toBeInTheDocument();
-      expect(screen.queryByRole('group', { name: 'Progression par rareté' })).not.toBeInTheDocument();
+      expect(screen.queryByText(/^\d+\/\d+$/)).not.toBeInTheDocument();
       expect(screen.getByRole('button', { name: 'Manquantes' })).toBeInTheDocument();
       expect(screen.getByRole('button', { name: 'Commune' })).toBeInTheDocument();
     };
@@ -226,8 +243,8 @@ describe("Classeur d'une extension", () => {
     const user = userEvent.setup();
 
     await screen.findByRole('heading', { level: 1 });
-    const bars = screen.getByRole('group', { name: 'Progression par rareté' });
-    expect(await within(bars).findByText('1 / 1')).toBeInTheDocument();
+    const bars = screen.getByRole('group', { name: 'Raretés' });
+    expect(await within(bars).findByText('1/1')).toBeInTheDocument();
     await user.click(within(bars).getByRole('button', { name: /Secret Rare/ }));
 
     expect(screen.getByRole('button', { name: 'Par version' })).toHaveAttribute('aria-pressed', 'true');
@@ -285,7 +302,7 @@ describe("Classeur d'une extension", () => {
     await screen.findByRole('heading', { level: 1 });
     const store = vi.spyOn(Storage.prototype, 'setItem');
 
-    const bars = screen.getByRole('group', { name: 'Progression par rareté' });
+    const bars = screen.getByRole('group', { name: 'Raretés' });
     await user.click(await within(bars).findByRole('button', { name: /Secret Rare/ }));
     expect(screen.getByRole('button', { name: 'Par version' })).toHaveAttribute('aria-pressed', 'true');
     expect(store).not.toHaveBeenCalled();
@@ -600,5 +617,171 @@ describe("Classeur d'une extension", () => {
     await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
     expect(within(summary).getByText('Valeur').previousSibling).toHaveTextContent('—');
     expect(screen.queryByText(/^Cote du/)).not.toBeInTheDocument();
+  });
+});
+
+describe('Panneau du zoom', () => {
+  function mockPanel(holdings: Holding[] = []) {
+    return mockApi({
+      'GET /api/me': reply.json(ME),
+      [SET_URL]: reply.json(DETAIL),
+      [HOLDINGS_URL]: reply.json(holdings),
+      [BATCHES_URL]: reply.json([]),
+    });
+  }
+
+  it('on a wide screen, opens beside the grid, follows the clicked tile and gives the focus back on Escape', async () => {
+    stubViewport(1280);
+    mockPanel();
+    const user = userEvent.setup();
+    const { container } = renderRoute(`/extensions/${DETAIL.id}`);
+
+    await user.click(await screen.findByRole('button', { name: /Sentinelle/ }));
+    const panel = screen.getByRole('dialog', { name: 'Sentinelle Gardebrume' });
+    expect(panel).toHaveAttribute('aria-modal', 'false');
+    expect(container.querySelector('.binder-layout')).toHaveClass('binder-layout--panel');
+    expect(container.querySelector('.binder-layout')).toContainElement(panel);
+    expect(document.body.style.overflow).toBe('');
+
+    const archer = screen.getByRole('button', { name: /Mistwarden Archer/ });
+    await user.click(archer);
+    expect(screen.getAllByRole('dialog')).toHaveLength(1);
+    expect(screen.getByRole('dialog')).toHaveAccessibleName('Mistwarden Archer');
+
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(container.querySelector('.binder-layout')).not.toHaveClass('binder-layout--panel');
+    expect(archer).toHaveFocus();
+  });
+
+  it('stays on its card when it leaves the filters, and « Carte suivante » starts from its place', async () => {
+    stubViewport(1280);
+    mockPanel([holding('001', 'C', 1), holding('A01', 'C', 1)]);
+    const user = userEvent.setup();
+    renderRoute(`/extensions/${DETAIL.id}`);
+
+    await user.click(await screen.findByRole('button', { name: /Mistwarden Archer/ }));
+    await user.click(screen.getByRole('button', { name: /Possédées/ }));
+    await waitFor(() => expect(tileNumbers()).toEqual(['001', 'A01']));
+    expect(screen.getByRole('dialog')).toHaveAccessibleName('Mistwarden Archer');
+
+    await user.click(screen.getByRole('button', { name: 'Carte suivante' }));
+    expect(screen.getByRole('dialog')).toHaveAccessibleName('Strange Relic');
+  });
+
+  it('« Ajout rapide » opened over the panel is the only dialog, then the panel comes back with its card and state', async () => {
+    stubViewport(1280);
+    mockPanel();
+    const user = userEvent.setup();
+    const { container } = renderRoute(`/extensions/${DETAIL.id}`);
+
+    await user.click(await screen.findByRole('button', { name: /Sentinelle/ }));
+    await user.selectOptions(within(screen.getByRole('dialog')).getByLabelText('Langue'), 'en');
+    const open = screen.getByRole('button', { name: 'Ajout rapide' });
+    await user.click(open);
+    expect(screen.getByRole('dialog', { name: 'Ajout rapide' })).toHaveAttribute('aria-modal', 'true');
+    // The panel steps aside while the quick entry is open: one dialog only.
+    expect(screen.getAllByRole('dialog')).toHaveLength(1);
+    expect(container.querySelector('.binder-layout')).not.toHaveClass('binder-layout--panel');
+
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog', { name: 'Ajout rapide' })).not.toBeInTheDocument();
+    expect(screen.getAllByRole('dialog')).toHaveLength(1);
+    const panel = screen.getByRole('dialog');
+    expect(panel).toHaveAccessibleName('Sentinelle Gardebrume');
+    expect(within(panel).getByLabelText('Langue')).toHaveValue('en');
+    expect(container.querySelector('.binder-layout')).toHaveClass('binder-layout--panel');
+    // The quick entry gives the focus back to its button; the panel coming back does not take it.
+    expect(open).toHaveFocus();
+  });
+
+  it('a set going back to syncing closes the quick entry and lets the panel come back', async () => {
+    stubViewport(1280);
+    let status = 'ready';
+    mockApi({
+      'GET /api/me': reply.json(ME),
+      [SET_URL]: () => reply.json({ ...DETAIL, status }),
+      [HOLDINGS_URL]: reply.json([]),
+      [BATCHES_URL]: reply.json([]),
+    });
+    const user = userEvent.setup();
+    const { queryClient } = renderRoute(`/extensions/${DETAIL.id}`);
+
+    await user.click(await screen.findByRole('button', { name: /Sentinelle/ }));
+    await user.click(screen.getByRole('button', { name: 'Ajout rapide' }));
+    status = 'syncing';
+    await act(() => queryClient.invalidateQueries({ queryKey: ['catalog-set', DETAIL.id] }));
+
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Ajout rapide' })).not.toBeInTheDocument());
+    expect(screen.getByRole('dialog')).toHaveAccessibleName('Sentinelle Gardebrume');
+
+    // Ready again: the quick entry does not reopen by itself.
+    status = 'ready';
+    await act(() => queryClient.invalidateQueries({ queryKey: ['catalog-set', DETAIL.id] }));
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Ajout rapide' })).toBeEnabled());
+    expect(screen.queryByRole('dialog', { name: 'Ajout rapide' })).not.toBeInTheDocument();
+  });
+
+  it('with the focus lost on the page body, arrows and Escape still drive the panel', async () => {
+    stubViewport(1280);
+    mockPanel();
+    const user = userEvent.setup();
+    renderRoute(`/extensions/${DETAIL.id}`);
+
+    await user.click(await screen.findByRole('button', { name: /Sentinelle/ }));
+    (document.activeElement as HTMLElement).blur();
+    expect(document.activeElement).toBe(document.body);
+    await user.keyboard('{ArrowRight}');
+    expect(screen.getByRole('dialog')).toHaveAccessibleName('Mistwarden Archer');
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('Escape in the search field is left to the field: the panel stays open', async () => {
+    stubViewport(1280);
+    mockPanel();
+    const user = userEvent.setup();
+    renderRoute(`/extensions/${DETAIL.id}`);
+
+    await user.click(await screen.findByRole('button', { name: /Sentinelle/ }));
+    await user.click(screen.getByRole('searchbox', { name: 'Rechercher une carte (numéro ou nom)' }));
+    await user.keyboard('{Escape}');
+    expect(screen.getByRole('dialog')).toHaveAccessibleName('Sentinelle Gardebrume');
+  });
+
+  it('arrow keys move the panel from a grid tile, not from the sidebar', async () => {
+    stubViewport(1280);
+    mockPanel();
+    const user = userEvent.setup();
+    renderRoute(`/extensions/${DETAIL.id}`);
+
+    await user.click(await screen.findByRole('button', { name: /Sentinelle/ }));
+    screen.getByRole('button', { name: /Possédées/ }).focus();
+    await user.keyboard('{ArrowRight}');
+    expect(screen.getByRole('dialog')).toHaveAccessibleName('Sentinelle Gardebrume');
+
+    screen.getByRole('button', { name: /Sentinelle/ }).focus();
+    await user.keyboard('{ArrowRight}');
+    expect(screen.getByRole('dialog')).toHaveAccessibleName('Mistwarden Archer');
+  });
+
+  it('turns into a modal drawer below 900 px and back, keeping its card and giving the scroll back', async () => {
+    const viewport = stubViewport(1280);
+    mockPanel();
+    const user = userEvent.setup();
+    renderRoute(`/extensions/${DETAIL.id}`);
+
+    await user.click(await screen.findByRole('button', { name: /Mistwarden Archer/ }));
+    expect(screen.getByRole('dialog')).toHaveAttribute('aria-modal', 'false');
+
+    act(() => viewport.setWidth(375));
+    const drawer = screen.getByRole('dialog', { name: 'Mistwarden Archer' });
+    expect(drawer).toHaveAttribute('aria-modal', 'true');
+    expect(document.body.style.overflow).toBe('hidden');
+    expect(drawer).toContainElement(document.activeElement as HTMLElement);
+
+    act(() => viewport.setWidth(1280));
+    expect(screen.getByRole('dialog', { name: 'Mistwarden Archer' })).toHaveAttribute('aria-modal', 'false');
+    expect(document.body.style.overflow).toBe('');
   });
 });

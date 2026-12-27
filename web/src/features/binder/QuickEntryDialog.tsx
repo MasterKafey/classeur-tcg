@@ -8,7 +8,6 @@ import { Dialog } from '../../components/Dialog';
 import { useToast } from '../../components/toast';
 import { useGuarded } from '../../hooks/useGuarded';
 import { cardName, rarityClass, type Rarity } from './binderFilters';
-import { BatchHistory } from './BatchHistory';
 import { FinishLabel } from './RarityChip';
 import { newClientRequestId, useCollectionMutations, useUndoBatch } from './useCollectionMutations';
 import { useQuickEntryPreview } from './useQuickEntryPreview';
@@ -29,7 +28,7 @@ function rejectedOf(error: unknown): QuickEntryRejection[] {
   return error.problem.rejected as QuickEntryRejection[];
 }
 
-/** Ajout rapide : saisie libre analysée par le serveur, aperçu, envoi en un lot, historique des lots. */
+/** Ajout rapide : saisie libre analysée par le serveur, aperçu, envoi en un lot (l'historique des lots est dans la colonne de résumé). */
 export function QuickEntryDialog({ set, rarities, defaultLanguage, onClose }: QuickEntryDialogProps) {
   const { t } = useTranslation();
   const ids = useId();
@@ -180,7 +179,6 @@ export function QuickEntryDialog({ set, rarities, defaultLanguage, onClose }: Qu
 
         <aside className="qe__side">
           <SyntaxReminder set={set} rarities={rarities} />
-          <BatchHistory />
         </aside>
       </div>
     </Dialog>

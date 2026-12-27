@@ -75,3 +75,38 @@ export function renderRoute(path: string) {
   );
   return { ...utils, router, queryClient };
 }
+
+/**
+ * Fakes `matchMedia` for `(min-width: Npx)` / `(max-width: Npx)` queries at a viewport width; `setWidth` changes it
+ * and emits `change` to the queries whose result flips (wrap it in `act`). Undone by `vi.unstubAllGlobals()`.
+ */
+export function stubViewport(initialWidth: number) {
+  let width = initialWidth;
+  const listeners = new Map<string, Set<() => void>>();
+  const matches = (query: string) => {
+    const min = /min-width:\s*(\d+)px/.exec(query);
+    const max = /max-width:\s*(\d+)px/.exec(query);
+    return (!min || width >= Number(min[1])) && (!max || width <= Number(max[1]));
+  };
+  vi.stubGlobal('matchMedia', (query: string) => ({
+    media: query,
+    matches: matches(query),
+    addEventListener: (_: string, listener: () => void) => {
+      const set = listeners.get(query) ?? new Set();
+      set.add(listener);
+      listeners.set(query, set);
+    },
+    removeEventListener: (_: string, listener: () => void) => listeners.get(query)?.delete(listener),
+  }));
+  return {
+    setWidth(next: number) {
+      const before = new Map([...listeners.keys()].map((query) => [query, matches(query)]));
+      width = next;
+      for (const [query, set] of listeners) {
+        if (before.get(query) !== matches(query)) {
+          set.forEach((listener) => listener());
+        }
+      }
+    },
+  };
+}

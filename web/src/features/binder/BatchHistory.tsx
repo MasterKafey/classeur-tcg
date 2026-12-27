@@ -20,8 +20,8 @@ function formatTime(iso: string): string {
     : date.toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
 }
 
-/** Historique des derniers lots, avec « Annuler » sur ceux qui peuvent l'être (ni annulés, ni des annulations, ni des reprises). */
-export function BatchHistory() {
+/** Historique des derniers lots (titre masqué si un résumé le porte déjà), avec « Annuler » sur ceux qui peuvent l'être (ni annulés, ni des annulations, ni des reprises). */
+export function BatchHistory({ hideTitle = false }: { hideTitle?: boolean }) {
   const { t } = useTranslation();
   const batches = useBatches();
   const { undoBatch, pending, pendingId } = useUndoBatch();
@@ -29,7 +29,9 @@ export function BatchHistory() {
 
   return (
     <section className="qe-history" aria-labelledby={titleId}>
-      <h3 id={titleId}>{t('history.title')}</h3>
+      <h3 id={titleId} className={hideTitle ? 'sr-only' : undefined}>
+        {t('history.title')}
+      </h3>
       {batches.error && (
         <p className="form-err" role="alert">
           {errorText(t, batches.error)}

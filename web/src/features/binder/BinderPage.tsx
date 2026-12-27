@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useRef, useState, type RefObject } from 'react';
+import { useEffect, useId, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { useParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
@@ -8,6 +8,8 @@ import { CARD_LANGUAGES, type CardLanguage, type Holding, type SetDetail } from 
 import { Loading } from '../../components/loading/Loading';
 import { Breadcrumbs } from '../../components/nav/Breadcrumbs';
 import { CardSkeletonGrid, Skeleton } from '../../components/loading/Skeleton';
+import { useDelayedFlag } from '../../components/loading/useDelayedFlag';
+import { useMediaQuery } from '../../hooks/useMediaQuery';
 import { useSession } from '../auth/useSession';
 import { useSetPrices, type PriceView } from '../pricing/usePrices';
 import { isPending, POLL_INTERVAL_MS, useFollowedSets } from '../catalog/useFollowedSets';
@@ -25,7 +27,7 @@ import {
   type BinderPrefs,
 } from './binderFilters';
 import { BinderGrid } from './BinderGrid';
-import { BinderHeader } from './BinderHeader';
+import { BinderSidebar } from './BinderSidebar';
 import { BinderToolbar } from './BinderToolbar';
 import { CardZoom } from './CardZoom';
 import { useHoldings } from './useHoldings';
@@ -92,6 +94,36 @@ export function BinderPage() {
   return <Binder key={setId} setId={setId} />;
 }
 
+/** Loading silhouette of the two columns (summary aside, card grid), shown after the anti-flash delay. */
+function BinderSkeleton({ breadcrumbs, count, game }: { breadcrumbs: ReactNode; count: number; game: string }) {
+  const { t } = useTranslation();
+  const visible = useDelayedFlag(true);
+  return (
+    <div className="binder-layout">
+      <aside className="binder-side">
+        {breadcrumbs}
+        {visible && (
+          <div className="binder-side__skeleton" aria-hidden="true">
+            <Skeleton variant="block" width="100%" height={150} />
+            <Skeleton variant="line" width="70%" height={24} />
+            <Skeleton variant="line" width="40%" height={16} />
+            <div className="binder-side__dash">
+              <Skeleton variant="block" width={88} height={88} style={{ borderRadius: '50%' }} />
+              <Skeleton variant="block" width="100%" height={88} />
+            </div>
+            <Skeleton variant="block" width="100%" height={180} />
+          </div>
+        )}
+      </aside>
+      <div className="binder-main">
+        <Loading label={t('app.loading')}>
+          <CardSkeletonGrid count={count} game={game} />
+        </Loading>
+      </div>
+    </div>
+  );
+}
+
 function Binder({ setId }: { setId: string }) {
   const { t } = useTranslation();
   const { me } = useSession();
@@ -106,6 +138,8 @@ function Binder({ setId }: { setId: string }) {
   const focusAfterClose = useRef<string | null>(null);
   const gridList = useRef<HTMLUListElement>(null);
   const notReadyId = useId();
+  // Wide screens show the zoom as a side panel beside the grid, narrow ones as a modal bottom drawer.
+  const wide = useMediaQuery('(min-width: 900px)');
 
   const data = set.data;
   const cards = useMemo(() => data?.cards ?? [], [data]);
@@ -157,6 +191,12 @@ function Binder({ setId }: { setId: string }) {
   // Tant que les possessions ne sont pas là (chargement ou échec), rien n'est affiché comme manquant ni compté à zéro.
   const holdingsState = holdingsKnown ? 'ready' : holdings.isError ? 'unavailable' : 'loading';
   const ready = data?.status === 'ready' && cards.length > 0;
+  // The set went back to syncing: the quick entry closes (it is not offered any more) instead of staying open in the state.
+  if (quickEntryOpen && !ready) {
+    setQuickEntryOpen(false);
+  }
+  // The quick entry is the only dialog while open: the zoom steps aside (kept mounted) and comes back as it was.
+  const zoomShown = zoom !== null && !quickEntryOpen;
   const cardLanguage: CardLanguage = CARD_LANGUAGES.find((code) => code === language) ?? 'en';
 
   /** Déplace le zoom dans les éléments filtrés (circulaire) ; si l'élément affiché a disparu des filtres, repart de sa place. */
@@ -175,98 +215,103 @@ function Binder({ setId }: { setId: string }) {
     setZoom({ item: view.items[index], index });
   }
 
+  const breadcrumbs = (
+    <Breadcrumbs
+      items={[{ label: t('nav.sets'), to: '/extensions' }, { label: data?.name ?? followed?.name ?? <Skeleton variant="line" width={120} /> }]}
+    />
+  );
+
   return (
     <div className="binder" data-game={data?.game}>
-      <Breadcrumbs items={[{ label: t('nav.sets'), to: '/extensions' }, { label: data?.name ?? followed?.name ?? <Skeleton variant="line" width={120} /> }]} />
       {error && (
         <p className="form-err" role="alert">
           {errorText(t, error)}
         </p>
       )}
+      {!data && !set.isPending && breadcrumbs}
       {set.isPending && !set.error && (
-        <Loading label={t('app.loading')}>
-          {/* Rough header placeholder (title, meta line, dashboard card) to limit the layout shift. */}
-          <Skeleton variant="line" width="40%" height={28} />
-          <Skeleton variant="line" width="30%" height={16} />
-          <div className="binder-dash card">
-            <Skeleton variant="block" width={118} height={118} style={{ borderRadius: '50%' }} />
-            <Skeleton variant="block" width="100%" height={118} />
-          </div>
-          {/* Unknown set: fall back to 12 Yu-Gi-Oh! tiles; a followed set gives its game and (capped) card count. */}
-          <CardSkeletonGrid count={followed && followed.declaredCardCount > 0 ? Math.min(followed.declaredCardCount, 36) : 12} game={followed?.game ?? 'yugioh'} />
-        </Loading>
+        // Unknown set: fall back to 12 Yu-Gi-Oh! tiles; a followed set gives its game and (capped) card count.
+        <BinderSkeleton
+          breadcrumbs={breadcrumbs}
+          count={followed && followed.declaredCardCount > 0 ? Math.min(followed.declaredCardCount, 36) : 12}
+          game={followed?.game ?? 'yugioh'}
+        />
       )}
       {data && (
         <>
-          <BinderHeader
-            set={data}
-            summary={summary}
-            rarities={view.rarities}
-            onSelectRarity={selectRarity}
-            holdings={holdingsState}
-            value={value}
-            actions={
-              <>
-                <button
-                  type="button"
-                  className="btn primary"
-                  disabled={!ready}
-                  aria-describedby={ready ? undefined : notReadyId}
-                  onClick={() => setQuickEntryOpen(true)}
-                >
-                  {t('quickEntry.open')}
-                </button>
-                {!ready && (
-                  <span id={notReadyId} className="note">
-                    {t('quickEntry.notReady')}
-                  </span>
-                )}
-              </>
-            }
-          />
-          {cards.length === 0 ? (
-            <p className="note">{t('catalog.noCards')}</p>
-          ) : (
-            <>
-              <BinderToolbar
-                game={data.game}
-                prefs={prefs}
-                statusCounts={holdingsKnown ? view.statusCounts : null}
-                rarities={view.rarities}
-                families={cardFamilies}
-                onChange={update}
-              />
-              {view.items.length === 0 && <p className="note binder-empty">{t('binder.noMatch')}</p>}
-              <BinderGrid
-                items={view.items}
-                group={prefs.group}
-                quantities={quantities}
-                language={language}
-                listRef={gridList}
-                onOpen={(item, index) => setZoom({ item, index })}
-                holdingsKnown={holdingsKnown}
-                game={data.game}
-              />
-            </>
-          )}
-          {zoom && (
-            <CardZoom
-              card={cards.find((candidate) => candidate.id === zoom.item.card.id) ?? zoom.item.card}
-              game={data.game}
-              setId={setId}
-              holdings={owned}
-              prices={priceMap}
-              language={cardLanguage}
-              initialPrintingId={zoom.item.printing?.id}
-              count={view.items.length}
-              onPrevious={() => moveZoom(-1)}
-              onNext={() => moveZoom(1)}
-              onClose={() => {
-                focusAfterClose.current = itemKey(zoom.item);
-                setZoom(null);
-              }}
+          <div className={zoomShown ? 'binder-layout binder-layout--panel' : 'binder-layout'}>
+            <BinderSidebar
+              breadcrumbs={breadcrumbs}
+              set={data}
+              cover={followed?.cover}
+              summary={summary}
+              rarities={view.rarities}
+              statusCounts={holdingsKnown ? view.statusCounts : null}
+              prefs={prefs}
+              holdings={holdingsState}
+              value={value}
+              onChange={update}
+              onSelectRarity={selectRarity}
+              quickEntry={
+                <>
+                  <button
+                    type="button"
+                    className="btn primary"
+                    disabled={!ready}
+                    aria-describedby={ready ? undefined : notReadyId}
+                    onClick={() => setQuickEntryOpen(true)}
+                  >
+                    {t('quickEntry.open')}
+                  </button>
+                  {!ready && (
+                    <span id={notReadyId} className="note">
+                      {t('quickEntry.notReady')}
+                    </span>
+                  )}
+                </>
+              }
             />
-          )}
+            <div className="binder-main">
+              {cards.length === 0 ? (
+                <p className="note">{t('catalog.noCards')}</p>
+              ) : (
+                <>
+                  <BinderToolbar game={data.game} prefs={prefs} families={cardFamilies} onChange={update} />
+                  {view.items.length === 0 && <p className="note binder-empty">{t('binder.noMatch')}</p>}
+                  <BinderGrid
+                    items={view.items}
+                    group={prefs.group}
+                    quantities={quantities}
+                    language={language}
+                    listRef={gridList}
+                    onOpen={(item, index) => setZoom({ item, index })}
+                    holdingsKnown={holdingsKnown}
+                    game={data.game}
+                  />
+                </>
+              )}
+            </div>
+            {zoom && (
+              <CardZoom
+                card={cards.find((candidate) => candidate.id === zoom.item.card.id) ?? zoom.item.card}
+                game={data.game}
+                setId={setId}
+                holdings={owned}
+                prices={priceMap}
+                language={cardLanguage}
+                initialPrintingId={zoom.item.printing?.id}
+                count={view.items.length}
+                modal={!wide}
+                suspended={!zoomShown}
+                onPrevious={() => moveZoom(-1)}
+                onNext={() => moveZoom(1)}
+                onClose={() => {
+                  focusAfterClose.current = itemKey(zoom.item);
+                  setZoom(null);
+                }}
+              />
+            )}
+          </div>
           {quickEntryOpen && ready && (
             <QuickEntryDialog
               set={data}
