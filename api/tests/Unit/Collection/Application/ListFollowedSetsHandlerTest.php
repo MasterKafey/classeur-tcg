@@ -107,6 +107,21 @@ final class ListFollowedSetsHandlerTest extends TestCase
         self::assertSame([], $bus->coversAsked?->ownedPrintingIds);
     }
 
+    public function test_holdings_of_sets_that_are_not_followed_are_not_sent_to_the_covers(): void
+    {
+        $summaries = ['a' => new SetSummary('a', 'yugioh', 'AAA', 'Alpha', null, 10, 'ready')];
+        $followed = new InMemoryFollowedSetRepository();
+        $followed->add(new FollowedSet(self::ALICE, 'a', new \DateTimeImmutable('2026-02-01 10:00:00+00:00')));
+        $holdings = new InMemoryHoldingRepository();
+        $this->hold($holdings, 'p1', 'a', 1);
+        $this->hold($holdings, 'p9', 'elsewhere', 3);
+        $bus = new StubSummariesQueryBus($summaries);
+
+        (new ListFollowedSetsHandler($followed, $holdings, $bus))(new ListFollowedSets(self::ALICE));
+
+        self::assertSame(['p1'], $bus->coversAsked?->ownedPrintingIds);
+    }
+
     private function hold(InMemoryHoldingRepository $holdings, string $printingId, string $setId, int $quantity): void
     {
         $holding = Holding::open(self::ALICE, $printingId, Language::French, 'card-'.$printingId, $setId, new \DateTimeImmutable());

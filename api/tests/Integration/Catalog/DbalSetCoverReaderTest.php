@@ -28,9 +28,10 @@ final class DbalSetCoverReaderTest extends KernelTestCase
     {
         $set = $this->readySet('CVR1');
         $common = $this->printing($set, '001', 'CVC');
-        $ultra = $this->printing($set, '002', 'CVUR');
         $super = $this->printing($set, '003', 'CVSR');
+        // Created before 002 so that the printing id order contradicts the number order.
         $ultraLater = $this->printing($set, '004', 'CVUR');
+        $ultra = $this->printing($set, '002', 'CVUR');
 
         $covers = $this->covers([$set], [$common]);
 
@@ -76,7 +77,7 @@ final class DbalSetCoverReaderTest extends KernelTestCase
         self::assertSame([], $this->covers([$set], []));
     }
 
-    public function test_unknown_or_malformed_set_ids_are_ignored(): void
+    public function test_unknown_set_ids_are_ignored(): void
     {
         $set = $this->readySet('CVR5');
         $this->printing($set, '001', 'CVC');
@@ -100,6 +101,34 @@ final class DbalSetCoverReaderTest extends KernelTestCase
 
         self::assertSame($ultra->id()->toString(), $this->ids($covers, $set)[0], 'the rarer printing still leads');
         self::assertSame([$foreign->id()->toString()], $this->ids($covers, $other));
+    }
+
+    public function test_numbers_are_compared_as_text_in_byte_order(): void
+    {
+        $set = $this->readySet('CVR9');
+        $nine = $this->printing($set, '9', 'CVC');
+        $ten = $this->printing($set, '10', 'CVC');
+        $lower = $this->printing($set, 'a1', 'CVC');
+
+        $ids = $this->ids($this->covers([$set], []), $set);
+
+        // Created 9, 10, a1: neither the id order nor a numeric or locale order gives this one ("a1" would come before "9" and "10" in a locale order).
+        self::assertSame([$ten->id()->toString(), $nine->id()->toString(), $lower->id()->toString()], $ids);
+    }
+
+    public function test_same_card_same_rarity_in_two_finishes_is_ordered_by_printing_id(): void
+    {
+        $set = $this->readySet('CVRA');
+        $card = $this->card($set, '001', true);
+        $normal = $card->addPrinting(RarityCode::fromString('CVC'), Finish::Normal);
+        $foil = $card->addPrinting(RarityCode::fromString('CVC'), Finish::Foil);
+        self::assertNotNull($normal);
+        self::assertNotNull($foil);
+        self::getContainer()->get(CardRepository::class)->save($card);
+        $expected = [$normal->id()->toString(), $foil->id()->toString()];
+        sort($expected);
+
+        self::assertSame($expected, $this->ids($this->covers([$set], []), $set));
     }
 
     public function test_unknown_rarity_counts_as_900(): void

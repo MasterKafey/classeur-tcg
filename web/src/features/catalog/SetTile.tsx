@@ -2,8 +2,9 @@ import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import type { FollowedSet, SetProgress as SetProgressView } from '../../api/types';
 import { BusyButton } from '../../components/BusyButton';
-import { CardFan, CardFanBacks } from '../../components/CardFan';
+import { CardFan, CardFanBacks, CardFanSkeleton } from '../../components/CardFan';
 import { SetProgress } from '../../components/loading/SetProgress';
+import { Skeleton } from '../../components/loading/Skeleton';
 
 interface SetTileProps {
   set: FollowedSet;
@@ -64,5 +65,22 @@ export function SetTile({ set, gameName, progress, busy, working, unfollowBlocke
         </BusyButton>
       </div>
     </li>
+  );
+}
+
+/** Placeholder tiles for the followed sets (fan, code and name, progress bar, button). */
+export function SetTilesSkeleton({ tiles = 3 }: { tiles?: number }) {
+  return (
+    <ul className="set-tiles set-tiles-skeleton" aria-hidden="true">
+      {Array.from({ length: tiles }, (_, index) => (
+        <li key={index} className="set-tile">
+          <CardFanSkeleton />
+          <Skeleton variant="line" width="70%" height={14} />
+          <Skeleton variant="line" width="45%" />
+          <Skeleton variant="line" width="100%" height={6} />
+          <Skeleton variant="block" width={96} height={34} />
+        </li>
+      ))}
+    </ul>
   );
 }

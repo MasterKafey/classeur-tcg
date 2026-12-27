@@ -4,7 +4,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
 import '../../i18n';
 import type { FollowedSet, SetProgress } from '../../api/types';
-import { SetTile } from './SetTile';
+import { SetTile, SetTilesSkeleton } from './SetTile';
 
 const SET: FollowedSet = {
   id: '0197c4e0-0000-7000-8000-000000000001',
@@ -105,5 +105,15 @@ describe('SetTile', () => {
     unmount();
     setup({ unfollowBlocked: true });
     expect(screen.getByRole('button', { name: 'Ne plus suivre' })).toBeDisabled();
+  });
+});
+
+describe('SetTilesSkeleton', () => {
+  it('renders three decorative tile silhouettes', () => {
+    const { container } = render(<SetTilesSkeleton />);
+
+    const list = container.querySelector('ul.set-tiles-skeleton');
+    expect(list).toHaveAttribute('aria-hidden', 'true');
+    expect(container.querySelectorAll('li.set-tile')).toHaveLength(3);
   });
 });

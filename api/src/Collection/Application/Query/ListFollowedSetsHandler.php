@@ -38,12 +38,14 @@ final readonly class ListFollowedSetsHandler implements QueryHandler
         if ([] === $summaries) {
             return [];
         }
+        $setIds = array_map(static fn (SetSummary $summary): string => $summary->id, $summaries);
+        // Only the holdings of the sets shown can influence a cover.
         $owned = array_keys(array_filter(
             $this->holdings->quantitiesByPrinting($query->userId, null),
-            static fn (array $holding): bool => $holding['quantity'] > 0,
+            static fn (array $holding): bool => $holding['quantity'] > 0 && \in_array($holding['setId'], $setIds, true),
         ));
         /** @var array<string, list<SetCoverView>> $covers */
-        $covers = $this->queries->ask(new GetSetCovers(array_map(static fn (SetSummary $summary): string => $summary->id, $summaries), $owned));
+        $covers = $this->queries->ask(new GetSetCovers($setIds, $owned));
         $dates = [];
         foreach ($followed as $set) {
             $dates[$set->setId()] = $set->followedAt()->format(\DATE_ATOM);
