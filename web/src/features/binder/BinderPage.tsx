@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useRef, useState, type RefObject } from 'react';
+import { useEffect, useId, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { useParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
@@ -8,6 +8,7 @@ import { CARD_LANGUAGES, type CardLanguage, type Holding, type SetDetail } from 
 import { Loading } from '../../components/loading/Loading';
 import { Breadcrumbs } from '../../components/nav/Breadcrumbs';
 import { CardSkeletonGrid, Skeleton } from '../../components/loading/Skeleton';
+import { useDelayedFlag } from '../../components/loading/useDelayedFlag';
 import { useSession } from '../auth/useSession';
 import { useSetPrices, type PriceView } from '../pricing/usePrices';
 import { isPending, POLL_INTERVAL_MS, useFollowedSets } from '../catalog/useFollowedSets';
@@ -90,6 +91,36 @@ function ownedValue(owned: Holding[], prices: Record<string, PriceView> | undefi
 export function BinderPage() {
   const { setId = '' } = useParams();
   return <Binder key={setId} setId={setId} />;
+}
+
+/** Loading silhouette of the two columns (summary aside, card grid), shown after the anti-flash delay. */
+function BinderSkeleton({ breadcrumbs, count, game }: { breadcrumbs: ReactNode; count: number; game: string }) {
+  const { t } = useTranslation();
+  const visible = useDelayedFlag(true);
+  return (
+    <div className="binder-layout">
+      <aside className="binder-side">
+        {breadcrumbs}
+        {visible && (
+          <div className="binder-side__skeleton" aria-hidden="true">
+            <Skeleton variant="block" width="100%" height={150} />
+            <Skeleton variant="line" width="70%" height={24} />
+            <Skeleton variant="line" width="40%" height={16} />
+            <div className="binder-side__dash">
+              <Skeleton variant="block" width={88} height={88} style={{ borderRadius: '50%' }} />
+              <Skeleton variant="block" width="100%" height={88} />
+            </div>
+            <Skeleton variant="block" width="100%" height={180} />
+          </div>
+        )}
+      </aside>
+      <div className="binder-main">
+        <Loading label={t('app.loading')}>
+          <CardSkeletonGrid count={count} game={game} />
+        </Loading>
+      </div>
+    </div>
+  );
 }
 
 function Binder({ setId }: { setId: string }) {
@@ -175,31 +206,33 @@ function Binder({ setId }: { setId: string }) {
     setZoom({ item: view.items[index], index });
   }
 
+  const breadcrumbs = (
+    <Breadcrumbs
+      items={[{ label: t('nav.sets'), to: '/extensions' }, { label: data?.name ?? followed?.name ?? <Skeleton variant="line" width={120} /> }]}
+    />
+  );
+
   return (
     <div className="binder" data-game={data?.game}>
-      <Breadcrumbs items={[{ label: t('nav.sets'), to: '/extensions' }, { label: data?.name ?? followed?.name ?? <Skeleton variant="line" width={120} /> }]} />
       {error && (
         <p className="form-err" role="alert">
           {errorText(t, error)}
         </p>
       )}
+      {!data && !set.isPending && breadcrumbs}
       {set.isPending && !set.error && (
-        <Loading label={t('app.loading')}>
-          {/* Rough header placeholder (title, meta line, dashboard card) to limit the layout shift. */}
-          <Skeleton variant="line" width="40%" height={28} />
-          <Skeleton variant="line" width="30%" height={16} />
-          <div className="binder-dash card">
-            <Skeleton variant="block" width={118} height={118} style={{ borderRadius: '50%' }} />
-            <Skeleton variant="block" width="100%" height={118} />
-          </div>
-          {/* Unknown set: fall back to 12 Yu-Gi-Oh! tiles; a followed set gives its game and (capped) card count. */}
-          <CardSkeletonGrid count={followed && followed.declaredCardCount > 0 ? Math.min(followed.declaredCardCount, 36) : 12} game={followed?.game ?? 'yugioh'} />
-        </Loading>
+        // Unknown set: fall back to 12 Yu-Gi-Oh! tiles; a followed set gives its game and (capped) card count.
+        <BinderSkeleton
+          breadcrumbs={breadcrumbs}
+          count={followed && followed.declaredCardCount > 0 ? Math.min(followed.declaredCardCount, 36) : 12}
+          game={followed?.game ?? 'yugioh'}
+        />
       )}
       {data && (
         <>
           <div className="binder-layout">
             <BinderSidebar
+              breadcrumbs={breadcrumbs}
               set={data}
               cover={followed?.cover}
               summary={summary}

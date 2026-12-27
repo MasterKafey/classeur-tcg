@@ -219,8 +219,6 @@
     "ownedCards": "Cartes possédées",
     "copies": "Exemplaires",
     "duplicates": "Doubles",
-    "rarityProgress": "Progression par rareté",
-    "showRarity": "Afficher les {{label}} ({{owned}} / {{available}})",
     "status": { "label": "Statut", "all": "Toutes", "owned": "Possédées", "missing": "Manquantes", "duplicates": "Doubles" },
     "group": { "label": "Regroupement", "card": "Par carte", "version": "Par version" },
     "sort": { "label": "Tri", "number": "Numéro", "quantity": "Quantité", "name": "Nom" },

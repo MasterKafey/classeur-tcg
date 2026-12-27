@@ -29,6 +29,7 @@ function setup(options: Options = {}) {
   const onSelectRarity = vi.fn();
   const view = render(
     <BinderSidebar
+      breadcrumbs={<nav aria-label="Fil d'Ariane">fil</nav>}
       set={options.set ?? DETAIL}
       cover={options.cover}
       summary={SUMMARY}
@@ -46,6 +47,11 @@ function setup(options: Options = {}) {
 }
 
 describe('BinderSidebar', () => {
+  it('puts the breadcrumbs first in the column', () => {
+    const { container } = setup();
+    expect(container.querySelector('aside')?.firstElementChild).toBe(screen.getByRole('navigation', { name: "Fil d'Ariane" }));
+  });
+
   it('shows the three cover images as decorative images', () => {
     const { container } = setup({ cover: cover(3) });
     const images = container.querySelectorAll('img.card-fan__img');

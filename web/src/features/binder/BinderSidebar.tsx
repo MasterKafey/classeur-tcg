@@ -22,6 +22,8 @@ import { ProgressRing } from './ProgressRing';
 import { RarityChip } from './RarityChip';
 
 interface BinderSidebarProps {
+  /** Breadcrumb trail, first item of the column. */
+  breadcrumbs: ReactNode;
   set: SetDetail;
   /** Three-card cover of the followed set; absent (set not followed) or empty, the card backs are shown. */
   cover: FollowedSet['cover'] | undefined;
@@ -45,6 +47,7 @@ interface BinderSidebarProps {
  * Sticky on the left from 900 px; a compact block above the grid below (the filters then scroll horizontally as chips).
  */
 export function BinderSidebar({
+  breadcrumbs,
   set,
   cover,
   summary,
@@ -65,6 +68,7 @@ export function BinderSidebar({
 
   return (
     <aside className="binder-side" aria-label={t('binder.summary')}>
+      {breadcrumbs}
       <div className="binder-side__top">
         <div className="binder-side__cover">
           {cover && cover.length > 0 ? (
@@ -87,7 +91,7 @@ export function BinderSidebar({
 
       {hasCards && holdings === 'loading' && (
         <Loading label={t('binder.loadingHoldings')}>
-          <div className="binder-dash__main binder-side__dash">
+          <div className="binder-side__dash">
             {/* Sized like the real dashboard so the column does not jump. */}
             <Skeleton variant="block" width={118} height={118} style={{ borderRadius: '50%' }} />
             <div className="binder-dash__stats">
@@ -99,7 +103,7 @@ export function BinderSidebar({
         </Loading>
       )}
       {hasCards && holdings === 'ready' && (
-        <div className="binder-dash__main binder-side__dash" role="group" aria-label={t('binder.progress')}>
+        <div className="binder-side__dash" role="group" aria-label={t('binder.progress')}>
           <ProgressRing value={summary.ownedCards} total={summary.cardCount} />
           <div className="binder-dash__stats">
             <div>
@@ -135,6 +139,7 @@ export function BinderSidebar({
                 <button
                   key={status}
                   type="button"
+                  className="binder-side__item binder-side__item--row"
                   aria-pressed={statusCounts !== null && prefs.status === status}
                   disabled={statusCounts === null}
                   onClick={() => onChange({ status })}
@@ -152,25 +157,30 @@ export function BinderSidebar({
 
             {rarities.length > 0 && (
               <div className="binder-side__list binder-side__list--rarities" role="group" aria-label={t('binder.rarities')}>
-                <button type="button" aria-pressed={prefs.rarity === null} onClick={() => onChange({ rarity: null })}>
+                <button
+                  type="button"
+                  className="binder-side__item binder-side__item--row"
+                  aria-pressed={prefs.rarity === null} 
+                  onClick={() => onChange({ rarity: null })}
+                >
                   {t('binder.allRarities')}
                 </button>
                 {rarities.map((rarity) => (
                   <button
                     key={rarity.code}
                     type="button"
-                    className={`binder-bar binder-bar--${rarityClass(rarity.code)}`}
+                    className={`binder-side__item side-rarity side-rarity--${rarityClass(rarity.code)}`}
                     aria-pressed={prefs.rarity === rarity.code}
                     onClick={() => (prefs.rarity === rarity.code ? onChange({ rarity: null }) : onSelectRarity(rarity.code))}
                   >
                     <RarityChip rarity={rarity}>{rarity.label}</RarityChip>
                     {statusCounts && (
                       <>
-                        <span className="binder-bar__track" aria-hidden="true">
+                        <span className="side-rarity__track" aria-hidden="true">
                           <i style={{ width: `${rarity.available ? (rarity.owned / rarity.available) * 100 : 0}%` } as CSSProperties} />
                         </span>
                         {' '}
-                        <span className="binder-bar__n">
+                        <span className="side-rarity__n">
                           {rarity.owned}/{rarity.available}
                         </span>
                       </>

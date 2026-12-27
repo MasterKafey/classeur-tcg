@@ -83,7 +83,7 @@ describe("Chargement du classeur d'une extension", () => {
 
     await waitFor(() => expect(container.querySelectorAll('.card-skeleton-grid .skeleton--card')).toHaveLength(12));
     expect((container.querySelector('.skeleton--card') as HTMLElement).style.aspectRatio).toBe('421 / 614');
-    expect(container.querySelector('.binder-dash')).not.toBeNull();
+    expect(container.querySelector('.binder-layout .binder-side .skeleton--block')).not.toBeNull();
   });
 });
 
@@ -107,6 +107,7 @@ describe("Classeur d'une extension", () => {
     const layout = container.querySelector('.binder-layout') as HTMLElement;
     const side = layout.querySelector('aside.binder-side') as HTMLElement;
     const main = layout.querySelector('.binder-main') as HTMLElement;
+    expect(within(side).getByRole('navigation', { name: "Fil d'Ariane" })).toBeInTheDocument();
     expect(within(side).getByRole('heading', { level: 1 })).toBeInTheDocument();
     expect(within(side).getByRole('button', { name: 'Ajout rapide' })).toBeInTheDocument();
     expect(within(main).getByRole('searchbox', { name: 'Rechercher une carte (numéro ou nom)' })).toBeInTheDocument();

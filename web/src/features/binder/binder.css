@@ -14,27 +14,27 @@
 .binder-side { display: grid; gap: 14px; min-width: 0; align-content: start }
 .binder-side__top { display: flex; flex-direction: column; align-items: center; gap: 12px; min-width: 0 }
 .binder-side__title { display: grid; gap: 8px; min-width: 0; width: 100% }
-.binder-side__title h1 { margin: 0; overflow-wrap: anywhere; font-size: 24px }
-.binder-side__dash { gap: 14px }
+.binder-side__title h1 { margin: 0; overflow-wrap: anywhere; font-size: 20px }
 .binder-side .card-fan { --fan-w: 74px }
-.binder-side__title h1 { font-size: 20px }
+.binder-side__dash { display: flex; align-items: center; gap: 14px; min-width: 0 }
 .binder-side__dash .progress-ring { width: 88px; height: 88px }
 .binder-side__dash .progress-ring > div { width: 68px; height: 68px }
 .binder-side__dash .progress-ring b { font-size: 18px }
 .binder-side__dash .binder-dash__stats { gap: 6px }
 .binder-side__dash .binder-dash__stats b { font-size: 16px }
+.binder-side__skeleton { display: grid; gap: 12px; min-width: 0 }
 .binder-side__chips { display: grid; gap: 14px; min-width: 0 }
 .binder-side__list { display: grid; gap: 2px; min-width: 0 }
-.binder-side__list > button { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; min-width: 0; padding: 6px 10px;
-  border: 1px solid transparent; border-radius: 8px; background: none; color: var(--muted); font: inherit; font-size: 14px; font-weight: 500; text-align: left; cursor: pointer }
-.binder-side__list > button:hover:not(:disabled) { background: var(--panel-2) }
-.binder-side__list > button[aria-pressed="true"] { background: var(--panel); color: var(--ink); border-color: var(--line); box-shadow: var(--shadow); font-weight: 600 }
-.binder-side__list > button:disabled { opacity: .5; cursor: default }
-.binder-side__list > button:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px }
+.binder-side__item { align-items: center; gap: 8px; width: 100%; min-width: 0; padding: 6px 10px; border: 1px solid transparent; border-radius: 8px;
+  background: none; color: var(--muted); font: inherit; font-size: 14px; font-weight: 500; text-align: left; cursor: pointer }
+.binder-side__item:hover:not(:disabled) { background: var(--panel-2) }
+.binder-side__item[aria-pressed="true"] { background: var(--panel); color: var(--ink); border-color: var(--line); box-shadow: var(--shadow); font-weight: 600 }
+.binder-side__item:disabled { opacity: .5; cursor: default }
+.binder-side__item:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px }
+.binder-side__item--row { display: flex; justify-content: space-between }
 .binder-side__n { font: 500 12px var(--f-mono); color: var(--faint) }
-.binder-side__list--rarities > button { display: grid; grid-template-columns: minmax(0, 1fr) 48px auto; gap: 8px }
-.binder-side__list--rarities > button:first-child { display: flex }
-.binder-side__list--rarities .rarity { justify-self: start; overflow: hidden; text-overflow: ellipsis }
+.side-rarity { display: grid; grid-template-columns: minmax(0, 1fr) 48px auto }
+.side-rarity .rarity { justify-self: start; overflow: hidden; text-overflow: ellipsis }
 .binder-side__group { justify-self: start }
 .binder-side__actions { display: grid; gap: 6px }
 .binder-side__history summary { cursor: pointer; font-weight: 600; padding: 4px 0 }
@@ -53,8 +53,6 @@
   .binder-side .card-fan { --fan-w: 52px }
   .binder-side__top .card-fan { padding-inline: 14px; padding-bottom: 6px }
   .binder-side__title { flex: 1 }
-  .binder-side__title h1 { font-size: 20px }
-  .binder-side__dash { gap: 14px }
   .binder-side__dash .progress-ring { width: 72px; height: 72px }
   .binder-side__dash .progress-ring > div { width: 56px; height: 56px }
   .binder-side__dash .progress-ring b { font-size: 16px }
@@ -62,33 +60,27 @@
   .binder-side__dash .binder-dash__stats { grid-template-columns: repeat(2, auto); gap: 4px 18px }
   .binder-side__chips { display: flex; flex-wrap: nowrap; align-items: center; gap: 14px; overflow-x: auto; padding-bottom: 6px }
   .binder-side__list { display: flex; flex: none; gap: 6px }
-  .binder-side__list > button { width: auto; flex: none; white-space: nowrap; border-color: var(--line); background: var(--panel) }
-  .binder-side__list--rarities > button, .binder-side__list--rarities > button:first-child { display: flex }
-  .binder-side__list--rarities .binder-bar__track { display: none }
+  .binder-side__item { width: auto; flex: none; white-space: nowrap; border-color: var(--line); background: var(--panel) }
+  .side-rarity { display: flex }
+  .side-rarity__track { display: none }
 }
 
-/* Page en deux colonnes : colonne de résumé (gauche) et zone de la grille (droite) */
-.binder-dash { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 16px 28px; align-items: center }
-.binder-dash__main { display: flex; align-items: center; gap: 20px; min-width: 0 }
+/* Statistiques de progression (colonne de résumé et tableau de bord) */
 .binder-dash__stats { display: grid; gap: 8px }
 .binder-dash__stats div { display: grid }
 .binder-dash__stats b { font: 700 18px var(--f-display); font-variant-numeric: tabular-nums }
 .binder-dash__stats span { font-size: 12px; color: var(--muted) }
 .binder-dash__stats .binder-dash__note { font-size: 11px; color: var(--muted) }
-.binder-bar { display: grid; grid-template-columns: 112px minmax(0, 1fr) auto; align-items: center; gap: 10px; background: none; border: 0;
-  padding: 0; cursor: pointer; text-align: left; border-radius: 6px; color: inherit; min-width: 0 }
-.binder-bar:hover .binder-bar__track { filter: brightness(1.1) }
-.binder-bar .rarity { justify-content: center; overflow: hidden; text-overflow: ellipsis }
-.binder-bar__track { height: 8px; border-radius: 4px; background: var(--slot); overflow: hidden }
-.binder-bar__track i { display: block; height: 100%; border-radius: 4px; background: var(--gold) }
-.binder-bar__n { font: 600 12px var(--f-mono); color: var(--muted); font-variant-numeric: tabular-nums; min-width: 58px; text-align: right }
-.binder:where([data-game="yugioh"]) .binder-bar--C .binder-bar__track i, .binder:where([data-game="yugioh"]) .binder-bar--R .binder-bar__track i { background: var(--faint) }
-.binder:where([data-game="yugioh"]) .binder-bar--SR .binder-bar__track i { background: var(--focus) }
-.binder:where([data-game="yugioh"]) .binder-bar--SCR .binder-bar__track i, .binder:where([data-game="yugioh"]) .binder-bar--PRSR .binder-bar__track i, .binder:where([data-game="yugioh"]) .binder-bar--PSCR .binder-bar__track i,
-.binder:where([data-game="yugioh"]) .binder-bar--QCSR .binder-bar__track i, .binder:where([data-game="yugioh"]) .binder-bar--GR .binder-bar__track i { background: var(--silver) }
-.binder:where([data-game="yugioh"]) .binder-bar--STR .binder-bar__track i { background: linear-gradient(90deg, #e25a6b, #e8a63b, #5cbf7a, #4a8fe0, #9a5ad8) }
-.binder:where([data-game="yugioh"]) .binder-bar--GMR .binder-bar__track i { background: var(--violet) }
-.binder:where([data-game="yugioh"]) .binder-bar--CR .binder-bar__track i { background: linear-gradient(90deg, #b07ad8, #5ab0e0, #5cbf9a) }
+.side-rarity__track { height: 8px; border-radius: 4px; background: var(--slot); overflow: hidden }
+.side-rarity__track i { display: block; height: 100%; border-radius: 4px; background: var(--gold) }
+.side-rarity__n { font: 600 12px var(--f-mono); color: var(--muted); font-variant-numeric: tabular-nums; text-align: right }
+.binder:where([data-game="yugioh"]) .side-rarity--C .side-rarity__track i, .binder:where([data-game="yugioh"]) .side-rarity--R .side-rarity__track i { background: var(--faint) }
+.binder:where([data-game="yugioh"]) .side-rarity--SR .side-rarity__track i { background: var(--focus) }
+.binder:where([data-game="yugioh"]) .side-rarity--SCR .side-rarity__track i, .binder:where([data-game="yugioh"]) .side-rarity--PRSR .side-rarity__track i, .binder:where([data-game="yugioh"]) .side-rarity--PSCR .side-rarity__track i,
+.binder:where([data-game="yugioh"]) .side-rarity--QCSR .side-rarity__track i, .binder:where([data-game="yugioh"]) .side-rarity--GR .side-rarity__track i { background: var(--silver) }
+.binder:where([data-game="yugioh"]) .side-rarity--STR .side-rarity__track i { background: linear-gradient(90deg, #e25a6b, #e8a63b, #5cbf7a, #4a8fe0, #9a5ad8) }
+.binder:where([data-game="yugioh"]) .side-rarity--GMR .side-rarity__track i { background: var(--violet) }
+.binder:where([data-game="yugioh"]) .side-rarity--CR .side-rarity__track i { background: linear-gradient(90deg, #b07ad8, #5ab0e0, #5cbf9a) }
 
 /* Pastilles de rareté */
 .binder .rarity { display: inline-flex; align-items: center; gap: 6px; font: 600 11px var(--f-mono); padding: 2px 8px; border-radius: 99px;
@@ -116,12 +108,12 @@
 .binder:where([data-game="magic"]) .r-M { color: #fff; border-color: transparent; background: #d8512f }
 .binder:where([data-game="magic"]) .r-S { color: #fff; border-color: transparent; background: #8a5cf0 }
 .binder:where([data-game="magic"]) .r-B { color: var(--muted); border-color: var(--line); background: var(--panel-2) }
-.binder:where([data-game="magic"]) .binder-bar--C .binder-bar__track i { background: var(--faint) }
-.binder:where([data-game="magic"]) .binder-bar--U .binder-bar__track i { background: var(--silver) }
-.binder:where([data-game="magic"]) .binder-bar--R .binder-bar__track i { background: var(--gold) }
-.binder:where([data-game="magic"]) .binder-bar--M .binder-bar__track i { background: #d8512f }
-.binder:where([data-game="magic"]) .binder-bar--S .binder-bar__track i { background: #8a5cf0 }
-.binder:where([data-game="magic"]) .binder-bar--B .binder-bar__track i { background: var(--muted) }
+.binder:where([data-game="magic"]) .side-rarity--C .side-rarity__track i { background: var(--faint) }
+.binder:where([data-game="magic"]) .side-rarity--U .side-rarity__track i { background: var(--silver) }
+.binder:where([data-game="magic"]) .side-rarity--R .side-rarity__track i { background: var(--gold) }
+.binder:where([data-game="magic"]) .side-rarity--M .side-rarity__track i { background: #d8512f }
+.binder:where([data-game="magic"]) .side-rarity--S .side-rarity__track i { background: #8a5cf0 }
+.binder:where([data-game="magic"]) .side-rarity--B .side-rarity__track i { background: var(--muted) }
 .binder:where([data-game="magic"]) .fx-M::after, .binder:where([data-game="magic"]) .fx-S::after, .binder:where([data-game="magic"]) .fx-B::after {
   background: linear-gradient(115deg, transparent 38%, rgba(255,255,255,.4) 50%, transparent 62%); background-size: 300% 300%;
   background-position: var(--mx) var(--my); mix-blend-mode: overlay; opacity: .55 }
@@ -142,11 +134,11 @@
 .binder:where([data-game="pokemon"]) .r-SR { color: #fff; border-color: transparent; background: linear-gradient(120deg, var(--focus), var(--violet)) }
 .binder:where([data-game="pokemon"]) .r-HR { color: var(--on-gold); border-color: transparent; background: linear-gradient(120deg, var(--gold), var(--silver)) }
 .binder:where([data-game="pokemon"]) .r-BWR { color: #fff; border-color: transparent; background: linear-gradient(120deg, var(--ink), var(--violet)) }
-.binder:where([data-game="pokemon"]) .binder-bar--C .binder-bar__track i, .binder:where([data-game="pokemon"]) .binder-bar--R .binder-bar__track i, .binder:where([data-game="pokemon"]) .binder-bar--RH .binder-bar__track i { background: var(--faint) }
-.binder:where([data-game="pokemon"]) .binder-bar--U .binder-bar__track i, .binder:where([data-game="pokemon"]) .binder-bar--ACE .binder-bar__track i, .binder:where([data-game="pokemon"]) .binder-bar--RR .binder-bar__track i, .binder:where([data-game="pokemon"]) .binder-bar--SSR .binder-bar__track i { background: var(--silver) }
-.binder:where([data-game="pokemon"]) .binder-bar--UR .binder-bar__track i, .binder:where([data-game="pokemon"]) .binder-bar--SIR .binder-bar__track i, .binder:where([data-game="pokemon"]) .binder-bar--HR .binder-bar__track i { background: var(--gold) }
-.binder:where([data-game="pokemon"]) .binder-bar--IR .binder-bar__track i, .binder:where([data-game="pokemon"]) .binder-bar--SR .binder-bar__track i { background: var(--focus) }
-.binder:where([data-game="pokemon"]) .binder-bar--BWR .binder-bar__track i { background: var(--violet) }
+.binder:where([data-game="pokemon"]) .side-rarity--C .side-rarity__track i, .binder:where([data-game="pokemon"]) .side-rarity--R .side-rarity__track i, .binder:where([data-game="pokemon"]) .side-rarity--RH .side-rarity__track i { background: var(--faint) }
+.binder:where([data-game="pokemon"]) .side-rarity--U .side-rarity__track i, .binder:where([data-game="pokemon"]) .side-rarity--ACE .side-rarity__track i, .binder:where([data-game="pokemon"]) .side-rarity--RR .side-rarity__track i, .binder:where([data-game="pokemon"]) .side-rarity--SSR .side-rarity__track i { background: var(--silver) }
+.binder:where([data-game="pokemon"]) .side-rarity--UR .side-rarity__track i, .binder:where([data-game="pokemon"]) .side-rarity--SIR .side-rarity__track i, .binder:where([data-game="pokemon"]) .side-rarity--HR .side-rarity__track i { background: var(--gold) }
+.binder:where([data-game="pokemon"]) .side-rarity--IR .side-rarity__track i, .binder:where([data-game="pokemon"]) .side-rarity--SR .side-rarity__track i { background: var(--focus) }
+.binder:where([data-game="pokemon"]) .side-rarity--BWR .side-rarity__track i { background: var(--violet) }
 .binder .rarity__finish { font-weight: 700; cursor: help }
 
 .binder .rarity--off { opacity: .35; background: transparent; color: var(--muted); border-color: var(--line); text-shadow: none }
@@ -249,13 +241,10 @@ button.binder-item__open { cursor: pointer }
 
 /* Téléphone */
 @media (max-width: 760px) {
-  .binder-dash { grid-template-columns: minmax(0, 1fr) }
-  .binder-bar { grid-template-columns: 96px minmax(0, 1fr) auto }
   .binder-seg { width: 100% }
   .binder-seg button { flex: 1 1 auto; justify-content: center }
 }
 @media (max-width: 380px) {
-  .binder-dash__main { gap: 14px }
   .progress-ring { width: 96px; height: 96px }
   .progress-ring > div { width: 74px; height: 74px }
   .progress-ring b { font-size: 20px }

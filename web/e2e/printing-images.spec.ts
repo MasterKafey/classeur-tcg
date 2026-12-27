@@ -19,7 +19,7 @@ test('filtrer DEMO1 sur la rareté SCR : la tuile de 006 affiche l’image propr
   await followed.getByRole('link', { name: /DEMO1/ }).click();
   await expect(page).toHaveURL(/\/extensions\/[0-9a-f-]{36}$/);
 
-  // Le chip de la barre d'outils garde le regroupement par carte : la tuile montre la version filtrée (SCR), d'où son image propre
+  // Le clic sur une rareté de la colonne de résumé passe en « Par version » : la tuile montre la version filtrée (SCR), d'où son image propre
   const scr = page.getByRole('group', { name: 'Raretés' }).getByRole('button', { name: /Rare Secrète/ });
   await scr.click();
 
