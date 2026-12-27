@@ -32,15 +32,14 @@ button, input, select { font: inherit; color: inherit }
 .brand { display: flex; align-items: center; gap: 10px; margin-right: 4px }
 .brand b { display: block; font: 700 17px/1.1 var(--f-display); letter-spacing: .02em }
 .brand span { font-size: 12px; color: var(--muted) }
-.logo { width: 26px; height: 34px; border-radius: 4px; background: linear-gradient(150deg, #f3d47a, var(--gold) 55%, #7a560b);
-  box-shadow: inset 0 0 0 3px rgba(0,0,0,.18); position: relative; flex: none }
-.logo::after { content: ""; position: absolute; inset: 7px 5px 13px; border-radius: 2px; background: var(--panel) }
+.logo { width: 38px; height: 38px; flex: none; display: block }
 
 /* Page de connexion */
 .auth-page { min-height: 100dvh; display: grid; place-items: center; align-content: center;
   background: radial-gradient(1200px 600px at 20% -10%, color-mix(in srgb, var(--gold) 14%, transparent), transparent), var(--bg) }
 .auth { width: min(400px, calc(100vw - 32px)); display: grid; gap: 20px; padding: 32px 0 }
 .auth-brand { justify-content: center }
+.auth-brand .logo { width: 48px; height: 48px }
 .auth-card { display: grid; gap: 14px; padding: 24px }
 .auth-card h1 { font: 700 24px var(--f-display); margin: 0 }
 .legal-notice { max-width: 640px; margin: 0 auto; padding: 16px; text-align: center }

@@ -19,6 +19,7 @@ use Symfony\Component\Mailer\Envelope;
 use Symfony\Component\Mailer\Exception\TransportException;
 use Symfony\Component\Mailer\MailerInterface;
 use Symfony\Component\Mime\Email as MimeEmail;
+use Symfony\Component\Mime\Part\DataPart;
 use Symfony\Component\Mime\RawMessage;
 
 final class SymfonyIdentityMailerTest extends KernelTestCase
@@ -61,6 +62,22 @@ final class SymfonyIdentityMailerTest extends KernelTestCase
         self::assertEmailHeaderSame($email, 'Subject', 'Confirme ton adresse e-mail');
         self::assertEmailHtmlBodyContains($email, 'http://localhost:5173/confirmer-email?token=tok_en-123');
         self::assertEmailTextBodyContains($email, 'http://localhost:5173/confirmer-email?token=tok_en-123');
+    }
+
+    public function test_emails_carry_the_brand_logo_inline(): void
+    {
+        $this->mailer()->sendPasswordReset($this->user(), 'reset-tok');
+
+        $email = $this->lastEmail();
+        $logos = array_values(array_filter(
+            $email->getAttachments(),
+            static fn (DataPart $part): bool => 'logo.png' === $part->getFilename(),
+        ));
+        self::assertCount(1, $logos);
+        self::assertSame('image/png', $logos[0]->getContentType());
+        self::assertStringContainsString('disposition: inline', $logos[0]->asDebugString());
+        self::assertEmailHtmlBodyContains($email, 'cid:');
+        self::assertEmailHtmlBodyContains($email, 'Classeur');
     }
 
     public function test_display_name_is_escaped_in_the_html_body(): void

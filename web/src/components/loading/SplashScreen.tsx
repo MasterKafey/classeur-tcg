@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { useDelayedFlag } from './useDelayedFlag';
+import { Logo } from '../Logo';
 
 interface SplashScreenProps {
   /** Screen-reader label; defaults to « Chargement… ». */
@@ -25,7 +26,7 @@ export function SplashScreen({ label }: SplashScreenProps) {
               </span>
             ))}
           </div>
-          <span className="splash__word">{t('app.name')}</span>
+          <span className="splash__word"><Logo className="splash__logo" />{t('app.name')}</span>
         </div>
       )}
     </div>

@@ -1,6 +1,8 @@
 # yaml-language-server: $schema=../schema.json
 twig:
     file_name_pattern: '*.twig'
+    paths:
+        '%kernel.project_dir%/assets/email': email_assets
 
 when@test:
     twig:
