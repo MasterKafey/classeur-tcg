@@ -1,4 +1,5 @@
 import type { CSSProperties } from 'react';
+import { CardFanSkeleton } from '../CardFan';
 import { cardImageSize } from '../../features/binder/cardImage';
 import '../../features/binder/binder.css';
 
@@ -97,6 +98,23 @@ export function SetRowsSkeleton({ rows = 4 }: { rows?: number }) {
         <li key={index} className="set-row">
           <Skeleton variant="line" width={180} height={14} />
           <Skeleton variant="line" width={90} />
+          <Skeleton variant="block" width={96} height={34} />
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** Placeholder tiles for the followed sets (fan, code and name, progress bar, button). */
+export function SetTilesSkeleton({ tiles = 3 }: { tiles?: number }) {
+  return (
+    <ul className="set-tiles set-tiles-skeleton" aria-hidden="true">
+      {Array.from({ length: tiles }, (_, index) => (
+        <li key={index} className="set-tile">
+          <CardFanSkeleton />
+          <Skeleton variant="line" width="70%" height={14} />
+          <Skeleton variant="line" width="45%" />
+          <Skeleton variant="line" width="100%" height={6} />
           <Skeleton variant="block" width={96} height={34} />
         </li>
       ))}

@@ -56,18 +56,18 @@
   position: absolute; inset: 0; border-radius: 6px; backface-visibility: hidden; overflow: hidden;
   box-shadow: var(--shadow);
 }
-/* Back: panel with a fine gold frame and a central lozenge. */
-.splash__face--back {
+/* Back: panel with a fine gold frame and a central lozenge (splash screen and set tiles). */
+.splash__face--back, .card-back {
   background:
     radial-gradient(circle at 50% 50%, var(--gold-soft) 0 22%, transparent 23%),
     var(--panel-2);
   border: 1px solid color-mix(in srgb, var(--gold) 55%, var(--line));
 }
-.splash__face--back::before {
+.splash__face--back::before, .card-back::before {
   content: ""; position: absolute; inset: 5px; border-radius: 3px;
   border: 1px solid color-mix(in srgb, var(--gold) 45%, transparent);
 }
-.splash__face--back::after {
+.splash__face--back::after, .card-back::after {
   content: ""; position: absolute; left: 50%; top: 50%; width: 30%; aspect-ratio: 1;
   transform: translate(-50%, -50%) rotate(45deg); border: 1.5px solid var(--gold); border-radius: 2px;
   background: linear-gradient(135deg, var(--gold-soft), var(--panel-2));
@@ -149,6 +149,7 @@
 .card-fan__item--right { order: 2; margin-left: calc(var(--fan-w) * -.3); transform: translateY(4%) rotate(10deg) }
 .card-fan--2 .card-fan__item--left { margin-right: calc(var(--fan-w) * -.22); transform: translateY(2%) rotate(-6deg) }
 .card-fan--2 .card-fan__item--right { margin-left: 0; transform: translateY(2%) rotate(6deg) }
+.card-back { position: relative; display: block; width: 100%; aspect-ratio: 421 / 614; border-radius: 4.5% / 3.1%; box-shadow: var(--shadow-card); overflow: hidden }
 .card-fan__img, .card-fan__item > .skeleton {
   display: block; width: 100%; aspect-ratio: 421 / 614; object-fit: cover; border-radius: 4.5% / 3.1%;
   background: var(--slot); box-shadow: var(--shadow-card);

@@ -47,6 +47,8 @@ describe('Mes extensions', () => {
     const list = await screen.findByRole('list', { name: 'Extensions suivies' });
     const rows = within(list).getAllByRole('listitem');
     expect(rows).toHaveLength(3);
+    expect(list).toHaveClass('set-tiles');
+    rows.forEach((row) => expect(row).toHaveClass('set-tile'));
     expect(within(rows[0]).getByText('Non chargée')).toBeInTheDocument();
     expect(within(rows[1]).getByText('Prête')).toBeInTheDocument();
     expect(within(rows[2]).getByText('Erreur, nouvel essai prévu')).toBeInTheDocument();
