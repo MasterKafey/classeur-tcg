@@ -4761,7 +4761,6 @@
                         "example": "2026-02-03T10:00:00+00:00"
                     },
                     "cover": {
-                        "title": "The cover as the API shows it (also on public profiles).",
                         "description": "Up to three printings that stand for the set, the owned and the rarer first; empty when the set is not ready or has no image.",
                         "type": "array",
                         "items": {

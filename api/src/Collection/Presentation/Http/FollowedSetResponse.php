@@ -56,7 +56,7 @@ final readonly class FollowedSetResponse
             $view->set->declaredCardCount,
             $view->set->status,
             $view->followedAt,
-            self::cover($view->cover),
+            self::coverPayload($view->cover),
         );
     }
 
@@ -67,7 +67,7 @@ final readonly class FollowedSetResponse
      *
      * @return list<array{imageUrl: string, rarity: string, number: string}>
      */
-    public static function cover(array $cover): array
+    public static function coverPayload(array $cover): array
     {
         return array_map(static fn (SetCoverView $printing): array => [
             'imageUrl' => self::IMAGE_URL_PREFIX.$printing->imageKey,

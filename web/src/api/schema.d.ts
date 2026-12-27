@@ -1412,10 +1412,7 @@ export interface components {
              * @example 2026-02-03T10:00:00+00:00
              */
             followedAt: string;
-            /**
-             * The cover as the API shows it (also on public profiles).
-             * @description Up to three printings that stand for the set, the owned and the rarer first; empty when the set is not ready or has no image.
-             */
+            /** @description Up to three printings that stand for the set, the owned and the rarer first; empty when the set is not ready or has no image. */
             cover: {
                 /** @example /api/catalog/images/yugioh/MAMO/001.jpg */
                 imageUrl: string;

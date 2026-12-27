@@ -36,6 +36,7 @@ final class PublicProfilesTest extends CollectionApiTestCase
         $this->client->request('GET', '/api/profiles/jean-public');
 
         self::assertResponseStatusCodeSame(200);
+        self::assertFalse($this->client->getResponse()->headers->has('Set-Cookie'), 'a visitor is never given a session');
         $profile = $this->responseJson();
         self::assertSame(['handle', 'displayName', 'cardLanguage', 'followedSets'], array_keys($profile));
         self::assertSame('jean-public', $profile['handle']);
@@ -98,16 +99,23 @@ final class PublicProfilesTest extends CollectionApiTestCase
         $pending->makeProfilePublic();
         $this->users()->save($pending);
 
-        $bodies = [];
+        $answers = [];
         foreach (['prive', 'inconnu', $blocked->handle()->toString(), $pending->handle()->toString(), 'Pas-Valide!'] as $handle) {
             foreach (['/api/profiles/'.$handle, '/api/profiles/'.$handle.'/sets/0197c4e0-5f3a-7b2c-9d1e-8a4b6c2d1e0f'] as $uri) {
+                $this->client->getCookieJar()->clear();
                 $this->client->request('GET', $uri);
                 $this->assertProblem(404, 'not_found');
-                $bodies[] = (string) $this->client->getResponse()->getContent();
+                $response = $this->client->getResponse();
+                // A visitor is never given a session, whatever the case.
+                self::assertFalse($response->headers->has('Set-Cookie'), $uri.' sets a cookie');
+                $headers = $response->headers->all();
+                unset($headers['date']);
+                ksort($headers);
+                $answers[] = json_encode([$headers, (string) $response->getContent()], \JSON_THROW_ON_ERROR);
             }
         }
 
-        self::assertCount(1, array_unique($bodies), 'every case answers the very same body');
+        self::assertCount(1, array_unique($answers), 'every case answers the very same headers and body');
     }
 
     public function test_owner_sees_own_private_profile(): void

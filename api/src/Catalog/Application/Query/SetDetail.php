@@ -22,4 +22,38 @@ final readonly class SetDetail
         public array $cards,
     ) {
     }
+
+    /**
+     * The set as the API shows it: each image key becomes a URL under the given prefix (null without an image).
+     *
+     * @return array{id: string, game: string, code: string, name: string, releaseDate: string|null, declaredCardCount: int, status: string, cards: list<array<string, mixed>>}
+     */
+    public function toPayload(string $imageUrlPrefix): array
+    {
+        $imageUrl = static fn (?string $imageKey): ?string => null === $imageKey ? null : $imageUrlPrefix.$imageKey;
+
+        return [
+            'id' => $this->summary->id,
+            'game' => $this->summary->game,
+            'code' => $this->summary->code,
+            'name' => $this->summary->name,
+            'releaseDate' => $this->summary->releaseDate,
+            'declaredCardCount' => $this->summary->declaredCardCount,
+            'status' => $this->summary->status,
+            'cards' => array_map(static function (array $card) use ($imageUrl): array {
+                $imageKey = $card['imageKey'];
+                unset($card['imageKey']);
+                $card['imageUrl'] = $imageUrl($imageKey);
+                $card['printings'] = array_map(static function (array $printing) use ($imageUrl): array {
+                    $printingKey = $printing['imageKey'];
+                    unset($printing['imageKey']);
+                    $printing['imageUrl'] = $imageUrl($printingKey);
+
+                    return $printing;
+                }, $card['printings']);
+
+                return $card;
+            }, $this->cards),
+        ];
+    }
 }

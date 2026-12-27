@@ -60,7 +60,7 @@ final readonly class PublicProfileSetResponse
             $view->set->status,
             $progress->cardCount ?? 0,
             $progress->ownedCards ?? 0,
-            FollowedSetResponse::cover($view->cover),
+            FollowedSetResponse::coverPayload($view->cover),
         );
     }
 }

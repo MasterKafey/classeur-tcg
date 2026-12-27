@@ -8,7 +8,8 @@ use App\Catalog\Application\Query\SetDetail;
 use OpenApi\Attributes as OA;
 
 /**
- * A set with its cards. The image key becomes an API URL here (the image is served by the API, never by the source).
+ * A set with its cards. Image keys become API URLs under the images prefix (the image is served by the API, never by
+ * the source).
  */
 #[OA\Schema(schema: 'SetDetailResponse', required: ['id', 'game', 'code', 'name', 'releaseDate', 'declaredCardCount', 'status', 'cards'])]
 final readonly class SetDetailResponse
@@ -64,35 +65,17 @@ final readonly class SetDetailResponse
 
     public static function fromDetail(SetDetail $detail): self
     {
-        $summary = $detail->summary;
+        $payload = $detail->toPayload(self::IMAGE_URL_PREFIX);
 
         return new self(
-            $summary->id,
-            $summary->game,
-            $summary->code,
-            $summary->name,
-            $summary->releaseDate,
-            $summary->declaredCardCount,
-            $summary->status,
-            array_map(static function (array $card): array {
-                $imageKey = $card['imageKey'];
-                unset($card['imageKey']);
-                $card['imageUrl'] = self::imageUrl($imageKey);
-                $card['printings'] = array_map(static function (array $printing): array {
-                    $printingKey = $printing['imageKey'];
-                    unset($printing['imageKey']);
-                    $printing['imageUrl'] = self::imageUrl($printingKey);
-
-                    return $printing;
-                }, $card['printings']);
-
-                return $card;
-            }, $detail->cards),
+            $payload['id'],
+            $payload['game'],
+            $payload['code'],
+            $payload['name'],
+            $payload['releaseDate'],
+            $payload['declaredCardCount'],
+            $payload['status'],
+            $payload['cards'],
         );
-    }
-
-    private static function imageUrl(?string $imageKey): ?string
-    {
-        return null === $imageKey ? null : self::IMAGE_URL_PREFIX.$imageKey;
     }
 }
