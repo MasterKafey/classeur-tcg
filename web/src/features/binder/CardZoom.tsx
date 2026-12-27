@@ -45,7 +45,7 @@ interface CardZoomProps {
   initialPrintingId?: string;
   /** Nombre d'éléments parcourus par précédent / suivant. */
   count: number;
-  /** Modal bottom drawer (narrow screens) instead of the side panel beside the grid. */
+  /** Modal bottom drawer (narrow screens) instead of the side panel over the page. */
   modal: boolean;
   /** Set aside while another dialog (quick entry) is open: hidden and inert, its state kept. */
   suspended?: boolean;
@@ -55,7 +55,7 @@ interface CardZoomProps {
 }
 
 /**
- * Zoom d'une carte, dans un panneau latéral à côté de la grille (ou un tiroir modal sur mobile) : grande image, versions avec leurs quantités par langue, leur cote et l'ajustement −/+ de la langue
+ * Zoom d'une carte, dans un panneau latéral par-dessus la page (ou un tiroir modal sur mobile) : grande image, versions avec leurs quantités par langue, leur cote et l'ajustement −/+ de la langue
  * choisie, puis le panneau « Cote » de la version sélectionnée (celle de la tuile cliquée, sinon la première, à chaque carte).
  */
 export function CardZoom({ card, game, setId, holdings, prices = {}, language, initialPrintingId, count, modal, suspended = false, onPrevious, onNext, onClose }: CardZoomProps) {

@@ -1,4 +1,4 @@
-import { useContext, useEffect, useId, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react';
+import { useContext, useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { hasOpenModal, lockPageScroll, trapTab } from './Dialog';
 import { ToastHostContext } from './toast';
@@ -23,7 +23,7 @@ interface SidePanelProps {
   title: ReactNode;
   subtitle?: ReactNode;
   /**
-   * false: side panel beside the page (no backdrop, no scroll lock, no focus trap, notifications in the page region).
+   * false: side panel fixed over the right of the page (no backdrop, no scroll lock, no focus trap, notifications in the page region).
    * true: modal bottom drawer (backdrop, scroll lock, focus trap, notification slot, drag down to close).
    */
   modal: boolean;
@@ -58,6 +58,23 @@ export function SidePanel({ title, subtitle, modal, onClose, escapeScope, suspen
   const active = !suspended;
   const modalActive = modal && active;
   const suspendedRef = useRef(suspended);
+  // Non-modal: the panel starts under the top bar, which scrolls away with the page: it then takes the whole height.
+  useLayoutEffect(() => {
+    if (modal) {
+      return;
+    }
+    function place() {
+      const barBottom = document.querySelector('.topnav')?.getBoundingClientRect().bottom ?? 0;
+      panel.current?.style.setProperty('--panel-top', `${Math.max(0, barBottom)}px`);
+    }
+    place();
+    window.addEventListener('scroll', place, { passive: true });
+    window.addEventListener('resize', place);
+    return () => {
+      window.removeEventListener('scroll', place);
+      window.removeEventListener('resize', place);
+    };
+  }, [modal]);
   // Declared before the focus effect, so that effect reads this commit's value.
   useEffect(() => {
     suspendedRef.current = suspended;
@@ -144,7 +161,7 @@ export function SidePanel({ title, subtitle, modal, onClose, escapeScope, suspen
   }
 
   const dragHandlers = modalActive ? { onPointerDown, onPointerMove, onPointerUp, onPointerCancel } : {};
-  const classes = ['side-panel', 'card', modal ? 'side-panel--drawer' : '', className ?? ''].filter(Boolean).join(' ');
+  const classes = ['side-panel', 'card', modal ? 'side-panel--drawer' : 'side-panel--overlay', className ?? ''].filter(Boolean).join(' ');
 
   return (
     <>

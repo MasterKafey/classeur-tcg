@@ -639,7 +639,7 @@ describe('Panneau du zoom', () => {
     await user.click(await screen.findByRole('button', { name: /Sentinelle/ }));
     const panel = screen.getByRole('dialog', { name: 'Sentinelle Gardebrume' });
     expect(panel).toHaveAttribute('aria-modal', 'false');
-    expect(container.querySelector('.binder-layout')).toHaveClass('binder-layout--panel');
+    expect(panel).toHaveClass('side-panel--overlay');
     expect(container.querySelector('.binder-layout')).toContainElement(panel);
     expect(document.body.style.overflow).toBe('');
 
@@ -650,7 +650,6 @@ describe('Panneau du zoom', () => {
 
     await user.keyboard('{Escape}');
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-    expect(container.querySelector('.binder-layout')).not.toHaveClass('binder-layout--panel');
     expect(archer).toHaveFocus();
   });
 
@@ -673,7 +672,7 @@ describe('Panneau du zoom', () => {
     stubViewport(1280);
     mockPanel();
     const user = userEvent.setup();
-    const { container } = renderRoute(`/extensions/${DETAIL.id}`);
+    renderRoute(`/extensions/${DETAIL.id}`);
 
     await user.click(await screen.findByRole('button', { name: /Sentinelle/ }));
     await user.selectOptions(within(screen.getByRole('dialog')).getByLabelText('Langue'), 'en');
@@ -682,7 +681,6 @@ describe('Panneau du zoom', () => {
     expect(screen.getByRole('dialog', { name: 'Ajout rapide' })).toHaveAttribute('aria-modal', 'true');
     // The panel steps aside while the quick entry is open: one dialog only.
     expect(screen.getAllByRole('dialog')).toHaveLength(1);
-    expect(container.querySelector('.binder-layout')).not.toHaveClass('binder-layout--panel');
 
     await user.keyboard('{Escape}');
     expect(screen.queryByRole('dialog', { name: 'Ajout rapide' })).not.toBeInTheDocument();
@@ -690,7 +688,6 @@ describe('Panneau du zoom', () => {
     const panel = screen.getByRole('dialog');
     expect(panel).toHaveAccessibleName('Sentinelle Gardebrume');
     expect(within(panel).getByLabelText('Langue')).toHaveValue('en');
-    expect(container.querySelector('.binder-layout')).toHaveClass('binder-layout--panel');
     // The quick entry gives the focus back to its button; the panel coming back does not take it.
     expect(open).toHaveFocus();
   });
@@ -765,7 +762,33 @@ describe('Panneau du zoom', () => {
     expect(screen.getByRole('dialog')).toHaveAccessibleName('Mistwarden Archer');
   });
 
-  it('turns into a modal drawer below 900 px and back, keeping its card and giving the scroll back', async () => {
+  it('le panneau ouvert ne resserre plus la grille', async () => {
+    stubViewport(1280);
+    mockPanel();
+    const user = userEvent.setup();
+    const { container } = renderRoute(`/extensions/${DETAIL.id}`);
+
+    await user.click(await screen.findByRole('button', { name: /Sentinelle/ }));
+
+    expect(container.querySelector('.binder-layout')).not.toHaveClass('binder-layout--panel');
+    expect(screen.getByRole('dialog')).toHaveClass('side-panel--overlay');
+  });
+
+  it.each([
+    [600, true],
+    [1200, false],
+  ])('la colonne de résumé (%i px) est collante seulement si elle tient', async (height, sticky) => {
+    vi.stubGlobal('innerHeight', 800);
+    vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(height);
+    mockPanel();
+    renderRoute(`/extensions/${DETAIL.id}`);
+    await screen.findByRole('button', { name: /Sentinelle/ });
+
+    const aside = screen.getByRole('complementary', { name: /Résumé de l/ });
+    expect(aside.classList.contains('binder-side--sticky')).toBe(sticky);
+  });
+
+  it('passer de 1280 à 375 puis 1280 panneau ouvert ne laisse pas de verrou', async () => {
     const viewport = stubViewport(1280);
     mockPanel();
     const user = userEvent.setup();
@@ -779,9 +802,11 @@ describe('Panneau du zoom', () => {
     expect(drawer).toHaveAttribute('aria-modal', 'true');
     expect(document.body.style.overflow).toBe('hidden');
     expect(drawer).toContainElement(document.activeElement as HTMLElement);
+    expect(drawer).not.toHaveClass('side-panel--overlay');
 
     act(() => viewport.setWidth(1280));
     expect(screen.getByRole('dialog', { name: 'Mistwarden Archer' })).toHaveAttribute('aria-modal', 'false');
+    expect(screen.getByRole('dialog')).toHaveClass('side-panel--overlay');
     expect(document.body.style.overflow).toBe('');
   });
 });

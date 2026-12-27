@@ -219,6 +219,31 @@ describe('Panneau latéral non modal', () => {
   });
 });
 
+describe('Panneau en surimpression', () => {
+  it('en mode non modal, le panneau est en surimpression sans fond assombri', () => {
+    const { container } = renderHarness({ modal: false });
+
+    expect(screen.getByRole('dialog')).toHaveClass('side-panel--overlay');
+    expect(container.querySelector('.side-panel-backdrop')).toBeNull();
+    expect(document.body.style.overflow).toBe('');
+  });
+
+  it('starts under the top bar and reaches the top of the window once the bar has scrolled away', () => {
+    const bar = document.body.appendChild(document.createElement('header'));
+    bar.className = 'topnav';
+    let bottom = 65;
+    bar.getBoundingClientRect = () => ({ bottom }) as DOMRect;
+    renderHarness({ modal: false });
+    const panel = screen.getByRole('dialog');
+
+    expect(panel.style.getPropertyValue('--panel-top')).toBe('65px');
+    bottom = -200;
+    fireEvent.scroll(window);
+    expect(panel.style.getPropertyValue('--panel-top')).toBe('0px');
+    bar.remove();
+  });
+});
+
 describe('Tiroir modal', () => {
   it('is modal, keeps Tab inside, locks the page scroll and gives it back on unmount', async () => {
     document.body.style.overflow = 'scroll';

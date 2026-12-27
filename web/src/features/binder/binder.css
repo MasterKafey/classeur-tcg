@@ -8,7 +8,7 @@
 .progress-ring b { font: 700 24px/1 var(--f-display); font-variant-numeric: tabular-nums; white-space: nowrap }
 
 .binder { display: grid; gap: 16px; min-width: 0 }
-.app-shell main:has(.binder) { max-width: 1320px }
+.app-shell main:has(.binder) { max-width: none; padding-inline: 24px } /* full width, the grid takes the room */
 .binder-layout { display: grid; gap: 16px; min-width: 0 }
 .binder-main { display: grid; gap: 16px; min-width: 0; align-content: start }
 .binder-side { display: grid; gap: 14px; min-width: 0; align-content: start }
@@ -41,17 +41,15 @@
 .binder-side__history summary { cursor: pointer; font-weight: 600; padding: 4px 0 }
 .binder-side__history[open] summary { margin-bottom: 6px }
 
-/* Ordinateur : deux colonnes, la colonne de résumé reste en vue (la barre du haut défile avec la page) */
+/* Ordinateur : deux colonnes ; la colonne de résumé reste en vue si elle tient dans la fenêtre, sinon défile avec la page */
 @media (min-width: 900px) {
   .binder-layout { grid-template-columns: 260px minmax(0, 1fr); gap: 24px; align-items: start }
-  .binder-side { position: sticky; top: 16px; max-height: calc(100vh - 32px); overflow-y: auto; padding-inline: 4px } /* room for focus rings */
-  /* Zoom open: sticky 3rd column like the left one; the grid narrows instead of being covered */
-  .binder-layout--panel { grid-template-columns: 260px minmax(0, 1fr) 340px }
-  .binder-layout > .side-panel:not(.side-panel--drawer) { position: sticky; top: 16px; max-height: calc(100vh - 32px); overflow-y: auto }
+  .binder-side--sticky { position: sticky; top: 16px }
 }
 
 /* Moins de 900 px : résumé compact au-dessus de la grille, statuts et raretés en puces défilantes */
 @media (max-width: 899px) {
+  .app-shell main:has(.binder) { padding-inline: 16px }
   .binder-side { gap: 10px }
   .binder-side__top { flex-direction: row; gap: 4px 12px }
   .binder-side .card-fan { --fan-w: 34px }

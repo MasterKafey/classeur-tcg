@@ -1,10 +1,11 @@
-import { useState, type CSSProperties, type ReactNode } from 'react';
+import { useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { FollowedSet, SetDetail } from '../../api/types';
 import { CardFan, CardFanBacks } from '../../components/CardFan';
 import { Loading } from '../../components/loading/Loading';
 import { SetProgress } from '../../components/loading/SetProgress';
 import { Skeleton } from '../../components/loading/Skeleton';
+import { useFitsViewport } from '../../hooks/useFitsViewport';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
 import { formatCents, formatDay } from '../../lib/money';
 import { formatReleaseDate } from '../catalog/format';
@@ -20,6 +21,9 @@ import {
 } from './binderFilters';
 import { ProgressRing } from './ProgressRing';
 import { RarityChip } from './RarityChip';
+
+/** Distance from the top of the window of the sticky column, as in binder.css. */
+const STICKY_TOP_PX = 16;
 
 interface BinderSidebarProps {
   /** Breadcrumb trail, first item of the column. */
@@ -44,7 +48,7 @@ interface BinderSidebarProps {
 
 /**
  * Summary column of a set page: cover, title, progress, status and rarity filters, grouping, quick entry and history.
- * Sticky on the left from 900 px; a compact block above the grid below (the filters then scroll horizontally as chips).
+ * On the left from 900 px, sticky when it fits in the window height (no scrollbar of its own); a compact block above the grid below (the filters then scroll horizontally as chips).
  */
 export function BinderSidebar({
   breadcrumbs,
@@ -63,11 +67,13 @@ export function BinderSidebar({
   const { t } = useTranslation();
   const wide = useMediaQuery('(min-width: 900px)');
   const [historyOpen, setHistoryOpen] = useState(false);
+  const column = useRef<HTMLElement>(null);
+  const fits = useFitsViewport(column, STICKY_TOP_PX);
   const released = formatReleaseDate(set.releaseDate);
   const hasCards = set.cards.length > 0;
 
   return (
-    <aside className="binder-side" aria-label={t('binder.summary')}>
+    <aside ref={column} className={fits ? 'binder-side binder-side--sticky' : 'binder-side'} aria-label={t('binder.summary')}>
       {breadcrumbs}
       <div className="binder-side__top">
         <div className="binder-side__cover">

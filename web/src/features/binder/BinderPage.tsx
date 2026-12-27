@@ -138,7 +138,7 @@ function Binder({ setId }: { setId: string }) {
   const focusAfterClose = useRef<string | null>(null);
   const gridList = useRef<HTMLUListElement>(null);
   const notReadyId = useId();
-  // Wide screens show the zoom as a side panel beside the grid, narrow ones as a modal bottom drawer.
+  // Wide screens show the zoom as a side panel over the page, narrow ones as a modal bottom drawer.
   const wide = useMediaQuery('(min-width: 900px)');
 
   const data = set.data;
@@ -239,7 +239,7 @@ function Binder({ setId }: { setId: string }) {
       )}
       {data && (
         <>
-          <div className={zoomShown ? 'binder-layout binder-layout--panel' : 'binder-layout'}>
+          <div className="binder-layout">
             <BinderSidebar
               breadcrumbs={breadcrumbs}
               set={data}
