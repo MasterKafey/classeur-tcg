@@ -46,3 +46,16 @@ export function CardFanSkeleton({ size = 'md' }: { size?: CardFanSize }) {
     </div>
   );
 }
+
+/** Decorative silhouette of a three-card fan made of card backs, for sets without a cover yet. */
+export function CardFanBacks({ size = 'md' }: { size?: CardFanSize }) {
+  return (
+    <div className={`card-fan card-fan--3 card-fan--${size}`} aria-hidden="true">
+      {SLOTS[3].map((slot) => (
+        <span key={slot} className={`card-fan__item card-fan__item--${slot}`}>
+          <span className="card-back" />
+        </span>
+      ))}
+    </div>
+  );
+}

@@ -25,7 +25,7 @@ function summary(code: string, status: SetSummary['status'], overrides: Partial<
 }
 
 function followed(set: SetSummary): FollowedSet {
-  return { ...set, followedAt: '2026-12-19T10:00:00+00:00' };
+  return { ...set, followedAt: '2026-12-19T10:00:00+00:00', cover: [] };
 }
 
 const DEMO1 = summary('DEMO1', 'listed', { name: 'Brumes du Marais' });
@@ -47,6 +47,8 @@ describe('Mes extensions', () => {
     const list = await screen.findByRole('list', { name: 'Extensions suivies' });
     const rows = within(list).getAllByRole('listitem');
     expect(rows).toHaveLength(3);
+    expect(list).toHaveClass('set-tiles');
+    rows.forEach((row) => expect(row).toHaveClass('set-tile'));
     expect(within(rows[0]).getByText('Non chargée')).toBeInTheDocument();
     expect(within(rows[1]).getByText('Prête')).toBeInTheDocument();
     expect(within(rows[2]).getByText('Erreur, nouvel essai prévu')).toBeInTheDocument();

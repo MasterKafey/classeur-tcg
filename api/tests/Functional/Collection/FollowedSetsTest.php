@@ -7,6 +7,7 @@ namespace App\Tests\Functional\Collection;
 use App\Catalog\Domain\GameCode;
 use App\Catalog\Domain\Port\SetDemandRepository;
 use App\Catalog\Domain\Port\SetRepository;
+use App\Catalog\Domain\Set;
 use App\Catalog\Domain\SetId;
 use App\Collection\Domain\FollowedSet;
 use App\Collection\Domain\Port\FollowedSetRepository;
@@ -42,12 +43,43 @@ final class FollowedSetsTest extends CatalogApiTestCase
         $list = $this->responseList();
         self::assertCount(1, $list);
         self::assertIsArray($list[0]);
-        self::assertEqualsCanonicalizing(['id', 'game', 'code', 'name', 'releaseDate', 'declaredCardCount', 'status', 'followedAt'], array_keys($list[0]));
+        self::assertEqualsCanonicalizing(['id', 'game', 'code', 'name', 'releaseDate', 'declaredCardCount', 'status', 'followedAt', 'cover'], array_keys($list[0]));
         self::assertSame($demo1, $list[0]['id']);
         self::assertSame('DEMO1', $list[0]['code']);
         self::assertSame('ready', $list[0]['status']);
         self::assertIsString($list[0]['followedAt']);
         self::assertNotFalse(\DateTimeImmutable::createFromFormat(\DATE_ATOM, $list[0]['followedAt']));
+    }
+
+    public function test_followed_sets_carry_cover(): void
+    {
+        $demo1 = $this->loadDemoSets();
+        $this->loginAsMember();
+        $this->postJson(self::URI, ['setId' => $demo1]);
+        // A listed set (never synchronised) has no cover.
+        $listed = Set::list(SetId::generate(), GameCode::fromString('yugioh'), 'NOCOV', 'No cover yet', null, 5, 'ref', new \DateTimeImmutable());
+        static::getContainer()->get(SetRepository::class)->save($listed);
+        static::getContainer()->get(FollowedSetRepository::class)->add(new FollowedSet($this->currentUserId(), $listed->id()->toString(), new \DateTimeImmutable()));
+
+        $this->client->request('GET', self::URI);
+
+        self::assertResponseStatusCodeSame(200);
+        $byCode = [];
+        foreach ($this->responseList() as $set) {
+            self::assertIsArray($set);
+            self::assertIsString($set['code']);
+            $byCode[$set['code']] = $set;
+        }
+        $cover = $byCode['DEMO1']['cover'];
+        self::assertIsArray($cover);
+        self::assertCount(3, $cover);
+        foreach ($cover as $card) {
+            self::assertIsArray($card);
+            self::assertEqualsCanonicalizing(['imageUrl', 'rarity', 'number'], array_keys($card));
+            self::assertIsString($card['imageUrl']);
+            self::assertStringStartsWith('/api/catalog/images/', $card['imageUrl']);
+        }
+        self::assertSame([], $byCode['NOCOV']['cover']);
     }
 
     public function test_following_a_listed_set_queues_its_synchronisation(): void

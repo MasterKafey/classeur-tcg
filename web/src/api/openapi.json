@@ -4576,7 +4576,8 @@
                     "releaseDate",
                     "declaredCardCount",
                     "status",
-                    "followedAt"
+                    "followedAt",
+                    "cover"
                 ],
                 "properties": {
                     "id": {
@@ -4619,6 +4620,34 @@
                         "type": "string",
                         "format": "date-time",
                         "example": "2026-02-03T10:00:00+00:00"
+                    },
+                    "cover": {
+                        "description": "Up to three printings that stand for the set, the owned and the rarer first; empty when the set is not ready or has no image.",
+                        "type": "array",
+                        "items": {
+                            "required": [
+                                "imageUrl",
+                                "rarity",
+                                "number"
+                            ],
+                            "properties": {
+                                "imageUrl": {
+                                    "type": "string",
+                                    "example": "/api/catalog/images/yugioh/MAMO/001.jpg"
+                                },
+                                "rarity": {
+                                    "description": "Code of the rarity.",
+                                    "type": "string",
+                                    "example": "SR"
+                                },
+                                "number": {
+                                    "type": "string",
+                                    "example": "001"
+                                }
+                            },
+                            "type": "object"
+                        },
+                        "maxItems": 3
                     }
                 },
                 "type": "object"

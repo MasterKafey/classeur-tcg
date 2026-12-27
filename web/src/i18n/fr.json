@@ -193,6 +193,8 @@
     "noResults": "Aucune extension trouvée.",
     "follow": "Suivre",
     "unfollow": "Ne plus suivre",
+    "ownedOfTotal": "{{owned}} / {{total}}",
+    "completion": "Complétion",
     "unfollowTitle": "Ne plus suivre {{code}} ?",
     "unfollowKeepsCards": "Tes cartes de cette extension restent dans ta collection.",
     "released": "Sortie le {{date}}",

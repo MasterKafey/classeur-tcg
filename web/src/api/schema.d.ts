@@ -1369,6 +1369,18 @@ export interface components {
              * @example 2026-02-03T10:00:00+00:00
              */
             followedAt: string;
+            /** @description Up to three printings that stand for the set, the owned and the rarer first; empty when the set is not ready or has no image. */
+            cover: {
+                /** @example /api/catalog/images/yugioh/MAMO/001.jpg */
+                imageUrl: string;
+                /**
+                 * @description Code of the rarity.
+                 * @example SR
+                 */
+                rarity: string;
+                /** @example 001 */
+                number: string;
+            }[];
         };
         QuickEntryProblemResponse: {
             /** @description The pieces of the text that were not recognised (empty when the text has nothing to add). */

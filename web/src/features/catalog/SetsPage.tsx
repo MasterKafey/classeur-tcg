@@ -9,6 +9,7 @@ import { Loading } from '../../components/loading/Loading';
 import { SetProgress } from '../../components/loading/SetProgress';
 import { SetRowsSkeleton } from '../../components/loading/Skeleton';
 import { useGuarded } from '../../hooks/useGuarded';
+import { SetTile, SetTilesSkeleton } from './SetTile';
 import { formatReleaseDate } from './format';
 import { useFollowedSets, useToggleFollow } from './useFollowedSets';
 import { useGames, useSetSearch } from './useSetSearch';
@@ -69,6 +70,7 @@ export function SetsPage() {
   const results = useSetSearch(game, search);
 
   const followedById = new Map((followedSets.data ?? []).map((set) => [set.id, set]));
+  const gameNames = new Map((games.data ?? []).map((g) => [g.code, g.name]));
   const progressById = progressBySet(progress.data);
 
   function onSearchChange(event: ChangeEvent<HTMLInputElement>) {
@@ -117,23 +119,24 @@ export function SetsPage() {
         <h2 id={`${ids}-followed`}>{t('catalog.followed')}</h2>
         {followedSets.isPending && !followedSets.error && (
           <Loading label={t('app.loading')}>
-            <SetRowsSkeleton rows={2} />
+            <SetTilesSkeleton tiles={3} />
           </Loading>
         )}
         {followedSets.data &&
           (followedSets.data.length === 0 ? (
             <p className="note">{t('catalog.noneFollowed')}</p>
           ) : (
-            <ul className="set-list" aria-labelledby={`${ids}-followed`}>
+            <ul className="set-tiles" aria-labelledby={`${ids}-followed`}>
               {followedSets.data.map((set) => (
-                <SetRow
+                <SetTile
                   key={set.id}
                   set={set}
-                  followed
+                  gameName={gameNames.get(set.game)}
+                  progress={progressById.get(set.id)}
                   busy={busy}
                   working={workingId === set.id}
                   unfollowBlocked={progress.isPending}
-                  onToggle={onToggle}
+                  onUnfollow={(target) => onToggle(target, false)}
                 />
               ))}
             </ul>
