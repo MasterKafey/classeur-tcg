@@ -11,6 +11,7 @@ use App\Identity\Application\Command\ResetPasswordHandler;
 use App\Identity\Domain\CardLanguage;
 use App\Identity\Domain\DisplayName;
 use App\Identity\Domain\Email;
+use App\Identity\Domain\Handle;
 use App\Identity\Domain\HashedPassword;
 use App\Identity\Domain\Port\PasswordHasher;
 use App\Identity\Domain\Port\UserRepository;
@@ -21,6 +22,7 @@ use App\Identity\Domain\UserId;
 use App\Identity\Domain\VerificationToken;
 use App\Identity\Domain\VerificationTokenId;
 use App\Shared\Application\TransactionalSession;
+use App\Tests\Identity\UserFactory;
 use App\Tests\Shared\FrozenClock;
 use App\Tests\Shared\SpyEventPublisher;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -99,6 +101,7 @@ final class TokenConsumptionAtomicityTest extends KernelTestCase
             UserId::generate(),
             Email::fromString('jean@exemple.fr'),
             DisplayName::fromString('Jean'),
+            UserFactory::uniqueHandle(),
             HashedPassword::fromString('hashed:ancien'),
             CardLanguage::French,
             $this->clock->now(),
@@ -145,6 +148,16 @@ final class TokenConsumptionAtomicityTest extends KernelTestCase
             public function findByEmail(Email $email): ?User
             {
                 return $this->inner->findByEmail($email);
+            }
+
+            public function findByHandle(Handle $handle): ?User
+            {
+                return $this->inner->findByHandle($handle);
+            }
+
+            public function handleExists(Handle $handle): bool
+            {
+                return $this->inner->handleExists($handle);
             }
 
             public function remove(User $user): void

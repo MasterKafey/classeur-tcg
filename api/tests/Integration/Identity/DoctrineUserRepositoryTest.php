@@ -12,6 +12,7 @@ use App\Identity\Domain\HashedPassword;
 use App\Identity\Domain\Port\UserRepository;
 use App\Identity\Domain\User;
 use App\Tests\Contract\Identity\UserRepositoryContract;
+use App\Tests\Identity\UserFactory;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
@@ -41,7 +42,7 @@ final class DoctrineUserRepositoryTest extends KernelTestCase
         $repository->save($user);
         $this->forgetLoadedUsers();
 
-        $sameId = User::register($user->id(), Email::fromString('autre@exemple.fr'), DisplayName::fromString('Autre'), HashedPassword::fromString('$argon2id$hash'), CardLanguage::French, new \DateTimeImmutable());
+        $sameId = User::register($user->id(), Email::fromString('autre@exemple.fr'), DisplayName::fromString('Autre'), UserFactory::uniqueHandle(), HashedPassword::fromString('$argon2id$hash'), CardLanguage::French, new \DateTimeImmutable());
 
         $error = null;
         try {

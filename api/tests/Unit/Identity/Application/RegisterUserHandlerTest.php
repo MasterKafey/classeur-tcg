@@ -16,6 +16,7 @@ use App\Identity\Domain\Exception\InvalidDisplayName;
 use App\Identity\Domain\Exception\InvalidEmail;
 use App\Identity\Domain\Exception\InvalidPassword;
 use App\Identity\Domain\Exception\UserNotFound;
+use App\Identity\Domain\Handle;
 use App\Identity\Domain\HashedPassword;
 use App\Identity\Domain\Port\UserRepository;
 use App\Identity\Domain\TokenPurpose;
@@ -23,11 +24,13 @@ use App\Identity\Domain\User;
 use App\Identity\Domain\UserId;
 use App\Identity\Domain\UserStatus;
 use App\Tests\Identity\InMemory\FakePasswordHasher;
+use App\Tests\Identity\InMemory\HandleRacingUserRepository;
 use App\Tests\Identity\InMemory\InMemoryUserRepository;
 use App\Tests\Identity\InMemory\InMemoryVerificationTokenRepository;
 use App\Tests\Identity\InMemory\RacingUserRepository;
 use App\Tests\Identity\InMemory\SequentialTokenGenerator;
 use App\Tests\Identity\InMemory\SpyIdentityMailer;
+use App\Tests\Identity\UserFactory;
 use App\Tests\Shared\FrozenClock;
 use App\Tests\Shared\SpyEventPublisher;
 use PHPUnit\Framework\TestCase;
@@ -88,6 +91,62 @@ final class RegisterUserHandlerTest extends TestCase
         self::assertEquals($this->clock->now()->modify('+48 hours'), $stored[0]->expiresAt());
     }
 
+    public function test_register_derives_the_handle_from_the_display_name(): void
+    {
+        ($this->handler)(new RegisterUser('a@exemple.fr', 'Ça brûle !', 'motdepasse-long'));
+        ($this->handler)(new RegisterUser('b@exemple.fr', '★★★', 'motdepasse-long'));
+
+        self::assertSame('ca-brule', $this->handleOf('a@exemple.fr'));
+        self::assertSame('collectionneur', $this->handleOf('b@exemple.fr'));
+    }
+
+    public function test_register_suffixes_a_handle_already_taken(): void
+    {
+        ($this->handler)(new RegisterUser('a@exemple.fr', 'Jean Dupont', 'motdepasse-long'));
+        ($this->handler)(new RegisterUser('b@exemple.fr', 'Jean Dupont', 'motdepasse-long'));
+        ($this->handler)(new RegisterUser('c@exemple.fr', 'jean dupont', 'motdepasse-long'));
+
+        self::assertSame('jean-dupont', $this->handleOf('a@exemple.fr'));
+        self::assertSame('jean-dupont-2', $this->handleOf('b@exemple.fr'));
+        self::assertSame('jean-dupont-3', $this->handleOf('c@exemple.fr'));
+    }
+
+    public function test_register_losing_a_race_on_the_handle_takes_the_next_one(): void
+    {
+        $competitor = User::register(
+            UserId::generate(),
+            Email::fromString('autre@exemple.fr'),
+            DisplayName::fromString('Jean'),
+            Handle::fromString('jean'),
+            HashedPassword::fromString('hash'),
+            CardLanguage::French,
+            $this->clock->now(),
+        );
+        $handler = new RegisterUserHandler(
+            new HandleRacingUserRepository($this->users, $competitor),
+            $this->tokens,
+            $this->hasher,
+            new SequentialTokenGenerator(),
+            $this->mailer,
+            $this->events,
+            $this->clock,
+        );
+
+        $handler(new RegisterUser('jean@exemple.fr', 'Jean', 'motdepasse-long'));
+
+        self::assertSame('jean-2', $this->handleOf('jean@exemple.fr'));
+        self::assertCount(1, $this->mailer->confirmations);
+        self::assertCount(1, $this->events->published);
+    }
+
+    private function handleOf(string $email): string
+    {
+        $user = $this->users->findByEmail(Email::fromString($email));
+        self::assertNotNull($user);
+
+        return $user->handle()->toString();
+    }
+
     public function test_register_defaults_to_french_cards(): void
     {
         ($this->handler)(new RegisterUser('a@exemple.fr', 'Alice', 'motdepasse-long'));
@@ -137,6 +196,7 @@ final class RegisterUserHandlerTest extends TestCase
             UserId::generate(),
             Email::fromString('jean@exemple.fr'),
             DisplayName::fromString('Concurrent'),
+            UserFactory::uniqueHandle(),
             HashedPassword::fromString('hash'),
             CardLanguage::French,
             $this->clock->now(),
@@ -181,6 +241,16 @@ final class RegisterUserHandlerTest extends TestCase
             public function findByEmail(Email $email): ?User
             {
                 return null;
+            }
+
+            public function findByHandle(Handle $handle): ?User
+            {
+                return null;
+            }
+
+            public function handleExists(Handle $handle): bool
+            {
+                return false;
             }
 
             public function remove(User $user): void

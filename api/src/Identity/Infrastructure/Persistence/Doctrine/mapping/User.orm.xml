@@ -5,6 +5,7 @@
     <entity name="App\Identity\Domain\User" table="identity_user">
         <unique-constraints>
             <unique-constraint name="uniq_identity_user_email" columns="email"/>
+            <unique-constraint name="uniq_identity_user_handle" columns="handle"/>
         </unique-constraints>
 
         <id name="id" type="identity_user_id">
@@ -13,10 +14,16 @@
 
         <field name="email" type="identity_email" length="180"/>
         <field name="displayName" type="identity_display_name" length="40"/>
+        <field name="handle" type="identity_handle" length="30"/>
         <field name="passwordHash" type="identity_hashed_password" length="255"/>
         <field name="cardLanguage" type="string" length="2" enum-type="App\Identity\Domain\CardLanguage"/>
         <field name="status" type="string" length="16" enum-type="App\Identity\Domain\UserStatus"/>
         <field name="admin" type="boolean"/>
+        <field name="profilePublic" type="boolean">
+            <options>
+                <option name="default">0</option>
+            </options>
+        </field>
         <field name="createdAt" type="datetimetz_immutable"/>
         <field name="confirmedAt" type="datetimetz_immutable" nullable="true"/>
         <field name="lastLoginAt" type="datetimetz_immutable" nullable="true"/>

@@ -14,7 +14,8 @@ final class IdentityPersonalDataTest extends TestCase
     public function test_it_exports_the_profile_and_never_the_password_hash(): void
     {
         $users = new InMemoryUserRepository();
-        $user = UserFactory::active();
+        $user = UserFactory::active(handle: 'jean');
+        $user->makeProfilePublic();
         $user->recordLogin(new \DateTimeImmutable('2026-02-03 04:05:06+00:00'));
         $users->save($user);
         $contributor = new IdentityPersonalData($users);
@@ -26,6 +27,8 @@ final class IdentityPersonalDataTest extends TestCase
             [
                 'email' => 'jean@exemple.fr',
                 'displayName' => 'Jean',
+                'handle' => 'jean',
+                'profilePublic' => true,
                 'cardLanguage' => 'fr',
                 'createdAt' => '2026-01-01T10:00:00+00:00',
                 'confirmedAt' => '2026-01-01T10:05:00+00:00',

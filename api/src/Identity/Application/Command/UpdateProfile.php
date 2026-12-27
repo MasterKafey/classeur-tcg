@@ -13,6 +13,8 @@ final readonly class UpdateProfile
         public string $userId,
         public ?string $displayName,
         public ?string $cardLanguage,
+        public ?string $handle = null,
+        public ?bool $profilePublic = null,
     ) {
     }
 }

@@ -179,7 +179,7 @@ final class AccountTest extends ApiTestCase
         self::assertArrayHasKey('identity', $export);
         $identity = $export['identity'];
         self::assertIsArray($identity);
-        self::assertSame(['email', 'displayName', 'cardLanguage', 'createdAt', 'confirmedAt', 'lastLoginAt'], array_keys($identity));
+        self::assertSame(['email', 'displayName', 'handle', 'profilePublic', 'cardLanguage', 'createdAt', 'confirmedAt', 'lastLoginAt'], array_keys($identity));
         self::assertSame('jean@exemple.fr', $identity['email']);
         self::assertNotNull($identity['confirmedAt']);
         self::assertStringNotContainsString('$argon', (string) $this->client->getResponse()->getContent());
@@ -239,5 +239,82 @@ final class AccountTest extends ApiTestCase
 
         $this->assertProblem(409, 'last_admin');
         self::assertNotNull(static::getContainer()->get(UserRepository::class)->findByEmail(Email::fromString('admin@exemple.fr')));
+    }
+
+    public function test_the_handle_and_the_profile_visibility_can_be_updated(): void
+    {
+        $this->registerAndConfirm('jean@exemple.fr');
+        $this->login('jean@exemple.fr');
+
+        $me = $this->patchJson('/api/me', ['handle' => 'mon-pseudo', 'profilePublic' => true]);
+
+        self::assertResponseStatusCodeSame(200);
+        self::assertSame('mon-pseudo', $me['handle']);
+        self::assertTrue($me['profilePublic']);
+
+        $this->client->request('GET', '/api/me');
+        self::assertSame('mon-pseudo', $this->responseJson()['handle']);
+        self::assertTrue($this->responseJson()['profilePublic']);
+
+        $me = $this->patchJson('/api/me', ['profilePublic' => false]);
+        self::assertResponseStatusCodeSame(200);
+        self::assertSame('mon-pseudo', $me['handle']);
+        self::assertFalse($me['profilePublic']);
+    }
+
+    public function test_the_handle_of_another_account_is_taken(): void
+    {
+        $this->registerAndConfirm('paul@exemple.fr');
+        $this->login('paul@exemple.fr');
+        $this->patchJson('/api/me', ['handle' => 'etoily']);
+        self::assertResponseStatusCodeSame(200);
+
+        $this->client->getCookieJar()->clear();
+        $this->postJson('/api/auth/register', ['email' => 'jean@exemple.fr', 'displayName' => 'Jean', 'password' => self::PASSWORD]);
+        $this->postJson('/api/auth/confirm-email', ['token' => $this->confirmationToken()]);
+        $this->login('jean@exemple.fr');
+
+        $this->patchJson('/api/me', ['handle' => 'etoily', 'displayName' => 'Jeanne']);
+
+        $this->assertProblem(409, 'handle_taken');
+        $this->client->request('GET', '/api/me');
+        self::assertSame('Jean', $this->responseJson()['displayName'], 'a refused request changes nothing');
+        self::assertNotSame('etoily', $this->responseJson()['handle']);
+    }
+
+    public function test_an_invalid_handle_is_rejected(): void
+    {
+        $this->registerAndConfirm('jean@exemple.fr');
+        $this->login('jean@exemple.fr');
+
+        $this->patchJson('/api/me', ['handle' => 'Admin!']);
+        $this->assertProblem(422, 'validation_failed');
+        self::assertSame(['field' => 'handle', 'code' => 'invalid_handle'], $this->firstViolation());
+
+        $this->patchJson('/api/me', ['handle' => 'admin']);
+        $this->assertProblem(422, 'validation_failed');
+        self::assertSame(['field' => 'handle', 'code' => 'invalid_handle'], $this->firstViolation());
+    }
+
+    public function test_handle_changes_are_limited_to_ten_per_hour(): void
+    {
+        $this->registerAndConfirm('jean@exemple.fr');
+        $this->login('jean@exemple.fr');
+
+        for ($i = 1; $i <= 10; ++$i) {
+            $this->patchJson('/api/me', ['handle' => 'pseudo-'.$i]);
+            self::assertResponseStatusCodeSame(200);
+        }
+        // Sending the current handle again, or other fields only, is not a change.
+        $this->patchJson('/api/me', ['handle' => 'pseudo-10', 'profilePublic' => true]);
+        self::assertResponseStatusCodeSame(200);
+        $this->patchJson('/api/me', ['displayName' => 'Jeanne']);
+        self::assertResponseStatusCodeSame(200);
+
+        $this->patchJson('/api/me', ['handle' => 'pseudo-11']);
+
+        $this->assertProblem(429, 'too_many_requests');
+        $this->client->request('GET', '/api/me');
+        self::assertSame('pseudo-10', $this->responseJson()['handle']);
     }
 }

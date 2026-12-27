@@ -38,6 +38,7 @@ final readonly class AccountController
         private Security $security,
         private SecurityUserProvider $userProvider,
         private RateLimiterFactoryInterface $currentPasswordLimiter,
+        private RateLimiterFactoryInterface $handleChangeLimiter,
     ) {
     }
 
@@ -47,18 +48,33 @@ final readonly class AccountController
     }
 
     #[Route('/api/me', name: 'api_me_update', methods: ['PATCH'])]
-    #[OA\Patch(summary: 'Update the profile', description: 'Absent fields are left untouched.')]
+    #[OA\Patch(summary: 'Update the profile', description: 'Absent fields are left untouched. Changing the handle takes effect at once: the old profile address stops answering and the old handle is free for anyone.')]
     #[OA\RequestBody(required: true, content: new OA\JsonContent(properties: [
         new OA\Property(property: 'displayName', type: 'string', minLength: 2, maxLength: 40, example: 'Jeanne'),
         new OA\Property(property: 'cardLanguage', type: 'string', enum: ['fr', 'en', 'de', 'it', 'es', 'pt']),
+        new OA\Property(property: 'handle', type: 'string', pattern: '^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$', minLength: 3, maxLength: 30, example: 'jean-dupont'),
+        new OA\Property(property: 'profilePublic', type: 'boolean'),
     ]))]
     #[OA\Response(response: 200, description: 'The updated profile.', content: new OA\JsonContent(ref: new Model(type: MeResponse::class)))]
     #[ProblemDoc(401, 'Not signed in (unauthenticated).')]
-    #[ProblemDoc(422, 'Invalid field (violations: invalid_display_name, invalid_card_language).')]
+    #[ProblemDoc(409, 'The handle is used by another account (handle_taken).')]
+    #[ProblemDoc(422, 'Invalid field (violations: invalid_display_name, invalid_card_language, invalid_handle).')]
+    #[ProblemDoc(429, 'Too many handle changes (too_many_requests).')]
     public function update(Request $request, #[CurrentUser] SecurityUser $user): JsonResponse
     {
         $body = RequestBody::fromRequest($request);
-        $this->commands->dispatch(new UpdateProfile($user->id(), $body->optionalString('displayName'), $body->optionalString('cardLanguage')));
+        $handle = $body->optionalString('handle');
+        if (null !== $handle && $handle !== $user->handle()) {
+            // Counted on every attempt to change it, valid or not.
+            $this->handleChangeLimiter->create($user->id())->consume()->ensureAccepted();
+        }
+        $this->commands->dispatch(new UpdateProfile(
+            $user->id(),
+            $body->optionalString('displayName'),
+            $body->optionalString('cardLanguage'),
+            $handle,
+            $body->bool('profilePublic'),
+        ));
 
         return new JsonResponse(MeResponse::fromSecurityUser($this->userProvider->refreshUser($user)));
     }

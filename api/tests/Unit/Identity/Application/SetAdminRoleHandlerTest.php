@@ -51,6 +51,7 @@ final class SetAdminRoleHandlerTest extends TestCase
             UserId::generate(),
             Email::fromString('attente@exemple.fr'),
             DisplayName::fromString('Attente'),
+            UserFactory::uniqueHandle(),
             HashedPassword::fromString('hash'),
             CardLanguage::French,
             new \DateTimeImmutable('2026-01-01 10:00:00+00:00'),

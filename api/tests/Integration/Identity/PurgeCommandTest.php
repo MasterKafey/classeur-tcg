@@ -18,6 +18,7 @@ use App\Identity\Domain\UserId;
 use App\Identity\Domain\VerificationToken;
 use App\Identity\Domain\VerificationTokenId;
 use App\Identity\Infrastructure\Scheduler\IdentitySchedule;
+use App\Tests\Identity\UserFactory;
 use Symfony\Bundle\FrameworkBundle\Console\Application;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Console\Tester\CommandTester;
@@ -124,7 +125,7 @@ final class PurgeCommandTest extends KernelTestCase
     private function user(string $email, string $createdAgo, bool $confirmed = false): User
     {
         $createdAt = $this->now->modify($createdAgo);
-        $user = User::register(UserId::generate(), Email::fromString($email), DisplayName::fromString('Jean'), HashedPassword::fromString('hashed:x'), CardLanguage::French, $createdAt);
+        $user = User::register(UserId::generate(), Email::fromString($email), DisplayName::fromString('Jean'), UserFactory::uniqueHandle(), HashedPassword::fromString('hashed:x'), CardLanguage::French, $createdAt);
         if ($confirmed) {
             $user->confirmEmail($createdAt);
         }

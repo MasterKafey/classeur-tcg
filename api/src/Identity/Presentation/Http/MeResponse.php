@@ -7,7 +7,7 @@ namespace App\Identity\Presentation\Http;
 use App\Identity\Infrastructure\Security\SecurityUser;
 use OpenApi\Attributes as OA;
 
-#[OA\Schema(schema: 'MeResponse', required: ['id', 'email', 'displayName', 'cardLanguage', 'roles', 'createdAt'])]
+#[OA\Schema(schema: 'MeResponse', required: ['id', 'email', 'displayName', 'handle', 'profilePublic', 'cardLanguage', 'roles', 'createdAt'])]
 final readonly class MeResponse
 {
     /**
@@ -20,6 +20,10 @@ final readonly class MeResponse
         public string $email,
         #[OA\Property(example: 'Jean')]
         public string $displayName,
+        #[OA\Property(description: 'Unique public name, in the profile address /u/{handle}.', pattern: '^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$', minLength: 3, maxLength: 30, example: 'jean-dupont')]
+        public string $handle,
+        #[OA\Property(description: 'Whether anyone may see the profile and collection.', example: false)]
+        public bool $profilePublic,
         #[OA\Property(enum: ['fr', 'en', 'de', 'it', 'es', 'pt'], example: 'fr')]
         public string $cardLanguage,
         #[OA\Property(type: 'array', items: new OA\Items(type: 'string', example: 'ROLE_USER'))]
@@ -35,6 +39,8 @@ final readonly class MeResponse
             $user->id(),
             $user->email(),
             $user->displayName(),
+            $user->handle(),
+            $user->isProfilePublic(),
             $user->cardLanguage(),
             array_values($user->getRoles()),
             $user->createdAt()->format(\DateTimeInterface::ATOM),

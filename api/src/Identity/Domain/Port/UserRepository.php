@@ -6,14 +6,17 @@ namespace App\Identity\Domain\Port;
 
 use App\Identity\Domain\Email;
 use App\Identity\Domain\Exception\EmailAlreadyUsed;
+use App\Identity\Domain\Exception\HandleAlreadyUsed;
 use App\Identity\Domain\Exception\UserNotFound;
+use App\Identity\Domain\Handle;
 use App\Identity\Domain\User;
 use App\Identity\Domain\UserId;
 
 interface UserRepository
 {
     /**
-     * @throws EmailAlreadyUsed when another user already has this email
+     * @throws EmailAlreadyUsed  when another user already has this email
+     * @throws HandleAlreadyUsed when another user already has this handle
      */
     public function save(User $user): void;
 
@@ -31,6 +34,10 @@ interface UserRepository
     public function getFresh(UserId $id): User;
 
     public function findByEmail(Email $email): ?User;
+
+    public function findByHandle(Handle $handle): ?User;
+
+    public function handleExists(Handle $handle): bool;
 
     public function remove(User $user): void;
 

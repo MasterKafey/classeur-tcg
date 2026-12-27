@@ -8,13 +8,16 @@ use App\Identity\Domain\CardLanguage;
 use App\Identity\Domain\DisplayName;
 use App\Identity\Domain\Email;
 use App\Identity\Domain\Exception\EmailAlreadyUsed;
+use App\Identity\Domain\Exception\HandleAlreadyUsed;
 use App\Identity\Domain\Exception\UserNotFound;
+use App\Identity\Domain\Handle;
 use App\Identity\Domain\HashedPassword;
 use App\Identity\Domain\Port\UserRepository;
 use App\Identity\Domain\Role;
 use App\Identity\Domain\User;
 use App\Identity\Domain\UserId;
 use App\Identity\Domain\UserStatus;
+use App\Tests\Identity\UserFactory;
 
 /**
  * Behaviour every UserRepository implementation must honour (in-memory and Doctrine alike).
@@ -30,12 +33,13 @@ trait UserRepositoryContract
     {
     }
 
-    private function newUser(string $email = 'jean@exemple.fr', string $name = 'Jean'): User
+    private function newUser(string $email = 'jean@exemple.fr', string $name = 'Jean', ?string $handle = null): User
     {
         return User::register(
             UserId::generate(),
             Email::fromString($email),
             DisplayName::fromString($name),
+            null === $handle ? UserFactory::uniqueHandle() : Handle::fromString($handle),
             HashedPassword::fromString('$argon2id$hash'),
             CardLanguage::English,
             new \DateTimeImmutable('2026-01-01 10:00:00+00:00'),
@@ -61,6 +65,8 @@ trait UserRepositoryContract
         $user->confirmEmail(new \DateTimeImmutable('2026-01-02 11:00:00+00:00'));
         $user->grantAdmin();
         $user->recordLogin(new \DateTimeImmutable('2026-01-03 12:00:00+00:00'));
+        $user->changeHandle(Handle::fromString('jean-la-collectionneuse'));
+        $user->makeProfilePublic();
         $repository->save($user);
         $this->forgetLoadedUsers();
 
@@ -76,6 +82,8 @@ trait UserRepositoryContract
         self::assertEquals(new \DateTimeImmutable('2026-01-01 10:00:00+00:00'), $loaded->createdAt());
         self::assertEquals(new \DateTimeImmutable('2026-01-02 11:00:00+00:00'), $loaded->confirmedAt());
         self::assertEquals(new \DateTimeImmutable('2026-01-03 12:00:00+00:00'), $loaded->lastLoginAt());
+        self::assertSame('jean-la-collectionneuse', $loaded->handle()->toString());
+        self::assertTrue($loaded->isProfilePublic());
     }
 
     public function test_optional_dates_stay_null(): void
@@ -91,6 +99,7 @@ trait UserRepositoryContract
         self::assertNull($loaded->lastLoginAt());
         self::assertSame(UserStatus::Pending, $loaded->status());
         self::assertSame([Role::User], $loaded->roles());
+        self::assertFalse($loaded->isProfilePublic());
     }
 
     public function test_saving_again_persists_changes(): void
@@ -174,10 +183,10 @@ trait UserRepositoryContract
     public function test_find_pending_created_before_returns_only_old_unconfirmed_accounts(): void
     {
         $repository = $this->userRepository();
-        $old = User::register(UserId::generate(), Email::fromString('a@exemple.fr'), DisplayName::fromString('A A'), HashedPassword::fromString('h'), CardLanguage::French, new \DateTimeImmutable('2026-01-01 10:00:00+00:00'));
-        $older = User::register(UserId::generate(), Email::fromString('b@exemple.fr'), DisplayName::fromString('B B'), HashedPassword::fromString('h'), CardLanguage::French, new \DateTimeImmutable('2025-12-01 10:00:00+00:00'));
-        $recent = User::register(UserId::generate(), Email::fromString('c@exemple.fr'), DisplayName::fromString('C C'), HashedPassword::fromString('h'), CardLanguage::French, new \DateTimeImmutable('2026-01-10 10:00:00+00:00'));
-        $confirmed = User::register(UserId::generate(), Email::fromString('d@exemple.fr'), DisplayName::fromString('D D'), HashedPassword::fromString('h'), CardLanguage::French, new \DateTimeImmutable('2025-12-01 10:00:00+00:00'));
+        $old = User::register(UserId::generate(), Email::fromString('a@exemple.fr'), DisplayName::fromString('A A'), UserFactory::uniqueHandle(), HashedPassword::fromString('h'), CardLanguage::French, new \DateTimeImmutable('2026-01-01 10:00:00+00:00'));
+        $older = User::register(UserId::generate(), Email::fromString('b@exemple.fr'), DisplayName::fromString('B B'), UserFactory::uniqueHandle(), HashedPassword::fromString('h'), CardLanguage::French, new \DateTimeImmutable('2025-12-01 10:00:00+00:00'));
+        $recent = User::register(UserId::generate(), Email::fromString('c@exemple.fr'), DisplayName::fromString('C C'), UserFactory::uniqueHandle(), HashedPassword::fromString('h'), CardLanguage::French, new \DateTimeImmutable('2026-01-10 10:00:00+00:00'));
+        $confirmed = User::register(UserId::generate(), Email::fromString('d@exemple.fr'), DisplayName::fromString('D D'), UserFactory::uniqueHandle(), HashedPassword::fromString('h'), CardLanguage::French, new \DateTimeImmutable('2025-12-01 10:00:00+00:00'));
         $confirmed->confirmEmail(new \DateTimeImmutable('2025-12-01 11:00:00+00:00'));
         foreach ([$old, $older, $recent, $confirmed] as $user) {
             $repository->save($user);
@@ -252,5 +261,63 @@ trait UserRepositoryContract
         self::assertCount(2, $first['items']);
         self::assertCount(1, $second['items']);
         self::assertCount(0, $repository->search('', 3, 2)['items']);
+    }
+
+    public function test_find_by_handle_and_handle_exists(): void
+    {
+        $repository = $this->userRepository();
+        $user = $this->newUser(handle: 'etoily');
+        $repository->save($user);
+        $this->forgetLoadedUsers();
+
+        $found = $repository->findByHandle(Handle::fromString('etoily'));
+
+        self::assertNotNull($found);
+        self::assertTrue($user->id()->equals($found->id()));
+        self::assertTrue($repository->handleExists(Handle::fromString('etoily')));
+        self::assertNull($repository->findByHandle(Handle::fromString('etoily-2')));
+        self::assertFalse($repository->handleExists(Handle::fromString('etoily-2')));
+    }
+
+    public function test_saving_another_user_with_the_same_handle_fails(): void
+    {
+        $repository = $this->userRepository();
+        $repository->save($this->newUser('jean@exemple.fr', handle: 'etoily'));
+
+        $this->expectException(HandleAlreadyUsed::class);
+
+        $repository->save($this->newUser('paul@exemple.fr', handle: 'etoily'));
+    }
+
+    public function test_taking_the_handle_of_another_user_fails_and_the_repository_stays_usable(): void
+    {
+        $repository = $this->userRepository();
+        $repository->save($this->newUser('jean@exemple.fr', handle: 'etoily'));
+        $paul = $this->newUser('paul@exemple.fr', handle: 'paul');
+        $repository->save($paul);
+
+        $paul->changeHandle(Handle::fromString('etoily'));
+        try {
+            $repository->save($paul);
+            self::fail('HandleAlreadyUsed expected');
+        } catch (HandleAlreadyUsed) {
+        }
+        $this->forgetLoadedUsers();
+
+        $repository->save($this->newUser('marc@exemple.fr', handle: 'marc'));
+        self::assertTrue($repository->handleExists(Handle::fromString('marc')));
+    }
+
+    public function test_an_abandoned_handle_can_be_taken_at_once(): void
+    {
+        $repository = $this->userRepository();
+        $jean = $this->newUser('jean@exemple.fr', handle: 'etoily');
+        $repository->save($jean);
+        $jean->changeHandle(Handle::fromString('jean'));
+        $repository->save($jean);
+
+        $repository->save($this->newUser('paul@exemple.fr', handle: 'etoily'));
+
+        self::assertTrue($repository->handleExists(Handle::fromString('etoily')));
     }
 }

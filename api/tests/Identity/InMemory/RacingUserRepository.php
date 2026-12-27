@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Identity\InMemory;
 
 use App\Identity\Domain\Email;
+use App\Identity\Domain\Handle;
 use App\Identity\Domain\Port\UserRepository;
 use App\Identity\Domain\User;
 use App\Identity\Domain\UserId;
@@ -48,6 +49,16 @@ final class RacingUserRepository implements UserRepository
         }
 
         return $this->inner->findByEmail($email);
+    }
+
+    public function findByHandle(Handle $handle): ?User
+    {
+        return $this->inner->findByHandle($handle);
+    }
+
+    public function handleExists(Handle $handle): bool
+    {
+        return $this->inner->handleExists($handle);
     }
 
     public function remove(User $user): void

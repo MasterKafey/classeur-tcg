@@ -12,6 +12,7 @@ doctrine:
             identity_verification_token_id: App\Identity\Infrastructure\Persistence\Doctrine\Type\VerificationTokenIdType
             identity_email: App\Identity\Infrastructure\Persistence\Doctrine\Type\EmailType
             identity_display_name: App\Identity\Infrastructure\Persistence\Doctrine\Type\DisplayNameType
+            identity_handle: App\Identity\Infrastructure\Persistence\Doctrine\Type\HandleType
             identity_hashed_password: App\Identity\Infrastructure\Persistence\Doctrine\Type\HashedPasswordType
             catalog_set_id: App\Catalog\Infrastructure\Persistence\Doctrine\Type\SetIdType
             catalog_name_correction_id: App\Catalog\Infrastructure\Persistence\Doctrine\Type\NameCorrectionIdType

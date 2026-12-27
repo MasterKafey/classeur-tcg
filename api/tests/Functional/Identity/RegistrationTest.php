@@ -90,4 +90,37 @@ final class RegistrationTest extends ApiTestCase
         $this->assertProblem(422, 'validation_failed');
         self::assertSame(['field' => 'email', 'code' => 'invalid_email'], $this->firstViolation());
     }
+
+    public function test_two_registrations_with_the_same_name_get_distinct_handles(): void
+    {
+        foreach (['jean@exemple.fr', 'jean.dupont@exemple.fr'] as $email) {
+            $this->register($email, 'Jean Dupont');
+            $this->postJson('/api/auth/confirm-email', ['token' => $this->confirmationToken()]);
+            self::assertResponseStatusCodeSame(204);
+        }
+
+        $handles = [];
+        foreach (['jean@exemple.fr', 'jean.dupont@exemple.fr'] as $email) {
+            $this->client->getCookieJar()->clear();
+            $this->login($email);
+            $this->client->request('GET', '/api/me');
+            self::assertResponseStatusCodeSame(200);
+            $handles[] = $this->responseJson()['handle'] ?? null;
+            self::assertFalse($this->responseJson()['profilePublic'] ?? null);
+        }
+
+        self::assertSame(['jean-dupont', 'jean-dupont-2'], $handles);
+    }
+
+    public function test_a_name_made_of_symbols_gets_the_fallback_handle(): void
+    {
+        $this->register('etoiles@exemple.fr', '★★★');
+        $this->postJson('/api/auth/confirm-email', ['token' => $this->confirmationToken()]);
+        self::assertResponseStatusCodeSame(204);
+        $this->login('etoiles@exemple.fr');
+
+        $this->client->request('GET', '/api/me');
+
+        self::assertSame('collectionneur', $this->responseJson()['handle'] ?? null);
+    }
 }

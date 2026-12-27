@@ -6,7 +6,9 @@ namespace App\Tests\Identity\InMemory;
 
 use App\Identity\Domain\Email;
 use App\Identity\Domain\Exception\EmailAlreadyUsed;
+use App\Identity\Domain\Exception\HandleAlreadyUsed;
 use App\Identity\Domain\Exception\UserNotFound;
+use App\Identity\Domain\Handle;
 use App\Identity\Domain\Port\UserRepository;
 use App\Identity\Domain\User;
 use App\Identity\Domain\UserId;
@@ -22,6 +24,9 @@ final class InMemoryUserRepository implements UserRepository
         foreach ($this->users as $other) {
             if (!$other->id()->equals($user->id()) && $other->email()->equals($user->email())) {
                 throw new EmailAlreadyUsed();
+            }
+            if (!$other->id()->equals($user->id()) && $other->handle()->equals($user->handle())) {
+                throw new HandleAlreadyUsed();
             }
         }
 
@@ -47,6 +52,22 @@ final class InMemoryUserRepository implements UserRepository
         }
 
         return null;
+    }
+
+    public function findByHandle(Handle $handle): ?User
+    {
+        foreach ($this->users as $user) {
+            if ($user->handle()->equals($handle)) {
+                return $user;
+            }
+        }
+
+        return null;
+    }
+
+    public function handleExists(Handle $handle): bool
+    {
+        return null !== $this->findByHandle($handle);
     }
 
     public function remove(User $user): void

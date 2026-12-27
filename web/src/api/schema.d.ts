@@ -555,7 +555,7 @@ export interface paths {
         head?: never;
         /**
          * Update the profile
-         * @description Absent fields are left untouched.
+         * @description Absent fields are left untouched. Changing the handle takes effect at once: the old profile address stops answering and the old handle is free for anyone.
          */
         patch: operations["patch_api_me_update"];
         trace?: never;
@@ -1434,6 +1434,16 @@ export interface components {
             email: string;
             /** @example Jean */
             displayName: string;
+            /**
+             * @description Unique public name, in the profile address /u/{handle}.
+             * @example jean-dupont
+             */
+            handle: string;
+            /**
+             * @description Whether anyone may see the profile and collection.
+             * @example false
+             */
+            profilePublic: boolean;
             /**
              * @example fr
              * @enum {string}
@@ -3006,6 +3016,9 @@ export interface operations {
                     displayName?: string;
                     /** @enum {string} */
                     cardLanguage?: "fr" | "en" | "de" | "it" | "es" | "pt";
+                    /** @example jean-dupont */
+                    handle?: string;
+                    profilePublic?: boolean;
                 };
             };
         };
@@ -3028,8 +3041,26 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemResponse"];
                 };
             };
-            /** @description Invalid field (violations: invalid_display_name, invalid_card_language). */
+            /** @description The handle is used by another account (handle_taken). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemResponse"];
+                };
+            };
+            /** @description Invalid field (violations: invalid_display_name, invalid_card_language, invalid_handle). */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemResponse"];
+                };
+            };
+            /** @description Too many handle changes (too_many_requests). */
+            429: {
                 headers: {
                     [name: string]: unknown;
                 };

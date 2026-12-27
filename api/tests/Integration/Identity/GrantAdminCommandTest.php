@@ -81,6 +81,7 @@ final class GrantAdminCommandTest extends KernelTestCase
             \App\Identity\Domain\UserId::generate(),
             \App\Identity\Domain\Email::fromString('attente@exemple.fr'),
             \App\Identity\Domain\DisplayName::fromString('Attente'),
+            UserFactory::uniqueHandle(),
             \App\Identity\Domain\HashedPassword::fromString('x'),
             \App\Identity\Domain\CardLanguage::French,
             new \DateTimeImmutable(),

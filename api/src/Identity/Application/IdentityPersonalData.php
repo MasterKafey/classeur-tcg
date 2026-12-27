@@ -27,6 +27,8 @@ final readonly class IdentityPersonalData implements PersonalDataContributor
         return [
             'email' => $user->email()->toString(),
             'displayName' => $user->displayName()->toString(),
+            'handle' => $user->handle()->toString(),
+            'profilePublic' => $user->isProfilePublic(),
             'cardLanguage' => $user->cardLanguage()->value,
             'createdAt' => $user->createdAt()->format(\DateTimeInterface::ATOM),
             'confirmedAt' => $user->confirmedAt()?->format(\DateTimeInterface::ATOM),

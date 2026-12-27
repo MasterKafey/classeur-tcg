@@ -27,6 +27,8 @@ final class SecurityUser implements UserInterface, PasswordAuthenticatedUserInte
         private readonly string $id,
         private readonly string $email,
         private readonly string $displayName,
+        private readonly string $handle,
+        private readonly bool $profilePublic,
         private readonly string $cardLanguage,
         private readonly array $roles,
         private readonly \DateTimeImmutable $createdAt,
@@ -44,6 +46,8 @@ final class SecurityUser implements UserInterface, PasswordAuthenticatedUserInte
             $user->id()->toString(),
             $user->email()->toString(),
             $user->displayName()->toString(),
+            $user->handle()->toString(),
+            $user->isProfilePublic(),
             $user->cardLanguage()->value,
             array_map(static fn (Role $role): string => $role->value, $user->roles()),
             $user->createdAt(),
@@ -65,6 +69,16 @@ final class SecurityUser implements UserInterface, PasswordAuthenticatedUserInte
     public function displayName(): string
     {
         return $this->displayName;
+    }
+
+    public function handle(): string
+    {
+        return $this->handle;
+    }
+
+    public function isProfilePublic(): bool
+    {
+        return $this->profilePublic;
     }
 
     public function cardLanguage(): string
@@ -148,6 +162,8 @@ final class SecurityUser implements UserInterface, PasswordAuthenticatedUserInte
         $this->passwordFingerprint = $data['passwordFingerprint'];
         $this->email = '';
         $this->displayName = '';
+        $this->handle = '';
+        $this->profilePublic = false;
         $this->cardLanguage = '';
         $this->createdAt = new \DateTimeImmutable('@0');
         $this->passwordHash = '';

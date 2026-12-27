@@ -12,6 +12,7 @@ use App\Identity\Domain\Port\IdentityMailer;
 use App\Identity\Domain\User;
 use App\Identity\Domain\UserId;
 use App\Identity\Infrastructure\Mailer\SymfonyIdentityMailer;
+use App\Tests\Identity\UserFactory;
 use Psr\Log\NullLogger;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Bundle\FrameworkBundle\Test\MailerAssertionsTrait;
@@ -32,6 +33,7 @@ final class SymfonyIdentityMailerTest extends KernelTestCase
             UserId::generate(),
             Email::fromString('jean@exemple.fr'),
             DisplayName::fromString('Jean <b>Dupont</b>'),
+            UserFactory::uniqueHandle(),
             HashedPassword::fromString('hash'),
             CardLanguage::French,
             new \DateTimeImmutable('2026-01-01 10:00:00+00:00'),

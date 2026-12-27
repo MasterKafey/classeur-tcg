@@ -19,6 +19,8 @@ final class SecurityUserTest extends TestCase
             '0197c4e0-5f3a-7b2c-9d1e-8a4b6c2d1e0f',
             'jeanne.secret@exemple.fr',
             'Jeanne Secrète',
+            'jeanne-secrete',
+            true,
             'fr',
             $roles,
             new \DateTimeImmutable('2026-01-01 10:00:00+00:00'),
@@ -41,6 +43,7 @@ final class SecurityUserTest extends TestCase
 
         self::assertStringNotContainsString('jeanne.secret@exemple.fr', $serialized);
         self::assertStringNotContainsString('Jeanne Secrète', $serialized);
+        self::assertStringNotContainsString('jeanne-secrete', $serialized);
         self::assertStringNotContainsString('argon-hash-value', $serialized);
         self::assertStringContainsString('0197c4e0-5f3a-7b2c-9d1e-8a4b6c2d1e0f', $serialized);
     }

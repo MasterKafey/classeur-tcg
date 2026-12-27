@@ -22,6 +22,13 @@ framework:
             limit: 5
             interval: '15 minutes'
             cache_pool: cache.rate_limiter
+        # Handle changes of a user: 10 per hour, counted only when the request asks for a handle other than the
+        # current one (a profile address that changes too often cannot be shared).
+        handle_change:
+            policy: sliding_window
+            limit: 10
+            interval: '1 hour'
+            cache_pool: cache.rate_limiter
         # Password reset and confirmation e-mails: 3 per hour and per address, 10 per hour and per IP.
         password_reset_email:
             policy: sliding_window

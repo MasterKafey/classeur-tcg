@@ -62,6 +62,7 @@ const CODES_NOT_IN_OPENAPI = [
   'invalid_display_name',
   'invalid_password',
   'invalid_card_language',
+  'invalid_handle',
   'invalid_boolean',
   'follow_limit_reached',
   'invalid_set_id',

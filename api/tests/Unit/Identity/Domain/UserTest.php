@@ -13,6 +13,7 @@ use App\Identity\Domain\Event\UserDeleted;
 use App\Identity\Domain\Event\UserRegistered;
 use App\Identity\Domain\Exception\AccountBlocked;
 use App\Identity\Domain\Exception\AccountNotActive;
+use App\Identity\Domain\Handle;
 use App\Identity\Domain\HashedPassword;
 use App\Identity\Domain\Role;
 use App\Identity\Domain\User;
@@ -35,6 +36,7 @@ final class UserTest extends TestCase
             UserId::generate(),
             Email::fromString('jean@exemple.fr'),
             DisplayName::fromString('Jean'),
+            Handle::fromString('jean'),
             HashedPassword::fromString('hash-1'),
             CardLanguage::French,
             $this->now,
@@ -50,6 +52,8 @@ final class UserTest extends TestCase
         self::assertFalse($user->isAdmin());
         self::assertSame('jean@exemple.fr', $user->email()->toString());
         self::assertSame('Jean', $user->displayName()->toString());
+        self::assertSame('jean', $user->handle()->toString());
+        self::assertFalse($user->isProfilePublic());
         self::assertSame('hash-1', $user->passwordHash()->toString());
         self::assertSame(CardLanguage::French, $user->cardLanguage());
         self::assertSame($this->now, $user->createdAt());
@@ -240,5 +244,27 @@ final class UserTest extends TestCase
         $user->recordLogin($later);
 
         self::assertSame($later, $user->lastLoginAt());
+    }
+
+    public function test_change_handle(): void
+    {
+        $user = $this->register();
+
+        $user->changeHandle(Handle::fromString('jean-2'));
+
+        self::assertSame('jean-2', $user->handle()->toString());
+    }
+
+    public function test_profile_can_be_made_public_then_private_again(): void
+    {
+        $user = $this->register();
+
+        $user->makeProfilePublic();
+        self::assertTrue($user->isProfilePublic());
+        $user->makeProfilePublic();
+        self::assertTrue($user->isProfilePublic());
+
+        $user->makeProfilePrivate();
+        self::assertFalse($user->isProfilePublic());
     }
 }

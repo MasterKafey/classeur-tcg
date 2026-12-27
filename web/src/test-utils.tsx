@@ -31,6 +31,8 @@ export const ME = {
   id: '0197c4e0-5f3a-7b2c-9d1e-8a4b6c2d1e0f',
   email: 'jean@exemple.fr',
   displayName: 'Jean',
+  handle: 'jean',
+  profilePublic: false,
   cardLanguage: 'fr',
   roles: ['ROLE_USER'],
   createdAt: '2026-12-19T10:00:00+00:00',

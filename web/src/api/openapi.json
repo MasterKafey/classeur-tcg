@@ -2056,7 +2056,7 @@
                     "Account"
                 ],
                 "summary": "Update the profile",
-                "description": "Absent fields are left untouched.",
+                "description": "Absent fields are left untouched. Changing the handle takes effect at once: the old profile address stops answering and the old handle is free for anyone.",
                 "operationId": "patch_api_me_update",
                 "requestBody": {
                     "required": true,
@@ -2080,6 +2080,16 @@
                                             "es",
                                             "pt"
                                         ]
+                                    },
+                                    "handle": {
+                                        "type": "string",
+                                        "pattern": "^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$",
+                                        "example": "jean-dupont",
+                                        "maxLength": 30,
+                                        "minLength": 3
+                                    },
+                                    "profilePublic": {
+                                        "type": "boolean"
                                     }
                                 },
                                 "type": "object"
@@ -2108,8 +2118,28 @@
                             }
                         }
                     },
+                    "409": {
+                        "description": "The handle is used by another account (handle_taken).",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    },
                     "422": {
-                        "description": "Invalid field (violations: invalid_display_name, invalid_card_language).",
+                        "description": "Invalid field (violations: invalid_display_name, invalid_card_language, invalid_handle).",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many handle changes (too_many_requests).",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -4762,6 +4792,8 @@
                     "id",
                     "email",
                     "displayName",
+                    "handle",
+                    "profilePublic",
                     "cardLanguage",
                     "roles",
                     "createdAt"
@@ -4780,6 +4812,19 @@
                     "displayName": {
                         "type": "string",
                         "example": "Jean"
+                    },
+                    "handle": {
+                        "description": "Unique public name, in the profile address /u/{handle}.",
+                        "type": "string",
+                        "pattern": "^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$",
+                        "example": "jean-dupont",
+                        "maxLength": 30,
+                        "minLength": 3
+                    },
+                    "profilePublic": {
+                        "description": "Whether anyone may see the profile and collection.",
+                        "type": "boolean",
+                        "example": false
                     },
                     "cardLanguage": {
                         "type": "string",

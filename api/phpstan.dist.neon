@@ -7,6 +7,9 @@ parameters:
     paths:
         - src
         - tests
+    # Migrations are not analysed, but the test that replays one must know its class.
+    scanDirectories:
+        - migrations
     excludePaths:
         - tests/bootstrap.php
     symfony:

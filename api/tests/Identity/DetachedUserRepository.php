@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Identity;
 
 use App\Identity\Domain\Email;
+use App\Identity\Domain\Handle;
 use App\Identity\Domain\Port\UserRepository;
 use App\Identity\Domain\User;
 use App\Identity\Domain\UserId;
@@ -46,6 +47,20 @@ final class DetachedUserRepository implements UserRepository
         $user = $this->inner->findByEmail($email);
 
         return null === $user ? null : clone $user;
+    }
+
+    #[\Override]
+    public function findByHandle(Handle $handle): ?User
+    {
+        $user = $this->inner->findByHandle($handle);
+
+        return null === $user ? null : clone $user;
+    }
+
+    #[\Override]
+    public function handleExists(Handle $handle): bool
+    {
+        return $this->inner->handleExists($handle);
     }
 
     #[\Override]

@@ -6,7 +6,9 @@ namespace App\Identity\Infrastructure\Persistence\Doctrine;
 
 use App\Identity\Domain\Email;
 use App\Identity\Domain\Exception\EmailAlreadyUsed;
+use App\Identity\Domain\Exception\HandleAlreadyUsed;
 use App\Identity\Domain\Exception\UserNotFound;
+use App\Identity\Domain\Handle;
 use App\Identity\Domain\Port\UserRepository;
 use App\Identity\Domain\User;
 use App\Identity\Domain\UserId;
@@ -19,6 +21,7 @@ use Doctrine\Persistence\ManagerRegistry;
 final readonly class DoctrineUserRepository implements UserRepository
 {
     private const EMAIL_UNIQUE_CONSTRAINT = 'uniq_identity_user_email';
+    private const HANDLE_UNIQUE_CONSTRAINT = 'uniq_identity_user_handle';
 
     /**
      * The registry is injected rather than the EntityManager: a failed flush closes the
@@ -36,15 +39,18 @@ final readonly class DoctrineUserRepository implements UserRepository
             $entityManager->persist($user);
             $entityManager->flush();
         } catch (UniqueConstraintViolationException $exception) {
-            // Recognised by the name of the violated constraint: any other unique violation is not an e-mail conflict.
-            if (!UniqueConstraint::is($exception, self::EMAIL_UNIQUE_CONSTRAINT)) {
-                throw $exception;
-            }
+            // Recognised by the name of the violated constraint: any other unique violation is not an e-mail or
+            // handle conflict.
+            $conflict = match (UniqueConstraint::nameOf($exception)) {
+                self::EMAIL_UNIQUE_CONSTRAINT => new EmailAlreadyUsed(previous: $exception),
+                self::HANDLE_UNIQUE_CONSTRAINT => new HandleAlreadyUsed(previous: $exception),
+                default => throw $exception,
+            };
 
             // The failed flush closed the EntityManager: give the application a fresh one.
             $this->registry->resetManager();
 
-            throw new EmailAlreadyUsed(previous: $exception);
+            throw $conflict;
         }
     }
 
@@ -69,6 +75,19 @@ final readonly class DoctrineUserRepository implements UserRepository
     public function findByEmail(Email $email): ?User
     {
         return $this->entityManager()->getRepository(User::class)->findOneBy(['email' => $email]);
+    }
+
+    public function findByHandle(Handle $handle): ?User
+    {
+        return $this->entityManager()->getRepository(User::class)->findOneBy(['handle' => $handle]);
+    }
+
+    public function handleExists(Handle $handle): bool
+    {
+        return false !== $this->entityManager()->getConnection()->fetchOne(
+            'SELECT 1 FROM identity_user WHERE handle = ?',
+            [$handle->toString()],
+        );
     }
 
     public function remove(User $user): void

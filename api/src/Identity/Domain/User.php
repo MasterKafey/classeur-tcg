@@ -18,6 +18,8 @@ final class User extends AggregateRoot
 
     private bool $admin = false;
 
+    private bool $profilePublic = false;
+
     private ?\DateTimeImmutable $confirmedAt = null;
 
     private ?\DateTimeImmutable $lastLoginAt = null;
@@ -26,6 +28,7 @@ final class User extends AggregateRoot
         private readonly UserId $id,
         private Email $email,
         private DisplayName $displayName,
+        private Handle $handle,
         private HashedPassword $passwordHash,
         private CardLanguage $cardLanguage,
         private readonly \DateTimeImmutable $createdAt,
@@ -36,11 +39,12 @@ final class User extends AggregateRoot
         UserId $id,
         Email $email,
         DisplayName $displayName,
+        Handle $handle,
         HashedPassword $passwordHash,
         CardLanguage $cardLanguage,
         \DateTimeImmutable $now,
     ): self {
-        $user = new self($id, $email, $displayName, $passwordHash, $cardLanguage, $now);
+        $user = new self($id, $email, $displayName, $handle, $passwordHash, $cardLanguage, $now);
         $user->record(new UserRegistered($id, $email, $now));
 
         return $user;
@@ -70,6 +74,21 @@ final class User extends AggregateRoot
     public function rename(DisplayName $displayName): void
     {
         $this->displayName = $displayName;
+    }
+
+    public function changeHandle(Handle $handle): void
+    {
+        $this->handle = $handle;
+    }
+
+    public function makeProfilePublic(): void
+    {
+        $this->profilePublic = true;
+    }
+
+    public function makeProfilePrivate(): void
+    {
+        $this->profilePublic = false;
     }
 
     public function changeCardLanguage(CardLanguage $cardLanguage): void
@@ -124,6 +143,16 @@ final class User extends AggregateRoot
     public function displayName(): DisplayName
     {
         return $this->displayName;
+    }
+
+    public function handle(): Handle
+    {
+        return $this->handle;
+    }
+
+    public function isProfilePublic(): bool
+    {
+        return $this->profilePublic;
     }
 
     public function passwordHash(): HashedPassword

@@ -14,6 +14,7 @@ use App\Identity\Domain\HashedPassword;
 use App\Identity\Domain\User;
 use App\Identity\Domain\UserId;
 use App\Tests\Identity\InMemory\InMemoryUserRepository;
+use App\Tests\Identity\UserFactory;
 use App\Tests\Shared\FrozenClock;
 use PHPUnit\Framework\TestCase;
 
@@ -27,6 +28,7 @@ final class RecordLoginHandlerTest extends TestCase
             UserId::generate(),
             Email::fromString('jean@exemple.fr'),
             DisplayName::fromString('Jean'),
+            UserFactory::uniqueHandle(),
             HashedPassword::fromString('hash'),
             CardLanguage::French,
             new \DateTimeImmutable('2026-01-01'),
