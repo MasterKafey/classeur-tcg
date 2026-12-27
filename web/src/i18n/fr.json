@@ -213,6 +213,7 @@
   },
   "binder": {
     "progress": "Progression",
+    "summary": "Résumé de l'extension",
     "ringLabel": "{{percent}} % des cartes possédées",
     "ringValue": "{{percent}} %",
     "ownedCards": "Cartes possédées",

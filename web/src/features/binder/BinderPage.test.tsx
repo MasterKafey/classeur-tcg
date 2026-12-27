@@ -99,6 +99,21 @@ describe("Classeur d'une extension", () => {
     expect(screen.queryByRole('link', { name: '← Mes extensions' })).toBeNull();
   });
 
+  it('lays the page out in two columns: a summary aside and the main area with the grid', async () => {
+    mockBinder(reply.json(DETAIL));
+    const { container } = renderRoute(`/extensions/${DETAIL.id}`);
+
+    await screen.findByRole('heading', { level: 1, name: /Brumes du Marais/ });
+    const layout = container.querySelector('.binder-layout') as HTMLElement;
+    const side = layout.querySelector('aside.binder-side') as HTMLElement;
+    const main = layout.querySelector('.binder-main') as HTMLElement;
+    expect(within(side).getByRole('heading', { level: 1 })).toBeInTheDocument();
+    expect(within(side).getByRole('button', { name: 'Ajout rapide' })).toBeInTheDocument();
+    expect(within(main).getByRole('searchbox', { name: 'Rechercher une carte (numéro ou nom)' })).toBeInTheDocument();
+    expect(within(main).getByRole('list', { name: 'Cartes' })).toBeInTheDocument();
+    expect(within(main).queryByRole('button', { name: 'Possédées' })).not.toBeInTheDocument();
+  });
+
   it('shows cards in natural order with name in user card language falling back to english and placeholder when no image', async () => {
     mockBinder(reply.json(DETAIL));
     renderRoute(`/extensions/${DETAIL.id}`);
@@ -196,7 +211,7 @@ describe("Classeur d'une extension", () => {
       expect(screen.queryByText('Manquante')).not.toBeInTheDocument();
       expect(within(grid()).getAllByTestId('card-tile').some((tile) => tile.classList.contains('tile--missing'))).toBe(false);
       expect(screen.queryByRole('img', { name: /des cartes possédées/ })).not.toBeInTheDocument();
-      expect(screen.queryByRole('group', { name: 'Progression par rareté' })).not.toBeInTheDocument();
+      expect(screen.queryByText(/^\d+\/\d+$/)).not.toBeInTheDocument();
       expect(screen.getByRole('button', { name: 'Manquantes' })).toBeInTheDocument();
       expect(screen.getByRole('button', { name: 'Commune' })).toBeInTheDocument();
     };
@@ -226,8 +241,8 @@ describe("Classeur d'une extension", () => {
     const user = userEvent.setup();
 
     await screen.findByRole('heading', { level: 1 });
-    const bars = screen.getByRole('group', { name: 'Progression par rareté' });
-    expect(await within(bars).findByText('1 / 1')).toBeInTheDocument();
+    const bars = screen.getByRole('group', { name: 'Raretés' });
+    expect(await within(bars).findByText('1/1')).toBeInTheDocument();
     await user.click(within(bars).getByRole('button', { name: /Secret Rare/ }));
 
     expect(screen.getByRole('button', { name: 'Par version' })).toHaveAttribute('aria-pressed', 'true');
@@ -285,7 +300,7 @@ describe("Classeur d'une extension", () => {
     await screen.findByRole('heading', { level: 1 });
     const store = vi.spyOn(Storage.prototype, 'setItem');
 
-    const bars = screen.getByRole('group', { name: 'Progression par rareté' });
+    const bars = screen.getByRole('group', { name: 'Raretés' });
     await user.click(await within(bars).findByRole('button', { name: /Secret Rare/ }));
     expect(screen.getByRole('button', { name: 'Par version' })).toHaveAttribute('aria-pressed', 'true');
     expect(store).not.toHaveBeenCalled();

@@ -25,7 +25,7 @@ import {
   type BinderPrefs,
 } from './binderFilters';
 import { BinderGrid } from './BinderGrid';
-import { BinderHeader } from './BinderHeader';
+import { BinderSidebar } from './BinderSidebar';
 import { BinderToolbar } from './BinderToolbar';
 import { CardZoom } from './CardZoom';
 import { useHoldings } from './useHoldings';
@@ -198,57 +198,58 @@ function Binder({ setId }: { setId: string }) {
       )}
       {data && (
         <>
-          <BinderHeader
-            set={data}
-            summary={summary}
-            rarities={view.rarities}
-            onSelectRarity={selectRarity}
-            holdings={holdingsState}
-            value={value}
-            actions={
-              <>
-                <button
-                  type="button"
-                  className="btn primary"
-                  disabled={!ready}
-                  aria-describedby={ready ? undefined : notReadyId}
-                  onClick={() => setQuickEntryOpen(true)}
-                >
-                  {t('quickEntry.open')}
-                </button>
-                {!ready && (
-                  <span id={notReadyId} className="note">
-                    {t('quickEntry.notReady')}
-                  </span>
-                )}
-              </>
-            }
-          />
-          {cards.length === 0 ? (
-            <p className="note">{t('catalog.noCards')}</p>
-          ) : (
-            <>
-              <BinderToolbar
-                game={data.game}
-                prefs={prefs}
-                statusCounts={holdingsKnown ? view.statusCounts : null}
-                rarities={view.rarities}
-                families={cardFamilies}
-                onChange={update}
-              />
-              {view.items.length === 0 && <p className="note binder-empty">{t('binder.noMatch')}</p>}
-              <BinderGrid
-                items={view.items}
-                group={prefs.group}
-                quantities={quantities}
-                language={language}
-                listRef={gridList}
-                onOpen={(item, index) => setZoom({ item, index })}
-                holdingsKnown={holdingsKnown}
-                game={data.game}
-              />
-            </>
-          )}
+          <div className="binder-layout">
+            <BinderSidebar
+              set={data}
+              cover={followed?.cover}
+              summary={summary}
+              rarities={view.rarities}
+              statusCounts={holdingsKnown ? view.statusCounts : null}
+              prefs={prefs}
+              holdings={holdingsState}
+              value={value}
+              onChange={update}
+              onSelectRarity={selectRarity}
+              quickEntry={
+                <>
+                  <button
+                    type="button"
+                    className="btn primary"
+                    disabled={!ready}
+                    aria-describedby={ready ? undefined : notReadyId}
+                    onClick={() => setQuickEntryOpen(true)}
+                  >
+                    {t('quickEntry.open')}
+                  </button>
+                  {!ready && (
+                    <span id={notReadyId} className="note">
+                      {t('quickEntry.notReady')}
+                    </span>
+                  )}
+                </>
+              }
+            />
+            <div className="binder-main">
+              {cards.length === 0 ? (
+                <p className="note">{t('catalog.noCards')}</p>
+              ) : (
+                <>
+                  <BinderToolbar game={data.game} prefs={prefs} families={cardFamilies} onChange={update} />
+                  {view.items.length === 0 && <p className="note binder-empty">{t('binder.noMatch')}</p>}
+                  <BinderGrid
+                    items={view.items}
+                    group={prefs.group}
+                    quantities={quantities}
+                    language={language}
+                    listRef={gridList}
+                    onOpen={(item, index) => setZoom({ item, index })}
+                    holdingsKnown={holdingsKnown}
+                    game={data.game}
+                  />
+                </>
+              )}
+            </div>
+          </div>
           {zoom && (
             <CardZoom
               card={cards.find((candidate) => candidate.id === zoom.item.card.id) ?? zoom.item.card}
