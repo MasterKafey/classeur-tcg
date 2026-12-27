@@ -115,6 +115,63 @@ describe('Panneau latéral non modal', () => {
     expect(onClose).not.toHaveBeenCalled();
   });
 
+  it('leaves Escape to a text field inside the panel', async () => {
+    const onClose = vi.fn();
+    render(
+      <SidePanel title="Carte" modal={false} onClose={onClose}>
+        <input type="text" aria-label="Nom proposé" />
+      </SidePanel>,
+    );
+    screen.getByRole('textbox', { name: 'Nom proposé' }).focus();
+    await userEvent.setup().keyboard('{Escape}');
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it('closes with Escape when the focus is lost on the page body', async () => {
+    const onClose = vi.fn();
+    render(
+      <SidePanel title="Carte" modal={false} onClose={onClose}>
+        <p>contenu</p>
+      </SidePanel>,
+    );
+    (document.activeElement as HTMLElement).blur();
+    await userEvent.setup().keyboard('{Escape}');
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('suspended: out of the accessibility tree, inert, no Escape, and no focus taken when it comes back', async () => {
+    const onClose = vi.fn();
+    const { rerender } = render(
+      <>
+        <button type="button">Dehors</button>
+        <SidePanel title="Carte" modal={false} onClose={onClose} suspended>
+          <p>contenu</p>
+        </SidePanel>
+      </>,
+    );
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    const panel = screen.getByRole('dialog', { hidden: true });
+    expect(panel).toHaveAttribute('inert');
+    expect(panel).not.toContainElement(document.activeElement as HTMLElement);
+    (document.activeElement as HTMLElement).blur();
+    await userEvent.setup().keyboard('{Escape}');
+    expect(onClose).not.toHaveBeenCalled();
+
+    const outside = screen.getByRole('button', { name: 'Dehors' });
+    outside.focus();
+    rerender(
+      <>
+        <button type="button">Dehors</button>
+        <SidePanel title="Carte" modal={false} onClose={onClose}>
+          <p>contenu</p>
+        </SidePanel>
+      </>,
+    );
+    expect(screen.getByRole('dialog')).toBe(panel);
+    expect(panel).not.toHaveAttribute('inert');
+    expect(outside).toHaveFocus();
+  });
+
   it('a modal Dialog on top takes Escape for itself only', async () => {
     const panelClose = vi.fn();
     function Page() {

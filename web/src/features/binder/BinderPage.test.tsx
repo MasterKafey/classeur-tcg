@@ -669,14 +669,16 @@ describe('Panneau du zoom', () => {
     expect(screen.getByRole('dialog')).toHaveAccessibleName('Strange Relic');
   });
 
-  it('« Ajout rapide » opened over the panel is the only dialog, then the panel comes back on its card', async () => {
+  it('« Ajout rapide » opened over the panel is the only dialog, then the panel comes back with its card and state', async () => {
     stubViewport(1280);
     mockPanel();
     const user = userEvent.setup();
     const { container } = renderRoute(`/extensions/${DETAIL.id}`);
 
     await user.click(await screen.findByRole('button', { name: /Sentinelle/ }));
-    await user.click(screen.getByRole('button', { name: 'Ajout rapide' }));
+    await user.selectOptions(within(screen.getByRole('dialog')).getByLabelText('Langue'), 'en');
+    const open = screen.getByRole('button', { name: 'Ajout rapide' });
+    await user.click(open);
     expect(screen.getByRole('dialog', { name: 'Ajout rapide' })).toHaveAttribute('aria-modal', 'true');
     // The panel steps aside while the quick entry is open: one dialog only.
     expect(screen.getAllByRole('dialog')).toHaveLength(1);
@@ -685,13 +687,54 @@ describe('Panneau du zoom', () => {
     await user.keyboard('{Escape}');
     expect(screen.queryByRole('dialog', { name: 'Ajout rapide' })).not.toBeInTheDocument();
     expect(screen.getAllByRole('dialog')).toHaveLength(1);
-    expect(screen.getByRole('dialog')).toHaveAccessibleName('Sentinelle Gardebrume');
+    const panel = screen.getByRole('dialog');
+    expect(panel).toHaveAccessibleName('Sentinelle Gardebrume');
+    expect(within(panel).getByLabelText('Langue')).toHaveValue('en');
     expect(container.querySelector('.binder-layout')).toHaveClass('binder-layout--panel');
-    // The panel opens again and takes the focus, as on any opening; Escape then closes it.
-    expect(screen.getByRole('dialog')).toContainElement(document.activeElement as HTMLElement);
+    // The quick entry gives the focus back to its button; the panel coming back does not take it.
+    expect(open).toHaveFocus();
+  });
+
+  it('a set going back to syncing closes the quick entry and lets the panel come back', async () => {
+    stubViewport(1280);
+    let status = 'ready';
+    mockApi({
+      'GET /api/me': reply.json(ME),
+      [SET_URL]: () => reply.json({ ...DETAIL, status }),
+      [HOLDINGS_URL]: reply.json([]),
+      [BATCHES_URL]: reply.json([]),
+    });
+    const user = userEvent.setup();
+    const { queryClient } = renderRoute(`/extensions/${DETAIL.id}`);
+
+    await user.click(await screen.findByRole('button', { name: /Sentinelle/ }));
+    await user.click(screen.getByRole('button', { name: 'Ajout rapide' }));
+    status = 'syncing';
+    await act(() => queryClient.invalidateQueries({ queryKey: ['catalog-set', DETAIL.id] }));
+
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Ajout rapide' })).not.toBeInTheDocument());
+    expect(screen.getByRole('dialog')).toHaveAccessibleName('Sentinelle Gardebrume');
+
+    // Ready again: the quick entry does not reopen by itself.
+    status = 'ready';
+    await act(() => queryClient.invalidateQueries({ queryKey: ['catalog-set', DETAIL.id] }));
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Ajout rapide' })).toBeEnabled());
+    expect(screen.queryByRole('dialog', { name: 'Ajout rapide' })).not.toBeInTheDocument();
+  });
+
+  it('with the focus lost on the page body, arrows and Escape still drive the panel', async () => {
+    stubViewport(1280);
+    mockPanel();
+    const user = userEvent.setup();
+    renderRoute(`/extensions/${DETAIL.id}`);
+
+    await user.click(await screen.findByRole('button', { name: /Sentinelle/ }));
+    (document.activeElement as HTMLElement).blur();
+    expect(document.activeElement).toBe(document.body);
+    await user.keyboard('{ArrowRight}');
+    expect(screen.getByRole('dialog')).toHaveAccessibleName('Mistwarden Archer');
     await user.keyboard('{Escape}');
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Sentinelle/ })).toHaveFocus();
   });
 
   it('Escape in the search field is left to the field: the panel stays open', async () => {

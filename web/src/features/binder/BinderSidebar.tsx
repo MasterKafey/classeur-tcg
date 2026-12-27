@@ -160,7 +160,7 @@ export function BinderSidebar({
                 <button
                   type="button"
                   className="binder-side__item binder-side__item--row"
-                  aria-pressed={prefs.rarity === null} 
+                  aria-pressed={prefs.rarity === null}
                   onClick={() => onChange({ rarity: null })}
                 >
                   {t('binder.allRarities')}
@@ -190,7 +190,12 @@ export function BinderSidebar({
               </div>
             )}
           </div>
+        </>
+      )}
 
+      {/* Grouping and quick entry share one row on narrow screens. */}
+      <div className="binder-side__controls">
+        {hasCards && (
           <div className="binder-seg binder-side__group" role="group" aria-label={t('binder.group.label')}>
             {GROUPINGS.map((group) => (
               <button key={group} type="button" aria-pressed={prefs.group === group} onClick={() => onChange({ group })}>
@@ -198,10 +203,9 @@ export function BinderSidebar({
               </button>
             ))}
           </div>
-        </>
-      )}
-
-      <div className="binder-side__actions">{quickEntry}</div>
+        )}
+        <div className="binder-side__actions">{quickEntry}</div>
+      </div>
 
       <details className="binder-side__history" onToggle={(event) => setHistoryOpen(event.currentTarget.open)}>
         <summary>{t('history.title')}</summary>

@@ -56,6 +56,7 @@ test('ajout rapide « 001*2+002 » sur DEMO1, annulation, puis tableau de bord �
   // Panneau latéral (taille par défaut, au moins 900 px) : une autre carte change son contenu sans le fermer
   await tile('002').getByRole('button').first().click();
   await expect(page.getByRole('dialog')).toHaveCount(1);
+  await expect(page.getByRole('dialog').locator('.zoom__number')).toHaveText('002');
   await page.keyboard.press('Escape');
   await expect(zoom).toHaveCount(0);
 

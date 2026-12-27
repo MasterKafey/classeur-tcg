@@ -191,7 +191,11 @@ function Binder({ setId }: { setId: string }) {
   // Tant que les possessions ne sont pas là (chargement ou échec), rien n'est affiché comme manquant ni compté à zéro.
   const holdingsState = holdingsKnown ? 'ready' : holdings.isError ? 'unavailable' : 'loading';
   const ready = data?.status === 'ready' && cards.length > 0;
-  // The quick entry is the only dialog while open: the zoom steps aside and comes back on the same card afterwards.
+  // The set went back to syncing: the quick entry closes (it is not offered any more) instead of staying open in the state.
+  if (quickEntryOpen && !ready) {
+    setQuickEntryOpen(false);
+  }
+  // The quick entry is the only dialog while open: the zoom steps aside (kept mounted) and comes back as it was.
   const zoomShown = zoom !== null && !quickEntryOpen;
   const cardLanguage: CardLanguage = CARD_LANGUAGES.find((code) => code === language) ?? 'en';
 
@@ -287,7 +291,7 @@ function Binder({ setId }: { setId: string }) {
                 </>
               )}
             </div>
-            {zoom && zoomShown && (
+            {zoom && (
               <CardZoom
                 card={cards.find((candidate) => candidate.id === zoom.item.card.id) ?? zoom.item.card}
                 game={data.game}
@@ -298,6 +302,7 @@ function Binder({ setId }: { setId: string }) {
                 initialPrintingId={zoom.item.printing?.id}
                 count={view.items.length}
                 modal={!wide}
+                suspended={!zoomShown}
                 onPrevious={() => moveZoom(-1)}
                 onNext={() => moveZoom(1)}
                 onClose={() => {

@@ -36,6 +36,7 @@
 .side-rarity { display: grid; grid-template-columns: minmax(0, 1fr) 48px auto }
 .side-rarity .rarity { justify-self: start; overflow: hidden; text-overflow: ellipsis }
 .binder-side__group { justify-self: start }
+.binder-side__controls { display: grid; gap: 14px; min-width: 0 }
 .binder-side__actions { display: grid; gap: 6px }
 .binder-side__history summary { cursor: pointer; font-weight: 600; padding: 4px 0 }
 .binder-side__history[open] summary { margin-bottom: 6px }
@@ -43,7 +44,7 @@
 /* Ordinateur : deux colonnes, la colonne de résumé reste en vue (la barre du haut défile avec la page) */
 @media (min-width: 900px) {
   .binder-layout { grid-template-columns: 260px minmax(0, 1fr); gap: 24px; align-items: start }
-  .binder-side { position: sticky; top: 16px; max-height: calc(100vh - 32px); overflow-y: auto; padding-right: 4px }
+  .binder-side { position: sticky; top: 16px; max-height: calc(100vh - 32px); overflow-y: auto; padding-inline: 4px } /* room for focus rings */
   /* Zoom open: sticky 3rd column like the left one; the grid narrows instead of being covered */
   .binder-layout--panel { grid-template-columns: 260px minmax(0, 1fr) 340px }
   .binder-layout > .side-panel:not(.side-panel--drawer) { position: sticky; top: 16px; max-height: calc(100vh - 32px); overflow-y: auto }
@@ -53,7 +54,7 @@
 @media (max-width: 899px) {
   .binder-side { gap: 10px }
   .binder-side__top { flex-direction: row; gap: 4px 12px }
-  .binder-side .card-fan { --fan-w: 52px }
+  .binder-side .card-fan { --fan-w: 34px }
   .binder-side__top .card-fan { padding-inline: 14px; padding-bottom: 6px }
   .binder-side__title { flex: 1 }
   .binder-side__dash .progress-ring { width: 72px; height: 72px }
@@ -66,6 +67,8 @@
   .binder-side__item { width: auto; flex: none; white-space: nowrap; border-color: var(--line); background: var(--panel) }
   .side-rarity { display: flex }
   .side-rarity__track { display: none }
+  .binder-side__controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px }
+  .binder-side__controls .binder-seg { width: auto }
 }
 
 /* Statistiques de progression (colonne de résumé et tableau de bord) */
@@ -238,7 +241,7 @@ button.binder-item__open { cursor: pointer }
   @keyframes binder-starlight { from { background-position: 0% 50% } to { background-position: 400% 50% } }
 }
 @media (prefers-reduced-motion: reduce) {
-  .binder .tile, .binder-chips button { transition: none }
+  .binder .tile { transition: none }
   .binder button.binder-item__open:hover .tile, .binder button.binder-item__open:focus-visible .tile { transform: none }
 }
 

@@ -31,7 +31,7 @@ test('filtrer DEMO1 sur la rareté SCR : la tuile de 006 affiche l’image propr
   // ne se rafraîchit seul que tant qu'une image de carte manque : on recharge la page jusqu'à ce qu'elle apparaisse.
   await expect(async () => {
     await page.reload();
-    // The filter is a stored preference; click again only if the reload lost it
+    // A rarity selection is not stored: the reload drops it, so click it again when it is not pressed
     if ((await scr.getAttribute('aria-pressed')) !== 'true') {
       await scr.click();
     }

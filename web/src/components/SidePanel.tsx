@@ -33,6 +33,11 @@ interface SidePanelProps {
    * from a text field of that region, which keeps Escape for itself.
    */
   escapeScope?: string;
+  /**
+   * Set aside while another dialog is open: kept mounted (content state survives) but hidden, inert and without any
+   * modal effect; it does not take the focus when it comes back.
+   */
+  suspended?: boolean;
   className?: string;
   children: ReactNode;
 }
@@ -42,7 +47,7 @@ interface SidePanelProps {
  * Switching `modal` keeps the same element, so its content and focus survive a resize. The focus moves into it when it
  * opens (and when it turns modal); giving the focus back on close is left to the owner, which knows the right target.
  */
-export function SidePanel({ title, subtitle, modal, onClose, escapeScope, className, children }: SidePanelProps) {
+export function SidePanel({ title, subtitle, modal, onClose, escapeScope, suspended = false, className, children }: SidePanelProps) {
   const { t } = useTranslation();
   const titleId = useId();
   const panel = useRef<HTMLElement>(null);
@@ -50,14 +55,22 @@ export function SidePanel({ title, subtitle, modal, onClose, escapeScope, classN
   const toastHost = useContext(ToastHostContext);
   const dragStart = useRef<number | null>(null);
   const [drag, setDrag] = useState(0);
-
-  useEffect(() => (modal ? lockPageScroll() : undefined), [modal]);
-
-  useEffect(() => (modal && toastSlot.current ? toastHost?.register(toastSlot.current) : undefined), [modal, toastHost]);
-
-  // Focus on open, and again when it turns modal so the trap starts with the focus inside.
+  const active = !suspended;
+  const modalActive = modal && active;
+  const suspendedRef = useRef(suspended);
+  // Declared before the focus effect, so that effect reads this commit's value.
   useEffect(() => {
-    if (!panel.current?.contains(document.activeElement)) {
+    suspendedRef.current = suspended;
+  });
+
+  useEffect(() => (modalActive ? lockPageScroll() : undefined), [modalActive]);
+
+  useEffect(() => (modalActive && toastSlot.current ? toastHost?.register(toastSlot.current) : undefined), [modalActive, toastHost]);
+
+  // Focus on open, and again when it turns modal so the trap starts with the focus inside; never while suspended, and
+  // coming back from a suspension is not an opening.
+  useEffect(() => {
+    if (!suspendedRef.current && !panel.current?.contains(document.activeElement)) {
       panel.current?.focus();
     }
   }, [modal]);
@@ -65,7 +78,7 @@ export function SidePanel({ title, subtitle, modal, onClose, escapeScope, classN
   // Non-modal: Escape from inside the panel (or from its scope region) closes it, unless a modal surface is on top
   // (it handles Escape itself) or something already handled the key.
   useEffect(() => {
-    if (modal) {
+    if (modal || suspended) {
       return;
     }
     function onKeyDown(event: globalThis.KeyboardEvent) {
@@ -73,16 +86,20 @@ export function SidePanel({ title, subtitle, modal, onClose, escapeScope, classN
         return;
       }
       const target = event.target;
+      // Text fields keep Escape for themselves (clearing a search, cancelling a draft).
+      if (isTextEntry(target)) {
+        return;
+      }
       const inPanel = target instanceof Node && panel.current?.contains(target);
-      const inScope = escapeScope !== undefined && target instanceof Element && target.closest(escapeScope) !== null && !isTextEntry(target);
-      const inside = inPanel || inScope;
-      if (inside) {
+      const inScope = escapeScope !== undefined && target instanceof Element && target.closest(escapeScope) !== null;
+      // Focus lost on the page (a click on blank space, Safari not focusing buttons): the panel is what Escape is for.
+      if (inPanel || inScope || target === document.body) {
         onClose();
       }
     }
     document.addEventListener('keydown', onKeyDown);
     return () => document.removeEventListener('keydown', onKeyDown);
-  }, [modal, escapeScope, onClose]);
+  }, [modal, suspended, escapeScope, onClose]);
 
   function onModalKeyDown(event: KeyboardEvent<HTMLElement>) {
     if (event.key === 'Escape') {
@@ -126,12 +143,12 @@ export function SidePanel({ title, subtitle, modal, onClose, escapeScope, classN
     setDrag(0);
   }
 
-  const dragHandlers = modal ? { onPointerDown, onPointerMove, onPointerUp, onPointerCancel } : {};
+  const dragHandlers = modalActive ? { onPointerDown, onPointerMove, onPointerUp, onPointerCancel } : {};
   const classes = ['side-panel', 'card', modal ? 'side-panel--drawer' : '', className ?? ''].filter(Boolean).join(' ');
 
   return (
     <>
-      {modal && <div className="side-panel-backdrop" onMouseDown={onClose} />}
+      {modalActive && <div className="side-panel-backdrop" onMouseDown={onClose} />}
       <section
         ref={panel}
         className={classes}
@@ -139,7 +156,9 @@ export function SidePanel({ title, subtitle, modal, onClose, escapeScope, classN
         aria-modal={modal}
         aria-labelledby={titleId}
         tabIndex={-1}
-        onKeyDown={modal ? onModalKeyDown : undefined}
+        hidden={suspended}
+        inert={suspended}
+        onKeyDown={modalActive ? onModalKeyDown : undefined}
         style={drag > 0 ? { transform: `translateY(${drag}px)`, transition: 'none' } : undefined}
       >
         {modal && <div className="side-panel__grip" aria-hidden="true" {...dragHandlers} />}
@@ -153,7 +172,7 @@ export function SidePanel({ title, subtitle, modal, onClose, escapeScope, classN
           </button>
         </header>
         {children}
-        {modal && <div ref={toastSlot} className="dialog__toasts" />}
+        {modalActive && <div ref={toastSlot} className="dialog__toasts" />}
       </section>
     </>
   );
