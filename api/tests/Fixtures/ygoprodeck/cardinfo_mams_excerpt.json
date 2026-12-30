@@ -1,0 +1,37 @@
+{
+    "data": [
+        {
+            "id": 90001016,
+            "name": "Borreload Liberator Dragon",
+            "type": "Link Monster",
+            "race": "Dragon",
+            "card_sets": [
+                {"set_name": "Magnificent Maestros", "set_code": "MAMS-EN016", "set_rarity": "Ultra Rare"},
+                {"set_name": "Magnificent Maestros", "set_code": "MAMS-EN016", "set_rarity": "Starlight Rare"},
+                {"set_name": "Magnificent Maestros", "set_code": "MAMS-EN016", "set_rarity": "Grand Master Rare"},
+                {"set_name": "Magnificent Maestros", "set_code": "MAMS-EN016", "set_rarity": "New"},
+                {"set_name": "Magnificent Maestros", "set_code": "MAMS-EN016", "set_rarity": "New"}
+            ]
+        },
+        {
+            "id": 90001017,
+            "name": "Unconfirmed Dragon",
+            "type": "Effect Monster",
+            "race": "Dragon",
+            "card_sets": [
+                {"set_name": "Magnificent Maestros", "set_code": "MAMS-EN017", "set_rarity": "Ultra Rare"},
+                {"set_name": "Magnificent Maestros", "set_code": "MAMS-EN017", "set_rarity": "New"}
+            ]
+        },
+        {
+            "id": 90001018,
+            "name": "Plain Spell",
+            "type": "Spell Card",
+            "race": "Normal",
+            "card_sets": [
+                {"set_name": "Magnificent Maestros", "set_code": "MAMS-EN018", "set_rarity": "Ultra Rare"},
+                {"set_name": "Other Set", "set_code": "OTHR-EN001", "set_rarity": "New"}
+            ]
+        }
+    ]
+}

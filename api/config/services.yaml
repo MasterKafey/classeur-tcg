@@ -121,6 +121,8 @@ services:
         arguments:
             $client: '@ygoprodeck.client'
             $cache: '@cache.catalog_source'
+            # A "New" rarity becomes the Extended Art only when Yugipedia shows one for the card in the set.
+            $extendedArt: '@App\Catalog\Infrastructure\Game\YuGiOh\YugipediaPrintingImageSource'
     App\Catalog\Infrastructure\Game\YuGiOh\FixtureYuGiOhSource:
         arguments:
             $directory: '%kernel.project_dir%/fixtures/catalog/yugioh'

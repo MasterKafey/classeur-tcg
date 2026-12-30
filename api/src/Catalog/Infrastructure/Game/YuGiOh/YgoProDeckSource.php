@@ -11,6 +11,7 @@ use App\Catalog\Domain\Port\CatalogSource;
 use App\Catalog\Domain\Port\SourceCard;
 use App\Catalog\Domain\Port\SourcePrinting;
 use App\Catalog\Domain\Port\SourceSet;
+use App\Catalog\Domain\RarityCode;
 use JsonMachine\Exception\JsonMachineException;
 use JsonMachine\Items;
 use JsonMachine\JsonDecoder\ExtJsonDecoder;
@@ -26,6 +27,10 @@ use Symfony\Contracts\HttpClient\HttpClientInterface;
  * YGOPRODeck API v7 (https://db.ygoprodeck.com/api/v7/), through a client whose base URI and User-Agent are configured.
  *
  * Returns the raw printings of the source: the set rules and the default rarity are applied by the synchronisation.
+ *
+ * The source lists some Extended Art versions as a "New" rarity (a placeholder): such an entry becomes an EA
+ * printing only when the confirmation (Yugipedia) finds an Extended Art of the card in the set; otherwise, or when
+ * the lookup fails, it is ignored like any "New" entry, and logged.
  */
 final readonly class YgoProDeckSource implements CatalogSource
 {
@@ -33,12 +38,15 @@ final readonly class YgoProDeckSource implements CatalogSource
     private const LANGUAGES = ['fr', 'de', 'it', 'pt'];
     private const FULL_DATABASE_TTL = 86400;
     private const IMAGE_URL = 'https://images.ygoprodeck.com/images/cards/%s.jpg';
+    private const PLACEHOLDER_RARITY = 'new';
+    private const EXTENDED_ART = 'EA';
 
     public function __construct(
         private HttpClientInterface $client,
         private CacheInterface $cache,
         private YuGiOhRules $rules,
         private LoggerInterface $logger = new NullLogger(),
+        private ?ExtendedArtConfirmation $extendedArt = null,
     ) {
     }
 
@@ -148,6 +156,8 @@ final readonly class YgoProDeckSource implements CatalogSource
     {
         $prefix = $code.'-';
         $cards = [];
+        /** @var array<string, string> $placeholders number => source set code, of the cards listed with a "New" rarity */
+        $placeholders = [];
         foreach ($data as $card) {
             $id = self::cardId($card);
             $name = \is_string($card['name'] ?? null) ? $this->rules->normalizeName($card['name']) : '';
@@ -168,6 +178,9 @@ final readonly class YgoProDeckSource implements CatalogSource
                 $cards[$number] ??= ['id' => $id, 'names' => ['en' => $name], 'attributes' => $this->rules->attributesFrom(['type' => $card['type'] ?? null, 'race' => $card['race'] ?? null]), 'printings' => []];
 
                 $sourceRarity = \is_string($entry['set_rarity'] ?? null) ? $entry['set_rarity'] : '';
+                if (self::PLACEHOLDER_RARITY === strtolower($this->rules->normalizeName($sourceRarity)) && $cards[$number]['id'] === $id) {
+                    $placeholders[$number] = $setCode;
+                }
                 $rarity = $this->rules->rarityCodeFor($sourceRarity);
                 if (null !== $rarity) {
                     $cards[$number]['printings'][$rarity->toString()] ??= new SourcePrinting(
@@ -179,7 +192,41 @@ final readonly class YgoProDeckSource implements CatalogSource
             }
         }
 
+        foreach ($cards as $number => $card) {
+            $sourceCode = $placeholders[$number] ?? null;
+            if (null === $sourceCode || isset($card['printings'][self::EXTENDED_ART])) {
+                continue;
+            }
+            if ($this->confirmsExtendedArt($code, $sourceCode, $card['names']['en'])) {
+                $card['printings'][self::EXTENDED_ART] = new SourcePrinting(RarityCode::fromString(self::EXTENDED_ART), Finish::Normal);
+                $cards[$number] = $card;
+            }
+        }
+
         return $cards;
+    }
+
+    private function confirmsExtendedArt(string $code, string $sourceCode, string $name): bool
+    {
+        $context = ['code' => $sourceCode, 'name' => $name];
+        if (null === $this->extendedArt) {
+            $this->logger->info('YGOPRODeck rarity "New" of {code} "{name}" ignored: no Extended Art confirmation.', $context);
+
+            return false;
+        }
+
+        try {
+            $confirmed = $this->extendedArt->confirmsExtendedArt($code, $name);
+        } catch (\RuntimeException $e) {
+            $this->logger->warning('YGOPRODeck rarity "New" of {code} "{name}" ignored: the Extended Art lookup failed.', [...$context, 'exception' => $e]);
+
+            return false;
+        }
+        if (!$confirmed) {
+            $this->logger->info('YGOPRODeck rarity "New" of {code} "{name}" ignored: no Extended Art found for it.', $context);
+        }
+
+        return $confirmed;
     }
 
     /** @return array<string, string> card id => decoded name; empty when the language is not available */

@@ -279,4 +279,38 @@ final class YugipediaPrintingImageSourceTest extends TestCase
         $this->expectException(ImageUnavailable::class);
         $source->imageUrls('SET1', 'Card X', self::rarities('UR'));
     }
+
+    public function test_an_extended_art_is_confirmed_by_an_ea_file_of_the_card_in_the_set(): void
+    {
+        $source = $this->source([self::allImages([
+            'BorreloadLiberatorDragon-MAMS-EN-UR-1E-EA.png',
+            'BorreloadLiberatorDragon-MAMS-EN-UR-1E.png',
+            'BorreloadLiberatorDragon-MAMS-EN-StR-1E.png',
+        ])]);
+
+        self::assertTrue($source->confirmsExtendedArt('MAMS', 'Borreload Liberator Dragon'));
+        self::assertCount(1, $this->queries, 'the file list only, no image info');
+        self::assertSame('BorreloadLiberatorDragon-MAMS-', $this->queries[0]['aiprefix']);
+    }
+
+    public function test_an_extended_art_is_not_confirmed_without_an_ea_file_or_by_a_proxy_or_another_set(): void
+    {
+        $source = $this->source([
+            self::allImages(['CardX-MAMS-EN-UR-1E.png', 'CardX-MAMS-EN-GMR-1E.png']),
+            self::allImages(['CardX-MAMS-EN-UE-OP-EA.png', 'CardX-MAMS-JP-UR-EA.png']),
+            self::allImages([]),
+        ]);
+
+        self::assertFalse($source->confirmsExtendedArt('MAMS', 'Card X'));
+        self::assertFalse($source->confirmsExtendedArt('MAMS', 'Card X'));
+        self::assertFalse($source->confirmsExtendedArt('MAMS', 'Card X'));
+    }
+
+    public function test_a_failed_extended_art_lookup_is_an_error(): void
+    {
+        $source = $this->source([new MockResponse('oops', ['http_code' => 500])]);
+
+        $this->expectException(ImageUnavailable::class);
+        $source->confirmsExtendedArt('MAMS', 'Card X');
+    }
 }

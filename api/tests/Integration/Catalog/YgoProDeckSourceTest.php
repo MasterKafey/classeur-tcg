@@ -10,9 +10,14 @@ use App\Catalog\Domain\Finish;
 use App\Catalog\Domain\Port\SourceCard;
 use App\Catalog\Domain\Port\SourcePrinting;
 use App\Catalog\Domain\Port\SourceSet;
+use App\Catalog\Infrastructure\Game\YuGiOh\ExtendedArtConfirmation;
 use App\Catalog\Infrastructure\Game\YuGiOh\YgoProDeckSource;
 use App\Catalog\Infrastructure\Game\YuGiOh\YuGiOhRules;
+use App\Tests\Catalog\ScriptedExtendedArtConfirmation;
 use App\Tests\Shared\Http\RecordingResponseFactory;
+use App\Tests\Shared\SpyLogger;
+use Psr\Log\LoggerInterface;
+use Psr\Log\NullLogger;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Cache\Adapter\ArrayAdapter;
 use Symfony\Component\HttpClient\MockHttpClient;
@@ -35,7 +40,7 @@ final class YgoProDeckSourceTest extends KernelTestCase
     /**
      * @param callable(string, array<string, string>): MockResponse $route path and query => response
      */
-    private function source(callable $route): YgoProDeckSource
+    private function source(callable $route, ?ExtendedArtConfirmation $extendedArt = null, ?LoggerInterface $logger = null): YgoProDeckSource
     {
         $client = new MockHttpClient(function (string $method, string $url) use ($route): MockResponse {
             $path = (string) parse_url($url, \PHP_URL_PATH);
@@ -46,7 +51,7 @@ final class YgoProDeckSourceTest extends KernelTestCase
             return $route(basename($path), $query);
         }, self::BASE_URI);
 
-        return new YgoProDeckSource($client, $this->cache, new YuGiOhRules());
+        return new YgoProDeckSource($client, $this->cache, new YuGiOhRules(), $logger ?? new NullLogger(), $extendedArt);
     }
 
     private static function json(mixed $data, int $status = 200): MockResponse
@@ -174,6 +179,62 @@ final class YgoProDeckSourceTest extends KernelTestCase
 
         self::assertSame(['Maze of Memories'], array_values(array_unique(array_map(static fn (array $r): string => $r['query']['cardset'], $this->requests))));
         self::assertSame(['en', 'fr', 'de', 'it', 'pt'], array_map(static fn (array $r): string => $r['query']['language'] ?? 'en', $this->requests));
+    }
+
+    public function test_a_new_rarity_becomes_the_extended_art_when_yugipedia_confirms_it(): void
+    {
+        $confirmation = new ScriptedExtendedArtConfirmation(['MAMS|Borreload Liberator Dragon' => true, 'MAMS|Unconfirmed Dragon' => false]);
+        $logger = new SpyLogger();
+        $source = $this->source(self::mams(...), $confirmation, $logger);
+
+        $cards = self::byNumber($source->fetchSet('Magnificent Maestros', 'MAMS'));
+
+        self::assertSame(['UR', 'STR', 'GMR', 'EA'], self::rarities($cards['016']), 'one Extended Art for the two "New" entries');
+        self::assertSame(['UR'], self::rarities($cards['017']), 'not confirmed: "New" ignored as before');
+        self::assertSame(['UR'], self::rarities($cards['018']), 'a "New" of another set is never looked up');
+        self::assertSame(['MAMS|Borreload Liberator Dragon', 'MAMS|Unconfirmed Dragon'], $confirmation->asked, 'one lookup per card');
+        self::assertSame(['MAMS-EN017 Unconfirmed Dragon'], self::ignored($logger));
+    }
+
+    public function test_a_failed_yugipedia_lookup_keeps_the_new_rarity_ignored(): void
+    {
+        $confirmation = new ScriptedExtendedArtConfirmation([], new \RuntimeException('Yugipedia down'));
+        $logger = new SpyLogger();
+        $source = $this->source(self::mams(...), $confirmation, $logger);
+
+        $cards = self::byNumber($source->fetchSet('Magnificent Maestros', 'MAMS'));
+
+        self::assertSame(['UR', 'STR', 'GMR'], self::rarities($cards['016']));
+        self::assertSame(['UR'], self::rarities($cards['017']));
+        self::assertSame(['MAMS-EN016 Borreload Liberator Dragon', 'MAMS-EN017 Unconfirmed Dragon'], self::ignored($logger));
+    }
+
+    public function test_without_yugipedia_a_new_rarity_is_ignored(): void
+    {
+        $cards = self::byNumber($this->source(self::mams(...))->fetchSet('Magnificent Maestros', 'MAMS'));
+
+        self::assertSame(['UR', 'STR', 'GMR'], self::rarities($cards['016']));
+    }
+
+    /** @param array<string, string> $query */
+    private static function mams(string $path, array $query): MockResponse
+    {
+        return 'en' === ($query['language'] ?? 'en') ? self::file('cardinfo_mams_excerpt.json') : self::noCard();
+    }
+
+    /** @return list<string> "<code> <name>" of each ignored "New" rarity */
+    private static function ignored(SpyLogger $logger): array
+    {
+        $subjects = [];
+        foreach ($logger->records as $record) {
+            $code = $record['context']['code'] ?? null;
+            $name = $record['context']['name'] ?? null;
+            if (\is_string($code) && \is_string($name)) {
+                $subjects[] = $code.' '.$name;
+            }
+        }
+
+        return $subjects;
     }
 
     public function test_fetch_set_falls_back_to_full_database_filtered_by_code_prefix_on_400(): void

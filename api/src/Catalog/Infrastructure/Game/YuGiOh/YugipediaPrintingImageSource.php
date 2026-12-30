@@ -16,7 +16,7 @@ use Symfony\Contracts\HttpClient\HttpClientInterface;
  * "<EnglishNameWithoutPunctuation>-<SET>-<REGION>-<RARITY>[-<EDITION>][-EA].<ext>": the files of a card are listed
  * by prefix "<Name>-<SET>-", the best one is chosen for each rarity, then one request asks the URL of the original image of all the chosen files.
  */
-final readonly class YugipediaPrintingImageSource implements PrintingImageSource
+final readonly class YugipediaPrintingImageSource implements PrintingImageSource, ExtendedArtConfirmation
 {
     private const IMAGE_HOST = 'https://img.yugipedia.com/';
     /** Listing pages of 500 files: far more than any card has, the cap only guards against an endless loop. */
@@ -37,7 +37,7 @@ final readonly class YugipediaPrintingImageSource implements PrintingImageSource
 
     public function imageUrls(string $setCode, string $englishName, array $rarities): array
     {
-        $prefix = (string) preg_replace('/[^A-Za-z0-9]/', '', $englishName);
+        $prefix = self::prefix($englishName);
         if ('' === $prefix) {
             return [];
         }
@@ -66,6 +66,29 @@ final readonly class YugipediaPrintingImageSource implements PrintingImageSource
         }
 
         return $urls;
+    }
+
+    /**
+     * Confirmed by an English or European Extended Art file of the card in the set
+     * ("<Name>-<SET>-EN-UR-1E-EA.png"), the "OP" proxies left out.
+     *
+     * @throws ImageUnavailable
+     */
+    public function confirmsExtendedArt(string $setCode, string $englishName): bool
+    {
+        $prefix = self::prefix($englishName);
+        if ('' === $prefix) {
+            return false;
+        }
+
+        $files = $this->filesWithPrefix($prefix.'-'.$setCode.'-');
+
+        return null !== self::bestFile($files, $prefix, $setCode, RarityCode::fromString('EA'));
+    }
+
+    private static function prefix(string $englishName): string
+    {
+        return (string) preg_replace('/[^A-Za-z0-9]/', '', $englishName);
     }
 
     /** @return list<string> names of the files whose name starts with the prefix, without the too heavy or too big ones */
