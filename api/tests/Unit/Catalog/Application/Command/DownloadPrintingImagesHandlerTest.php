@@ -18,12 +18,14 @@ use App\Catalog\Domain\PrintingId;
 use App\Catalog\Domain\RarityCode;
 use App\Catalog\Domain\Set;
 use App\Catalog\Domain\SetId;
+use App\Catalog\Domain\SetOrigin;
 use App\Catalog\Infrastructure\Game\TaggedGameRegistry;
 use App\Tests\Catalog\DetachedCardRepository;
 use App\Tests\Catalog\DetachedSetRepository;
 use App\Tests\Catalog\FakeGameModule;
 use App\Tests\Catalog\FakeImageConverter;
 use App\Tests\Catalog\FakeImageFetcher;
+use App\Tests\Catalog\FakeOnDemandSetSource;
 use App\Tests\Catalog\InMemory\InMemoryImageStorage;
 use App\Tests\Catalog\InMemory\InMemoryPrintingImageRepository;
 use App\Tests\Catalog\SpyCatalogLogger;
@@ -41,6 +43,7 @@ final class DownloadPrintingImagesHandlerTest extends TestCase
     private FakeImageFetcher $fetcher;
     private FakeImageConverter $converter;
     private SpyCatalogLogger $logger;
+    private FakeOnDemandSetSource $onDemand;
 
     /** @var array<string, array<string, string>|\Throwable> English name => answer of the source */
     private array $answers = [];
@@ -57,6 +60,24 @@ final class DownloadPrintingImagesHandlerTest extends TestCase
         $this->fetcher = new FakeImageFetcher();
         $this->converter = new FakeImageConverter();
         $this->logger = new SpyCatalogLogger();
+        $this->onDemand = new FakeOnDemandSetSource();
+    }
+
+    public function test_a_set_added_on_demand_takes_its_images_by_number_from_its_own_source(): void
+    {
+        $reference = 'Set Card Lists:Token Pack Version 1.0 (TCG-EN)';
+        $set = Set::addOnDemand(SetId::generate(), GameCode::fromString('yugioh'), SetOrigin::Yugipedia, 'TKN3', 'TKN3', 'EN', 'Token Pack Version 1.0', null, 7, $reference, new \DateTimeImmutable('2026-01-01 00:00:00+00:00'));
+        $this->sets->seed($set);
+        $grinder = $this->card($set, '001', 'Token (Grinder Token)', ['C']);
+        $this->card($set, '002', 'Token (Skyblaster Token)', ['C']);
+        $this->onDemand->images[$reference] = ['001' => ['C' => 'https://img.yugipedia.com/1/12/Token-TKN3-EN-C-UE-Grinder.png']];
+
+        // The game's printing image source is never asked for such a set.
+        $this->process($set);
+
+        self::assertSame([], $this->asked);
+        self::assertSame(['https://img.yugipedia.com/1/12/Token-TKN3-EN-C-UE-Grinder.png'], $this->fetcher->fetched);
+        self::assertSame([$this->printingId($grinder, 'C') => 'yugioh/TKN3/001-C.jpg'], $this->printingImages->imageKeysOfSet($set->id()));
     }
 
     public function test_a_found_rarity_is_stored_and_attached_a_missing_one_is_noted_as_attempted(): void
@@ -220,6 +241,7 @@ final class DownloadPrintingImagesHandlerTest extends TestCase
             $this->converter,
             $this->logger,
             new FrozenClock(self::NOW),
+            $this->onDemand,
         );
     }
 

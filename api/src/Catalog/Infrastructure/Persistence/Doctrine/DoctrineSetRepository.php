@@ -9,6 +9,7 @@ use App\Catalog\Domain\GameCode;
 use App\Catalog\Domain\Port\SetRepository;
 use App\Catalog\Domain\Set;
 use App\Catalog\Domain\SetId;
+use App\Catalog\Domain\SetOrigin;
 use App\Catalog\Domain\SetStatus;
 use App\Catalog\Domain\SyncError;
 use App\Catalog\Infrastructure\Persistence\Doctrine\Entity\SetDemandRow;
@@ -57,8 +58,8 @@ final readonly class DoctrineSetRepository implements SetRepository
         return $entityManager->wrapInTransaction(static function () use ($entityManager, $set): bool {
             $connection = $entityManager->getConnection();
             $inserted = $connection->fetchOne(
-                'INSERT INTO catalog_set (id, game, code, name, release_date, declared_card_count, source_ref, status, content_synced_at, sync_error, enabled_by_admin, status_changed_at, regional_codes, content_numbering)
-                 VALUES (:id, :game, :code, :name, :release_date, :declared_card_count, :source_ref, :status, :content_synced_at, :sync_error, :enabled_by_admin, :status_changed_at, :regional_codes, :content_numbering)
+                'INSERT INTO catalog_set (id, game, code, name, release_date, declared_card_count, source_ref, status, content_synced_at, sync_error, enabled_by_admin, status_changed_at, regional_codes, content_numbering, origin, region, printed_code)
+                 VALUES (:id, :game, :code, :name, :release_date, :declared_card_count, :source_ref, :status, :content_synced_at, :sync_error, :enabled_by_admin, :status_changed_at, :regional_codes, :content_numbering, :origin, :region, :printed_code)
                  ON CONFLICT (game, code) DO NOTHING
                  RETURNING id',
                 [
@@ -76,6 +77,9 @@ final readonly class DoctrineSetRepository implements SetRepository
                     'status_changed_at' => $set->statusChangedAt(),
                     'regional_codes' => $set->regionalCodes(),
                     'content_numbering' => $set->hasCurrentContentNumbering() ? Set::CONTENT_NUMBERING : 1,
+                    'origin' => $set->origin()->value,
+                    'region' => $set->region(),
+                    'printed_code' => $set->printedCode() === $set->code() ? null : $set->printedCode(),
                 ],
                 [
                     'release_date' => 'date_immutable',
@@ -127,6 +131,12 @@ final readonly class DoctrineSetRepository implements SetRepository
         $sets = $this->entityManager()->getRepository(Set::class)->findBy(['game' => $game, 'sourceRef' => $sourceRef], null, 2);
 
         return 1 === \count($sets) ? $sets[0] : null;
+    }
+
+    #[\Override]
+    public function findByOriginRef(GameCode $game, SetOrigin $origin, string $sourceRef): ?Set
+    {
+        return $this->entityManager()->getRepository(Set::class)->findOneBy(['game' => $game, 'origin' => $origin, 'sourceRef' => $sourceRef]);
     }
 
     /**
@@ -465,7 +475,7 @@ final readonly class DoctrineSetRepository implements SetRepository
                 'id' => $set->id()->toString(),
                 'name' => SearchText::normalize($set->name()),
                 'code' => SearchText::codeKey($set->code()),
-                'aliases' => SearchText::aliasKeys($set->regionalCodes()->distinctCodes()),
+                'aliases' => SearchText::aliasKeys($set->aliasCodes()),
             ],
         );
     }

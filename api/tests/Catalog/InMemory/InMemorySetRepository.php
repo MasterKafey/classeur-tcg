@@ -9,6 +9,7 @@ use App\Catalog\Domain\GameCode;
 use App\Catalog\Domain\Port\SetRepository;
 use App\Catalog\Domain\Set;
 use App\Catalog\Domain\SetId;
+use App\Catalog\Domain\SetOrigin;
 use App\Catalog\Domain\SetStatus;
 use App\Catalog\Domain\SyncError;
 use App\Catalog\Infrastructure\Persistence\Doctrine\SearchText;
@@ -82,6 +83,18 @@ final class InMemorySetRepository implements SetRepository
     }
 
     #[\Override]
+    public function findByOriginRef(GameCode $game, SetOrigin $origin, string $sourceRef): ?Set
+    {
+        foreach ($this->sets as $set) {
+            if ($set->game()->equals($game) && $origin === $set->origin() && $sourceRef === $set->sourceRef()) {
+                return $set;
+            }
+        }
+
+        return null;
+    }
+
+    #[\Override]
     public function search(GameCode $game, string $q, int $limit, int $offset = 0): array
     {
         $q = mb_strtolower(trim($q));
@@ -102,7 +115,7 @@ final class InMemorySetRepository implements SetRepository
             $code = mb_strtolower($set->code());
             $key = SearchText::codeKey($set->code());
             $name = SearchText::normalize($set->name());
-            $aliases = SearchText::aliasKeys($set->regionalCodes()->distinctCodes());
+            $aliases = SearchText::aliasKeys($set->aliasCodes());
             $codeStarts = str_starts_with($code, $q) || str_starts_with($key, SearchText::codeKey($q)) || str_contains($aliases, ' '.SearchText::codeKey($q));
             $everyWord = array_all($words, static fn (string $word): bool => str_contains($name, SearchText::normalize($word)) || str_contains($key, SearchText::codeKey($word)) || str_contains($aliases, SearchText::codeKey($word)));
 

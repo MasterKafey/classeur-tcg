@@ -11,6 +11,7 @@ use App\Catalog\Application\Port\GameRegistry;
 use App\Catalog\Application\Port\ImageConverter;
 use App\Catalog\Application\Port\ImageFetcher;
 use App\Catalog\Application\Port\ImageStorage;
+use App\Catalog\Application\Port\OnDemandSetSources;
 use App\Catalog\Application\Port\PrintingImageRepository;
 use App\Catalog\Domain\Exception\InvalidImageKey;
 use App\Catalog\Domain\ImageFileName;
@@ -29,6 +30,8 @@ use App\Shared\Domain\Clock;
  * others go on. Like DownloadSetImages, nothing retries right away: RefreshTrackedSets queues this job again for the
  * followed ready sets with a printing without image whose attempt is a week old or missing, and the job itself
  * tries every printing without image (which is what a forced synchronisation relies on).
+ *
+ * A set added on demand asks its own source, by number (the game's source does not know the set).
  */
 final readonly class DownloadPrintingImagesHandler implements CommandHandler
 {
@@ -46,6 +49,7 @@ final readonly class DownloadPrintingImagesHandler implements CommandHandler
         private ImageConverter $converter,
         private CatalogLogger $logger,
         private Clock $clock,
+        private ?OnDemandSetSources $onDemandSources = null,
     ) {
     }
 
@@ -53,8 +57,9 @@ final readonly class DownloadPrintingImagesHandler implements CommandHandler
     {
         $set = $this->sets->get(Identifiers::setId($command->setId));
         $setId = $set->id()->toString();
-        $source = $this->games->get($set->game())->printingImages();
-        if (null === $source) {
+        $onDemand = $set->comesFromGameSource() ? null : $this->onDemandSources?->of($set->game(), $set->origin());
+        $source = $set->comesFromGameSource() ? $this->games->get($set->game())->printingImages() : null;
+        if (null === $source && null === $onDemand) {
             return;
         }
 
@@ -75,7 +80,7 @@ final readonly class DownloadPrintingImagesHandler implements CommandHandler
                 continue;
             }
             $englishName = $card->names()->get('en');
-            if (!$fitForPath || null === $englishName) {
+            if (!$fitForPath || (null !== $source && null === $englishName)) {
                 $this->recordAttempts($pending);
                 continue;
             }
@@ -85,7 +90,11 @@ final readonly class DownloadPrintingImagesHandler implements CommandHandler
                 $rarities[$printing->rarity()->toString()] = $printing->rarity();
             }
             try {
-                $urls = $source->imageUrls($set->code(), $englishName, array_values($rarities));
+                if (null !== $source) {
+                    $urls = $source->imageUrls($set->code(), (string) $englishName, array_values($rarities));
+                } else {
+                    $urls = $onDemand->imageUrls($set->sourceRef(), $card->number());
+                }
             } catch (ImageUnavailable $e) {
                 $this->logger->warning('Catalog printing images lookup failed ({number}): {reason}', ['set' => $setId, 'number' => $card->number(), 'reason' => $e->getMessage()]);
                 $this->recordAttempts($pending);

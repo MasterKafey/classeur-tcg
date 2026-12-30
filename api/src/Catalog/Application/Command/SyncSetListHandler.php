@@ -25,6 +25,9 @@ use App\Shared\Domain\Clock;
  * first found by its reference and keeps its stored code (the source may derive the code from mutable data); a set
  * found by code only, whose reference differs, belongs to another set: the entry is logged and skipped, so that one
  * set's reference never lands on another one's row.
+ *
+ * A set added on demand (from another source: Yugipedia) is never created, updated or removed here: an entry whose
+ * code it holds is logged and skipped.
  */
 final readonly class SyncSetListHandler implements CommandHandler
 {
@@ -57,6 +60,7 @@ final readonly class SyncSetListHandler implements CommandHandler
             }
 
             $set = $stableRefs ? $this->sets->findBySourceRef($game, $entry->sourceRef) : null;
+            $set = null !== $set && $set->comesFromGameSource() ? $set : null;
             $set ??= $this->sets->findByCode($game, $code);
             if (null === $set) {
                 if ($this->sets->add(Set::list(SetId::generate(), $game, $code, $entry->name, $entry->releaseDate, $entry->declaredCardCount, $entry->sourceRef, $this->clock->now()))) {
@@ -65,6 +69,16 @@ final readonly class SyncSetListHandler implements CommandHandler
                 }
                 // A concurrent synchronisation inserted it between the read and the insert: read it again.
                 $set = $this->sets->findByCode($game, $code) ?? throw new \LogicException('A set refused as a duplicate must exist.');
+            }
+            if (!$set->comesFromGameSource()) {
+                $this->logger->warning('Catalog set code held by a set added on demand, set skipped', [
+                    'game' => $game->toString(),
+                    'code' => $code,
+                    'sourceRef' => $entry->sourceRef,
+                    'origin' => $set->origin()->value,
+                ]);
+                ++$skipped;
+                continue;
             }
             if ($stableRefs && $set->sourceRef() !== $entry->sourceRef) {
                 $this->logger->warning('Catalog set code held by another set, set skipped', [

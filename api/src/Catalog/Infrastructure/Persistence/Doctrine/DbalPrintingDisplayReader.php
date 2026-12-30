@@ -28,7 +28,7 @@ final readonly class DbalPrintingDisplayReader implements PrintingDisplayReader
 
         /** @var list<array{id: string, card_id: string, set_id: string, set_code: string, set_name: string, game: string, number: string, names: string, rarity: string, sort_order: int|string, image_key: string|null}> $rows */
         $rows = $connection->fetchAllAssociative(
-            'SELECT p.id, p.card_id, c.set_id, s.code AS set_code, s.name AS set_name, s.game, c.number, c.names, p.rarity,
+            'SELECT p.id, p.card_id, c.set_id, COALESCE(s.printed_code, s.code) AS set_code, s.name AS set_name, s.game, c.number, c.names, p.rarity,
                     COALESCE(r.sort_order, 900) AS sort_order, COALESCE(i.image_key, c.image_key) AS image_key
              FROM catalog_printing p
              JOIN catalog_card c ON c.id = p.card_id

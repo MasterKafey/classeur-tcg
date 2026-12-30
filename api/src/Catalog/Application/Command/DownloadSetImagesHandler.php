@@ -11,10 +11,12 @@ use App\Catalog\Application\Port\GameRegistry;
 use App\Catalog\Application\Port\ImageConverter;
 use App\Catalog\Application\Port\ImageFetcher;
 use App\Catalog\Application\Port\ImageStorage;
+use App\Catalog\Application\Port\OnDemandSetSources;
 use App\Catalog\Domain\Card;
 use App\Catalog\Domain\ImageFileName;
 use App\Catalog\Domain\Port\CardRepository;
 use App\Catalog\Domain\Port\SetRepository;
+use App\Catalog\Domain\Set;
 use App\Shared\Application\CommandHandler;
 use App\Shared\Domain\Clock;
 
@@ -26,6 +28,9 @@ use App\Shared\Domain\Clock;
  * leaves the cards whose attempt is less than a week old (which also covers a job lost or ended in the failed
  * transport, e.g. when the storage throws). The job itself tries every card without image, whatever its last
  * attempt: that is what makes a forced synchronisation retry them.
+ *
+ * A set added on demand takes its images from its own source, by number: the image of the card's first rarity
+ * (the most common one), else of any rarity.
  */
 final readonly class DownloadSetImagesHandler implements CommandHandler
 {
@@ -41,6 +46,7 @@ final readonly class DownloadSetImagesHandler implements CommandHandler
         private ImageConverter $converter,
         private CatalogLogger $logger,
         private Clock $clock,
+        private ?OnDemandSetSources $onDemandSources = null,
     ) {
     }
 
@@ -58,14 +64,15 @@ final readonly class DownloadSetImagesHandler implements CommandHandler
 
             return;
         }
-        $source = $this->games->get($set->game())->source();
+        $source = $set->comesFromGameSource() ? $this->games->get($set->game())->source() : null;
         $directory = $set->game()->toString().'/'.$set->code().'/';
 
         foreach ($this->cards->ofSet($set->id()) as $card) {
             $key = $directory.ImageFileName::forNumber($card->number()).'.jpg';
             if (!$this->storage->exists($key)) {
                 try {
-                    $bytes = $this->fetcher->fetch($source->imageUrl($card->sourceCardId()));
+                    $url = null === $source ? $this->onDemandImageUrl($set, $card) : $source->imageUrl($card->sourceCardId());
+                    $bytes = $this->fetcher->fetch($url);
                     $this->storage->put($key, $this->converter->ensureJpeg($bytes, self::MAX_WIDTH));
                 } catch (ImageUnavailable $e) {
                     $this->logger->warning('Catalog card image download failed', ['set' => $setId, 'number' => $card->number(), 'reason' => $e->getMessage()]);
@@ -79,6 +86,22 @@ final readonly class DownloadSetImagesHandler implements CommandHandler
             $card->attachImage($key);
             $this->cards->save($card);
         }
+    }
+
+    /**
+     * @throws ImageUnavailable
+     */
+    private function onDemandImageUrl(Set $set, Card $card): string
+    {
+        $source = $this->onDemandSources?->of($set->game(), $set->origin()) ?? throw new ImageUnavailable('no source for this set');
+        $urls = $source->imageUrls($set->sourceRef(), $card->number());
+        foreach ($card->printings() as $printing) {
+            if (isset($urls[$printing->rarity()->toString()])) {
+                return $urls[$printing->rarity()->toString()];
+            }
+        }
+
+        return array_values($urls)[0] ?? throw new ImageUnavailable('no image of this card');
     }
 
     private function recordFailedAttempt(Card $card): void

@@ -8,6 +8,7 @@ use App\Catalog\Domain\GameCode;
 use App\Catalog\Domain\Port\SetRepository;
 use App\Catalog\Domain\Set;
 use App\Catalog\Domain\SetId;
+use App\Catalog\Domain\SetOrigin;
 use App\Catalog\Domain\SetStatus;
 use App\Catalog\Domain\SyncError;
 use App\Tests\Catalog\InMemory\InMemorySetDemandStore;
@@ -109,6 +110,14 @@ final class DetachedSetRepository implements SetRepository
     public function findBySourceRef(GameCode $game, string $sourceRef): ?Set
     {
         $set = $this->inner->findBySourceRef($game, $sourceRef);
+
+        return null === $set ? null : clone $set;
+    }
+
+    #[\Override]
+    public function findByOriginRef(GameCode $game, SetOrigin $origin, string $sourceRef): ?Set
+    {
+        $set = $this->inner->findByOriginRef($game, $origin, $sourceRef);
 
         return null === $set ? null : clone $set;
     }

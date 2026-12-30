@@ -9,10 +9,13 @@ use App\Catalog\Application\Command\DownloadSetImagesHandler;
 use App\Catalog\Domain\Card;
 use App\Catalog\Domain\CardId;
 use App\Catalog\Domain\Exception\SetNotFound;
+use App\Catalog\Domain\Finish;
 use App\Catalog\Domain\GameCode;
 use App\Catalog\Domain\LocalizedNames;
+use App\Catalog\Domain\RarityCode;
 use App\Catalog\Domain\Set;
 use App\Catalog\Domain\SetId;
+use App\Catalog\Domain\SetOrigin;
 use App\Catalog\Infrastructure\Game\TaggedGameRegistry;
 use App\Tests\Catalog\DetachedCardRepository;
 use App\Tests\Catalog\DetachedSetRepository;
@@ -20,6 +23,7 @@ use App\Tests\Catalog\FakeCatalogSource;
 use App\Tests\Catalog\FakeGameModule;
 use App\Tests\Catalog\FakeImageConverter;
 use App\Tests\Catalog\FakeImageFetcher;
+use App\Tests\Catalog\FakeOnDemandSetSource;
 use App\Tests\Catalog\InMemory\InMemoryImageStorage;
 use App\Tests\Catalog\SpyCatalogLogger;
 use App\Tests\Shared\FrozenClock;
@@ -32,6 +36,7 @@ final class DownloadSetImagesHandlerTest extends TestCase
     private InMemoryImageStorage $storage;
     private FakeImageFetcher $fetcher;
     private SpyCatalogLogger $logger;
+    private FakeOnDemandSetSource $onDemand;
     private DownloadSetImagesHandler $handler;
 
     protected function setUp(): void
@@ -41,6 +46,7 @@ final class DownloadSetImagesHandlerTest extends TestCase
         $this->storage = new InMemoryImageStorage();
         $this->fetcher = new FakeImageFetcher();
         $this->logger = new SpyCatalogLogger();
+        $this->onDemand = new FakeOnDemandSetSource();
         $this->handler = new DownloadSetImagesHandler(
             new TaggedGameRegistry([new FakeGameModule(source: new FakeCatalogSource())]),
             $this->sets,
@@ -50,7 +56,35 @@ final class DownloadSetImagesHandlerTest extends TestCase
             new FakeImageConverter(),
             $this->logger,
             new FrozenClock('2026-12-19 04:30:00+00:00'),
+            $this->onDemand,
         );
+    }
+
+    public function test_a_set_added_on_demand_takes_the_image_of_its_first_rarity_from_its_own_source(): void
+    {
+        $reference = 'Set Card Lists:Structure Deck: Kaiba Volume 2 (OCG-JP)';
+        $set = Set::addOnDemand(SetId::generate(), GameCode::fromString('yugioh'), SetOrigin::Yugipedia, 'SK2-JP', 'SK2', 'JP', 'Structure Deck: Kaiba Volume 2', null, 57, $reference, new \DateTimeImmutable('2026-01-01 00:00:00+00:00'));
+        $this->sets->seed($set);
+        foreach (['014' => ['C'], '020' => ['UR'], '021' => ['C']] as $number => $rarities) {
+            $card = Card::create(CardId::generate(), $set->id(), $number, LocalizedNames::fromArray(['en' => 'Card '.$number]), [], 'Card '.$number);
+            foreach ($rarities as $rarity) {
+                $card->addPrinting(RarityCode::fromString($rarity), Finish::Normal);
+            }
+            $this->cards->seed($card);
+        }
+        $this->onDemand->images[$reference] = [
+            '014' => ['C' => 'https://img.yugipedia.com/f/fd/LordofD-SK2-JP-C.jpg'],
+            '020' => ['SR' => 'https://img.yugipedia.com/x/xx/other.jpg', 'UR' => 'https://img.yugipedia.com/a/ab/Shrink-SK2-JP-UR.jpg'],
+        ];
+
+        ($this->handler)(new DownloadSetImages($set->id()->toString()));
+
+        self::assertSame(['https://img.yugipedia.com/f/fd/LordofD-SK2-JP-C.jpg', 'https://img.yugipedia.com/a/ab/Shrink-SK2-JP-UR.jpg'], $this->fetcher->fetched);
+        $keys = [];
+        foreach ($this->cards->ofSet($set->id()) as $card) {
+            $keys[$card->number()] = $card->imageKey();
+        }
+        self::assertSame(['014' => 'yugioh/SK2-JP/014.jpg', '020' => 'yugioh/SK2-JP/020.jpg', '021' => null], $keys, 'stored under the code of the set, a card without image noted as attempted');
     }
 
     public function test_download_images_stores_missing_images_and_continues_after_a_failure(): void

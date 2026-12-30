@@ -8,6 +8,7 @@ use App\Catalog\Application\Exception\UnsafeRenumbering;
 use App\Catalog\Application\Identifiers;
 use App\Catalog\Application\Port\CatalogLogger;
 use App\Catalog\Application\Port\GameRegistry;
+use App\Catalog\Application\Port\OnDemandSetSources;
 use App\Catalog\Application\Port\PrintingHoldings;
 use App\Catalog\Application\Port\QuickEntryContents;
 use App\Catalog\Domain\Card;
@@ -35,7 +36,7 @@ use App\Shared\Application\TransactionalSession;
 use App\Shared\Domain\Clock;
 
 /**
- * Loads a set's content from its game's source and merges it: cards and printings are created or updated,
+ * Loads a set's content from its source (its game's own, or the one it was added from on demand) and merges it: cards and printings are created or updated,
  * names are updated, nothing is ever removed. A source failure marks the set failed with a code and is not
  * rethrown (no Messenger retry: RefreshTrackedSets tries again).
  *
@@ -64,6 +65,7 @@ final readonly class SyncSetContentHandler implements CommandHandler
         private EventPublisher $events,
         private QuickEntryContents $quickEntryContents,
         private PrintingHoldings $holdings,
+        private ?OnDemandSetSources $onDemandSources = null,
     ) {
     }
 
@@ -97,7 +99,7 @@ final readonly class SyncSetContentHandler implements CommandHandler
         $this->rarities->upsertAll($set->game(), $rules->rarities());
 
         try {
-            $sourceCards = $this->storable($set, $module->source()->fetchSet($set->sourceRef(), $set->code()));
+            $sourceCards = $this->storable($set, $this->fetch($set, $module));
             if ([] === $sourceCards) {
                 $this->fail($set, SyncError::SourceEmpty);
 
@@ -142,6 +144,27 @@ final readonly class SyncSetContentHandler implements CommandHandler
         $this->bus->dispatchAsync(new DownloadSetImages($set->id()->toString()));
         $this->bus->dispatchAsync(new DownloadPrintingImages($set->id()->toString()));
         $this->events->publish(new SetContentSynced($set->id()->toString(), $set->game()->toString(), $this->clock->now()));
+    }
+
+    /**
+     * The cards of the set from the source it comes from: a set added on demand is never read from the game's own
+     * source (it does not know it), and fails as unavailable when its source is gone.
+     *
+     * @return list<SourceCard>
+     *
+     * @throws CatalogSourceUnavailable
+     * @throws InvalidSourceData
+     */
+    private function fetch(Set $set, GameModule $module): array
+    {
+        if ($set->comesFromGameSource()) {
+            return $module->source()->fetchSet($set->sourceRef(), $set->code());
+        }
+
+        $source = $this->onDemandSources?->of($set->game(), $set->origin())
+            ?? throw new CatalogSourceUnavailable(\sprintf('no source for the sets added from %s', $set->origin()->value));
+
+        return $source->fetchSet($set->sourceRef(), $set->printedCode());
     }
 
     /**

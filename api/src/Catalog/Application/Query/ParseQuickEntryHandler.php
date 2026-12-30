@@ -85,7 +85,8 @@ final readonly class ParseQuickEntryHandler implements QueryHandler
             $raritiesByNumber,
             $rarities,
             $finishesByNumber,
-            $set->code(),
+            // The code printed on the cards: a set added on demand may be stored under a code of its own.
+            $set->printedCode(),
             $set->regionalCodes()->distinctCodes(),
             // A content merged with the old numbering: the regional numbering would point at the wrong cards.
             $set->hasCurrentContentNumbering() ? $this->numberings->of($set->id()) : RegionalNumbering::none(),

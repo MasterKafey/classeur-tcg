@@ -33,6 +33,17 @@ final class Set
     /** 2: the European numbers of Yu-Gi-Oh! kept apart (2026-12-31). */
     public const CONTENT_NUMBERING = 2;
 
+    private SetOrigin $origin = SetOrigin::Catalog;
+
+    /** The region of the cards of a set added on demand (JP, EN...); null for the sets of the game's own source. */
+    private ?string $region = null;
+
+    /**
+     * The code printed on the cards when the stored code differs from it: a set added on demand whose printed code
+     * another set of the game already holds is stored under a code of its own (TKN4-2), printed TKN4.
+     */
+    private ?string $printedCode = null;
+
     private function __construct(
         private readonly SetId $id,
         private readonly GameCode $game,
@@ -58,6 +69,32 @@ final class Set
         \DateTimeImmutable $listedAt,
     ): self {
         return new self($id, $game, mb_strtoupper(trim($code)), $name, $releaseDate, $declaredCardCount, $sourceRef, $listedAt);
+    }
+
+    /**
+     * A set its game's source does not know, added on demand from another source ($origin), under $code (unique in
+     * the game) and printed $printedCode on the cards. Its source reference is the page it was added from.
+     */
+    public static function addOnDemand(
+        SetId $id,
+        GameCode $game,
+        SetOrigin $origin,
+        string $code,
+        string $printedCode,
+        ?string $region,
+        string $name,
+        ?\DateTimeImmutable $releaseDate,
+        int $declaredCardCount,
+        string $sourceRef,
+        \DateTimeImmutable $listedAt,
+    ): self {
+        $set = self::list($id, $game, $code, $name, $releaseDate, $declaredCardCount, $sourceRef, $listedAt);
+        $set->origin = $origin;
+        $printedCode = mb_strtoupper(trim($printedCode));
+        $set->printedCode = $printedCode === $set->code ? null : $printedCode;
+        $set->region = null === $region || '' === trim($region) ? null : mb_strtoupper(trim($region));
+
+        return $set;
     }
 
     public function updateListing(string $name, ?\DateTimeImmutable $releaseDate, int $declaredCardCount, string $sourceRef): void
@@ -201,6 +238,28 @@ final class Set
         return $this->sourceRef;
     }
 
+    public function origin(): SetOrigin
+    {
+        return $this->origin;
+    }
+
+    /** Whether the set comes from its game's own source (listed by the daily set list). */
+    public function comesFromGameSource(): bool
+    {
+        return SetOrigin::Catalog === $this->origin;
+    }
+
+    public function region(): ?string
+    {
+        return $this->region;
+    }
+
+    /** The code printed on the cards: the stored code but for a set added on demand under a code of its own. */
+    public function printedCode(): string
+    {
+        return $this->printedCode ?? $this->code;
+    }
+
     public function status(): SetStatus
     {
         return $this->status;
@@ -233,6 +292,22 @@ final class Set
     public function regionalCodes(): RegionalCodes
     {
         return $this->regionalCodes;
+    }
+
+    /**
+     * The other codes the set is searched by: its codes in other regions, and the code printed on its cards when it
+     * is stored under a code of its own.
+     *
+     * @return list<string>
+     */
+    public function aliasCodes(): array
+    {
+        $codes = $this->regionalCodes->distinctCodes();
+        if (null !== $this->printedCode && !\in_array($this->printedCode, $codes, true)) {
+            $codes[] = $this->printedCode;
+        }
+
+        return $codes;
     }
 
     public function enabledByAdmin(): bool

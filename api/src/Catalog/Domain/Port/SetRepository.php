@@ -8,6 +8,7 @@ use App\Catalog\Domain\Exception\SetNotFound;
 use App\Catalog\Domain\GameCode;
 use App\Catalog\Domain\Set;
 use App\Catalog\Domain\SetId;
+use App\Catalog\Domain\SetOrigin;
 use App\Catalog\Domain\SyncError;
 
 interface SetRepository
@@ -42,8 +43,14 @@ interface SetRepository
     public function findBySourceRef(GameCode $game, string $sourceRef): ?Set;
 
     /**
+     * The set of the game added from $origin whose source reference is exactly $sourceRef (unique for an origin
+     * other than the game's own source: the page a set was added from); null when there is none.
+     */
+    public function findByOriginRef(GameCode $game, SetOrigin $origin, string $sourceRef): ?Set;
+
+    /**
      * With fewer than 2 characters, the sets of the game, newest release first. Otherwise those matching $q by code,
-     * regional code or name, ignoring case, accents, punctuation, the leading zeros of codes and the order of the words.
+     * printed code, regional code or name, ignoring case, accents, punctuation, the leading zeros of codes and the order of the words.
      *
      * @return list<Set> at most $limit sets, best matches first, after skipping the $offset first ones
      */

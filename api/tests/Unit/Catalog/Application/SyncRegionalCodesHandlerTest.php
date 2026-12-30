@@ -14,6 +14,7 @@ use App\Catalog\Domain\RegionalCodes;
 use App\Catalog\Domain\RegionalNumbering;
 use App\Catalog\Domain\Set;
 use App\Catalog\Domain\SetId;
+use App\Catalog\Domain\SetOrigin;
 use App\Catalog\Infrastructure\Game\TaggedGameRegistry;
 use App\Tests\Catalog\DetachedSetRepository;
 use App\Tests\Catalog\FakeGameModule;
@@ -58,6 +59,19 @@ final class SyncRegionalCodesHandlerTest extends TestCase
     private static function found(array $codes, array $numbering = []): RegionalSetCodes
     {
         return new RegionalSetCodes(RegionalCodes::fromArray($codes), RegionalNumbering::fromArray($numbering));
+    }
+
+    public function test_a_set_added_on_demand_is_neither_asked_nor_changed(): void
+    {
+        $added = Set::addOnDemand(SetId::generate(), GameCode::fromString('yugioh'), SetOrigin::Yugipedia, 'SK2', 'SK2', 'JP', 'Structure Deck: Kaiba Volume 2', null, 57, 'Set Card Lists:Structure Deck: Kaiba Volume 2 (OCG-JP)', new \DateTimeImmutable('2026-01-01 00:00:00+00:00'));
+        $this->sets->seed($added);
+        $this->seed('LOB', 'Legend of Blue Eyes White Dragon');
+        $this->source->found = ['SK2' => self::found(['fr' => 'XYZ'])];
+
+        ($this->handler)(new SyncRegionalCodes('yugioh'));
+
+        self::assertSame([['LOB' => 'Legend of Blue Eyes White Dragon']], $this->source->asked);
+        self::assertTrue($this->sets->get($added->id())->regionalCodes()->isEmpty());
     }
 
     public function test_stores_the_codes_differing_from_the_set_code_and_the_numbering(): void

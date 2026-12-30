@@ -11,6 +11,7 @@ use App\Catalog\Domain\Port\SetRepository;
 use App\Catalog\Domain\RegionalCodes;
 use App\Catalog\Domain\Set;
 use App\Catalog\Domain\SetId;
+use App\Catalog\Domain\SetOrigin;
 use App\Catalog\Domain\SetStatus;
 use App\Catalog\Domain\SyncError;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -156,6 +157,77 @@ trait SetRepositoryContract
         self::assertTrue($set->id()->equals($found->id()));
         self::assertNull($repository->findByCode(GameCode::fromString('yugioh'), 'NOPE'));
         self::assertNull($repository->findByCode(GameCode::fromString('magic'), 'MAMO'));
+    }
+
+    private function onDemand(string $code, string $printedCode, string $sourceRef, ?string $region = 'JP'): Set
+    {
+        return Set::addOnDemand(
+            SetId::generate(),
+            GameCode::fromString('yugioh'),
+            SetOrigin::Yugipedia,
+            $code,
+            $printedCode,
+            $region,
+            'Structure Deck: Kaiba Volume 2',
+            new \DateTimeImmutable('2003-12-11'),
+            57,
+            $sourceRef,
+            new \DateTimeImmutable('2026-01-01 00:00:00+00:00'),
+        );
+    }
+
+    public function test_a_set_added_on_demand_keeps_its_origin_region_and_printed_code(): void
+    {
+        $repository = $this->setRepository();
+        $added = $this->onDemand('SK2', 'SK2', 'Set Card Lists:Structure Deck: Kaiba Volume 2 (OCG-JP)');
+        self::assertTrue($repository->add($added));
+        $renamed = $this->onDemand('TKN4-2', 'TKN4', 'Set Card Lists:Battle City Tournament Kit (TCG-EN)', null);
+        $repository->save($renamed);
+        $this->forgetLoadedSets();
+
+        $loaded = $repository->get($added->id());
+        self::assertSame(SetOrigin::Yugipedia, $loaded->origin());
+        self::assertFalse($loaded->comesFromGameSource());
+        self::assertSame('JP', $loaded->region());
+        self::assertSame('SK2', $loaded->printedCode());
+
+        $other = $repository->get($renamed->id());
+        self::assertSame('TKN4-2', $other->code());
+        self::assertSame('TKN4', $other->printedCode());
+        self::assertNull($other->region());
+
+        $listed = $this->saved('LOB', 'Legend of Blue Eyes White Dragon');
+        $this->forgetLoadedSets();
+        $plain = $repository->get($listed->id());
+        self::assertSame(SetOrigin::Catalog, $plain->origin());
+        self::assertTrue($plain->comesFromGameSource());
+        self::assertNull($plain->region());
+        self::assertSame('LOB', $plain->printedCode());
+    }
+
+    public function test_find_by_origin_ref_is_exact_and_scoped_to_the_origin(): void
+    {
+        $repository = $this->setRepository();
+        $added = $this->onDemand('SK2', 'SK2', 'Set Card Lists:Structure Deck: Kaiba Volume 2 (OCG-JP)');
+        $repository->save($added);
+        // A set of the game's source with the same reference is another set.
+        $this->saved('SDKV', 'Set Card Lists:Battle City Tournament Kit (TCG-EN)');
+        $this->forgetLoadedSets();
+
+        $found = $repository->findByOriginRef(GameCode::fromString('yugioh'), SetOrigin::Yugipedia, 'Set Card Lists:Structure Deck: Kaiba Volume 2 (OCG-JP)');
+        self::assertNotNull($found);
+        self::assertTrue($added->id()->equals($found->id()));
+        self::assertNull($repository->findByOriginRef(GameCode::fromString('yugioh'), SetOrigin::Yugipedia, 'Set Card Lists:Battle City Tournament Kit (TCG-EN)'));
+        self::assertNull($repository->findByOriginRef(GameCode::fromString('magic'), SetOrigin::Yugipedia, 'Set Card Lists:Structure Deck: Kaiba Volume 2 (OCG-JP)'));
+    }
+
+    public function test_search_finds_a_set_by_its_printed_code(): void
+    {
+        $repository = $this->setRepository();
+        $repository->save($this->onDemand('TKN4-2', 'TKN4', 'Set Card Lists:Battle City Tournament Kit (TCG-EN)', null));
+        $this->forgetLoadedSets();
+
+        self::assertSame(['TKN4-2'], $this->codes($repository->search(GameCode::fromString('yugioh'), 'tkn4', 25)));
     }
 
     public function test_find_by_source_ref_scoped_to_the_game_and_only_when_unique(): void

@@ -12,6 +12,7 @@ use App\Catalog\Domain\GameCode;
 use App\Catalog\Domain\Port\SourceSet;
 use App\Catalog\Domain\Set;
 use App\Catalog\Domain\SetId;
+use App\Catalog\Domain\SetOrigin;
 use App\Catalog\Domain\SetStatus;
 use App\Catalog\Infrastructure\Game\TaggedGameRegistry;
 use App\Tests\Catalog\DetachedSetRepository;
@@ -40,6 +41,23 @@ final class SyncSetListHandlerTest extends TestCase
             new FakeGameModule('magic', 'Magic', source: $this->otherSource),
         ]);
         $this->handler = new SyncSetListHandler($registry, $this->sets, $this->logger, new FrozenClock('2026-12-19 04:00:00+00:00'));
+    }
+
+    public function test_a_set_added_on_demand_is_never_altered_by_the_set_list_even_when_the_source_lists_its_code(): void
+    {
+        $game = GameCode::fromString('yugioh');
+        $reference = 'Set Card Lists:Token Pack Version 1.0 (TCG-EN)';
+        $added = Set::addOnDemand(SetId::generate(), $game, SetOrigin::Yugipedia, 'TKN3', 'TKN3', 'EN', 'Token Pack Version 1.0', new \DateTimeImmutable('2008-08-18'), 7, $reference, new \DateTimeImmutable('2026-01-01 00:00:00+00:00'));
+        $this->sets->seed($added);
+        $this->source->sets = [new SourceSet('TKN3', 'Some token pack', null, 12, 'Some token pack')];
+
+        $result = ($this->handler)(new SyncSetList('yugioh'));
+
+        self::assertEquals(new SyncSetListResult(0, 0, 0, skipped: 1), $result);
+        $kept = $this->sets->get($added->id());
+        self::assertSame(['Token Pack Version 1.0', 7, $reference, SetOrigin::Yugipedia], [$kept->name(), $kept->declaredCardCount(), $kept->sourceRef(), $kept->origin()]);
+        self::assertSame([], $this->sets->saved);
+        self::assertContains('Catalog set code held by a set added on demand, set skipped', array_column($this->logger->entries, 'message'));
     }
 
     public function test_sync_set_list_creates_new_sets_updates_existing_and_never_deletes(): void

@@ -9,6 +9,7 @@
         <indexes>
             <index name="idx_catalog_set_game_release" columns="game,release_date"/>
             <index name="idx_catalog_set_status" columns="status"/>
+            <index name="idx_catalog_set_origin_ref" columns="game,origin,source_ref"/>
             <!-- GIN trigram indexes (see the migration): declared so that the comparison finds no difference. -->
             <index name="idx_catalog_set_name_trgm" columns="name"/>
             <index name="idx_catalog_set_code_trgm" columns="code"/>
@@ -39,5 +40,12 @@
                 <option name="default">1</option>
             </options>
         </field>
+        <field name="origin" type="string" length="16" enum-type="App\Catalog\Domain\SetOrigin">
+            <options>
+                <option name="default">catalog</option>
+            </options>
+        </field>
+        <field name="region" type="string" length="8" nullable="true"/>
+        <field name="printedCode" column="printed_code" type="string" length="12" nullable="true"/>
     </entity>
 </doctrine-mapping>

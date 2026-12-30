@@ -27,6 +27,7 @@ use App\Catalog\Domain\Rarity;
 use App\Catalog\Domain\RarityCode;
 use App\Catalog\Domain\Set;
 use App\Catalog\Domain\SetId;
+use App\Catalog\Domain\SetOrigin;
 use App\Catalog\Domain\SetStatus;
 use App\Catalog\Domain\SyncError;
 use App\Catalog\Infrastructure\Game\TaggedGameRegistry;
@@ -35,6 +36,7 @@ use App\Tests\Catalog\DetachedCardRepository;
 use App\Tests\Catalog\DetachedSetRepository;
 use App\Tests\Catalog\FakeCatalogSource;
 use App\Tests\Catalog\FakeGameModule;
+use App\Tests\Catalog\FakeOnDemandSetSource;
 use App\Tests\Catalog\InMemory\InMemoryRarityRepository;
 use App\Tests\Catalog\SpyCatalogLogger;
 use App\Tests\Catalog\SpyPrintingHoldings;
@@ -59,6 +61,7 @@ final class SyncSetContentHandlerTest extends TestCase
     private SpyQuickEntryContents $quickEntryContents;
     private SpyPrintingHoldings $holdings;
     private YuGiOhRules $rules;
+    private FakeOnDemandSetSource $onDemand;
     private SyncSetContentHandler $handler;
 
     protected function setUp(): void
@@ -75,6 +78,7 @@ final class SyncSetContentHandlerTest extends TestCase
         $this->quickEntryContents = new SpyQuickEntryContents();
         $this->holdings = new SpyPrintingHoldings();
         $this->rules = new YuGiOhRules();
+        $this->onDemand = new FakeOnDemandSetSource();
         $this->handler = new SyncSetContentHandler(
             new TaggedGameRegistry([new FakeGameModule(rules: $this->rules, source: $this->source)]),
             $this->sets,
@@ -87,7 +91,42 @@ final class SyncSetContentHandlerTest extends TestCase
             $this->events,
             $this->quickEntryContents,
             $this->holdings,
+            $this->onDemand,
         );
+    }
+
+    public function test_a_set_added_on_demand_is_loaded_from_its_own_source_never_the_game_one(): void
+    {
+        $reference = 'Set Card Lists:Structure Deck: Kaiba Volume 2 (OCG-JP)';
+        $set = Set::addOnDemand(SetId::generate(), GameCode::fromString('yugioh'), SetOrigin::Yugipedia, 'SK2', 'SK2', 'JP', 'Structure Deck: Kaiba Volume 2', null, 57, $reference, new \DateTimeImmutable('2026-01-01 00:00:00+00:00'));
+        $set->markQueued(new \DateTimeImmutable('2026-01-01 00:00:00+00:00'));
+        $this->sets->seed($set);
+        // The game's source must not be asked: it would answer this.
+        $this->source->cards[$reference] = [$this->sourceCard('001', ['en' => 'Wrong'], ['Common'])];
+        $this->onDemand->cards[$reference] = [$this->sourceCard('014', ['en' => 'Lord of D.', 'fr' => 'Seigneur des D'], ['Common'], id: 'Lord of D.')];
+
+        ($this->handler)(new SyncSetContent($set->id()->toString()));
+
+        self::assertSame(SetStatus::Ready, $this->sets->get($set->id())->status());
+        $cards = $this->cards->ofSet($set->id());
+        self::assertCount(1, $cards);
+        self::assertSame(['014', 'Lord of D.', 'Lord of D.'], [$cards[0]->number(), $cards[0]->names()->get('en'), $cards[0]->sourceCardId()]);
+    }
+
+    public function test_a_set_added_on_demand_whose_source_is_gone_fails_as_unavailable(): void
+    {
+        $set = Set::addOnDemand(SetId::generate(), GameCode::fromString('magic'), SetOrigin::Yugipedia, 'SK2', 'SK2', 'JP', 'Structure Deck: Kaiba Volume 2', null, 57, 'ref', new \DateTimeImmutable('2026-01-01 00:00:00+00:00'));
+        $set->markQueued(new \DateTimeImmutable('2026-01-01 00:00:00+00:00'));
+        $this->sets->seed($set);
+        $handler = new SyncSetContentHandler(
+            new TaggedGameRegistry([new FakeGameModule(code: 'magic', rules: $this->rules, source: $this->source)]),
+            $this->sets, $this->cards, $this->rarities, $this->transaction, $this->bus, $this->clock, $this->logger, $this->events, $this->quickEntryContents, $this->holdings, $this->onDemand,
+        );
+
+        $handler(new SyncSetContent($set->id()->toString()));
+
+        self::assertSame(SetStatus::Failed, $this->sets->get($set->id())->status());
+        self::assertSame(SyncError::SourceUnavailable, $this->sets->get($set->id())->syncError());
     }
 
     public function test_the_quick_entry_content_is_forgotten_once_the_content_is_merged(): void

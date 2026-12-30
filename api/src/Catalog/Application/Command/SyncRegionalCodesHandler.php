@@ -10,13 +10,14 @@ use App\Catalog\Application\Port\GameRegistry;
 use App\Catalog\Domain\Exception\CatalogSourceUnavailable;
 use App\Catalog\Domain\Port\RegionalNumberingRepository;
 use App\Catalog\Domain\Port\SetRepository;
+use App\Catalog\Domain\Set;
 use App\Shared\Application\CommandHandler;
 
 /**
  * Gives every set of the game the codes and numbering its regional code source knows. Idempotent: a set whose codes
  * and numbering are unchanged is not written. A set the source does not find is logged and keeps what it had (a miss
  * of the source erases nothing). Nothing is written when the source cannot be read. A game without such a source
- * does nothing.
+ * does nothing. The sets added on demand are left out.
  */
 final readonly class SyncRegionalCodesHandler implements CommandHandler
 {
@@ -39,7 +40,8 @@ final readonly class SyncRegionalCodesHandler implements CommandHandler
             return new SyncRegionalCodesResult(0, 0, 0, 0);
         }
 
-        $sets = $this->sets->ofGame($game);
+        // A set added on demand is known by its own source only: the regional code source may confuse it with another.
+        $sets = array_values(array_filter($this->sets->ofGame($game), static fn (Set $set): bool => $set->comesFromGameSource()));
         $names = [];
         foreach ($sets as $set) {
             $names[$set->code()] = $set->name();

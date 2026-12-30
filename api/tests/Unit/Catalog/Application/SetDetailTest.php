@@ -30,6 +30,7 @@ final class SetDetailTest extends TestCase
             'declaredCardCount' => 2,
             'status' => 'ready',
             'regionalCodes' => ['fr' => 'AAF'],
+            'region' => null,
             'cards' => [
                 ['id' => 'c1', 'number' => '001', 'names' => ['fr' => 'Un'], 'attributes' => [], 'printings' => [
                     ['id' => 'p1', 'rarity' => $rarity, 'finish' => 'normal', 'imageUrl' => '/img/yugioh/AAA/001-SR.jpg'],
