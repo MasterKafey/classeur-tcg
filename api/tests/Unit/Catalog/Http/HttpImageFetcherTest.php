@@ -53,15 +53,35 @@ final class HttpImageFetcherTest extends TestCase
         self::assertSame([['GET', 'https://images.ygoprodeck.com/images/cards/89631139.jpg']], $this->requests);
     }
 
-    public function test_fetch_any_accepts_png_and_jpeg_but_fetch_still_wants_a_jpeg(): void
+    public function test_fetch_and_fetch_any_accept_jpeg_png_and_webp(): void
     {
-        $png = "\x89PNG\r\n\x1A\nfake png";
+        $png = self::PNG_HEAD.'fake png';
+        $webp = "RIFF\x00\x00\x00\x00WEBPVP8X";
 
-        self::assertSame($png, $this->fetcher(new MockResponse($png))->fetchAny('https://img.yugipedia.com/a.png'));
-        self::assertSame(self::JPEG, $this->fetcher(new MockResponse(self::JPEG))->fetchAny('https://img.yugipedia.com/a.jpg'));
-        self::assertSame(self::JPEG, $this->fetcher(new MockResponse(''))->fetchAny('file://'.$this->root.'/fixtures/catalog/placeholder.jpg'));
+        foreach ([self::JPEG, $png, $webp] as $bytes) {
+            self::assertSame($bytes, $this->fetcher(new MockResponse($bytes))->fetch('https://images.example.test/a'));
+            self::assertSame($bytes, $this->fetcher(new MockResponse($bytes))->fetchAny('https://images.example.test/a'));
+        }
+        self::assertSame(self::JPEG, $this->fetcher()->fetchAny('file://'.$this->root.'/fixtures/catalog/placeholder.jpg'));
+    }
+
+    public function test_a_gif_is_refused(): void
+    {
+        foreach (['fetch', 'fetchAny'] as $method) {
+            try {
+                $this->fetcher(new MockResponse("GIF89a\x01\x00\x01\x00"))->{$method}('https://images.example.test/a.gif');
+                self::fail($method.' accepted a GIF');
+            } catch (ImageUnavailable $e) {
+                self::assertSame('not a JPEG, PNG or WebP', $e->getMessage());
+            }
+        }
+    }
+
+    public function test_a_riff_file_that_is_not_a_webp_is_refused(): void
+    {
         $this->expectException(ImageUnavailable::class);
-        $this->fetcher(new MockResponse($png))->fetch('https://img.yugipedia.com/a.png');
+
+        $this->fetcher(new MockResponse("RIFF\x00\x00\x00\x00WAVEfmt "))->fetch('https://images.example.test/a.webp');
     }
 
     public function test_fetch_any_applies_the_same_checks(): void

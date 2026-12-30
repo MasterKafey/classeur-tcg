@@ -12,7 +12,7 @@ use Symfony\Contracts\HttpClient\HttpClientInterface;
 /**
  * Downloads https:// images through the app HTTP client (User-Agent and per-host delay of the sources).
  * file:// is accepted only inside the fixtures directory, for the placeholder of the fixture source.
- * Whatever comes back must be a JPEG (a PNG too for fetchAny) of reasonable size.
+ * Whatever comes back must be a JPEG, a PNG or a WebP of reasonable size.
  */
 final readonly class HttpImageFetcher implements ImageFetcher
 {
@@ -33,20 +33,21 @@ final readonly class HttpImageFetcher implements ImageFetcher
     #[\Override]
     public function fetch(string $url): string
     {
-        $bytes = $this->read($url, $this->maxBytes);
-        if (!str_starts_with($bytes, self::JPEG_MAGIC)) {
-            throw new ImageUnavailable('not a JPEG');
-        }
-
-        return $bytes;
+        return self::image($this->read($url, $this->maxBytes));
     }
 
     #[\Override]
     public function fetchAny(string $url): string
     {
-        $bytes = $this->read($url, $this->maxAnyBytes);
-        if (!str_starts_with($bytes, self::JPEG_MAGIC) && !str_starts_with($bytes, self::PNG_MAGIC)) {
-            throw new ImageUnavailable('not a PNG or JPEG');
+        return self::image($this->read($url, $this->maxAnyBytes));
+    }
+
+    private static function image(string $bytes): string
+    {
+        // A WebP is a RIFF container: the four bytes in between are its size.
+        $webp = str_starts_with($bytes, 'RIFF') && 'WEBP' === substr($bytes, 8, 4);
+        if (!$webp && !str_starts_with($bytes, self::JPEG_MAGIC) && !str_starts_with($bytes, self::PNG_MAGIC)) {
+            throw new ImageUnavailable('not a JPEG, PNG or WebP');
         }
 
         return $bytes;

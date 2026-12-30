@@ -8,7 +8,7 @@ use App\Catalog\Application\Exception\ImageUnavailable;
 use App\Catalog\Application\Port\ImageConverter;
 
 /**
- * "Converts" by prefixing the bytes, except the ones marked as unreadable.
+ * "Converts" by prefixing the bytes, except the ones marked as unreadable. ensureJpeg leaves a JPEG header alone.
  */
 final class FakeImageConverter implements ImageConverter
 {
@@ -23,5 +23,11 @@ final class FakeImageConverter implements ImageConverter
         }
 
         return 'jpeg'.$maxWidth.':'.$bytes;
+    }
+
+    #[\Override]
+    public function ensureJpeg(string $bytes, int $maxWidth): string
+    {
+        return str_starts_with($bytes, "\xFF\xD8\xFF") ? $bytes : $this->toJpeg($bytes, $maxWidth);
     }
 }

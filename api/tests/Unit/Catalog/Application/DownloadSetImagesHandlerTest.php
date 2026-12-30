@@ -18,6 +18,7 @@ use App\Tests\Catalog\DetachedCardRepository;
 use App\Tests\Catalog\DetachedSetRepository;
 use App\Tests\Catalog\FakeCatalogSource;
 use App\Tests\Catalog\FakeGameModule;
+use App\Tests\Catalog\FakeImageConverter;
 use App\Tests\Catalog\FakeImageFetcher;
 use App\Tests\Catalog\InMemory\InMemoryImageStorage;
 use App\Tests\Catalog\SpyCatalogLogger;
@@ -46,6 +47,7 @@ final class DownloadSetImagesHandlerTest extends TestCase
             $this->cards,
             $this->storage,
             $this->fetcher,
+            new FakeImageConverter(),
             $this->logger,
             new FrozenClock('2026-12-19 04:30:00+00:00'),
         );
@@ -167,6 +169,28 @@ final class DownloadSetImagesHandlerTest extends TestCase
             'message' => 'Catalog set code unfit for an image path',
             'context' => ['set' => $set->id()->toString(), 'code' => 'SD.1'],
         ]], $this->logger->entries);
+    }
+
+    public function test_a_jpeg_card_image_is_stored_byte_for_byte(): void
+    {
+        $set = $this->set('LOB');
+        $this->card($set, '001', 'c1');
+
+        ($this->handler)(new DownloadSetImages($set->id()->toString()));
+
+        self::assertSame(FakeImageFetcher::bytesFor(FakeCatalogSource::IMAGE_BASE.'c1.jpg'), $this->stored('yugioh/LOB/001.jpg'));
+    }
+
+    public function test_a_webp_card_image_is_stored_converted(): void
+    {
+        $set = $this->set('LOB');
+        $this->card($set, '001', 'c1');
+        $webp = "RIFF\x00\x00\x00\x00WEBPVP8X";
+        $this->fetcher->bodies[FakeCatalogSource::IMAGE_BASE.'c1.jpg'] = $webp;
+
+        ($this->handler)(new DownloadSetImages($set->id()->toString()));
+
+        self::assertSame('jpeg600:'.$webp, $this->stored('yugioh/LOB/001.jpg'));
     }
 
     public function test_unknown_set_is_refused(): void

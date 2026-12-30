@@ -8,6 +8,7 @@ use App\Catalog\Application\Exception\ImageUnavailable;
 use App\Catalog\Application\Identifiers;
 use App\Catalog\Application\Port\CatalogLogger;
 use App\Catalog\Application\Port\GameRegistry;
+use App\Catalog\Application\Port\ImageConverter;
 use App\Catalog\Application\Port\ImageFetcher;
 use App\Catalog\Application\Port\ImageStorage;
 use App\Catalog\Domain\Card;
@@ -19,6 +20,7 @@ use App\Shared\Domain\Clock;
 
 /**
  * Downloads the image of every card of a set that has none stored yet, into "<game>/<CODE>/<file name>.jpg".
+ * A JPEG is stored byte for byte; any other accepted format is converted to a JPEG at most MAX_WIDTH wide.
  * A failed image is logged, its attempt is recorded on the card and the others go on. Nothing retries it right away:
  * RefreshTrackedSets queues this job again for each followed ready set that still has a card without image, but
  * leaves the cards whose attempt is less than a week old (which also covers a job lost or ended in the failed
@@ -27,6 +29,7 @@ use App\Shared\Domain\Clock;
  */
 final readonly class DownloadSetImagesHandler implements CommandHandler
 {
+    public const MAX_WIDTH = 600;
     private const SET_CODE = '/\A[A-Z0-9-]{1,12}\z/';
 
     public function __construct(
@@ -35,6 +38,7 @@ final readonly class DownloadSetImagesHandler implements CommandHandler
         private CardRepository $cards,
         private ImageStorage $storage,
         private ImageFetcher $fetcher,
+        private ImageConverter $converter,
         private CatalogLogger $logger,
         private Clock $clock,
     ) {
@@ -61,7 +65,8 @@ final readonly class DownloadSetImagesHandler implements CommandHandler
             $key = $directory.ImageFileName::forNumber($card->number()).'.jpg';
             if (!$this->storage->exists($key)) {
                 try {
-                    $this->storage->put($key, $this->fetcher->fetch($source->imageUrl($card->sourceCardId())));
+                    $bytes = $this->fetcher->fetch($source->imageUrl($card->sourceCardId()));
+                    $this->storage->put($key, $this->converter->ensureJpeg($bytes, self::MAX_WIDTH));
                 } catch (ImageUnavailable $e) {
                     $this->logger->warning('Catalog card image download failed', ['set' => $setId, 'number' => $card->number(), 'reason' => $e->getMessage()]);
                     $this->recordFailedAttempt($card);

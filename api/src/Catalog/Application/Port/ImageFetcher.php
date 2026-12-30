@@ -12,16 +12,16 @@ use App\Catalog\Application\Exception\ImageUnavailable;
 interface ImageFetcher
 {
     /**
-     * @return string the JPEG bytes
+     * @return string the JPEG, PNG or WebP bytes
      *
      * @throws ImageUnavailable
      */
     public function fetch(string $url): string;
 
     /**
-     * Same checks as fetch(), for a source that serves PNG as well as JPEG.
+     * Same checks as fetch(), with a larger size cap for the originals of the printings.
      *
-     * @return string the PNG or JPEG bytes
+     * @return string the JPEG, PNG or WebP bytes
      *
      * @throws ImageUnavailable
      */

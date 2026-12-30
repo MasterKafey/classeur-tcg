@@ -18,6 +18,9 @@ final class FakeImageFetcher implements ImageFetcher
     /** @var list<string> */
     public array $failing = [];
 
+    /** @var array<string, string> URL => bytes served instead of bytesFor() */
+    public array $bodies = [];
+
     public function fetch(string $url): string
     {
         $this->fetched[] = $url;
@@ -25,7 +28,7 @@ final class FakeImageFetcher implements ImageFetcher
             throw new ImageUnavailable('unreachable: '.$url);
         }
 
-        return self::bytesFor($url);
+        return $this->bodies[$url] ?? self::bytesFor($url);
     }
 
     public function fetchAny(string $url): string

@@ -8,13 +8,19 @@ use App\Catalog\Application\Exception\ImageUnavailable;
 use App\Catalog\Application\Port\ImageConverter;
 
 /**
- * Decodes a PNG or JPEG with gd and encodes it again as a JPEG, flattening any transparency on white.
+ * Decodes a JPEG, PNG or WebP with gd and encodes it again as a JPEG, flattening any transparency on white.
  */
 final readonly class GdImageConverter implements ImageConverter
 {
     private const QUALITY = 85;
     /** Refuses decompression bombs: a source image above this many pixels is not decoded. */
     private const MAX_PIXELS = 8_000_000;
+
+    #[\Override]
+    public function ensureJpeg(string $bytes, int $maxWidth): string
+    {
+        return str_starts_with($bytes, "\xFF\xD8\xFF") ? $bytes : $this->toJpeg($bytes, $maxWidth);
+    }
 
     #[\Override]
     public function toJpeg(string $bytes, int $maxWidth): string
@@ -24,8 +30,8 @@ final readonly class GdImageConverter implements ImageConverter
         }
 
         $info = @getimagesizefromstring($bytes);
-        if (false === $info || !\in_array($info[2], [\IMAGETYPE_PNG, \IMAGETYPE_JPEG], true) || $info[0] < 1 || $info[1] < 1 || $info[0] * $info[1] > self::MAX_PIXELS) {
-            throw new ImageUnavailable('not a readable PNG or JPEG');
+        if (false === $info || !\in_array($info[2], [\IMAGETYPE_PNG, \IMAGETYPE_JPEG, \IMAGETYPE_WEBP], true) || $info[0] < 1 || $info[1] < 1 || $info[0] * $info[1] > self::MAX_PIXELS) {
+            throw new ImageUnavailable('not a readable JPEG, PNG or WebP');
         }
         if (!self::fitsInMemory($info[0] * $info[1])) {
             // gd allocates about 4 bytes per pixel (twice while decoding): running out of memory would kill the whole worker
