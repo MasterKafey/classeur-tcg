@@ -1,0 +1,32 @@
+{
+    "version": 1,
+    "createdAt": "2026-12-30T11:26:18+0100",
+    "products": [
+        {"idProduct": 905037, "name": "Adam Smasher - Ender of Legends", "idCategory": 1661, "categoryName": "Cyberpunk Single", "idExpansion": 6718, "idMetacard": 467203, "dateAdded": "2026-08-28 15:26:54"},
+        {"idProduct": 905038, "name": "Royce - Psycho on the Edge", "idCategory": 1661, "categoryName": "Cyberpunk Single", "idExpansion": 6718, "idMetacard": 467204, "dateAdded": "2026-08-28 15:27:12"},
+        {"idProduct": 905047, "name": "Mantis Blades", "idCategory": 1661, "categoryName": "Cyberpunk Single", "idExpansion": 6718, "idMetacard": 467187, "dateAdded": "2026-08-28 15:31:45"},
+        {"idProduct": 905088, "name": "Adam Smasher - Ender of Legends", "idCategory": 1661, "categoryName": "Cyberpunk Single", "idExpansion": 6714, "idMetacard": 467203, "dateAdded": "2026-08-28 17:08:23"},
+        {"idProduct": 905089, "name": "Dexter DeShawn - Off the Grid", "idCategory": 1661, "categoryName": "Cyberpunk Single", "idExpansion": 6714, "idMetacard": 467221, "dateAdded": "2026-08-28 17:09:27"},
+        {"idProduct": 905091, "name": "Royce - Psycho on the Edge", "idCategory": 1661, "categoryName": "Cyberpunk Single", "idExpansion": 6714, "idMetacard": 467204, "dateAdded": "2026-08-28 17:13:00"},
+        {"idProduct": 905092, "name": "V - Streetkid", "idCategory": 1661, "categoryName": "Cyberpunk Single", "idExpansion": 6714, "idMetacard": 467223, "dateAdded": "2026-08-28 17:13:28"},
+        {"idProduct": 905093, "name": "V - Streetkid", "idCategory": 1661, "categoryName": "Cyberpunk Single", "idExpansion": 6714, "idMetacard": 467223, "dateAdded": "2026-08-28 17:13:54"},
+        {"idProduct": 905113, "name": "Mantis Blades", "idCategory": 1661, "categoryName": "Cyberpunk Single", "idExpansion": 6714, "idMetacard": 467187, "dateAdded": "2026-08-28 17:22:11"},
+        {"idProduct": 905229, "name": "Adam Smasher - Ender of Legends", "idCategory": 1661, "categoryName": "Cyberpunk Single", "idExpansion": 6714, "idMetacard": 467203, "dateAdded": "2026-08-28 18:23:31"},
+        {"idProduct": 905230, "name": "Dexter DeShawn - Off the Grid", "idCategory": 1661, "categoryName": "Cyberpunk Single", "idExpansion": 6714, "idMetacard": 467221, "dateAdded": "2026-08-28 18:23:51"},
+        {"idProduct": 905231, "name": "Royce - Psycho on the Edge", "idCategory": 1661, "categoryName": "Cyberpunk Single", "idExpansion": 6714, "idMetacard": 467204, "dateAdded": "2026-08-28 18:24:11"},
+        {"idProduct": 905232, "name": "V - Streetkid", "idCategory": 1661, "categoryName": "Cyberpunk Single", "idExpansion": 6714, "idMetacard": 467223, "dateAdded": "2026-08-28 18:24:40"},
+        {"idProduct": 920398, "name": "Adam Smasher - Ender of Legends", "idCategory": 1661, "categoryName": "Cyberpunk Single", "idExpansion": 6761, "idMetacard": 467203, "dateAdded": "2026-10-30 10:26:17"},
+        {"idProduct": 920419, "name": "Dexter DeShawn - Off the Grid", "idCategory": 1661, "categoryName": "Cyberpunk Single", "idExpansion": 6761, "idMetacard": 467221, "dateAdded": "2026-10-30 11:03:31"},
+        {"idProduct": 920421, "name": "Royce - Psycho on the Edge", "idCategory": 1661, "categoryName": "Cyberpunk Single", "idExpansion": 6761, "idMetacard": 467204, "dateAdded": "2026-10-30 11:04:16"},
+        {"idProduct": 920422, "name": "V - Streetkid", "idCategory": 1661, "categoryName": "Cyberpunk Single", "idExpansion": 6761, "idMetacard": 467223, "dateAdded": "2026-10-30 11:04:44"},
+        {"idProduct": 920423, "name": "V - Streetkid", "idCategory": 1661, "categoryName": "Cyberpunk Single", "idExpansion": 6761, "idMetacard": 467223, "dateAdded": "2026-10-30 11:06:43"},
+        {"idProduct": 920463, "name": "Mantis Blades", "idCategory": 1661, "categoryName": "Cyberpunk Single", "idExpansion": 6761, "idMetacard": 467187, "dateAdded": "2026-10-30 11:27:19"},
+        {"idProduct": 920517, "name": "Adam Smasher - Ender of Legends", "idCategory": 1661, "categoryName": "Cyberpunk Single", "idExpansion": 6765, "idMetacard": 467203, "dateAdded": "2026-10-30 12:03:23"},
+        {"idProduct": 920518, "name": "Dexter DeShawn - Off the Grid", "idCategory": 1661, "categoryName": "Cyberpunk Single", "idExpansion": 6765, "idMetacard": 467221, "dateAdded": "2026-10-30 12:03:58"},
+        {"idProduct": 920519, "name": "Royce - Psycho on the Edge", "idCategory": 1661, "categoryName": "Cyberpunk Single", "idExpansion": 6765, "idMetacard": 467204, "dateAdded": "2026-10-30 12:04:26"},
+        {"idProduct": 920648, "name": "Adam Smasher - Ender of Legends", "idCategory": 1661, "categoryName": "Cyberpunk Single", "idExpansion": 6761, "idMetacard": 467203, "dateAdded": "2026-10-30 13:52:20"},
+        {"idProduct": 920649, "name": "Dexter DeShawn - Off the Grid", "idCategory": 1661, "categoryName": "Cyberpunk Single", "idExpansion": 6761, "idMetacard": 467221, "dateAdded": "2026-10-30 13:52:37"},
+        {"idProduct": 920650, "name": "Royce - Psycho on the Edge", "idCategory": 1661, "categoryName": "Cyberpunk Single", "idExpansion": 6761, "idMetacard": 467204, "dateAdded": "2026-10-30 13:52:59"},
+        {"idProduct": 920651, "name": "V - Streetkid", "idCategory": 1661, "categoryName": "Cyberpunk Single", "idExpansion": 6761, "idMetacard": 467223, "dateAdded": "2026-10-30 13:53:12"}
+    ]
+}

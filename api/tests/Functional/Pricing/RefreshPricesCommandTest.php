@@ -47,15 +47,15 @@ final class RefreshPricesCommandTest extends KernelTestCase
     public function test_the_container_schedule_refreshes_every_game_twice_a_day_and_the_worker_handles_it(): void
     {
         $recurring = array_values(self::getContainer()->get(PricingSchedule::class)->getSchedule()->getRecurringMessages());
-        self::assertCount(6, $recurring);
+        self::assertCount(8, $recurring);
         $messages = [];
         foreach ($recurring as $one) {
             $messages[] = iterator_to_array($one->getProvider()->getMessages(new MessageContext('pricing', 'id', $one->getTrigger(), new \DateTimeImmutable())), false)[0];
         }
         // The transport is %app.async_command_transport%: "sync" in tests, "async" elsewhere.
         $expected = [
-            new RedispatchMessage(new RefreshPrices('yugioh'), 'sync'), new RedispatchMessage(new RefreshPrices('magic'), 'sync'), new RedispatchMessage(new RefreshPrices('pokemon'), 'sync'),
-            new RedispatchMessage(new RefreshPrices('yugioh', skipIfPricedToday: true), 'sync'), new RedispatchMessage(new RefreshPrices('magic', skipIfPricedToday: true), 'sync'), new RedispatchMessage(new RefreshPrices('pokemon', skipIfPricedToday: true), 'sync'),
+            new RedispatchMessage(new RefreshPrices('yugioh'), 'sync'), new RedispatchMessage(new RefreshPrices('magic'), 'sync'), new RedispatchMessage(new RefreshPrices('pokemon'), 'sync'), new RedispatchMessage(new RefreshPrices('cyberpunk'), 'sync'),
+            new RedispatchMessage(new RefreshPrices('yugioh', skipIfPricedToday: true), 'sync'), new RedispatchMessage(new RefreshPrices('magic', skipIfPricedToday: true), 'sync'), new RedispatchMessage(new RefreshPrices('pokemon', skipIfPricedToday: true), 'sync'), new RedispatchMessage(new RefreshPrices('cyberpunk', skipIfPricedToday: true), 'sync'),
         ];
         self::assertEqualsCanonicalizing($expected, $messages);
 

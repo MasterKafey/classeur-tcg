@@ -1,0 +1,17 @@
+{
+    "version": 1,
+    "createdAt": "2026-12-30T10:00:00+0100",
+    "products": [
+        {"idProduct": 2330001, "name": "Neon Courier", "idCategory": 1661, "categoryName": "Cyberpunk Single", "idExpansion": 9230, "idMetacard": 2330001, "dateAdded": "2026-08-27 10:00:00"},
+        {"idProduct": 2330002, "name": "Chrome Fixer", "idCategory": 1661, "categoryName": "Cyberpunk Single", "idExpansion": 9230, "idMetacard": 2330002, "dateAdded": "2026-08-27 10:00:00"},
+        {"idProduct": 2330003, "name": "Ripper Clinic", "idCategory": 1661, "categoryName": "Cyberpunk Single", "idExpansion": 9230, "idMetacard": 2330003, "dateAdded": "2026-08-27 10:00:00"},
+        {"idProduct": 2330011, "name": "Neon Courier", "idCategory": 1661, "categoryName": "Cyberpunk Single", "idExpansion": 9231, "idMetacard": 2330011, "dateAdded": "2026-08-27 10:00:00"},
+        {"idProduct": 2330012, "name": "Chrome Fixer", "idCategory": 1661, "categoryName": "Cyberpunk Single", "idExpansion": 9231, "idMetacard": 2330012, "dateAdded": "2026-08-27 10:00:00"},
+        {"idProduct": 2330013, "name": "Chrome Fixer", "idCategory": 1661, "categoryName": "Cyberpunk Single", "idExpansion": 9231, "idMetacard": 2330013, "dateAdded": "2026-08-27 10:00:00"},
+        {"idProduct": 2330014, "name": "Glitch Daemon", "idCategory": 1661, "categoryName": "Cyberpunk Single", "idExpansion": 9231, "idMetacard": 2330014, "dateAdded": "2026-08-27 10:00:00"},
+        {"idProduct": 2330015, "name": "Street Samurai", "idCategory": 1661, "categoryName": "Cyberpunk Single", "idExpansion": 9231, "idMetacard": 2330015, "dateAdded": "2026-08-27 10:00:00"},
+        {"idProduct": 2330016, "name": "Data Heist", "idCategory": 1661, "categoryName": "Cyberpunk Single", "idExpansion": 9231, "idMetacard": 2330016, "dateAdded": "2026-08-27 10:00:00"},
+        {"idProduct": 2330017, "name": "Ripper Clinic", "idCategory": 1661, "categoryName": "Cyberpunk Single", "idExpansion": 9231, "idMetacard": 2330017, "dateAdded": "2026-08-27 10:00:00"},
+        {"idProduct": 2330021, "name": "Glitch Daemon", "idCategory": 1661, "categoryName": "Cyberpunk Single", "idExpansion": 9232, "idMetacard": 2330021, "dateAdded": "2026-08-27 10:00:00"}
+    ]
+}

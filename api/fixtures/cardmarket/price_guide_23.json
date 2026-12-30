@@ -1,0 +1,17 @@
+{
+    "version": 1,
+    "createdAt": "2026-12-30T10:00:00+0100",
+    "priceGuides": [
+        {"idProduct": 2330001, "idCategory": 1661, "avg": 0.2, "low": 0.2, "trend": 0.2, "avg1": 0.2, "avg7": 0.2, "avg30": 0.2, "avg-foil": null, "low-foil": null, "trend-foil": null, "avg1-foil": null, "avg7-foil": null, "avg30-foil": null},
+        {"idProduct": 2330002, "idCategory": 1661, "avg": null, "low": null, "trend": null, "avg1": null, "avg7": null, "avg30": null, "avg-foil": 9.0, "low-foil": 9.0, "trend-foil": 9.0, "avg1-foil": 9.0, "avg7-foil": 9.0, "avg30-foil": 9.0},
+        {"idProduct": 2330003, "idCategory": 1661, "avg": null, "low": null, "trend": null, "avg1": null, "avg7": null, "avg30": null, "avg-foil": 0.8, "low-foil": 0.8, "trend-foil": 0.8, "avg1-foil": 0.8, "avg7-foil": 0.8, "avg30-foil": 0.8},
+        {"idProduct": 2330011, "idCategory": 1661, "avg": 0.1, "low": 0.1, "trend": 0.1, "avg1": 0.1, "avg7": 0.1, "avg30": 0.1, "avg-foil": null, "low-foil": null, "trend-foil": null, "avg1-foil": null, "avg7-foil": null, "avg30-foil": null},
+        {"idProduct": 2330012, "idCategory": 1661, "avg": 0.01, "low": 0.01, "trend": 0.01, "avg1": 0.01, "avg7": 0.01, "avg30": 0.01, "avg-foil": 1.5, "low-foil": 1.5, "trend-foil": 1.5, "avg1-foil": 1.5, "avg7-foil": 1.5, "avg30-foil": 1.5},
+        {"idProduct": 2330013, "idCategory": 1661, "avg": 0.01, "low": 0.01, "trend": 0.01, "avg1": 0.01, "avg7": 0.01, "avg30": 0.01, "avg-foil": 3.0, "low-foil": 3.0, "trend-foil": 3.0, "avg1-foil": 3.0, "avg7-foil": 3.0, "avg30-foil": 3.0},
+        {"idProduct": 2330014, "idCategory": 1661, "avg": 0.05, "low": 0.05, "trend": 0.05, "avg1": 0.05, "avg7": 0.05, "avg30": 0.05, "avg-foil": null, "low-foil": null, "trend-foil": null, "avg1-foil": null, "avg7-foil": null, "avg30-foil": null},
+        {"idProduct": 2330015, "idCategory": 1661, "avg": null, "low": null, "trend": null, "avg1": null, "avg7": null, "avg30": null, "avg-foil": 0.4, "low-foil": 0.4, "trend-foil": 0.4, "avg1-foil": 0.4, "avg7-foil": 0.4, "avg30-foil": 0.4},
+        {"idProduct": 2330016, "idCategory": 1661, "avg": null, "low": null, "trend": null, "avg1": null, "avg7": null, "avg30": null, "avg-foil": 2.0, "low-foil": 2.0, "trend-foil": 2.0, "avg1-foil": 2.0, "avg7-foil": 2.0, "avg30-foil": 2.0},
+        {"idProduct": 2330017, "idCategory": 1661, "avg": null, "low": null, "trend": null, "avg1": null, "avg7": null, "avg30": null, "avg-foil": 0.3, "low-foil": 0.3, "trend-foil": 0.3, "avg1-foil": 0.3, "avg7-foil": 0.3, "avg30-foil": 0.3},
+        {"idProduct": 2330021, "idCategory": 1661, "avg": null, "low": null, "trend": null, "avg1": null, "avg7": null, "avg30": null, "avg-foil": 5.0, "low-foil": 5.0, "trend-foil": 5.0, "avg1-foil": 5.0, "avg7-foil": 5.0, "avg30-foil": 5.0}
+    ]
+}
