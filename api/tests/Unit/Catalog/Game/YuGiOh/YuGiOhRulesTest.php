@@ -98,6 +98,14 @@ final class YuGiOhRulesTest extends TestCase
         self::assertSame('CR', $this->rules()->rarityCodeFor('Collector&apos;s Rare ')?->toString());
     }
 
+    public function test_extended_art_labels_map_to_ea(): void
+    {
+        // YGOPRODeck lists Extended Arts as "New" today; a later relabel must not create a generated rarity.
+        foreach (['Extended Art', 'Ultra Rare (Extended Art)', 'Extended Art Rare', 'Ultra Rare Extended Art', 'ultra rare (extended art) '] as $source) {
+            self::assertSame('EA', $this->rules()->rarityCodeFor($source)?->toString(), $source);
+        }
+    }
+
     public function test_unknown_rarity_gets_generated_code(): void
     {
         self::assertSame('X-mosaic-rare', $this->rules()->rarityCodeFor('Mosaic Rare')?->toString());

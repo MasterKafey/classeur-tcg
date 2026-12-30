@@ -33,6 +33,11 @@ final class YuGiOhRules implements GameRules
         'rare' => 'R',
         'super rare' => 'SR',
         'ultra rare' => 'UR',
+        // YGOPRODeck lists Extended Arts as "New" today (see YgoProDeckSource); these labels are ready for a relabel.
+        'extended art' => 'EA',
+        'extended art rare' => 'EA',
+        'ultra rare (extended art)' => 'EA',
+        'ultra rare extended art' => 'EA',
         'ultimate rare' => 'UTR',
         'secret rare' => 'SCR',
         'ghost rare' => 'GR',

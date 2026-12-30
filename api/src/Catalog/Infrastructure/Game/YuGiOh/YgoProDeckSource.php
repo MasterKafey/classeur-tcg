@@ -178,7 +178,7 @@ final readonly class YgoProDeckSource implements CatalogSource
                 $cards[$number] ??= ['id' => $id, 'names' => ['en' => $name], 'attributes' => $this->rules->attributesFrom(['type' => $card['type'] ?? null, 'race' => $card['race'] ?? null]), 'printings' => []];
 
                 $sourceRarity = \is_string($entry['set_rarity'] ?? null) ? $entry['set_rarity'] : '';
-                if (self::PLACEHOLDER_RARITY === strtolower($this->rules->normalizeName($sourceRarity)) && $cards[$number]['id'] === $id) {
+                if (self::PLACEHOLDER_RARITY === strtolower($this->rules->normalizeName($sourceRarity))) {
                     $placeholders[$number] = $setCode;
                 }
                 $rarity = $this->rules->rarityCodeFor($sourceRarity);
