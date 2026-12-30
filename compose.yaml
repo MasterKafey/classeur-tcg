@@ -17,6 +17,7 @@ services:
       CATALOG_SOURCE: ${CATALOG_SOURCE:-ygoprodeck}
       MAGIC_CATALOG_SOURCE: ${MAGIC_CATALOG_SOURCE:-scryfall}
       POKEMON_CATALOG_SOURCE: ${POKEMON_CATALOG_SOURCE:-tcgdex}
+      CYBERPUNK_CATALOG_SOURCE: ${CYBERPUNK_CATALOG_SOURCE:-deckodex}
       PRICE_SOURCE: ${PRICE_SOURCE:-cardmarket}
       REGISTRATION_IP_LIMIT: ${REGISTRATION_IP_LIMIT:-5}
     volumes:
@@ -63,6 +64,7 @@ services:
       CATALOG_SOURCE: ${CATALOG_SOURCE:-ygoprodeck}
       MAGIC_CATALOG_SOURCE: ${MAGIC_CATALOG_SOURCE:-scryfall}
       POKEMON_CATALOG_SOURCE: ${POKEMON_CATALOG_SOURCE:-tcgdex}
+      CYBERPUNK_CATALOG_SOURCE: ${CYBERPUNK_CATALOG_SOURCE:-deckodex}
       PRICE_SOURCE: ${PRICE_SOURCE:-cardmarket}
       REGISTRATION_IP_LIMIT: ${REGISTRATION_IP_LIMIT:-5}
       # composer install et migrations sont faits par le service php (même bind mount en dev).

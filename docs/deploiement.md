@@ -35,6 +35,7 @@ Elles se règlent dans `.env.prod`, copié de `.env.prod.dist` (dont toutes les 
 | `CATALOG_SOURCE` | Source du catalogue Yu-Gi-Oh! : `ygoprodeck` ou `fixture` | `ygoprodeck` |
 | `MAGIC_CATALOG_SOURCE` | Source du catalogue Magic : `scryfall` ou `fixture` | `scryfall` |
 | `POKEMON_CATALOG_SOURCE` | Source du catalogue Pokémon : `tcgdex` ou `fixture` | `tcgdex` |
+| `CYBERPUNK_CATALOG_SOURCE` | Source du catalogue Cyberpunk TCG : `deckodex` ou `fixture` | `deckodex` |
 | `PRICE_SOURCE` | Source des cotes : `cardmarket` ou `fixture` | `cardmarket` |
 
 Le mot de passe PostgreSQL est repris tel quel dans les deux adresses : n'y mets que des caractères hexadécimaux (ou d'autres caractères sûrs dans une URL). Le démarrage échoue, avec le nom de la variable, si l'une des variables obligatoires manque. `php` et `worker` refusent aussi de démarrer si `APP_SECRET`, `DATABASE_URL` ou `LOCK_DSN` contient encore une valeur factice de `.env.prod.dist` (`replace-me-…`) ; les autres valeurs factices (`MAILER_DSN`, domaine…) ne sont pas détectées : pense à les remplacer toutes.

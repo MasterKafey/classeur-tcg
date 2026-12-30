@@ -87,7 +87,7 @@ Le catalogue gère trois jeux, chacun dans son module (voir l'[ADR 0003](docs/ad
 | Magic: The Gathering | `magic` | Scryfall | Une version par finition (normale, foil, gravée) ; cartes à deux faces et numéros comme `5a` ou `7★` ; cotes Cardmarket reliées par l'identifiant Cardmarket de Scryfall (correspondance exacte). |
 | Pokémon | `pokemon` | TCGdex | Noms, extensions et images en français (repli sur l'anglais) ; une version par finition (normale, holo, reverse, reverse Poké Ball et Master Ball, holo Cosmos) ; extensions Pokémon TCG Pocket exclues ; cotes Cardmarket reliées par l'identifiant Cardmarket de chaque version. |
 
-Les sources sont choisies par les variables `CATALOG_SOURCE` (Yu-Gi-Oh!), `MAGIC_CATALOG_SOURCE` (Magic), `POKEMON_CATALOG_SOURCE` (Pokémon) et `PRICE_SOURCE` (cotes), transmises par `compose.yaml` aux services `php` et `worker` :
+Les sources sont choisies par les variables `CATALOG_SOURCE` (Yu-Gi-Oh!), `MAGIC_CATALOG_SOURCE` (Magic), `POKEMON_CATALOG_SOURCE` (Pokémon), `CYBERPUNK_CATALOG_SOURCE` (Cyberpunk TCG) et `PRICE_SOURCE` (cotes), transmises par `compose.yaml` aux services `php` et `worker` :
 
 | Variable | Valeur | Source |
 | --- | --- | --- |
@@ -97,11 +97,13 @@ Les sources sont choisies par les variables `CATALOG_SOURCE` (Yu-Gi-Oh!), `MAGIC
 | `MAGIC_CATALOG_SOURCE` | `fixture` | Jeu synthétique `api/fixtures/catalog/magic/` : l'extension `DMG1` (8 cartes, dont une à deux faces et des finitions foil et gravée), noms inventés. Pour la CI e2e et les démos, sans aucun appel réseau. |
 | `POKEMON_CATALOG_SOURCE` | `tcgdex` (défaut) | API publique de TCGdex (`api.tcgdex.net`, images sur `assets.tcgdex.net`) |
 | `POKEMON_CATALOG_SOURCE` | `fixture` | Jeu synthétique `api/fixtures/catalog/pokemon/` : l'extension `PKD` (6 cartes, avec des reverses Poké Ball et Master Ball), noms inventés. Pour la CI e2e et les démos, sans aucun appel réseau. |
+| `CYBERPUNK_CATALOG_SOURCE` | `deckodex` (défaut) | API publique de Deckodex (`deckodex.com/api/v1`, images sur `img.deckodex.com`) |
+| `CYBERPUNK_CATALOG_SOURCE` | `fixture` | Jeu synthétique `api/fixtures/catalog/cyberpunk/` : l'extension `CPD` (7 cartes, avec des Beta) et une promo `CPP`, noms inventés. Pour la CI e2e et les démos, sans aucun appel réseau. |
 | `PRICE_SOURCE` | `cardmarket` (défaut) | Fichiers publics de Cardmarket (liste des produits et guide des prix, mis à jour une fois par jour) |
 | `PRICE_SOURCE` | `fixture` | Fichiers Cardmarket synthétiques `api/fixtures/cardmarket/`, alignés sur les noms de `DEMO1`/`DEMO2`. Pour la CI e2e et les démos, sans aucun appel réseau. |
 
 ```bash
-CATALOG_SOURCE=fixture MAGIC_CATALOG_SOURCE=fixture POKEMON_CATALOG_SOURCE=fixture PRICE_SOURCE=fixture docker compose up -d --wait php worker   # bascule sur les jeux synthétiques
+CATALOG_SOURCE=fixture MAGIC_CATALOG_SOURCE=fixture POKEMON_CATALOG_SOURCE=fixture CYBERPUNK_CATALOG_SOURCE=fixture PRICE_SOURCE=fixture docker compose up -d --wait php worker   # bascule sur les jeux synthétiques
 docker compose up -d --wait php worker                                               # retour aux sources par défaut
 ```
 

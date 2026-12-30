@@ -59,6 +59,16 @@ framework:
                 headers:
                     User-Agent: 'Classeur/1.0 (+https://github.com/MasterKafey/classeur-tcg)'
                     Accept: 'application/json'
+            # Cyberpunk TCG. Deckodex asks to download the full per-game JSON once and cache it locally rather than
+            # polling per user request: DeckodexSource keeps the card list for an hour. Transient errors are retried.
+            deckodex.client:
+                base_uri: 'https://deckodex.com/api/v1/'
+                headers:
+                    User-Agent: 'Classeur/1.0 (+https://github.com/MasterKafey/classeur-tcg)'
+                    Accept: 'application/json'
+                retry_failed:
+                    max_retries: 2
+                    delay: 1000
             # Public files of Cardmarket (price source), downloaded at most once every 20 hours.
             cardmarket.client:
                 base_uri: 'https://downloads.s3.cardmarket.com/productCatalog/'

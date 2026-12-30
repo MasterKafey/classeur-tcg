@@ -172,7 +172,7 @@ services:
         arguments:
             $directory: '%kernel.project_dir%/fixtures/catalog/pokemon'
 
-    # Cyberpunk TCG: the source is chosen by CYBERPUNK_CATALOG_SOURCE (fixture), see CyberpunkSourceSelector.
+    # Cyberpunk TCG: the source is chosen by CYBERPUNK_CATALOG_SOURCE (deckodex | fixture), see CyberpunkSourceSelector.
     App\Catalog\Infrastructure\Game\Cyberpunk\CyberpunkModule:
         arguments:
             $source: '@app.catalog.cyberpunk_source'
@@ -182,6 +182,10 @@ services:
         class: App\Catalog\Domain\Port\CatalogSource
         factory: ['@App\Catalog\Infrastructure\Game\Cyberpunk\CyberpunkSourceSelector', 'select']
         arguments: ['%env(CYBERPUNK_CATALOG_SOURCE)%']
+    App\Catalog\Infrastructure\Game\Cyberpunk\DeckodexSource:
+        arguments:
+            $client: '@deckodex.client'
+            $cache: '@cache.catalog_source'
     App\Catalog\Infrastructure\Game\Cyberpunk\FixtureCyberpunkSource:
         arguments:
             $directory: '%kernel.project_dir%/fixtures/catalog/cyberpunk'

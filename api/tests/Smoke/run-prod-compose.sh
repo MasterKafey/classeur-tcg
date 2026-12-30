@@ -8,7 +8,7 @@
 #   SKIP_BACKUP=1        skip the backup round trip (scripts/backup.sh: dump, drop, restore)
 #   COMPOSE_EXTRA_FILE   additional compose file (e.g. compose.prod.ci.yaml, adds Mailpit)
 #   SMOKE_MAILER_DSN     MAILER_DSN of the stack (default null://null)
-#   CATALOG_SOURCE, MAGIC_CATALOG_SOURCE, POKEMON_CATALOG_SOURCE, PRICE_SOURCE  override the sources of .env.prod.dist (e.g. fixture)
+#   CATALOG_SOURCE, MAGIC_CATALOG_SOURCE, POKEMON_CATALOG_SOURCE, CYBERPUNK_CATALOG_SOURCE, PRICE_SOURCE  override the sources of .env.prod.dist (e.g. fixture)
 set -uo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
@@ -48,6 +48,7 @@ sed \
 	-e "s|^CATALOG_SOURCE=.*|CATALOG_SOURCE=${CATALOG_SOURCE:-ygoprodeck}|" \
 	-e "s|^MAGIC_CATALOG_SOURCE=.*|MAGIC_CATALOG_SOURCE=${MAGIC_CATALOG_SOURCE:-scryfall}|" \
 	-e "s|^POKEMON_CATALOG_SOURCE=.*|POKEMON_CATALOG_SOURCE=${POKEMON_CATALOG_SOURCE:-tcgdex}|" \
+	-e "s|^CYBERPUNK_CATALOG_SOURCE=.*|CYBERPUNK_CATALOG_SOURCE=${CYBERPUNK_CATALOG_SOURCE:-deckodex}|" \
 	-e "s|^PRICE_SOURCE=.*|PRICE_SOURCE=${PRICE_SOURCE:-cardmarket}|" \
 	-e "s|^APP_WEB_URL=.*|APP_WEB_URL=http://localhost:$PORT|" \
 	.env.prod.dist >"$ENV_FILE"
