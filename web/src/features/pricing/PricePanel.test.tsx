@@ -20,8 +20,8 @@ const LINKS = {
 };
 const plain = (text: string | null) => (text ?? '').replace(/[\u00a0\u202f]/g, ' ');
 
-function renderPanel(history: unknown) {
-  const api = mockApi({ [HISTORY_URL]: reply.json(history), [LINKS_URL]: reply.json(LINKS) });
+function renderPanel(history: unknown, links: unknown = LINKS) {
+  const api = mockApi({ [HISTORY_URL]: reply.json(history), [LINKS_URL]: reply.json(links) });
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(
     <QueryClientProvider client={queryClient}>
@@ -88,6 +88,15 @@ describe('Panneau de cote', () => {
       expect(link).toHaveAttribute('rel', 'noopener noreferrer');
     }
     expect(api.fetchMock.mock.calls.map(([url]) => String(url))).toContain(`/api/catalog/printings/${ID}/links?language=fr`);
+  });
+
+  it('hides the Cardmarket button when the game has no Cardmarket link', async () => {
+    renderPanel({ latest: null, history: [], mapping: null }, { ...LINKS, cardmarketUrl: null });
+
+    const ebay = await screen.findByRole('link', { name: 'Ventes eBay ↗' });
+    expect(ebay).toHaveAttribute('href', LINKS.ebayUrl);
+    // By text: an anchor without href would have no link role but would still be shown.
+    expect(screen.queryByText('Voir sur Cardmarket ↗')).not.toBeInTheDocument();
   });
 
   it('says the price could not be loaded, not that there is none yet', async () => {

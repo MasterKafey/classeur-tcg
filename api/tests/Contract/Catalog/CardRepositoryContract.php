@@ -191,6 +191,26 @@ trait CardRepositoryContract
         self::assertSame([805390, 806999], array_map(static fn ($detail): ?int => $detail->cardmarketId, $details));
     }
 
+    public function test_a_beta_printing_reads_back_with_its_finish(): void
+    {
+        $repository = $this->cardRepository();
+        $game = GameCode::fromString('yugioh');
+        $set = Set::list(SetId::generate(), $game, 'BET', 'Beta Set', null, 1, 'ref', new \DateTimeImmutable('2026-01-01 00:00:00+00:00'));
+        $this->seedSet($set);
+        $this->seedRarities($game, [new Rarity($game, RarityCode::fromString('R'), 'Rare', 'R', 30, false, '^rare$', 'rare', 'rare')]);
+        $card = $this->newCard($set->id());
+        $normal = $card->addPrinting(RarityCode::fromString('R'), Finish::Normal);
+        $beta = $card->addPrinting(RarityCode::fromString('R'), Finish::Beta);
+        self::assertNotNull($normal);
+        self::assertNotNull($beta);
+        $repository->save($card);
+        $this->forgetLoadedCards();
+
+        self::assertSame(['R/beta', 'R/normal'], $this->printingKeys($repository->ofSet($set->id())[0]->printings()));
+        $details = $repository->printingDetails([$normal->id(), $beta->id()]);
+        self::assertSame([Finish::Normal, Finish::Beta], array_map(static fn ($detail): Finish => $detail->finish, $details));
+    }
+
     public function test_validated_names_round_trip(): void
     {
         $repository = $this->cardRepository();

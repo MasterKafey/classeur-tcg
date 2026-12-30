@@ -24,14 +24,14 @@ final readonly class PrintingLinksController
     #[Route('/api/catalog/printings/{id}/links', name: 'api_catalog_printing_links', methods: ['GET'])]
     #[OA\Get(
         summary: 'Links to the marketplaces for a printing',
-        description: 'Cardmarket search and eBay sold listings, built from the card, set and rarity in the given language.',
+        description: 'Cardmarket search and eBay sold listings, built from the card, set and rarity in the given language. cardmarketUrl is null when no Cardmarket page is known for the game.',
     )]
     #[OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'string', format: 'uuid'))]
     #[OA\Parameter(name: 'language', in: 'query', required: true, schema: new OA\Schema(type: 'string', enum: ['fr', 'en', 'de', 'it', 'es', 'pt']))]
     #[OA\Response(response: 200, description: 'The links.', content: new OA\JsonContent(
         required: ['cardmarketUrl', 'ebayUrl'],
         properties: [
-            new OA\Property(property: 'cardmarketUrl', type: 'string', format: 'uri'),
+            new OA\Property(property: 'cardmarketUrl', type: 'string', format: 'uri', nullable: true),
             new OA\Property(property: 'ebayUrl', type: 'string', format: 'uri'),
         ],
         type: 'object',

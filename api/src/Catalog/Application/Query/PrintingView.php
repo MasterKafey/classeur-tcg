@@ -13,7 +13,7 @@ final readonly class PrintingView
 {
     /**
      * @param array<string, string> $cardNames       language => name
-     * @param string                $finish          normal | foil | etched | holo | reverse | pokeball | masterball | cosmos
+     * @param string                $finish          normal | foil | etched | holo | reverse | pokeball | masterball | cosmos | beta
      * @param int                   $raritySortOrder order of the rarity inside its game (lowest first)
      * @param ?int                  $cardmarketId    product id on Cardmarket of the printing, else of its card, when the source knows it
      */

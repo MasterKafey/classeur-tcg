@@ -43,9 +43,11 @@ export function PricePanel({ printingId, language }: PricePanelProps) {
       )}
       {links.data && (
         <div className="price-panel__links">
-          <a className="btn" href={links.data.cardmarketUrl} target="_blank" rel="noopener noreferrer">
-            {t('pricing.cardmarket')}
-          </a>
+          {links.data.cardmarketUrl !== null && (
+            <a className="btn" href={links.data.cardmarketUrl} target="_blank" rel="noopener noreferrer">
+              {t('pricing.cardmarket')}
+            </a>
+          )}
           <a className="btn" href={links.data.ebayUrl} target="_blank" rel="noopener noreferrer">
             {t('pricing.ebay')}
           </a>

@@ -14,4 +14,5 @@ enum Finish: string
     case Pokeball = 'pokeball';
     case Masterball = 'masterball';
     case Cosmos = 'cosmos';
+    case Beta = 'beta';
 }

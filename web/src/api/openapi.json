@@ -922,7 +922,7 @@
                     "Catalogue"
                 ],
                 "summary": "Links to the marketplaces for a printing",
-                "description": "Cardmarket search and eBay sold listings, built from the card, set and rarity in the given language.",
+                "description": "Cardmarket search and eBay sold listings, built from the card, set and rarity in the given language. cardmarketUrl is null when no Cardmarket page is known for the game.",
                 "operationId": "get_api_catalog_printing_links",
                 "parameters": [
                     {
@@ -964,7 +964,8 @@
                                     "properties": {
                                         "cardmarketUrl": {
                                             "type": "string",
-                                            "format": "uri"
+                                            "format": "uri",
+                                            "nullable": true
                                         },
                                         "ebayUrl": {
                                             "type": "string",
@@ -3465,7 +3466,8 @@
                                                             "reverse",
                                                             "pokeball",
                                                             "masterball",
-                                                            "cosmos"
+                                                            "cosmos",
+                                                            "beta"
                                                         ]
                                                     },
                                                     "mapping": {
@@ -3939,7 +3941,8 @@
                                         "reverse",
                                         "pokeball",
                                         "masterball",
-                                        "cosmos"
+                                        "cosmos",
+                                        "beta"
                                     ]
                                 },
                                 "language": {
@@ -4089,7 +4092,8 @@
                                         "reverse",
                                         "pokeball",
                                         "masterball",
-                                        "cosmos"
+                                        "cosmos",
+                                        "beta"
                                     ]
                                 },
                                 "cardNames": {

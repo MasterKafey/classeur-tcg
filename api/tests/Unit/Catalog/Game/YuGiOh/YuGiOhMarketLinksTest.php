@@ -62,6 +62,7 @@ final class YuGiOhMarketLinksTest extends TestCase
         $links = new YuGiOhRules()->marketLinks(new MarketLinkInput('LOB', '001', 'Blue-Eyes White Dragon', 'en', $unknown));
 
         self::assertStringEndsWith('_nkw=LOB-EN001', $links->ebayUrl);
+        self::assertNotNull($links->cardmarketUrl);
         self::assertStringEndsWith('searchString=Blue-Eyes%20White%20Dragon', $links->cardmarketUrl);
     }
 

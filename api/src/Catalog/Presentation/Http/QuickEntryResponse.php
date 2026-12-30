@@ -27,7 +27,7 @@ final readonly class QuickEntryResponse
                 new OA\Property(property: 'rarityCode', type: 'string', example: 'SCR'),
                 new OA\Property(property: 'rarityShortLabel', type: 'string', example: 'Secrète'),
                 new OA\Property(property: 'quantity', type: 'integer', example: 1),
-                new OA\Property(property: 'finish', type: 'string', enum: ['normal', 'foil', 'etched', 'holo', 'reverse', 'pokeball', 'masterball', 'cosmos']),
+                new OA\Property(property: 'finish', type: 'string', enum: ['normal', 'foil', 'etched', 'holo', 'reverse', 'pokeball', 'masterball', 'cosmos', 'beta']),
                 new OA\Property(property: 'cardNames', type: 'object', additionalProperties: new OA\AdditionalProperties(type: 'string')),
             ],
             type: 'object',

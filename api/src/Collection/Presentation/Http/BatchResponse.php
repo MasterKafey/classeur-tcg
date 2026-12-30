@@ -43,7 +43,7 @@ final readonly class BatchResponse
                 new OA\Property(property: 'number', type: 'string', example: '034'),
                 new OA\Property(property: 'rarityShortLabel', type: 'string', example: 'Secrète'),
                 new OA\Property(property: 'rarityCode', type: 'string', example: 'SCR'),
-                new OA\Property(property: 'finish', type: 'string', enum: ['normal', 'foil', 'etched', 'holo', 'reverse', 'pokeball', 'masterball', 'cosmos']),
+                new OA\Property(property: 'finish', type: 'string', enum: ['normal', 'foil', 'etched', 'holo', 'reverse', 'pokeball', 'masterball', 'cosmos', 'beta']),
                 new OA\Property(property: 'language', type: 'string', enum: ['fr', 'en', 'de', 'it', 'es', 'pt']),
                 new OA\Property(property: 'requestedDelta', type: 'integer', example: -2),
                 new OA\Property(property: 'appliedDelta', type: 'integer', example: -1, description: 'The delta once the quantity stopped at 0.'),

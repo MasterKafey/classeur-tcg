@@ -247,7 +247,7 @@ export interface paths {
         };
         /**
          * Links to the marketplaces for a printing
-         * @description Cardmarket search and eBay sold listings, built from the card, set and rarity in the given language.
+         * @description Cardmarket search and eBay sold listings, built from the card, set and rarity in the given language. cardmarketUrl is null when no Cardmarket page is known for the game.
          */
         get: operations["get_api_catalog_printing_links"];
         put?: never;
@@ -1048,7 +1048,7 @@ export interface components {
                 /** @example SCR */
                 rarityCode: string;
                 /** @enum {string} */
-                finish: "normal" | "foil" | "etched" | "holo" | "reverse" | "pokeball" | "masterball" | "cosmos";
+                finish: "normal" | "foil" | "etched" | "holo" | "reverse" | "pokeball" | "masterball" | "cosmos" | "beta";
                 /** @enum {string} */
                 language: "fr" | "en" | "de" | "it" | "es" | "pt";
                 /** @example -2 */
@@ -1107,7 +1107,7 @@ export interface components {
                 /** @example 1 */
                 quantity: number;
                 /** @enum {string} */
-                finish: "normal" | "foil" | "etched" | "holo" | "reverse" | "pokeball" | "masterball" | "cosmos";
+                finish: "normal" | "foil" | "etched" | "holo" | "reverse" | "pokeball" | "masterball" | "cosmos" | "beta";
                 cardNames: {
                     [key: string]: string;
                 };
@@ -2280,7 +2280,7 @@ export interface operations {
                 content: {
                     "application/json": {
                         /** Format: uri */
-                        cardmarketUrl: string;
+                        cardmarketUrl: string | null;
                         /** Format: uri */
                         ebayUrl: string;
                     };
@@ -4147,7 +4147,7 @@ export interface operations {
                             englishName: string | null;
                             rarityCode: string;
                             /** @enum {string} */
-                            finish: "normal" | "foil" | "etched" | "holo" | "reverse" | "pokeball" | "masterball" | "cosmos";
+                            finish: "normal" | "foil" | "etched" | "holo" | "reverse" | "pokeball" | "masterball" | "cosmos" | "beta";
                             mapping: {
                                 productId: number;
                                 /** @description Null when the product left the Cardmarket list. */
