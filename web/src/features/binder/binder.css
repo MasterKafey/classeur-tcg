@@ -147,7 +147,7 @@
 .binder:where([data-game="pokemon"]) .side-rarity--UR .side-rarity__track i, .binder:where([data-game="pokemon"]) .side-rarity--SIR .side-rarity__track i, .binder:where([data-game="pokemon"]) .side-rarity--HR .side-rarity__track i { background: var(--gold) }
 .binder:where([data-game="pokemon"]) .side-rarity--IR .side-rarity__track i, .binder:where([data-game="pokemon"]) .side-rarity--SR .side-rarity__track i { background: var(--focus) }
 .binder:where([data-game="pokemon"]) .side-rarity--BWR .side-rarity__track i { background: var(--violet) }
-/* Cyberpunk TCG : C, U, R neutres ; E bleu ; S et IO argent hachuré ; IL or, IS violet, NR or sur violet, seules avec le reflet fort. */
+/* Cyberpunk TCG: C, U, R neutral; E blue; S and IO hatched silver; IL gold, IS violet, NR gold-ringed violet; only IL, IS and NR get the strong sheen. */
 .binder:where([data-game="cyberpunk"]) { --card-ratio: 600 / 838 }
 .binder:where([data-game="cyberpunk"]) .r-C { color: var(--faint); border-color: var(--line) }
 .binder:where([data-game="cyberpunk"]) .r-U { color: var(--silver); border-color: color-mix(in srgb, var(--silver) 55%, transparent) }
@@ -157,7 +157,7 @@
   background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--silver) 22%, var(--panel)) 0 4px, var(--panel) 4px 8px) }
 .binder:where([data-game="cyberpunk"]) .r-IL { color: var(--gold); border-color: color-mix(in srgb, var(--gold) 55%, transparent); background: var(--gold-soft) }
 .binder:where([data-game="cyberpunk"]) .r-IS { color: var(--violet); border-color: color-mix(in srgb, var(--violet) 55%, transparent); background: color-mix(in srgb, var(--violet) 14%, var(--panel)) }
-.binder:where([data-game="cyberpunk"]) .r-NR { color: var(--gold); border-color: transparent; background: var(--violet) }
+.binder:where([data-game="cyberpunk"]) .r-NR { color: var(--on-gold); border-color: var(--gold); background: var(--violet) }
 .binder:where([data-game="cyberpunk"]) .side-rarity--C .side-rarity__track i { background: var(--faint) }
 .binder:where([data-game="cyberpunk"]) .side-rarity--U .side-rarity__track i, .binder:where([data-game="cyberpunk"]) .side-rarity--S .side-rarity__track i, .binder:where([data-game="cyberpunk"]) .side-rarity--IO .side-rarity__track i { background: var(--silver) }
 .binder:where([data-game="cyberpunk"]) .side-rarity--R .side-rarity__track i { background: var(--muted) }
