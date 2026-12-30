@@ -81,14 +81,14 @@ final class PokemonDemoSyncTest extends CatalogApiTestCase
         ], $this->versions('004'));
     }
 
-    public function test_the_games_come_in_the_order_yugioh_magic_pokemon(): void
+    public function test_the_games_come_in_the_order_yugioh_magic_pokemon_cyberpunk(): void
     {
         $this->loginAsMember();
 
         $this->client->request('GET', '/api/catalog/games');
 
         self::assertResponseStatusCodeSame(200);
-        self::assertSame(['yugioh', 'magic', 'pokemon'], array_column($this->responseList(), 'code'));
+        self::assertSame(['yugioh', 'magic', 'pokemon', 'cyberpunk'], array_column($this->responseList(), 'code'));
         self::assertContains(['code' => 'pokemon', 'name' => 'Pokémon'], $this->responseList());
     }
 }

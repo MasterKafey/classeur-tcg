@@ -6,6 +6,7 @@ namespace App\Tests\Unit\Catalog\Game;
 
 use App\Catalog\Domain\Port\GameRules;
 use App\Catalog\Domain\Rarity;
+use App\Catalog\Infrastructure\Game\Cyberpunk\CyberpunkRules;
 use App\Catalog\Infrastructure\Game\Magic\MagicRules;
 use App\Catalog\Infrastructure\Game\Pokemon\PokemonRules;
 use App\Catalog\Infrastructure\Game\YuGiOh\YuGiOhRules;
@@ -23,6 +24,7 @@ final class RulesRaritiesFitTheirColumnsTest extends TestCase
         yield 'yugioh' => [new YuGiOhRules()];
         yield 'magic' => [new MagicRules()];
         yield 'pokemon' => [new PokemonRules()];
+        yield 'cyberpunk' => [new CyberpunkRules()];
     }
 
     #[DataProvider('rules')]

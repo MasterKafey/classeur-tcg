@@ -1,0 +1,206 @@
+{
+  "version": "v1",
+  "game": "cyberpunk",
+  "count": 6,
+  "cards": [
+    {
+      "cardNumber": "CPD-001",
+      "name": "Neon Courier",
+      "type": "Unit",
+      "color": "red",
+      "cost": 2,
+      "isSpoiler": false,
+      "hasFaq": false,
+      "keywords": [
+        "Sell"
+      ],
+      "triggers": [],
+      "traits": [
+        "Merc"
+      ],
+      "ram": 1,
+      "power": 3,
+      "prints": [
+        {
+          "cardId": "CPD-001",
+          "rarity": "Common",
+          "setCode": "CPD",
+          "setName": "Démo Cyberpunk",
+          "isAltArt": false,
+          "imageUrl": "https://example.org/cyberpunk/CPD-001.webp"
+        },
+        {
+          "cardId": "CPD-001_b-b001",
+          "rarity": "Common",
+          "setCode": "CPD",
+          "setName": "Démo Cyberpunk (Beta)",
+          "isAltArt": false,
+          "imageUrl": "https://example.org/cyberpunk/CPD-001_b-b001.webp"
+        }
+      ]
+    },
+    {
+      "cardNumber": "CPD-002",
+      "name": "Chrome Fixer",
+      "type": "Legend",
+      "color": "blue",
+      "cost": null,
+      "isSpoiler": false,
+      "hasFaq": false,
+      "keywords": [
+        "Spend"
+      ],
+      "triggers": [],
+      "traits": [
+        "Fixer"
+      ],
+      "ram": 2,
+      "prints": [
+        {
+          "cardId": "CPD-002",
+          "rarity": "Epic",
+          "setCode": "CPD",
+          "setName": "Démo Cyberpunk",
+          "isAltArt": false,
+          "imageUrl": "https://example.org/cyberpunk/CPD-002.webp"
+        },
+        {
+          "cardId": "CPD-002_r-007",
+          "rarity": "Iconic Legend",
+          "setCode": "CPD",
+          "setName": "Démo Cyberpunk",
+          "isAltArt": true,
+          "imageUrl": "https://example.org/cyberpunk/CPD-002_r-007.webp"
+        },
+        {
+          "cardId": "CPD-002_b-b007",
+          "rarity": "Iconic Legend",
+          "setCode": "CPD",
+          "setName": "Démo Cyberpunk (Beta)",
+          "isAltArt": true,
+          "imageUrl": "https://example.org/cyberpunk/CPD-002_b-b007.webp"
+        }
+      ]
+    },
+    {
+      "cardNumber": "CPD-003",
+      "name": "Glitch Daemon",
+      "type": "Program",
+      "color": "green",
+      "cost": 1,
+      "isSpoiler": false,
+      "hasFaq": false,
+      "keywords": [],
+      "triggers": [],
+      "traits": [
+        "Netrunner"
+      ],
+      "ram": 1,
+      "prints": [
+        {
+          "cardId": "CPD-003",
+          "rarity": "Uncommon",
+          "setCode": "CPD",
+          "setName": "Démo Cyberpunk",
+          "isAltArt": false,
+          "imageUrl": "https://example.org/cyberpunk/CPD-003.webp"
+        },
+        {
+          "cardId": "CPD-003_cpp-001",
+          "rarity": "Nova Rare",
+          "setCode": "CPP",
+          "setName": "Promos démo",
+          "isAltArt": true,
+          "imageUrl": "https://example.org/cyberpunk/CPD-003_cpp-001.webp"
+        }
+      ]
+    },
+    {
+      "cardNumber": "CPD-004A",
+      "name": "Street Samurai",
+      "type": "Gear",
+      "color": "yellow",
+      "cost": 2,
+      "isSpoiler": false,
+      "hasFaq": false,
+      "keywords": [
+        "Sell"
+      ],
+      "triggers": [],
+      "traits": [
+        "Cyberware"
+      ],
+      "ram": 1,
+      "power": 2,
+      "prints": [
+        {
+          "cardId": "CPD-004A",
+          "rarity": "Rare",
+          "setCode": "CPD",
+          "setName": "Démo Cyberpunk",
+          "isAltArt": false,
+          "imageUrl": "https://example.org/cyberpunk/CPD-004A.webp"
+        }
+      ]
+    },
+    {
+      "cardNumber": "CPD-005",
+      "name": "Data Heist",
+      "type": "Program",
+      "color": "red",
+      "cost": 3,
+      "isSpoiler": false,
+      "hasFaq": false,
+      "keywords": [],
+      "triggers": [],
+      "traits": [
+        "Hack"
+      ],
+      "ram": 1,
+      "prints": [
+        {
+          "cardId": "CPD-005",
+          "rarity": "Secret",
+          "setCode": "CPD",
+          "setName": "Démo Cyberpunk",
+          "isAltArt": false,
+          "imageUrl": "https://example.org/cyberpunk/CPD-005.webp"
+        }
+      ]
+    },
+    {
+      "cardNumber": "CPD-006",
+      "name": "Ripper Clinic",
+      "type": "Unit",
+      "color": "yellow",
+      "cost": 4,
+      "isSpoiler": false,
+      "hasFaq": false,
+      "keywords": [],
+      "triggers": [],
+      "traits": [
+        "Ripperdoc"
+      ],
+      "ram": 1,
+      "power": 5,
+      "prints": [
+        {
+          "cardId": "CPD-006",
+          "rarity": "Rare",
+          "setCode": "CPD",
+          "setName": "Démo Cyberpunk",
+          "isAltArt": false,
+          "imageUrl": "https://example.org/cyberpunk/CPD-006.webp"
+        },
+        {
+          "cardId": "CPD-006_b-b006",
+          "rarity": "Rare",
+          "setCode": "CPD",
+          "setName": "Démo Cyberpunk (Beta)",
+          "isAltArt": false,
+          "imageUrl": "https://example.org/cyberpunk/CPD-006_b-b006.webp"
+        }
+      ]
+    }
+  ]
+}

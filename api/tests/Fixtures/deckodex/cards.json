@@ -1,0 +1,601 @@
+{
+  "version": "v1",
+  "attribution": "Served by Deckodex (https://deckodex.com/developers). Card names, game text and art belong to their respective publishers.",
+  "game": "cyberpunk",
+  "count": 10,
+  "cards": [
+    {
+      "cardNumber": "EOR01-055",
+      "name": "Guts: Rebecca's Carnage",
+      "type": "Gear",
+      "color": "red",
+      "cost": 2,
+      "url": "https://deckodex.com/cyberpunk/card/EOR01-055",
+      "isSpoiler": false,
+      "hasFaq": false,
+      "keywords": [
+        "Sell"
+      ],
+      "triggers": [],
+      "prints": [
+        {
+          "cardId": "EOR01-055",
+          "rarity": "Nova Rare",
+          "setCode": "EOR01",
+          "setName": "Edgerunner Open Season 1",
+          "isAltArt": false,
+          "imageUrl": "https://img.deckodex.com/EOR01-055-a1.webp"
+        }
+      ],
+      "power": 2,
+      "isEddiable": true
+    },
+    {
+      "cardNumber": "MS01-001",
+      "name": "Adam Smasher: Ender of Legends",
+      "type": "Legend",
+      "color": "red",
+      "cost": 9,
+      "url": "https://deckodex.com/cyberpunk/card/MS01-001",
+      "isSpoiler": false,
+      "hasFaq": true,
+      "keywords": [
+        "Go Solo",
+        "Sell"
+      ],
+      "triggers": [
+        "Play"
+      ],
+      "prints": [
+        {
+          "cardId": "MS01-001",
+          "rarity": "Epic",
+          "setCode": "MS01",
+          "setName": "Welcome to Night City",
+          "isAltArt": false,
+          "imageUrl": "https://img.deckodex.com/MS01-001-a1.webp"
+        },
+        {
+          "cardId": "MS01-001_b-b001",
+          "rarity": "Epic",
+          "setCode": "MS01",
+          "setName": "Welcome to Night City (Beta)",
+          "isAltArt": false,
+          "imageUrl": "https://img.deckodex.com/MS01-001-a1.webp"
+        },
+        {
+          "cardId": "MS01-001_b-b141",
+          "rarity": "Iconic Legend",
+          "setCode": "MS01",
+          "setName": "Welcome to Night City (Beta)",
+          "isAltArt": true,
+          "imageUrl": "https://img.deckodex.com/MS01-001_b-b141-a1.webp"
+        },
+        {
+          "cardId": "MS01-001_pre-001",
+          "rarity": "Epic",
+          "setCode": "PRR",
+          "setName": "Pre-Release",
+          "isAltArt": false,
+          "imageUrl": "https://img.deckodex.com/MS01-001_pre-001-a1.webp"
+        },
+        {
+          "cardId": "MS01-001_preb-001",
+          "rarity": "Epic",
+          "setCode": "PRR",
+          "setName": "Pre-Release (Beta)",
+          "isAltArt": false,
+          "imageUrl": "https://img.deckodex.com/MS01-001-a1.webp"
+        },
+        {
+          "cardId": "MS01-001_prm-008",
+          "rarity": "Nova Rare",
+          "setCode": "PRM01",
+          "setName": "Set 1 Promos",
+          "isAltArt": true,
+          "imageUrl": "https://img.deckodex.com/MS01-001_prm-008-a1.webp"
+        },
+        {
+          "cardId": "MS01-001_r-141",
+          "rarity": "Iconic Legend",
+          "setCode": "MS01",
+          "setName": "Welcome to Night City",
+          "isAltArt": true,
+          "imageUrl": "https://img.deckodex.com/MS01-001_r-141-a1.webp"
+        }
+      ],
+      "trait": "Arasaka, Merc",
+      "ram": 2,
+      "power": 9,
+      "isEddiable": true,
+      "traits": [
+        "Arasaka",
+        "Merc"
+      ]
+    },
+    {
+      "cardNumber": "MS01-002",
+      "name": "Dexter DeShawn: Off the Grid",
+      "type": "Legend",
+      "color": "red",
+      "cost": null,
+      "url": "https://deckodex.com/cyberpunk/card/MS01-002",
+      "isSpoiler": false,
+      "hasFaq": true,
+      "keywords": [
+        "Sell",
+        "Spend"
+      ],
+      "triggers": [
+        "Call"
+      ],
+      "prints": [
+        {
+          "cardId": "MS01-002",
+          "rarity": "Rare",
+          "setCode": "MS01",
+          "setName": "Welcome to Night City",
+          "isAltArt": false,
+          "imageUrl": "https://img.deckodex.com/MS01-002-a1.webp"
+        },
+        {
+          "cardId": "MS01-002_b-b002",
+          "rarity": "Rare",
+          "setCode": "MS01",
+          "setName": "Welcome to Night City (Beta)",
+          "isAltArt": false,
+          "imageUrl": "https://img.deckodex.com/MS01-002-a1.webp"
+        },
+        {
+          "cardId": "MS01-002_b-b142",
+          "rarity": "Iconic Legend",
+          "setCode": "MS01",
+          "setName": "Welcome to Night City (Beta)",
+          "isAltArt": true,
+          "imageUrl": "https://img.deckodex.com/MS01-002_b-b142-a1.webp"
+        },
+        {
+          "cardId": "MS01-002_pre-002",
+          "rarity": "Rare",
+          "setCode": "PRR",
+          "setName": "Pre-Release",
+          "isAltArt": false,
+          "imageUrl": "https://img.deckodex.com/MS01-002_pre-002-a1.webp"
+        },
+        {
+          "cardId": "MS01-002_r-142",
+          "rarity": "Iconic Legend",
+          "setCode": "MS01",
+          "setName": "Welcome to Night City",
+          "isAltArt": true,
+          "imageUrl": "https://img.deckodex.com/MS01-002_r-142-a1.webp"
+        }
+      ],
+      "trait": "Fixer",
+      "ram": 2,
+      "isEddiable": true,
+      "traits": [
+        "Fixer"
+      ]
+    },
+    {
+      "cardNumber": "MS01-004",
+      "name": "Royce: Psycho on the Edge",
+      "type": "Legend",
+      "color": "red",
+      "cost": 6,
+      "url": "https://deckodex.com/cyberpunk/card/MS01-004",
+      "isSpoiler": false,
+      "hasFaq": true,
+      "keywords": [
+        "Go Solo",
+        "Sell"
+      ],
+      "triggers": [],
+      "prints": [
+        {
+          "cardId": "MS01-004",
+          "rarity": "Rare",
+          "setCode": "MS01",
+          "setName": "Welcome to Night City",
+          "isAltArt": false,
+          "imageUrl": "https://img.deckodex.com/MS01-004-a1.webp"
+        },
+        {
+          "cardId": "MS01-004_b-b004",
+          "rarity": "Rare",
+          "setCode": "MS01",
+          "setName": "Welcome to Night City (Beta)",
+          "isAltArt": false,
+          "imageUrl": "https://img.deckodex.com/MS01-004-a1.webp"
+        },
+        {
+          "cardId": "MS01-004_b-b143",
+          "rarity": "Iconic Legend",
+          "setCode": "MS01",
+          "setName": "Welcome to Night City (Beta)",
+          "isAltArt": true,
+          "imageUrl": "https://img.deckodex.com/MS01-004_b-b143-a1.webp"
+        },
+        {
+          "cardId": "MS01-004_pre-003",
+          "rarity": "Rare",
+          "setCode": "PRR",
+          "setName": "Pre-Release",
+          "isAltArt": false,
+          "imageUrl": "https://img.deckodex.com/MS01-004_pre-003-a1.webp"
+        },
+        {
+          "cardId": "MS01-004_preb-002",
+          "rarity": "Rare",
+          "setCode": "PRR",
+          "setName": "Pre-Release (Beta)",
+          "isAltArt": false,
+          "imageUrl": "https://img.deckodex.com/MS01-004-a1.webp"
+        },
+        {
+          "cardId": "MS01-004_r-143",
+          "rarity": "Iconic Legend",
+          "setCode": "MS01",
+          "setName": "Welcome to Night City",
+          "isAltArt": true,
+          "imageUrl": "https://img.deckodex.com/MS01-004_r-143-a1.webp"
+        }
+      ],
+      "trait": "Maelstrom, Ganger",
+      "ram": 2,
+      "power": 6,
+      "isEddiable": true,
+      "traits": [
+        "Maelstrom",
+        "Ganger"
+      ]
+    },
+    {
+      "cardNumber": "MS01-005A",
+      "name": "V: Streetkid",
+      "type": "Legend",
+      "color": "red",
+      "cost": 5,
+      "url": "https://deckodex.com/cyberpunk/card/MS01-005A",
+      "isSpoiler": false,
+      "hasFaq": true,
+      "keywords": [
+        "Go Solo",
+        "Sell"
+      ],
+      "triggers": [
+        "Call"
+      ],
+      "prints": [
+        {
+          "cardId": "MS01-005A",
+          "rarity": "Rare",
+          "setCode": "MS01",
+          "setName": "Welcome to Night City",
+          "isAltArt": false,
+          "imageUrl": "https://img.deckodex.com/MS01-005A-a1.webp"
+        },
+        {
+          "cardId": "MS01-005A_b-b005a",
+          "rarity": "Rare",
+          "setCode": "MS01",
+          "setName": "Welcome to Night City (Beta)",
+          "isAltArt": false,
+          "imageUrl": "https://img.deckodex.com/MS01-005A-a1.webp"
+        },
+        {
+          "cardId": "MS01-005A_b-b005b",
+          "rarity": "Rare",
+          "setCode": "MS01",
+          "setName": "Welcome to Night City (Beta)",
+          "isAltArt": true,
+          "imageUrl": "https://img.deckodex.com/MS01-005A_b-b005b-a1.webp"
+        },
+        {
+          "cardId": "MS01-005A_b-b144",
+          "rarity": "Iconic Legend",
+          "setCode": "MS01",
+          "setName": "Welcome to Night City (Beta)",
+          "isAltArt": true,
+          "imageUrl": "https://img.deckodex.com/MS01-005A_b-b144-a1.webp"
+        },
+        {
+          "cardId": "MS01-005A_r-005b",
+          "rarity": "Rare",
+          "setCode": "MS01",
+          "setName": "Welcome to Night City",
+          "isAltArt": true,
+          "imageUrl": "https://img.deckodex.com/MS01-005A_r-005b-a1.webp"
+        },
+        {
+          "cardId": "MS01-005A_r-144",
+          "rarity": "Iconic Legend",
+          "setCode": "MS01",
+          "setName": "Welcome to Night City",
+          "isAltArt": true,
+          "imageUrl": "https://img.deckodex.com/MS01-005A_r-144-a1.webp"
+        }
+      ],
+      "trait": "Merc",
+      "ram": 2,
+      "power": 6,
+      "isEddiable": true,
+      "traits": [
+        "Merc"
+      ]
+    },
+    {
+      "cardNumber": "MS01-012",
+      "name": "Kerry Eurodyne: The Last Rockerboy",
+      "type": "Unit",
+      "color": "red",
+      "cost": 4,
+      "url": "https://deckodex.com/cyberpunk/card/MS01-012",
+      "isSpoiler": false,
+      "hasFaq": true,
+      "keywords": [
+        "Spend"
+      ],
+      "triggers": [],
+      "prints": [
+        {
+          "cardId": "MS01-012",
+          "rarity": "Uncommon",
+          "setCode": "MS01",
+          "setName": "Welcome to Night City",
+          "isAltArt": false,
+          "imageUrl": "https://img.deckodex.com/MS01-012-a1.webp"
+        },
+        {
+          "cardId": "MS01-012_b-b012",
+          "rarity": "Uncommon",
+          "setCode": "MS01",
+          "setName": "Welcome to Night City (Beta)",
+          "isAltArt": false,
+          "imageUrl": "https://img.deckodex.com/MS01-012-a1.webp"
+        },
+        {
+          "cardId": "MS01-012_ncb-001",
+          "rarity": "Nova Rare",
+          "setCode": "NCB01",
+          "setName": "Night City Brawl Season 1",
+          "isAltArt": true,
+          "imageUrl": "https://img.deckodex.com/MS01-012_ncb-001-a1.webp"
+        },
+        {
+          "cardId": "MS01-012_ncb-019",
+          "rarity": "Nova Rare",
+          "setCode": "NCB01",
+          "setName": "Night City Brawl Season 1",
+          "isAltArt": true,
+          "imageUrl": "https://img.deckodex.com/MS01-012_ncb-019-a1.webp"
+        }
+      ],
+      "trait": "Rocker, Samurai",
+      "ram": 1,
+      "power": 5,
+      "isEddiable": false,
+      "traits": [
+        "Rocker",
+        "Samurai"
+      ]
+    },
+    {
+      "cardNumber": "MS01-025",
+      "name": "Mantis Blades",
+      "type": "Gear",
+      "color": "red",
+      "cost": 1,
+      "url": "https://deckodex.com/cyberpunk/card/MS01-025",
+      "isSpoiler": false,
+      "hasFaq": true,
+      "keywords": [
+        "Sell"
+      ],
+      "triggers": [],
+      "prints": [
+        {
+          "cardId": "MS01-025",
+          "rarity": "Common",
+          "setCode": "MS01",
+          "setName": "Welcome to Night City",
+          "isAltArt": false,
+          "imageUrl": "https://img.deckodex.com/MS01-025-a1.webp"
+        },
+        {
+          "cardId": "MS01-025_b-b025",
+          "rarity": "Common",
+          "setCode": "MS01",
+          "setName": "Welcome to Night City (Beta)",
+          "isAltArt": false,
+          "imageUrl": "https://img.deckodex.com/MS01-025-a1.webp"
+        },
+        {
+          "cardId": "MS01-025_preb-011",
+          "rarity": "Nova Rare",
+          "setCode": "PRR",
+          "setName": "Pre-Release (Beta)",
+          "isAltArt": true,
+          "imageUrl": "https://img.deckodex.com/MS01-025_preb-011-a1.webp"
+        },
+        {
+          "cardId": "MS01-025_sd02-007",
+          "rarity": "Uncommon",
+          "setCode": "SD02",
+          "setName": "Starter Deck: Embracing Power",
+          "isAltArt": false,
+          "imageUrl": "https://img.deckodex.com/MS01-025_sd02-007-a1.webp"
+        },
+        {
+          "cardId": "MS01-025_sd02b-b007",
+          "rarity": "Uncommon",
+          "setCode": "SD02",
+          "setName": "Starter Deck: Embracing Power (Beta)",
+          "isAltArt": false,
+          "imageUrl": "https://img.deckodex.com/MS01-025-a1.webp"
+        }
+      ],
+      "trait": "Cyberware",
+      "ram": 1,
+      "power": 2,
+      "isEddiable": true,
+      "traits": [
+        "Cyberware"
+      ]
+    },
+    {
+      "cardNumber": "MS01-047",
+      "name": "Heywood Ripperdoc",
+      "type": "Unit",
+      "color": "yellow",
+      "cost": 6,
+      "url": "https://deckodex.com/cyberpunk/card/MS01-047",
+      "isSpoiler": false,
+      "hasFaq": true,
+      "keywords": [],
+      "triggers": [
+        "Play"
+      ],
+      "prints": [
+        {
+          "cardId": "MS01-047",
+          "rarity": "Uncommon",
+          "setCode": "MS01",
+          "setName": "Welcome to Night City",
+          "isAltArt": false,
+          "imageUrl": "https://img.deckodex.com/MS01-047-a1.webp"
+        },
+        {
+          "cardId": "MS01-047_b-b047",
+          "rarity": "Uncommon",
+          "setCode": "MS01",
+          "setName": "Welcome to Night City (Beta)",
+          "isAltArt": false,
+          "imageUrl": "https://img.deckodex.com/MS01-047-a1.webp"
+        },
+        {
+          "cardId": "MS01-047_sd01-003",
+          "rarity": "Uncommon",
+          "setCode": "SD01",
+          "setName": "Starter Deck: The Heist",
+          "isAltArt": false,
+          "imageUrl": "https://img.deckodex.com/MS01-047_sd01-003-a1.webp"
+        },
+        {
+          "cardId": "MS01-047_sd01b-b003",
+          "rarity": "Uncommon",
+          "setCode": "SD01",
+          "setName": "Starter Deck: The Heist (Beta)",
+          "isAltArt": false,
+          "imageUrl": "https://img.deckodex.com/MS01-047-a1.webp"
+        }
+      ],
+      "trait": "Ripperdoc",
+      "ram": 1,
+      "power": 8,
+      "isEddiable": false,
+      "traits": [
+        "Ripperdoc"
+      ]
+    },
+    {
+      "cardNumber": "PRM01-004A",
+      "name": "Lucyna Kushinada: Fresh Beginnings",
+      "type": "Legend",
+      "color": "blue",
+      "cost": null,
+      "url": "https://deckodex.com/cyberpunk/card/PRM01-004A",
+      "isSpoiler": false,
+      "hasFaq": false,
+      "keywords": [
+        "Sell"
+      ],
+      "triggers": [
+        "Call"
+      ],
+      "prints": [
+        {
+          "cardId": "PRM01-004A",
+          "rarity": "Nova Rare",
+          "setCode": "PRM01",
+          "setName": "Set 1 Promos",
+          "isAltArt": false,
+          "imageUrl": "https://img.deckodex.com/PRM01-004A-a1.webp"
+        }
+      ],
+      "trait": "Maine's Crew, Merc, Netrunner",
+      "ram": 2,
+      "isEddiable": true,
+      "traits": [
+        "Maine's Crew",
+        "Merc",
+        "Netrunner"
+      ]
+    },
+    {
+      "cardNumber": "SD01-001",
+      "name": "Viktor Vektor: Sit Down and Relax",
+      "type": "Legend",
+      "color": "yellow",
+      "cost": null,
+      "url": "https://deckodex.com/cyberpunk/card/SD01-001",
+      "isSpoiler": false,
+      "hasFaq": true,
+      "keywords": [
+        "Sell"
+      ],
+      "triggers": [
+        "Call"
+      ],
+      "prints": [
+        {
+          "cardId": "SD01-001",
+          "rarity": "Epic",
+          "setCode": "SD01",
+          "setName": "Starter Deck: The Heist",
+          "isAltArt": false,
+          "imageUrl": "https://img.deckodex.com/SD01-001-a1.webp"
+        },
+        {
+          "cardId": "SD01-001_eor-040",
+          "rarity": "Nova Rare",
+          "setCode": "EOR01",
+          "setName": "Edgerunner Open Season 1",
+          "isAltArt": true,
+          "imageUrl": "https://img.deckodex.com/SD01-001_eor-040-a1.webp"
+        },
+        {
+          "cardId": "SD01-001_sd01b-b001",
+          "rarity": "Epic",
+          "setCode": "SD01",
+          "setName": "Starter Deck: The Heist (Beta)",
+          "isAltArt": false,
+          "imageUrl": "https://img.deckodex.com/SD01-001-a1.webp"
+        },
+        {
+          "cardId": "SD01-001_top-002",
+          "rarity": "Nova Rare",
+          "setCode": "TOP",
+          "setName": "Box Toppers",
+          "isAltArt": true,
+          "imageUrl": "https://img.deckodex.com/SD01-001_top-002-a1.webp"
+        },
+        {
+          "cardId": "SD01-001_topb-b002",
+          "rarity": "Nova Rare",
+          "setCode": "TOP",
+          "setName": "Box Toppers (Beta)",
+          "isAltArt": true,
+          "imageUrl": "https://img.deckodex.com/SD01-001_topb-b002-a1.webp"
+        }
+      ],
+      "trait": "Ripperdoc",
+      "ram": 2,
+      "isEddiable": true,
+      "traits": [
+        "Ripperdoc"
+      ]
+    }
+  ]
+}
