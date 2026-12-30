@@ -30,6 +30,18 @@ button, input, select { font: inherit; color: inherit }
 .field small { font-weight: 400; color: var(--muted) }
 .input { width: 100%; height: 38px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel-2); padding: 0 12px }
 .input[aria-invalid="true"] { border-color: var(--bad) }
+.input:hover:not(:disabled) { border-color: var(--faint) }
+.input:focus-visible { border-color: var(--focus) }
+.input:disabled { opacity: .55; cursor: not-allowed }
+/* Native select dressed up: system arrow replaced by the theme's gold chevron (inline SVG token,
+   allowed by the CSP's data: images); the open list stays native. */
+select.input {
+  appearance: none; cursor: pointer; padding-right: 34px; text-overflow: ellipsis;
+  background-image: var(--select-chevron); background-repeat: no-repeat;
+  background-position: right 13px center; background-size: 12px 8px;
+}
+select.input option { background: var(--panel); color: var(--ink) }
+@media (forced-colors: active) { select.input { appearance: auto; background-image: none; padding-right: 12px } }
 .form-err { color: var(--bad); font-size: 13px; font-weight: 400; margin: 0 }
 .form-err:empty { display: none }
 .form-ok { color: var(--good); font-size: 13px; margin: 0 }

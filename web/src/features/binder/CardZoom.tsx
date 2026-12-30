@@ -147,7 +147,7 @@ export function CardZoom({
           {!readOnly && (
             <div className="field">
               <label htmlFor={languageId}>{t('zoom.language')}</label>
-              <select id={languageId} value={selected} onChange={(event) => setSelected(event.target.value as CardLanguage)}>
+              <select id={languageId} className="input" value={selected} onChange={(event) => setSelected(event.target.value as CardLanguage)}>
                 {CARD_LANGUAGES.map((code) => (
                   <option key={code} value={code}>
                     {t(`languages.${code}`)}

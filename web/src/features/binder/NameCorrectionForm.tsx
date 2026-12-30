@@ -72,7 +72,7 @@ export function NameCorrectionForm({ card, language }: NameCorrectionFormProps) 
         <form className="stack" onSubmit={(event) => void submit(event)} noValidate>
           <div className="field">
             <label htmlFor={languageId}>{t('correction.language')}</label>
-            <select id={languageId} value={chosen} onChange={(event) => pick(event.target.value as CardLanguage)}>
+            <select id={languageId} className="input" value={chosen} onChange={(event) => pick(event.target.value as CardLanguage)}>
               {CARD_LANGUAGES.map((code) => (
                 <option key={code} value={code}>
                   {t(`languages.${code}`)}
@@ -82,7 +82,7 @@ export function NameCorrectionForm({ card, language }: NameCorrectionFormProps) 
           </div>
           <div className="field">
             <label htmlFor={nameId}>{t('correction.name')}</label>
-            <input id={nameId} type="text" value={name} maxLength={100} onChange={(event) => setName(event.target.value)} />
+            <input id={nameId} className="input" type="text" value={name} maxLength={100} onChange={(event) => setName(event.target.value)} />
           </div>
           {error != null && (
             <p className="form-err" role="alert">
