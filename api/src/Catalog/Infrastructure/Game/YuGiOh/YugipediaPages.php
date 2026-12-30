@@ -15,7 +15,7 @@ use Symfony\Contracts\HttpClient\HttpClientInterface;
  * pace of one request per second, retries). Each title read, found or missing, is kept in the cache for a day: a
  * second run asks nothing again. Not tied to a kind of page: set pages, card lists...
  */
-final readonly class YugipediaPages
+final readonly class YugipediaPages implements YugipediaPageReader
 {
     /** The API refuses more titles per request to a client without the bot right. */
     private const BATCH = 50;

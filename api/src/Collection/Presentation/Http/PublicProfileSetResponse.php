@@ -11,7 +11,7 @@ use OpenApi\Attributes as OA;
 /**
  * A set followed by the owner of a public profile: no follow date, the completion the owner sees on their tile.
  */
-#[OA\Schema(schema: 'PublicProfileSetResponse', required: ['id', 'game', 'code', 'name', 'releaseDate', 'declaredCardCount', 'status', 'regionalCodes', 'cardCount', 'ownedCardCount', 'cover'])]
+#[OA\Schema(schema: 'PublicProfileSetResponse', required: ['id', 'game', 'code', 'name', 'releaseDate', 'declaredCardCount', 'status', 'regionalCodes', 'region', 'cardCount', 'ownedCardCount', 'cover'])]
 final readonly class PublicProfileSetResponse
 {
     /**
@@ -33,6 +33,8 @@ final readonly class PublicProfileSetResponse
         public string $status,
         #[OA\Property(type: 'object', description: 'Codes of the set in other regions when they differ from its own (Yu-Gi-Oh!: LOB is LDD in French), by region (fr, de, it, es, pt, eu); empty object when none.', additionalProperties: new OA\AdditionalProperties(type: 'string'), example: ['fr' => 'LDD'])]
         public object $regionalCodes,
+        #[OA\Property(description: 'Region of the cards of a set added on demand from Yugipedia (JP for a Japanese set); null for the sets of the game source.', nullable: true, example: 'JP')]
+        public ?string $region,
         #[OA\Property(description: 'Cards of the set in the catalogue (0 while it is not synchronised).', minimum: 0, example: 12)]
         public int $cardCount,
         #[OA\Property(description: 'Distinct cards of the set the owner holds.', minimum: 0, example: 2)]
@@ -61,6 +63,7 @@ final readonly class PublicProfileSetResponse
             $view->set->declaredCardCount,
             $view->set->status,
             (object) $view->set->regionalCodes,
+            $view->set->region,
             $progress->cardCount ?? 0,
             $progress->ownedCards ?? 0,
             FollowedSetResponse::coverPayload($view->cover),

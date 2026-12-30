@@ -38,13 +38,38 @@ final class FakeYugipedia
     }
 
     /**
+     * A Yugipedia holding the pages and redirects of a recorded answer (such as fixtures/catalog/yugioh/yugipedia-sets.json).
+     */
+    public static function fromRecording(string $path): self
+    {
+        $body = json_decode((string) file_get_contents($path), true, 512, \JSON_THROW_ON_ERROR);
+        $wiki = new self();
+        $wiki->pages = self::pagesOf($body);
+        $redirects = \is_array($body) && \is_array($body['query'] ?? null) && \is_array($body['query']['redirects'] ?? null) ? $body['query']['redirects'] : [];
+        foreach ($redirects as $redirect) {
+            if (\is_array($redirect) && \is_string($redirect['from'] ?? null) && \is_string($redirect['to'] ?? null)) {
+                $wiki->redirects[$redirect['from']] = $redirect['to'];
+            }
+        }
+
+        return $wiki;
+    }
+
+    /**
      * The pages of a recorded answer of tests/Fixtures/yugipedia.
      *
      * @return array<string, string> title => wikitext
      */
     public static function fixturePages(string $file): array
     {
-        $body = json_decode((string) file_get_contents(__DIR__.'/../../Fixtures/yugipedia/'.$file), true, 512, \JSON_THROW_ON_ERROR);
+        return self::pagesOf(json_decode((string) file_get_contents(__DIR__.'/../../Fixtures/yugipedia/'.$file), true, 512, \JSON_THROW_ON_ERROR));
+    }
+
+    /**
+     * @return array<string, string> title => wikitext
+     */
+    private static function pagesOf(mixed $body): array
+    {
         $pages = \is_array($body) && \is_array($body['query'] ?? null) && \is_array($body['query']['pages'] ?? null) ? $body['query']['pages'] : [];
 
         $wikitexts = [];

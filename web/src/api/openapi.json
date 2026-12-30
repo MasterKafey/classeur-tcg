@@ -1241,6 +1241,203 @@
                 }
             }
         },
+        "/api/catalog/games/{game}/yugipedia-sets": {
+            "get": {
+                "tags": [
+                    "Catalogue"
+                ],
+                "summary": "Look up sets on Yugipedia",
+                "description": "A set code (SK2, TKN3) or a Yugipedia page name. One set, several when the code is shared (TKN3, TKN4), none when nothing matches; each says whether it can be added or which set of the catalogue it already is. 60 lookups per hour.",
+                "operationId": "get_api_catalog_yugipedia_sets_look_up",
+                "parameters": [
+                    {
+                        "name": "game",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "example": "yugioh"
+                        }
+                    },
+                    {
+                        "name": "q",
+                        "in": "query",
+                        "description": "Set code or Yugipedia page name (at most 150 characters).",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "maxLength": 150
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "The sets found.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/YugipediaSetResponse"
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Unknown game, or a game without Yugipedia (not_found).",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many lookups (too_many_requests).",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    },
+                    "503": {
+                        "description": "Yugipedia cannot be read (source_unavailable).",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Not signed in (unauthenticated).",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "post": {
+                "tags": [
+                    "Catalogue"
+                ],
+                "summary": "Add a set from Yugipedia",
+                "description": "The set found under the reference given by the lookup, read again from Yugipedia. Its cards are loaded in the background (status queued, then ready): follow it like any set. 10 additions per hour.",
+                "operationId": "post_api_catalog_yugipedia_sets_add",
+                "parameters": [
+                    {
+                        "name": "game",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "example": "yugioh"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "reference"
+                                ],
+                                "properties": {
+                                    "reference": {
+                                        "type": "string",
+                                        "example": "Set Card Lists:Structure Deck: Kaiba Volume 2 (OCG-JP)",
+                                        "maxLength": 255
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "The set added.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/SetSummaryResponse"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Unknown game or game without Yugipedia (not_found); the reference names no set with a card list (yugipedia_set_not_found).",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "The catalogue already holds the set (set_exists, with setId).",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "The set cannot be added: more than 1000 cards (too_many_cards), no numbered card (no_cards), code unfit for the catalogue (unfit_code).",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many additions (too_many_requests).",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    },
+                    "503": {
+                        "description": "Yugipedia cannot be read (source_unavailable).",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Not signed in (unauthenticated).",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/api/collection/adjustments": {
             "post": {
                 "tags": [
@@ -4631,7 +4828,8 @@
                     "releaseDate",
                     "declaredCardCount",
                     "status",
-                    "regionalCodes"
+                    "regionalCodes",
+                    "region"
                 ],
                 "properties": {
                     "id": {
@@ -4679,6 +4877,12 @@
                         "additionalProperties": {
                             "type": "string"
                         }
+                    },
+                    "region": {
+                        "description": "Region of the cards of a set added on demand from Yugipedia (JP for a Japanese set); null for the sets of the game source.",
+                        "type": "string",
+                        "example": "JP",
+                        "nullable": true
                     }
                 },
                 "type": "object"
@@ -4693,6 +4897,7 @@
                     "declaredCardCount",
                     "status",
                     "regionalCodes",
+                    "region",
                     "cards"
                 ],
                 "properties": {
@@ -4739,6 +4944,12 @@
                         "additionalProperties": {
                             "type": "string"
                         }
+                    },
+                    "region": {
+                        "description": "Region of the cards of a set added on demand from Yugipedia (JP for a Japanese set); null for the sets of the game source.",
+                        "type": "string",
+                        "example": "JP",
+                        "nullable": true
                     },
                     "cards": {
                         "type": "array",
@@ -4843,6 +5054,87 @@
                 },
                 "type": "object"
             },
+            "YugipediaSetResponse": {
+                "required": [
+                    "reference",
+                    "page",
+                    "name",
+                    "code",
+                    "region",
+                    "cardCount",
+                    "releaseDate",
+                    "addable",
+                    "refusal",
+                    "existingSetId",
+                    "existingSetCode"
+                ],
+                "properties": {
+                    "reference": {
+                        "description": "The card list the set is added from: send it back to add the set.",
+                        "type": "string",
+                        "example": "Set Card Lists:Structure Deck: Kaiba Volume 2 (OCG-JP)"
+                    },
+                    "page": {
+                        "description": "The Yugipedia page of the set.",
+                        "type": "string",
+                        "example": "Structure Deck: Kaiba Volume 2"
+                    },
+                    "name": {
+                        "type": "string",
+                        "example": "Structure Deck: Kaiba Volume 2"
+                    },
+                    "code": {
+                        "description": "The code printed on the cards.",
+                        "type": "string",
+                        "example": "SK2"
+                    },
+                    "region": {
+                        "description": "Region of the card list (JP, EN...).",
+                        "type": "string",
+                        "example": "JP",
+                        "nullable": true
+                    },
+                    "cardCount": {
+                        "description": "Numbers the card list holds.",
+                        "type": "integer",
+                        "example": 57
+                    },
+                    "releaseDate": {
+                        "type": "string",
+                        "format": "date",
+                        "example": "2003-12-11",
+                        "nullable": true
+                    },
+                    "addable": {
+                        "description": "Whether the set can be added.",
+                        "type": "boolean"
+                    },
+                    "refusal": {
+                        "description": "Why it cannot: already in the catalogue, more than 1000 cards, no numbered card, code unfit for the catalogue.",
+                        "type": "string",
+                        "nullable": true,
+                        "enum": [
+                            "exists",
+                            "too_many_cards",
+                            "no_cards",
+                            "unfit_code"
+                        ]
+                    },
+                    "existingSetId": {
+                        "description": "The set of the catalogue it already is.",
+                        "type": "string",
+                        "format": "uuid",
+                        "nullable": true
+                    },
+                    "existingSetCode": {
+                        "description": "The code of that set.",
+                        "type": "string",
+                        "example": "SK2",
+                        "nullable": true
+                    }
+                },
+                "type": "object"
+            },
             "FollowedSetResponse": {
                 "required": [
                     "id",
@@ -4853,6 +5145,7 @@
                     "declaredCardCount",
                     "status",
                     "regionalCodes",
+                    "region",
                     "followedAt",
                     "cover"
                 ],
@@ -4903,6 +5196,12 @@
                             "type": "string"
                         }
                     },
+                    "region": {
+                        "description": "Region of the cards of a set added on demand from Yugipedia (JP for a Japanese set); null for the sets of the game source.",
+                        "type": "string",
+                        "example": "JP",
+                        "nullable": true
+                    },
                     "followedAt": {
                         "type": "string",
                         "format": "date-time",
@@ -4949,6 +5248,7 @@
                     "declaredCardCount",
                     "status",
                     "regionalCodes",
+                    "region",
                     "cardCount",
                     "ownedCardCount",
                     "cover"
@@ -4999,6 +5299,12 @@
                         "additionalProperties": {
                             "type": "string"
                         }
+                    },
+                    "region": {
+                        "description": "Region of the cards of a set added on demand from Yugipedia (JP for a Japanese set); null for the sets of the game source.",
+                        "type": "string",
+                        "example": "JP",
+                        "nullable": true
                     },
                     "cardCount": {
                         "description": "Cards of the set in the catalogue (0 while it is not synchronised).",

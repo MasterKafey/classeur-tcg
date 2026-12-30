@@ -151,6 +151,29 @@ services:
     App\Catalog\Infrastructure\Game\YuGiOh\FixtureRegionalCodeSource:
         arguments:
             $directory: '%kernel.project_dir%/fixtures/catalog/yugioh'
+    # Sets added on demand (Yugipedia), by game; the Yugipedia read goes with CATALOG_SOURCE, see YugipediaSetSourceSelector.
+    App\Catalog\Application\Port\OnDemandSetSources: '@App\Catalog\Infrastructure\Game\GameOnDemandSetSources'
+    App\Catalog\Infrastructure\Game\GameOnDemandSetSources:
+        arguments:
+            $byGame:
+                yugioh: '@app.catalog.yugipedia_sets'
+    app.catalog.yugipedia_sets:
+        class: App\Catalog\Domain\Port\OnDemandSetSource
+        factory: ['@App\Catalog\Infrastructure\Game\YuGiOh\YugipediaSetSourceSelector', 'select']
+        arguments: ['%env(CATALOG_SOURCE)%']
+    app.catalog.yugipedia_sets.live:
+        class: App\Catalog\Infrastructure\Game\YuGiOh\YugipediaSetSource
+        arguments:
+            $pages: '@App\Catalog\Infrastructure\Game\YuGiOh\YugipediaPages'
+    app.catalog.yugipedia_sets.fixture:
+        class: App\Catalog\Infrastructure\Game\YuGiOh\YugipediaSetSource
+        arguments:
+            $pages: '@App\Catalog\Infrastructure\Game\YuGiOh\FixtureYugipediaPages'
+            # file:// URLs are read from the fixtures directory only (HttpImageFetcher).
+            $placeholderImageUrl: 'file://%kernel.project_dir%/fixtures/catalog/yugioh/placeholder.jpg'
+    App\Catalog\Infrastructure\Game\YuGiOh\FixtureYugipediaPages:
+        arguments:
+            $directory: '%kernel.project_dir%/fixtures/catalog/yugioh'
 
     # Magic: the source is chosen by MAGIC_CATALOG_SOURCE (scryfall | fixture), see MagicSourceSelector.
     App\Catalog\Infrastructure\Game\Magic\MagicModule:

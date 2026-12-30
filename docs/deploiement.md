@@ -160,6 +160,16 @@ La mise à jour qui ajoute les codes européens (migrations `Version202612312100
 
    Sinon ils n'apparaissent qu'à la lecture planifiée du lundi suivant. Tant que le contenu d'une extension n'a pas été resynchronisé (étape 1), l'ajout rapide y refuse les numéros régionaux (LDD-F001) avec « Numéro régional sans correspondance vérifiée » : les numéros anglais restent acceptés.
 
+### Extensions ajoutées depuis Yugipedia (Yu-Gi-Oh!)
+
+La mise à jour qui permet d'ajouter une extension Yu-Gi-Oh! depuis Yugipedia (extensions japonaises comme SK2, packs de jetons TKN3/TKN4, absents de YGOPRODeck) contient la migration `Version20270101100000` : colonnes `origin` (valeur par défaut `catalog`), `region` et `printed_code` de `catalog_set`. Elle est réversible et garde ses valeurs par défaut : l'ancien `worker` continue pendant `up`. Rien à lancer après le déploiement.
+
+- Le conteneur `php` (la recherche et l'ajout) et le `worker` (chargement des cartes et des images) doivent joindre `https://yugipedia.com` et `https://img.yugipedia.com` en sortie, comme pour les codes régionaux. Les pages sont lues une par seconde au plus et gardées un jour en cache.
+- Tout compte connecté (donc confirmé) peut ajouter une extension : 60 recherches et 10 ajouts par heure et par compte (`config/packages/rate_limiter.yaml`, limiteurs `yugipedia_lookup` et `yugipedia_add`). Une liste de plus de 1 000 cartes ou sans carte numérotée est refusée, une extension déjà au catalogue renvoie vers elle, et les cartes sont chargées par le `worker` (file asynchrone), jamais pendant la requête.
+- La synchronisation de la liste YGOPRODeck ne modifie ni ne supprime ces extensions ; si YGOPRODeck liste un jour le même code, l'extension YGOPRODeck est ignorée (avertissement `Catalog set code held by a set added on demand` dans les journaux) tant que l'extension Yugipedia existe.
+- Elles n'ont pas de cotes Cardmarket automatiques (cartes japonaises) ; la liaison manuelle de l'administration reste possible.
+- En ligne de commande, sans limite : `bin/console app:catalog:add-yugipedia-set yugioh TKN3` liste les extensions trouvées, puis `bin/console app:catalog:add-yugipedia-set yugioh --reference "Set Card Lists:Token Pack Version 1.0 (TCG-EN)"` ajoute celle choisie.
+
 ## Sauvegardes
 
 La base est la seule donnée à sauvegarder. `scripts/backup.sh` exécute `pg_dump` (format personnalisé) dans le conteneur `database` (`docker compose exec`) et écrit un fichier horodaté :

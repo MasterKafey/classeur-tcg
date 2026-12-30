@@ -318,6 +318,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/catalog/games/{game}/yugipedia-sets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Look up sets on Yugipedia
+         * @description A set code (SK2, TKN3) or a Yugipedia page name. One set, several when the code is shared (TKN3, TKN4), none when nothing matches; each says whether it can be added or which set of the catalogue it already is. 60 lookups per hour.
+         */
+        get: operations["get_api_catalog_yugipedia_sets_look_up"];
+        put?: never;
+        /**
+         * Add a set from Yugipedia
+         * @description The set found under the reference given by the lookup, read again from Yugipedia. Its cards are loaded in the background (status queued, then ready): follow it like any set. 10 additions per hour.
+         */
+        post: operations["post_api_catalog_yugipedia_sets_add"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/collection/adjustments": {
         parameters: {
             query?: never;
@@ -1339,6 +1363,11 @@ export interface components {
             regionalCodes: {
                 [key: string]: string;
             };
+            /**
+             * @description Region of the cards of a set added on demand from Yugipedia (JP for a Japanese set); null for the sets of the game source.
+             * @example JP
+             */
+            region: string | null;
         };
         SetDetailResponse: {
             /**
@@ -1365,6 +1394,11 @@ export interface components {
             regionalCodes: {
                 [key: string]: string;
             };
+            /**
+             * @description Region of the cards of a set added on demand from Yugipedia (JP for a Japanese set); null for the sets of the game source.
+             * @example JP
+             */
+            region: string | null;
             cards: {
                 /** Format: uuid */
                 id: string;
@@ -1405,6 +1439,57 @@ export interface components {
                 }[];
             }[];
         };
+        YugipediaSetResponse: {
+            /**
+             * @description The card list the set is added from: send it back to add the set.
+             * @example Set Card Lists:Structure Deck: Kaiba Volume 2 (OCG-JP)
+             */
+            reference: string;
+            /**
+             * @description The Yugipedia page of the set.
+             * @example Structure Deck: Kaiba Volume 2
+             */
+            page: string;
+            /** @example Structure Deck: Kaiba Volume 2 */
+            name: string;
+            /**
+             * @description The code printed on the cards.
+             * @example SK2
+             */
+            code: string;
+            /**
+             * @description Region of the card list (JP, EN...).
+             * @example JP
+             */
+            region: string | null;
+            /**
+             * @description Numbers the card list holds.
+             * @example 57
+             */
+            cardCount: number;
+            /**
+             * Format: date
+             * @example 2003-12-11
+             */
+            releaseDate: string | null;
+            /** @description Whether the set can be added. */
+            addable: boolean;
+            /**
+             * @description Why it cannot: already in the catalogue, more than 1000 cards, no numbered card, code unfit for the catalogue.
+             * @enum {string|null}
+             */
+            refusal: "exists" | "too_many_cards" | "no_cards" | "unfit_code" | null;
+            /**
+             * Format: uuid
+             * @description The set of the catalogue it already is.
+             */
+            existingSetId: string | null;
+            /**
+             * @description The code of that set.
+             * @example SK2
+             */
+            existingSetCode: string | null;
+        };
         FollowedSetResponse: {
             /**
              * Format: uuid
@@ -1434,6 +1519,11 @@ export interface components {
             regionalCodes: {
                 [key: string]: string;
             };
+            /**
+             * @description Region of the cards of a set added on demand from Yugipedia (JP for a Japanese set); null for the sets of the game source.
+             * @example JP
+             */
+            region: string | null;
             /**
              * Format: date-time
              * @example 2026-02-03T10:00:00+00:00
@@ -1481,6 +1571,11 @@ export interface components {
             regionalCodes: {
                 [key: string]: string;
             };
+            /**
+             * @description Region of the cards of a set added on demand from Yugipedia (JP for a Japanese set); null for the sets of the game source.
+             * @example JP
+             */
+            region: string | null;
             /**
              * @description Cards of the set in the catalogue (0 while it is not synchronised).
              * @example 12
@@ -2494,6 +2589,150 @@ export interface operations {
             };
             /** @description Unknown set (not_found). */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemResponse"];
+                };
+            };
+        };
+    };
+    get_api_catalog_yugipedia_sets_look_up: {
+        parameters: {
+            query: {
+                /** @description Set code or Yugipedia page name (at most 150 characters). */
+                q: string;
+            };
+            header?: never;
+            path: {
+                game: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The sets found. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["YugipediaSetResponse"][];
+                };
+            };
+            /** @description Not signed in (unauthenticated). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemResponse"];
+                };
+            };
+            /** @description Unknown game, or a game without Yugipedia (not_found). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemResponse"];
+                };
+            };
+            /** @description Too many lookups (too_many_requests). */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemResponse"];
+                };
+            };
+            /** @description Yugipedia cannot be read (source_unavailable). */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemResponse"];
+                };
+            };
+        };
+    };
+    post_api_catalog_yugipedia_sets_add: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                game: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @example Set Card Lists:Structure Deck: Kaiba Volume 2 (OCG-JP) */
+                    reference: string;
+                };
+            };
+        };
+        responses: {
+            /** @description The set added. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SetSummaryResponse"];
+                };
+            };
+            /** @description Not signed in (unauthenticated). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemResponse"];
+                };
+            };
+            /** @description Unknown game or game without Yugipedia (not_found); the reference names no set with a card list (yugipedia_set_not_found). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemResponse"];
+                };
+            };
+            /** @description The catalogue already holds the set (set_exists, with setId). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemResponse"];
+                };
+            };
+            /** @description The set cannot be added: more than 1000 cards (too_many_cards), no numbered card (no_cards), code unfit for the catalogue (unfit_code). */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemResponse"];
+                };
+            };
+            /** @description Too many additions (too_many_requests). */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemResponse"];
+                };
+            };
+            /** @description Yugipedia cannot be read (source_unavailable). */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };

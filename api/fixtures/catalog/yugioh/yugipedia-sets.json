@@ -1,0 +1,378 @@
+{
+ "batchcomplete": true,
+ "query": {
+  "redirects": [
+   {
+    "from": "SK2",
+    "to": "Structure Deck: Kaiba Volume 2"
+   },
+   {
+    "from": "TKN3 (disambiguation)",
+    "to": "TKN3"
+   },
+   {
+    "from": "TKN4 (disambiguation)",
+    "to": "TKN4"
+   }
+  ],
+  "pages": [
+   {
+    "ns": 0,
+    "title": "SK2 (disambiguation)",
+    "missing": true
+   },
+   {
+    "pageid": 30,
+    "ns": 0,
+    "title": "Blue-Eyes White Dragon",
+    "revisions": [
+     {
+      "slots": {
+       "main": {
+        "contentmodel": "wikitext",
+        "contentformat": "text/x-wiki",
+        "content": "{{CardTable2\n| fr_name               = Dragon Blanc aux Yeux Bleus\n| de_name               = Blauäugiger w. Drache\n| it_name               = Drago Bianco Occhi Blu\n| image                 = \n| attribute             = LIGHT\n| types                 = Dragon / Normal\n| level                 = 8\n| atk                   = 3000\n| def                   = 2500\n| password              = 89631139\n| database_id           = 4007\n}}\n"
+       }
+      }
+     }
+    ]
+   },
+   {
+    "pageid": 38,
+    "ns": 0,
+    "title": "Lord of D.",
+    "revisions": [
+     {
+      "slots": {
+       "main": {
+        "contentmodel": "wikitext",
+        "contentformat": "text/x-wiki",
+        "content": "{{CardTable2\n| fr_name               = Seigneur des D\n| de_name               = Herr der Drachen\n| it_name               = Signore di D.\n| image                 = LordofD-KC01-EN-UR-UE.png\n| attribute             = DARK\n| types                 = Spellcaster / Effect\n| level                 = 4\n| atk                   = 1200\n| def                   = 1100\n| password              = 17985575\n| database_id           = 4747\n}}\n"
+       }
+      }
+     }
+    ]
+   },
+   {
+    "pageid": 99,
+    "ns": 0,
+    "title": "Graceful Charity",
+    "revisions": [
+     {
+      "slots": {
+       "main": {
+        "contentmodel": "wikitext",
+        "contentformat": "text/x-wiki",
+        "content": "{{CardTable2\n| fr_name         = Charité Gracieuse\n| de_name         = Elegante Wohltäterin\n| it_name         = Carità Graziosa\n| image           = \n| card_type       = Spell\n| property        = Normal\n| password        = 79571449\n| database_id     = 4812\n}}\n"
+       }
+      }
+     }
+    ]
+   },
+   {
+    "pageid": 1962,
+    "ns": 0,
+    "title": "XYZ-Dragon Cannon",
+    "revisions": [
+     {
+      "slots": {
+       "main": {
+        "contentmodel": "wikitext",
+        "contentformat": "text/x-wiki",
+        "content": "{{CardTable2\n| fr_name               = Canon Dragon-XYZ\n| de_name               = XYZ-Kanonendrache\n| it_name               = XYZ-Cannone Drago\n| image                 = \n| attribute             = LIGHT\n| types                 = Machine / Fusion / Effect\n| level                 = 8\n| atk                   = 2800\n| def                   = 2600\n| password              = 91998119\n| database_id           = 5556\n}}\n"
+       }
+      }
+     }
+    ]
+   },
+   {
+    "pageid": 2060,
+    "ns": 0,
+    "title": "Structure Deck: Kaiba Volume 2",
+    "revisions": [
+     {
+      "slots": {
+       "main": {
+        "contentmodel": "wikitext",
+        "contentformat": "text/x-wiki",
+        "content": "{{Infobox set\n| image           = SK2-DeckJP.png\n\n| ja_name         = ストラクチャーデッキ －{{Ruby|海|かい}}{{Ruby|馬|ば}}{{Ruby|編|へん}}－ {{Ruby|Ｖｏｌｕｍｅ|ボリューム}} ２\n| romaji_name     = Sutorakuchā Dekki - Kaiba-hen - Boryūmu Tsū\n| ja_trans_name   = Structure Deck - Kaiba Edition - Volume 2\n\n| type            = [[Structure Deck]]\n| jp_prefix       = SK2\n| size            = 57\n| cover_card      = [[XYZ-Dragon Cannon]]\n| ja_database_id  = 2201006\n\n| jp_release_date = December 11, 2003\n\n| prev            = ''[[Structure Deck: Joey Volume 2|Joey Volume 2]]''\n| curr            = ''Kaiba Volume 2''\n| next            = ''[[Structure Deck: Marik (OCG)|Marik]]'' (''OCG'')\n}}\n\n'''''Structure Deck: Kaiba Volume 2''''' is a [[Structure Deck]] in the ''[[Yu-Gi-Oh! Official Card Game]]'' (''OCG''). It is the seventh deck in the ''OCG''{{'}}s Structure Deck series, following ''[[Structure Deck: Joey Volume 2]]''.\n\n==Features==\nThe deck features cards used by [[Seto Kaiba|Kaiba]] towards the end of the [[Battle City]] arc, including support for his [[Blue-Eyes White Dragon]]s, his infamous [[Virus Card]]s as well as the first monsters in the [[VWXYZ]] series he used in his duel against [[Yugi Muto]] in the Semi Finals of his [[Battle City]] tournament.\nIt also introduces \"[[Shrink]]\" to the OCG.\n\n==Breakdown==\n\nEach ''Structure Deck: Kaiba Volume 2'' contains 57 cards in total. The number of cards of each rarity are as follows: \n\n* 2 [[Ultra Rare]]s\n* 55 [[Common]]s\n\n==Galleries==\n<gallery heights=\"175px\" captionalign=\"center\">\nSK2-DeckJP.png | Japanese<br />[[Set Card Galleries:Structure Deck: Kaiba Volume 2 (OCG-JP)|Unlimited Edition]]\nSK2-Poster.png | Promotional poster\n</gallery>\n\n==Lists==\n{{Set navigation\n| lists        = JP\n| ue_galleries = JP\n}}\n\n{{Set list tabs|JP}}\n\n{{Decks}}\n{{Series 3 sets}}\n\n[[Category:OCG Structure Decks|Kaiba Volume 2]]"
+       }
+      }
+     }
+    ]
+   },
+   {
+    "pageid": 5160,
+    "ns": 0,
+    "title": "Crush Card Virus",
+    "revisions": [
+     {
+      "slots": {
+       "main": {
+        "contentmodel": "wikitext",
+        "contentformat": "text/x-wiki",
+        "content": "{{CardTable2\n| fr_name               = Virus Broyeur de Carte\n| de_name               = Kartenvernichtungsvirus\n| it_name               = Virus Distruggi-Carte\n| image                 = \n| card_type             = Trap\n| property              = Normal\n| password              = 57728570\n| database_id           = 4667\n}}\n"
+       }
+      }
+     }
+    ]
+   },
+   {
+    "pageid": 46664,
+    "ns": 0,
+    "title": "TKN3",
+    "revisions": [
+     {
+      "slots": {
+       "main": {
+        "contentmodel": "wikitext",
+        "contentformat": "text/x-wiki",
+        "content": "'''TKN3''' can refer to two different card sets:\n\n* [[V Jump Edition 2 Token Pack]] (JP001–JP003)\n* [[Token Pack Version 1.0]] (EN001–EN007)\n* [[Token Pack Version 2.0]] (EN001–EN009)\n\n== See also ==\n* [[TKN (disambiguation)]]\n* [[TKN1 (disambiguation)]]\n* [[TKN2 (disambiguation)]]\n* [[TKN4 (disambiguation)]]\n* [[TKN5 (disambiguation)]]\n\n{{Disambiguation}}"
+       }
+      }
+     }
+    ]
+   },
+   {
+    "pageid": 165499,
+    "ns": 0,
+    "title": "V Jump Edition 2 Token Pack",
+    "revisions": [
+     {
+      "slots": {
+       "main": {
+        "contentmodel": "wikitext",
+        "contentformat": "text/x-wiki",
+        "content": "{{Infobox set\n| image            = TKN3-PromoJP.jpg\n| en_name          = V Jump Edition 2 Token Pack\n| ja_name          = Ｖ　ＪＵＭＰ　ＥＤＩＴＩＯＮ　２　トークンパック\n| type             = [[Magazine promotional card]]\n| prefix           = TKN3\n| size             = 3\n| jp_release_date  = June 21, 2010\n}}\n\nThe '''''V Jump Edition 2 Token Pack''''' is a set of three [[Token]]s distributed with the August 2010 issue of ''[[V Jump]]'' magazine. Customers who ordered ''[[V Jump Edition 2]]'' could enter a lottery, from which about 1000 winners would be shipped the ''V Jump Edition 2 Token Pack'' with their ordered ''V Jump Edition 2''.\n\n==Gallery==\n<gallery captionalign=\"center\">\nTKN3-PromoJP.jpg | [[Set Card Galleries:V Jump Edition 2 Token Pack (OCG-JP)|Japanese]]\n</gallery>\n\n==List==\n{{Set navigation\n| lists        = JP\n| ue_galleries = JP\n}}\n\n{{Set list tabs|JP}}\n\n{{Promotional cards}}\n\n[[Category:OCG magazine promotional cards]]"
+       }
+      }
+     }
+    ]
+   },
+   {
+    "pageid": 167607,
+    "ns": 0,
+    "title": "TKN4",
+    "revisions": [
+     {
+      "slots": {
+       "main": {
+        "contentmodel": "wikitext",
+        "contentformat": "text/x-wiki",
+        "content": "'''TKN4''' can refer to several different card sets:\n\n* [[Continuous Token Gifts Promotional Cards]] (JP001-JP005)\n* [[Yu-Gi-Oh! 5D's National Championship 2009 promotional cards]] (EN001)\n* [[Yu-Gi-Oh! Championship Series 2012 pre-registration card]] (EN002)\n* [[Yu-Gi-Oh! Championship Series 2013 pre-registration card]] (EN003)\n* [[Top Ranked COSSY Duelists 2013 promotional card]] (EN004)\n* [[Top Ranked COSSY Duelists 2014 promotional card]] (EN005)\n* [[Top Ranked COSSY Duelists 2015 promotional card]] (EN006)\n* [[Top Ranked COSSY Duelists promotional cards]] (EN007)<!-- was 007 in 2016, following the pattern of the first three? -->\n* [[Battle City Tournament Kit]] (EN008–EN014)\n* [[Yu-Gi-Oh! Day January 2014 promotional card]] (EN016)\n* [[Yu-Gi-Oh! Championship Series 2014 pre-registration card]] (EN017)\n* [[Yu-Gi-Oh! Day July 2014 promotional card]] (EN018)\n* [[Yu-Gi-Oh! Day January 2015 promotional card]] (EN019)\n* [[Yu-Gi-Oh! World Championship 2024 participation cards]] (EN020)\n* [[Yu-Gi-Oh! Championship Series 2015 pre-registration card]] (EN024)\n* [[Yu-Gi-Oh! Day July 2015 promotional card]] (EN025)\n* [[Yu-Gi-Oh! Day January 2016 promotional card]] (EN027)\n* [[Yu-Gi-Oh! Championship Series 2016 pre-registration card]] (EN028)\n* [[Yu-Gi-Oh! Day July 2016 promotional card]] (EN029)\n* [[Yu-Gi-Oh! Day January 2017 promotional card]] (EN030)\n* [[Yu-Gi-Oh! Day July 2017 promotional card]] (EN033)\n* [[Judge promotional cards]] (EN015, EN020–EN023, EN026, EN031, EN032, EN034–EN036)\n\n== See also ==\n* [[TKN (disambiguation)]]\n* [[TKN1 (disambiguation)]]\n* [[TKN2 (disambiguation)]]\n* [[TKN3 (disambiguation)]]\n* [[TKN5 (disambiguation)]]\n\n{{Disambiguation}}"
+       }
+      }
+     }
+    ]
+   },
+   {
+    "pageid": 223499,
+    "ns": 3006,
+    "title": "Set Card Lists:Structure Deck: Kaiba Volume 2 (OCG-JP)",
+    "revisions": [
+     {
+      "slots": {
+       "main": {
+        "contentmodel": "wikitext",
+        "contentformat": "text/x-wiki",
+        "content": "{{Set page header}}\n\n{{Set list|region=JP|rarities=Common|print=Reprint|\nSK2-001; Blue-Eyes White Dragon\nSK2-002; Vorse Raider\nSK2-003; La Jinn the Mystical Genie of the Lamp\nSK2-004; Battle Ox\nSK2-005; Saggi the Dark Clown\nSK2-006; Ryu-Kishin Powered\nSK2-007; Luster Dragon\nSK2-008; Luster Dragon #2\nSK2-009; X-Head Cannon\nSK2-010; Y-Dragon Head\nSK2-011; Z-Metal Tank\nSK2-012; Des Feral Imp\nSK2-013; Ancient Lamp\nSK2-014; Lord of D.\nSK2-015; Enraged Battle Ox\nSK2-016; Kaiser Sea Horse\nSK2-017; Manju of the Ten Thousand Hands\nSK2-018; Tribe-Infecting Virus\nSK2-019; Paladin of White Dragon\nSK2-020; Shrink; Ultra Rare; New\nSK2-021; Limiter Removal\nSK2-022; Graceful Charity\nSK2-023; Heavy Storm\nSK2-024; Mesmeric Control\nSK2-025; Megamorph\nSK2-026; Soul Exchange\nSK2-027; Nobleman of Crossout\nSK2-028; White Dragon Ritual\nSK2-029; The Flute of Summoning Dragon\nSK2-030; Enemy Controller\nSK2-031; Interdimensional Matter Transporter\nSK2-032; Dust Tornado\nSK2-033; Final Attack Orders\nSK2-034; Call of the Haunted\nSK2-035; DNA Surgery\nSK2-036; Formation Union\nSK2-037; Negate Attack\nSK2-038; Ring of Destruction\nSK2-039; Shadow Spell\nSK2-040; Crush Card Virus\nSK2-041; XY-Dragon Cannon\nSK2-042; XYZ-Dragon Cannon; Ultra Rare\nSK2-043; Gadget Soldier\nSK2-044; Steel Ogre Grotto #2\nSK2-045; Man-Eater Bug\nSK2-046; Summoner of Illusions\nSK2-047; Cyber-Stein\nSK2-048; The Wicked Worm Beast\nSK2-049; Magician of Faith\nSK2-050; Invitation to a Dark Sleep\nSK2-051; Reload\nSK2-052; Kaiser Colosseum\nSK2-053; D. Tribe\nSK2-054; Magic Jammer\nSK2-055; Gift of The Mystical Elf\nSK2-056; Meteorain\nSK2-057; Light of Intervention\n}}"
+       }
+      }
+     }
+    ]
+   },
+   {
+    "pageid": 306959,
+    "ns": 0,
+    "title": "Battle City Tournament Kit",
+    "revisions": [
+     {
+      "slots": {
+       "main": {
+        "contentmodel": "wikitext",
+        "contentformat": "text/x-wiki",
+        "content": "{{Infobox set\n| image           = Mat-Misc-BattleCity.png\n\n| en_name         = Battle City Tournament Kit\n| type            = [[Promotional card]]\n| prefix          = TKN4\n| size            = 7\n\n| na_release_date = January 1, 2014\n}}\n\nThe '''Battle City Tournament Kit''' is a prize kit exclusively available to Konami Official Tournament Stores. The kit is intended to be used as a prize for Battle City tournaments hosted by these stores.\n\nEach kit contains a Battle City [[Playmat|Game Mat]], 3 Tokens that correspond to actual [[Token Monster]]s (from a pool of 6), and 1 Battle City Token.\n\n== Breakdown ==\nEach pack contains:\n* 1 [[Super Rare]] Battle City [[Token]]\n* 3 [[Super Rare]] [[Token]]s\n* 1 Battle City [[Playmat|Game Mat]]\n\n== Galleries ==\n<gallery captionalign=\"center\">\nMat-Misc-BattleCity.png | English<br />[[Set Card Galleries:Battle City Tournament Kit (TCG-EN-UE)|Unlimited Edition]]\n</gallery>\n\n== Lists ==\n{{Set navigation\n| lists        = EN\n| ue_galleries = EN\n}}\n\n{{Set list tabs|EN}}\n\n== External links ==\n* [https://yugiohblog.konami.com/articles/?p=5785 Announcing the New Battle City Tournament Kit] Konami Yu-Gi-Oh! blog\n\n{{Tournament promotional cards}}\n\n[[Category:TCG tournament promotional cards]]"
+       }
+      }
+     }
+    ]
+   },
+   {
+    "pageid": 306960,
+    "ns": 3006,
+    "title": "Set Card Lists:Battle City Tournament Kit (TCG-EN)",
+    "revisions": [
+     {
+      "slots": {
+       "main": {
+        "contentmodel": "wikitext",
+        "contentformat": "text/x-wiki",
+        "content": "{{Set page header}}\n\n{{Set list|region=EN|rarities=Super Rare|\nTKN4-EN008; Token (card) // description::(\"[[Ojama Token]]\" - Ojama Yellow)\nTKN4-EN009; Token (card) // description::(\"[[Ojama Token]]\" - Ojama Black)\nTKN4-EN010; Token (card) // description::(\"[[Ojama Token]]\" - Ojama Green)\nTKN4-EN011; Token (card) // description::(\"[[Ojama Token]]\" - Ojama Blue)\nTKN4-EN012; Token (card) // description::(\"[[Ojama Token]]\" - Ojama Red)\nTKN4-EN013; Token (card) // description::(\"[[Mecha Phantom Beast Token]]\" - Harrliard)\nTKN4-EN014; Token (card) // description::(Battle City)\n}}"
+       }
+      }
+     }
+    ]
+   },
+   {
+    "pageid": 306961,
+    "ns": 3024,
+    "title": "Set Card Galleries:Battle City Tournament Kit (TCG-EN-UE)",
+    "revisions": [
+     {
+      "slots": {
+       "main": {
+        "contentmodel": "wikitext",
+        "contentformat": "text/x-wiki",
+        "content": "{{TCGSetGalleries}}\n<div style=\"text-align: center;\"><span style=\"font-size: 120%;\">'''''[[Battle City Tournament Kit]]'''''</span><br />Worldwide English - Unlimited Edition</div>\n\n{| class=\"card-galleries\"\n|-\n|\n<gallery widths=\"175px\">\nToken-TKN4-EN-SR-UE-OjamaYellow.png       | [[TKN4-EN008]] ([[SR]])<br />[[Token (card)|Token]] ([[Ojama Token|Ojama]])\nToken-TKN4-EN-SR-UE-OjamaBlack.png        | [[TKN4-EN009]] ([[SR]])<br />[[Token (card)|Token]] ([[Ojama Token|Ojama]])\nToken-TKN4-EN-SR-UE-OjamaGreen.png        | [[TKN4-EN010]] ([[SR]])<br />[[Token (card)|Token]] ([[Ojama Token|Ojama]])\nToken-TKN4-EN-SR-UE-OjamaBlue.png         | [[TKN4-EN011]] ([[SR]])<br />[[Token (card)|Token]] ([[Ojama Token|Ojama]])\nToken-TKN4-EN-SR-UE-OjamaRed.png          | [[TKN4-EN012]] ([[SR]])<br />[[Token (card)|Token]] ([[Ojama Token|Ojama]])\nToken-TKN4-EN-SR-UE-MechaPhantomBeast.png | [[TKN4-EN013]] ([[SR]])<br />[[Token (card)|Token]] ([[Mecha Phantom Beast Token|Mecha Phantom Beast]])\nToken-TKN4-EN-SR-UE-BattleCity.png        | [[TKN4-EN014]] ([[SR]])<br />[[Token (card)|Token]] (Battle City)\n</gallery>\n|}\n\n[[Category:Worldwide English Set Card Galleries]]\n[[Category:Unlimited Edition Set Card Galleries]]\n[[Category:Set gallery/list needing updated format]]"
+       }
+      }
+     }
+    ]
+   },
+   {
+    "pageid": 395532,
+    "ns": 3006,
+    "title": "Set Card Lists:V Jump Edition 2 Token Pack (OCG-JP)",
+    "revisions": [
+     {
+      "slots": {
+       "main": {
+        "contentmodel": "wikitext",
+        "contentformat": "text/x-wiki",
+        "content": "{{Set page header}}\n\n{{Set list|region=JP|rarities=Common|\nTKN3-JP001; Token (card) //description::([[Emissary of Darkness Token]])\nTKN3-JP002; Token (card) //description::([[Asmo Token|Asmo]] & [[Deus Token]])\nTKN3-JP003; Token (card) //description::([[Laval Token]])\n}}"
+       }
+      }
+     }
+    ]
+   },
+   {
+    "pageid": 444844,
+    "ns": 3006,
+    "title": "Set Card Lists:Token Pack Version 1.0 (TCG-EN)",
+    "revisions": [
+     {
+      "slots": {
+       "main": {
+        "contentmodel": "wikitext",
+        "contentformat": "text/x-wiki",
+        "content": "{{Set page header}}\n\n{{Set list|region=EN|rarities=Common|print=New artwork|\nTKN3-EN001; Token (card) // description::([[Grinder Token]])\nTKN3-EN002; Token (card) // description::([[Skyblaster Token]])\nTKN3-EN003; Token (card) // description::([[Moon Token]])\nTKN3-EN004; Token (card) // description::([[Regenerating Rose Token]])\nTKN3-EN005; Token (card) // description::([[Sinister Seed Token]])\nTKN3-EN006; Token (card) // description::([[Double Dude Token]])\nTKN3-EN007; Token (card) // description::([[Phantasm Token]])\n}}"
+       }
+      }
+     }
+    ]
+   },
+   {
+    "pageid": 444850,
+    "ns": 0,
+    "title": "Token Pack Version 1.0",
+    "revisions": [
+     {
+      "slots": {
+       "main": {
+        "contentmodel": "wikitext",
+        "contentformat": "text/x-wiki",
+        "content": "{{Infobox set\n| en_name         = Token Pack Version 1.0\n\n| type            = [[Promotional card]]\n| prefix          = TKN3\n| size            = 7\n\n| na_release_date = August 18, 2008\n| eu_release_date = \n| oc_release_date = \n| fr/de/it/sp_release_date = August 19, 2008\n\n| next            = Token Pack Version 2.0\n}}\n\nThe '''''Token Pack'' Version 1.0''' is a set of ''[[Yu-Gi-Oh! Trading Card Game]]'' [[Token|Token Card]]s included in the [[Collectible Tins 2008 Wave 1]].\n\n==Breakdown==\nEach [[Token Pack]] contains:\n* 3 [[Common]] [[Token]]s\n\n==Galleries==\n<gallery captionalign=\"center\">\nTKN3-EN.png  | English<br />[[Set Card Galleries:Token Pack Version 1.0 (TCG-EN-UE)|Unlimited Edition]]\nTKN3-FR.png  | French<br />[[Set Card Galleries:Token Pack Version 1.0 (TCG-FR-UE)|Unlimited Edition]]\nTKN3-DE.png  | German<br />[[Set Card Galleries:Token Pack Version 1.0 (TCG-DE-UE)|Unlimited Edition]]\nTKN3-IT.png  | Italian<br />[[Set Card Galleries:Token Pack Version 1.0 (TCG-IT-UE)|Unlimited Edition]]\nTKN3-SP.png  | Spanish<br />[[Set Card Galleries:Token Pack Version 1.0 (TCG-SP-UE)|Unlimited Edition]]\n</gallery>\n\n==Lists==\n{{Set navigation\n| lists        = EN,FR,DE,IT,SP\n| ue_galleries = EN,FR,DE,IT,SP\n}}\n\n{{Set list tabs|EN,FR,DE,IT,SP}}\n\n{{Packs}}\n\n[[Category:TCG promotional cards]]\n[[Category:TCG Booster Packs]]"
+       }
+      }
+     }
+    ]
+   },
+   {
+    "pageid": 444853,
+    "ns": 3024,
+    "title": "Set Card Galleries:Token Pack Version 1.0 (TCG-EN-UE)",
+    "revisions": [
+     {
+      "slots": {
+       "main": {
+        "contentmodel": "wikitext",
+        "contentformat": "text/x-wiki",
+        "content": "{{Set page header}}\n\n{{Set gallery|rarity=Common|\nTKN3-EN001; Token (card); Common; Grinder // description::([[Grinder Token]])\nTKN3-EN002; Token (card); Common; Skyblaster // description::([[Skyblaster Token]])\nTKN3-EN003; Token (card); Common; Moon // description::([[Moon Token]])\nTKN3-EN004; Token (card); Common; RegeneratingRose // description::([[Regenerating Rose Token]])\nTKN3-EN005; Token (card); Common; SinisterSeed // description::([[Sinister Seed Token]])\nTKN3-EN006; Token (card); Common; DoubleDude // description::([[Double Dude Token]])\nTKN3-EN007; Token (card); Common; Phantasm // description::([[Phantasm Token]])\n}}"
+       }
+      }
+     }
+    ]
+   },
+   {
+    "pageid": 444859,
+    "ns": 3006,
+    "title": "Set Card Lists:Token Pack Version 2.0 (TCG-EN)",
+    "revisions": [
+     {
+      "slots": {
+       "main": {
+        "contentmodel": "wikitext",
+        "contentformat": "text/x-wiki",
+        "content": "{{Set page header}}\n\n{{Set list|region=EN|rarities=Common|print=Reprint|\nTKN3-EN001; Token (card) // description::([[Grinder Token]])\nTKN3-EN002; Token (card) // description::([[Skyblaster Token]])\nTKN3-EN003; Token (card) // description::([[Moon Token]])\nTKN3-EN004; Token (card) // description::([[Regenerating Rose Token]])\nTKN3-EN005; Token (card) // description::([[Sinister Seed Token]])\nTKN3-EN006; Token (card) // description::([[Double Dude Token]])\nTKN3-EN007; Token (card) // description::([[Phantasm Token]])\nTKN3-EN008; Token (card);; New artwork// description::([[Lamb Token]])\nTKN3-EN009; Token (card);; New artwork// description::([[Metal Fiend Token]])\n}}"
+       }
+      }
+     }
+    ]
+   },
+   {
+    "pageid": 444864,
+    "ns": 0,
+    "title": "Token Pack Version 2.0",
+    "revisions": [
+     {
+      "slots": {
+       "main": {
+        "contentmodel": "wikitext",
+        "contentformat": "text/x-wiki",
+        "content": "{{Infobox set\n| en_name         = Token Pack Version 2.0\n\n| type            = [[Promotional card]]\n| prefix          = TKN3\n| size            = 9\n\n| en_release_date = September 23, 2008\n| fr/de/it/sp_release_date = September 23, 2008\n\n| prev            = Token Pack Version 1.0\n}}\n\nThe '''''Token Pack'' Version 2.0''' is a set of ''[[Yu-Gi-Oh! Trading Card Game]]'' [[Token|Token Card]]s included in the [[Collectible Tins Exclusive 2008]] and [[Collectible Tins 2008 Wave 2]].\n\n==Breakdown==\nEach [[Token Pack]] contains:\n* 3 [[Common]] [[Token]]s\n\n==Galleries==\n<gallery captionalign=\"center\">\nTKN3-EN.png  | English<br />[[Set Card Galleries:Token Pack Version 2.0 (TCG-EN-UE)|Unlimited Edition]]\nTKN3-FR.png  | French<br />[[Set Card Galleries:Token Pack Version 2.0 (TCG-FR-UE)|Unlimited Edition]]\nTKN3-DE.png  | German<br />[[Set Card Galleries:Token Pack Version 2.0 (TCG-DE-UE)|Unlimited Edition]]\nTKN3-IT.png  | Italian<br />[[Set Card Galleries:Token Pack Version 2.0 (TCG-IT-UE)|Unlimited Edition]]\nTKN3-SP.png  | Spanish<br />[[Set Card Galleries:Token Pack Version 2.0 (TCG-SP-UE)|Unlimited Edition]]\n</gallery>\n\n==Lists==\n{{Set navigation\n| lists        = EN,FR,DE,IT,SP\n| ue_galleries = EN,FR,DE,IT,SP\n}}\n\n{{Set list tabs|EN,FR,DE,IT,SP}}\n\n{{Packs}}\n\n[[Category:TCG promotional cards]]\n[[Category:TCG Booster Packs]]"
+       }
+      }
+     }
+    ]
+   },
+   {
+    "pageid": 510553,
+    "ns": 0,
+    "title": "Shrink",
+    "revisions": [
+     {
+      "slots": {
+       "main": {
+        "contentmodel": "wikitext",
+        "contentformat": "text/x-wiki",
+        "content": "{{CardTable2\n| fr_name               = Rétrécissement\n| de_name               = Schrumpfen\n| it_name               = Rimpicciolire\n| image                 = Shrink-SBC2-NA-C-1E.png\n| card_type             = Spell\n| property              = Quick-Play\n| password              = 55713623\n| database_id           = 5355\n}}\n"
+       }
+      }
+     }
+    ]
+   },
+   {
+    "pageid": 537329,
+    "ns": 0,
+    "title": "Token (card)",
+    "revisions": [
+     {
+      "slots": {
+       "main": {
+        "contentmodel": "wikitext",
+        "contentformat": "text/x-wiki",
+        "content": "{{CardTable2\n| fr_name     = Jeton\n| de_name     = Spielmarke\n| it_name     = Segna-Mostro\n| image       = Token-UP01-EN-SR-LE.png\n| card_type   = Token\n| types       = Normal\n}}\n"
+       }
+      }
+     }
+    ]
+   },
+   {
+    "pageid": 539396,
+    "ns": 3024,
+    "title": "Set Card Galleries:Structure Deck: Kaiba Volume 2 (OCG-JP)",
+    "revisions": [
+     {
+      "slots": {
+       "main": {
+        "contentmodel": "wikitext",
+        "contentformat": "text/x-wiki",
+        "content": "{{Set page header}}\n\n{{Set gallery|\nSK2-001; Blue-Eyes White Dragon //extension::jpg\nSK2-002; Vorse Raider //extension::jpg\nSK2-003; La Jinn the Mystical Genie of the Lamp //extension::jpg\nSK2-004; Battle Ox //extension::jpg\nSK2-005; Saggi the Dark Clown //extension::jpg\nSK2-006; Ryu-Kishin Powered //extension::jpg\nSK2-007; Luster Dragon //extension::jpg\nSK2-008; Luster Dragon #2 //extension::jpg\nSK2-009; X-Head Cannon //extension::jpg\nSK2-010; Y-Dragon Head //extension::jpg\nSK2-011; Z-Metal Tank //extension::jpg\nSK2-012; Des Feral Imp //extension::jpg\nSK2-013; Ancient Lamp //extension::jpg\nSK2-014; Lord of D. //extension::jpg\nSK2-015; Enraged Battle Ox //extension::jpg\nSK2-016; Kaiser Sea Horse //extension::jpg\nSK2-017; Manju of the Ten Thousand Hands //extension::jpg\nSK2-018; Tribe-Infecting Virus //extension::jpg\nSK2-019; Paladin of White Dragon //extension::jpg\nSK2-020; Shrink; UR //extension::jpg\nSK2-021; Limiter Removal //extension::jpg\nSK2-022; Graceful Charity //extension::jpg\nSK2-023; Heavy Storm //extension::jpg\nSK2-024; Mesmeric Control //extension::jpg\nSK2-025; Megamorph //extension::jpg\nSK2-026; Soul Exchange //extension::jpg\nSK2-027; Nobleman of Crossout //extension::jpg\nSK2-028; White Dragon Ritual //extension::jpg\nSK2-029; The Flute of Summoning Dragon //extension::jpg\nSK2-030; Enemy Controller //extension::jpg\nSK2-031; Interdimensional Matter Transporter //extension::jpg\nSK2-032; Dust Tornado //extension::jpg\nSK2-033; Final Attack Orders //extension::jpg\nSK2-034; Call of the Haunted //extension::jpg\nSK2-035; DNA Surgery //extension::jpg\nSK2-036; Formation Union //extension::jpg\nSK2-037; Negate Attack //extension::jpg\nSK2-038; Ring of Destruction\nSK2-039; Shadow Spell //extension::jpg\nSK2-040; Crush Card Virus //extension::jpg\nSK2-041; XY-Dragon Cannon //extension::jpg\nSK2-042; XYZ-Dragon Cannon; UR //extension::jpg\nSK2-043; Gadget Soldier //extension::jpg\nSK2-044; Steel Ogre Grotto #2 //extension::jpg\nSK2-045; Man-Eater Bug //extension::jpg\nSK2-046; Summoner of Illusions //extension::jpg\nSK2-047; Cyber-Stein //extension::jpg\nSK2-048; The Wicked Worm Beast //extension::jpg\nSK2-049; Magician of Faith //extension::jpg\nSK2-050; Invitation to a Dark Sleep //extension::jpg\nSK2-051; Reload //extension::jpg\nSK2-052; Kaiser Colosseum //extension::jpg\nSK2-053; D. Tribe //extension::jpg\nSK2-054; Magic Jammer //extension::jpg\nSK2-055; Gift of The Mystical Elf //extension::jpg\nSK2-056; Meteorain //extension::jpg\nSK2-057; Light of Intervention //extension::jpg\n}}"
+       }
+      }
+     }
+    ]
+   }
+  ]
+ }
+}

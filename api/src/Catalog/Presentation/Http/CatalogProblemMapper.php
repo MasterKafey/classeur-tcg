@@ -6,8 +6,12 @@ namespace App\Catalog\Presentation\Http;
 
 use App\Catalog\Application\Exception\CorrectionNotFound;
 use App\Catalog\Application\Exception\CorrectionPending;
+use App\Catalog\Application\Exception\OnDemandSetExists;
+use App\Catalog\Application\Exception\OnDemandSetNotFound;
+use App\Catalog\Application\Exception\OnDemandSetRefused;
 use App\Catalog\Application\Exception\SameName;
 use App\Catalog\Domain\Exception\CardNotFound;
+use App\Catalog\Domain\Exception\CatalogSourceUnavailable;
 use App\Catalog\Domain\Exception\CorrectionAlreadyDecided;
 use App\Catalog\Domain\Exception\GameNotFound;
 use App\Catalog\Domain\Exception\InvalidCorrectionName;
@@ -34,6 +38,11 @@ final readonly class CatalogProblemMapper implements ExceptionProblemMapper
             $error instanceof CardNotFound,
             $error instanceof CorrectionNotFound,
             $error instanceof SetNotFound => Problem::response(404, 'not_found', 'Not found.'),
+            $error instanceof OnDemandSetNotFound => Problem::response(404, 'yugipedia_set_not_found', 'No set with a card list under this reference.'),
+            $error instanceof OnDemandSetExists => Problem::response(409, 'set_exists', 'The set is already in the catalogue.', extensions: ['setId' => $error->setId]),
+            $error instanceof OnDemandSetRefused => Problem::response(422, $error->reason, 'The set cannot be added.'),
+            // Only the requests that read a source on the spot meet it (sets added from Yugipedia).
+            $error instanceof CatalogSourceUnavailable => Problem::response(503, 'source_unavailable', 'The source cannot be read for now.'),
             $error instanceof PrintingNotFound => Problem::response(404, 'printing_not_found', 'Printing not found.'),
             $error instanceof InvalidMarketLanguage => Problem::response(422, 'invalid_language', 'The language is not supported.'),
             $error instanceof QuickEntryTooLong => Problem::response(422, 'quick_entry_too_long', 'The quick entry is too long.'),
