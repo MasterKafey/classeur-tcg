@@ -221,6 +221,7 @@ final readonly class SyncSetContentHandler implements CommandHandler
         foreach ($this->cards->ofSet($set->id()) as $card) {
             $existing[$card->number()] = $card;
         }
+        $existing = $this->moveRenumberedCards($set, $existing, $planned);
 
         foreach ($planned as $number => $entry) {
             $number = (string) $number;
@@ -240,6 +241,77 @@ final readonly class SyncSetContentHandler implements CommandHandler
             }
             $this->cards->save($card);
         }
+    }
+
+    /**
+     * A stored card the source now lists, alone, under another number moves to that number with its identifier
+     * (WC4-003 once held the European card now numbered E003, LOB-003 Dark Magician now on 005): the collections
+     * keep the card they hold instead of seeing it renamed into another one. A card the source still lists under its
+     * number, or under several numbers, or whose source identifier several stored cards share, stays. The moving
+     * cards first get a temporary number, so that chains and swaps never meet the unique set and number constraint.
+     *
+     * @param array<string, Card>        $existing number => stored card
+     * @param array<string, PlannedCard> $planned
+     *
+     * @return array<string, Card> number => stored card, after the moves
+     */
+    private function moveRenumberedCards(Set $set, array $existing, array $planned): array
+    {
+        /** @var array<string, list<string>> $plannedNumbers source card id => planned numbers */
+        $plannedNumbers = [];
+        foreach ($planned as $number => $entry) {
+            $plannedNumbers[$entry['source']->sourceCardId][] = (string) $number;
+        }
+        /** @var array<string, int> $storedCount source card id => stored cards */
+        $storedCount = [];
+        foreach ($existing as $card) {
+            $storedCount[$card->sourceCardId()] = ($storedCount[$card->sourceCardId()] ?? 0) + 1;
+        }
+
+        /** @var array<string, string> $moves current number => new number */
+        $moves = [];
+        foreach ($existing as $number => $card) {
+            $number = (string) $number;
+            $targets = $plannedNumbers[$card->sourceCardId()] ?? [];
+            if (1 === \count($targets) && $targets[0] !== $number && 1 === $storedCount[$card->sourceCardId()]) {
+                $moves[$number] = $targets[0];
+            }
+        }
+        // A target held by a card that stays is not free: that move is dropped (and so on, until none is).
+        do {
+            $dropped = false;
+            foreach ($moves as $from => $to) {
+                if (isset($existing[$to]) && !isset($moves[$to])) {
+                    unset($moves[$from]);
+                    $dropped = true;
+                }
+            }
+        } while ($dropped);
+        if ([] === $moves) {
+            return $existing;
+        }
+
+        foreach (array_keys($moves) as $from) {
+            $card = $existing[$from];
+            $card->renumber('~'.substr(str_replace('-', '', $card->id()->toString()), -15));
+            $this->cards->save($card);
+        }
+        $moved = [];
+        foreach ($moves as $from => $to) {
+            $card = $existing[$from];
+            $card->renumber($to);
+            $this->cards->save($card);
+            $moved[$to] = $card;
+            $this->logger->info('Catalog card moved to its new number', ['game' => $set->game()->toString(), 'set' => $set->code(), 'from' => (string) $from, 'to' => $to, 'sourceCardId' => $card->sourceCardId()]);
+        }
+        foreach (array_keys($moves) as $from) {
+            unset($existing[$from]);
+        }
+        foreach ($moved as $to => $card) {
+            $existing[(string) $to] = $card;
+        }
+
+        return $existing;
     }
 
     /**

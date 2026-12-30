@@ -39,6 +39,39 @@ final class NameAndOrderMatcherTest extends TestCase
         }
     }
 
+    /**
+     * WC4: the European cards (E001 to E003 in the catalogue) are other cards than the North American ones, listed by
+     * Cardmarket in the same expansion (1121, products of the 2026-12 catalogue): each is priced under its own name.
+     */
+    public function test_the_european_cards_of_wc4_are_priced_by_their_own_name(): void
+    {
+        $products = $this->products(
+            [103322, 'Fairy King Truesdale', 1121],
+            [104130, 'Cipher Soldier', 1121],
+            [105566, 'Slate Warrior', 1121],
+            [245514, 'Valkyrion the Magna Warrior', 1121],
+            [245515, 'Sinister Serpent', 1121],
+            [245516, "Harpie's Feather Duster", 1121],
+            [104129, 'Cipher Soldier', 1060],
+            [244377, 'Fairy King Truesdale', 1226],
+        );
+
+        $result = $this->match([
+            $this->printing('p-001', 'c-001', 'Fairy King Truesdale', 'PSCR', 60),
+            $this->printing('p-002', 'c-002', 'Cipher Soldier', 'PSCR', 60),
+            $this->printing('p-003', 'c-003', 'Slate Warrior', 'PSCR', 60),
+            $this->printing('p-e001', 'c-e001', 'Valkyrion the Magna Warrior', 'PSCR', 60),
+            $this->printing('p-e002', 'c-e002', 'Sinister Serpent', 'PSCR', 60),
+            $this->printing('p-e003', 'c-e003', "Harpie's Feather Duster", 'PSCR', 60),
+        ], $products);
+
+        self::assertSame(1121, $result->expansionId);
+        self::assertSame(245515, $this->pairs($result)['p-e002']);
+        self::assertSame(104130, $this->pairs($result)['p-002']);
+        self::assertCount(6, $result->mappings);
+        self::assertSame([], $result->unmatchedCardIds);
+    }
+
     public function test_card_with_product_count_mismatch_gets_no_mapping(): void
     {
         $products = $this->products([1, 'Blue-Eyes', 7], [2, 'Blue-Eyes', 7], [3, 'Blue-Eyes', 7], [4, 'Dark Magician', 7]);

@@ -1,0 +1,94 @@
+{
+    "data": [
+        {
+            "id": 79853073,
+            "name": "Cipher Soldier",
+            "type": "Effect Monster",
+            "race": "Machine",
+            "card_sets": [
+                {
+                    "set_name": "Yu-Gi-Oh! World Championship Tournament 2004 promotional cards",
+                    "set_code": "WC4-002",
+                    "set_rarity": "Prismatic Secret Rare",
+                    "set_rarity_code": "(PScR)",
+                    "set_price": "8.03"
+                }
+            ]
+        },
+        {
+            "id": 45425051,
+            "name": "Fairy King Truesdale",
+            "type": "Effect Monster",
+            "race": "Plant",
+            "card_sets": [
+                {
+                    "set_name": "Yu-Gi-Oh! World Championship Tournament 2004 promotional cards",
+                    "set_code": "WC4-001",
+                    "set_rarity": "Prismatic Secret Rare",
+                    "set_rarity_code": "(PScR)",
+                    "set_price": "7.77"
+                }
+            ]
+        },
+        {
+            "id": 18144507,
+            "name": "Harpie's Feather Duster",
+            "type": "Spell Card",
+            "race": "Normal",
+            "card_sets": [
+                {
+                    "set_name": "Yu-Gi-Oh! World Championship Tournament 2004 promotional cards",
+                    "set_code": "WC4-E003",
+                    "set_rarity": "Prismatic Secret Rare",
+                    "set_rarity_code": "(PScR)",
+                    "set_price": "144.56"
+                }
+            ]
+        },
+        {
+            "id": 8131171,
+            "name": "Sinister Serpent",
+            "type": "Effect Monster",
+            "race": "Reptile",
+            "card_sets": [
+                {
+                    "set_name": "Yu-Gi-Oh! World Championship Tournament 2004 promotional cards",
+                    "set_code": "WC4-E002",
+                    "set_rarity": "Prismatic Secret Rare",
+                    "set_rarity_code": "(PScR)",
+                    "set_price": "36.68"
+                }
+            ]
+        },
+        {
+            "id": 78636495,
+            "name": "Slate Warrior",
+            "type": "Flip Effect Monster",
+            "race": "Fiend",
+            "card_sets": [
+                {
+                    "set_name": "Yu-Gi-Oh! World Championship Tournament 2004 promotional cards",
+                    "set_code": "WC4-003",
+                    "set_rarity": "Prismatic Secret Rare",
+                    "set_rarity_code": "(PScR)",
+                    "set_price": "10.45"
+                }
+            ]
+        },
+        {
+            "id": 75347539,
+            "name": "Valkyrion the Magna Warrior",
+            "type": "Effect Monster",
+            "race": "Rock",
+            "card_sets": [
+                {
+                    "set_name": "Yu-Gi-Oh! World Championship Tournament 2004 promotional cards",
+                    "set_code": "WC4-E001",
+                    "set_rarity": "Prismatic Secret Rare",
+                    "set_rarity_code": "(PScR)",
+                    "set_price": "173.36"
+                }
+            ]
+        }
+    ]
+}

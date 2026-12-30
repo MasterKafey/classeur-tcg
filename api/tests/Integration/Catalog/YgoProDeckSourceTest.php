@@ -331,6 +331,53 @@ final class YgoProDeckSourceTest extends KernelTestCase
         self::assertSame(['en' => 'Dark Magician'], $cards['001']->names);
     }
 
+    /**
+     * WC4 (excerpt recorded on 2026-12-30): the North American promotional cards are WC4-001 to 003, the European ones
+     * other cards numbered WC4-E001 to E003. Both are kept: the European ones under their own number.
+     */
+    public function test_european_cards_colliding_with_other_cards_keep_their_own_number(): void
+    {
+        $excerpt = json_decode((string) file_get_contents(__DIR__.'/../../Fixtures/ygoprodeck/cardinfo_wc4_excerpt.json'), true, 512, \JSON_THROW_ON_ERROR);
+        \assert(\is_array($excerpt) && \is_array($excerpt['data']));
+
+        foreach ([$excerpt['data'], array_reverse($excerpt['data'])] as $data) {
+            $source = $this->source(static fn (string $path, array $query): MockResponse => ($query['language'] ?? 'en') === 'en'
+                ? self::json(['data' => $data])
+                : self::noCard());
+
+            $cards = self::byNumber($source->fetchSet('Yu-Gi-Oh! World Championship Tournament 2004 promotional cards', 'WC4'));
+
+            self::assertSame(['001', '002', '003', 'E001', 'E002', 'E003'], array_keys($cards), 'in either order of the source');
+            self::assertSame('Cipher Soldier', $cards['002']->names['en']);
+            self::assertSame('Sinister Serpent', $cards['E002']->names['en']);
+            self::assertSame('8131171', $cards['E002']->sourceCardId);
+            self::assertSame('Valkyrion the Magna Warrior', $cards['E001']->names['en']);
+        }
+    }
+
+    public function test_a_european_number_of_a_card_already_in_the_set_adds_no_card(): void
+    {
+        // LOB-E002 is Skull Servant, which the set holds as LOB-004: its European number is no number of the set.
+        $card = static fn (int $id, string $name, string ...$codes): array => ['id' => $id, 'name' => $name, 'type' => 'Normal Monster', 'race' => 'Zombie', 'card_sets' => array_map(
+            static fn (string $code): array => ['set_name' => 'Legend of Blue Eyes White Dragon', 'set_code' => $code, 'set_rarity' => 'Common'],
+            $codes,
+        )];
+        $data = [
+            $card(1, 'Hitotsu-Me Giant', 'LOB-002', 'LOB-EN002'),
+            $card(2, 'Skull Servant', 'LOB-004', 'LOB-E002', 'LOB-EN004'),
+            $card(3, 'Only in Europe, no collision', 'LOB-E200'),
+        ];
+        foreach ([$data, array_reverse($data)] as $order) {
+            $source = $this->source(static fn (string $path, array $query): MockResponse => ($query['language'] ?? 'en') === 'en' ? self::json(['data' => $order]) : self::noCard());
+
+            $cards = self::byNumber($source->fetchSet('Legend of Blue Eyes White Dragon', 'LOB'));
+
+            self::assertSame(['002', '004', '200'], array_map('strval', array_keys($cards)));
+            self::assertSame('Hitotsu-Me Giant', $cards['002']->names['en'], 'LOB-E002 never takes 002, whatever the order of the source');
+            self::assertSame('Skull Servant', $cards['004']->names['en']);
+        }
+    }
+
     public function test_fetch_set_returns_nothing_when_no_card_has_the_code(): void
     {
         $source = $this->source(static fn (string $path, array $query): MockResponse => isset($query['cardset'])

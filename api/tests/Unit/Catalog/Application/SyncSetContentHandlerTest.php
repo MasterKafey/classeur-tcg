@@ -205,6 +205,84 @@ final class SyncSetContentHandlerTest extends TestCase
         self::assertSame('new-id', $this->cards->ofSet($set->id())[0]->sourceCardId());
     }
 
+    /**
+     * WC4 before the European cards were kept apart: WC4-003 held Harpie's Feather Duster (WC4-E003), first by name.
+     * Now 003 is Slate Warrior and E003 Harpie's Feather Duster: the stored card moves to E003 with its identifier, so
+     * that what the collections hold of it stays Harpie's Feather Duster.
+     */
+    public function test_a_stored_card_whose_source_card_moved_to_a_new_number_moves_with_its_identifier(): void
+    {
+        $ref = 'Yu-Gi-Oh! World Championship Tournament 2004 promotional cards';
+        $set = $this->queuedSet('WC4', $ref);
+        $this->source->cards[$ref] = [
+            $this->sourceCard('002', ['en' => 'Cipher Soldier'], ['Prismatic Secret Rare'], id: '79853073'),
+            $this->sourceCard('003', ['en' => "Harpie's Feather Duster"], ['Prismatic Secret Rare'], id: '18144507'),
+        ];
+        ($this->handler)(new SyncSetContent($set->id()->toString()));
+        $before = [];
+        foreach ($this->cards->ofSet($set->id()) as $card) {
+            $before[$card->number()] = $card->id()->toString();
+        }
+
+        $this->source->cards[$ref] = [
+            $this->sourceCard('002', ['en' => 'Cipher Soldier'], ['Prismatic Secret Rare'], id: '79853073'),
+            $this->sourceCard('003', ['en' => 'Slate Warrior'], ['Prismatic Secret Rare'], id: '78636495'),
+            $this->sourceCard('E003', ['en' => "Harpie's Feather Duster"], ['Prismatic Secret Rare'], id: '18144507'),
+        ];
+        ($this->handler)(new SyncSetContent($set->id()->toString()));
+
+        $after = [];
+        foreach ($this->cards->ofSet($set->id()) as $card) {
+            $after[$card->number()] = [$card->id()->toString(), $card->names()->get('en'), $card->sourceCardId()];
+        }
+        ksort($after);
+        self::assertSame(['002', '003', 'E003'], array_keys($after));
+        self::assertSame([$before['002'], 'Cipher Soldier', '79853073'], $after['002']);
+        self::assertSame([$before['003'], "Harpie's Feather Duster", '18144507'], $after['E003'], 'same card, new number');
+        self::assertNotSame($before['003'], $after['003'][0]);
+        self::assertSame(['Slate Warrior', '78636495'], [$after['003'][1], $after['003'][2]]);
+    }
+
+    /**
+     * LOB before the European numbers were skipped: LOB-E003 put Dark Magician on 003 and LOB-E005 Celtic Guardian
+     * on 005. The source now gives 003 to Flame Swordsman, 005 to Dark Magician and 007 to Celtic Guardian: each stored
+     * card follows its source card, chains and swaps included.
+     */
+    public function test_stored_cards_swapping_numbers_keep_their_identifiers(): void
+    {
+        $ref = 'Legend of Blue Eyes White Dragon';
+        $set = $this->queuedSet('LOB', $ref);
+        $this->source->cards[$ref] = [
+            $this->sourceCard('003', ['en' => 'Dark Magician'], ['Ultra Rare'], id: 'dm'),
+            $this->sourceCard('005', ['en' => 'Celtic Guardian'], ['Super Rare'], id: 'cg'),
+            $this->sourceCard('009', ['en' => 'Kuriboh'], ['Common'], id: 'ku'),
+        ];
+        ($this->handler)(new SyncSetContent($set->id()->toString()));
+        $before = [];
+        foreach ($this->cards->ofSet($set->id()) as $card) {
+            $before[$card->sourceCardId()] = $card->id()->toString();
+        }
+
+        $this->source->cards[$ref] = [
+            $this->sourceCard('003', ['en' => 'Flame Swordsman'], ['Common'], id: 'fs'),
+            $this->sourceCard('005', ['en' => 'Dark Magician'], ['Ultra Rare'], id: 'dm'),
+            $this->sourceCard('007', ['en' => 'Celtic Guardian'], ['Super Rare'], id: 'cg'),
+            $this->sourceCard('009', ['en' => 'Kuriboh'], ['Common'], id: 'ku'),
+        ];
+        ($this->handler)(new SyncSetContent($set->id()->toString()));
+
+        $after = [];
+        foreach ($this->cards->ofSet($set->id()) as $card) {
+            $after[$card->number()] = [$card->sourceCardId(), $card->names()->get('en'), $card->id()->toString()];
+        }
+        ksort($after);
+        self::assertSame(['003', '005', '007', '009'], array_map('strval', array_keys($after)));
+        self::assertSame(['dm', 'Dark Magician', $before['dm']], $after['005']);
+        self::assertSame(['cg', 'Celtic Guardian', $before['cg']], $after['007']);
+        self::assertSame(['ku', 'Kuriboh', $before['ku']], $after['009']);
+        self::assertSame(['fs', 'Flame Swordsman'], [$after['003'][0], $after['003'][1]]);
+    }
+
     public function test_the_cardmarket_id_of_a_source_printing_is_stored_on_the_printing_and_others_inherit_the_card_one(): void
     {
         $set = $this->queuedSet('LOB', 'Legend of Blue Eyes White Dragon');

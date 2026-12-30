@@ -30,7 +30,7 @@ final class Card
     private function __construct(
         private readonly CardId $id,
         private readonly SetId $setId,
-        private readonly string $number,
+        private string $number,
         private LocalizedNames $names,
         private array $attributes,
         private string $sourceCardId,
@@ -51,6 +51,15 @@ final class Card
         ?int $cardmarketId = null,
     ): self {
         return new self($id, $setId, $number, $names, $attributes, $sourceCardId, $cardmarketId);
+    }
+
+    /**
+     * The source now lists this card under another number of the set (synchronisation): the card keeps its
+     * identifier, so that what the collections hold of it follows it.
+     */
+    public function renumber(string $number): void
+    {
+        $this->number = $number;
     }
 
     /**

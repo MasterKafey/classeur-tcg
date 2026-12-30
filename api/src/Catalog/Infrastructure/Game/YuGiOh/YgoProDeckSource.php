@@ -155,6 +155,7 @@ final readonly class YgoProDeckSource implements CatalogSource
     private function buildCards(array $data, string $code): array
     {
         $prefix = $code.'-';
+        $europeanNumbers = $this->europeanNumbers($data, $prefix);
         $cards = [];
         /** @var array<string, string> $placeholders number => source set code, of the cards listed with a "New" rarity */
         $placeholders = [];
@@ -171,7 +172,12 @@ final readonly class YgoProDeckSource implements CatalogSource
                 if (!str_starts_with($setCode, $prefix)) {
                     continue;
                 }
-                $number = $this->rules->numberFromSourceCode($setCode);
+                $number = \array_key_exists($setCode, $europeanNumbers) && \array_key_exists($id, $europeanNumbers[$setCode])
+                    ? $europeanNumbers[$setCode][$id]
+                    : $this->rules->numberFromSourceCode($setCode);
+                if (null === $number) {
+                    continue;
+                }
                 if (isset($cards[$number]) && $cards[$number]['id'] !== $id) {
                     continue;
                 }
@@ -204,6 +210,61 @@ final readonly class YgoProDeckSource implements CatalogSource
         }
 
         return $cards;
+    }
+
+    /**
+     * The early European printings number their cards with a region letter, in their own order (LOB-E002 is Skull
+     * Servant, LOB-004 in North America). Such a number of a card the set holds without region letter is no number
+     * of the set: it is skipped (null), else Skull Servant, met first, took 002 from Hitotsu-Me Giant. Some sets list
+     * other cards in Europe only (WC4-002 Cipher Soldier, WC4-E002 Sinister Serpent): such a card keeps the letter
+     * in its number ("E002") when the number is taken, so that both are kept, and the plain number otherwise.
+     *
+     * @param list<array<mixed>> $data
+     *
+     * @return array<string, array<string, ?string>> source set code => card id => number, null to skip the entry
+     */
+    private function europeanNumbers(array $data, string $prefix): array
+    {
+        /** @var list<array{string, string, string, string}> $entries set code, card id, number, region letters */
+        $entries = [];
+        foreach ($data as $card) {
+            $id = self::cardId($card);
+            foreach (\is_array($card['card_sets'] ?? null) ? $card['card_sets'] : [] as $entry) {
+                $setCode = \is_array($entry) && \is_string($entry['set_code'] ?? null) ? $entry['set_code'] : '';
+                if (null === $id || !str_starts_with($setCode, $prefix)) {
+                    continue;
+                }
+                $rest = substr($setCode, \strlen($prefix));
+                $number = $this->rules->numberFromSourceCode($setCode);
+                $region = str_ends_with($rest, $number) ? substr($rest, 0, \strlen($rest) - \strlen($number)) : '';
+                $entries[] = [$setCode, $id, $number, $region];
+            }
+        }
+
+        /** @var array<string, array<string, true>> $main number => ids listed there without a single region letter */
+        $main = [];
+        /** @var array<string, true> $mainIds */
+        $mainIds = [];
+        foreach ($entries as [, $id, $number, $region]) {
+            if (1 !== \strlen($region)) {
+                $main[$number][$id] = true;
+                $mainIds[$id] = true;
+            }
+        }
+
+        $numbers = [];
+        foreach ($entries as [$setCode, $id, $number, $region]) {
+            if (1 !== \strlen($region)) {
+                continue;
+            }
+            if (isset($mainIds[$id])) {
+                $numbers[$setCode][$id] = null;
+            } elseif (isset($main[$number])) {
+                $numbers[$setCode][$id] = $region.$number;
+            }
+        }
+
+        return $numbers;
     }
 
     private function confirmsExtendedArt(string $code, string $sourceCode, string $name): bool
