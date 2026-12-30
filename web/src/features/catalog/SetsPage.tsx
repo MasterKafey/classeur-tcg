@@ -179,7 +179,7 @@ export function SetsPage() {
               <SetRowsSkeleton />
             </Loading>
           )}
-          {!results.searching && results.hasNextPage && results.sets && (
+          {!results.searching && results.hasNextPage && !results.isPlaceholderData && results.sets && (
             <p className="note">{t('catalog.mostRecent', { count: results.sets.length })}</p>
           )}
           {results.sets &&
