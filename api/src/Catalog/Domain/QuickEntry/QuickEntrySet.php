@@ -31,6 +31,12 @@ final readonly class QuickEntrySet
     ) {
     }
 
+    /** The code of the set as printed on its cards, '' when unknown. */
+    public function printedCode(): string
+    {
+        return $this->code;
+    }
+
     /**
      * The set's number of a number printed with a code: "LDD-F001" is $code "LDD", $language "F", $number "001".
      * A number a verified regional numbering maps goes through it; the set's own code, alone or with a two-letter

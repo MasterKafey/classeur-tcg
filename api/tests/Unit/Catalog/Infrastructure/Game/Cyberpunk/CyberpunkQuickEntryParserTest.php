@@ -15,7 +15,7 @@ use PHPUnit\Framework\TestCase;
 
 final class CyberpunkQuickEntryParserTest extends TestCase
 {
-    private function set(): QuickEntrySet
+    private function set(string $code = 'PRM01'): QuickEntrySet
     {
         $r = RarityCode::fromString(...);
 
@@ -30,6 +30,7 @@ final class CyberpunkQuickEntryParserTest extends TestCase
                 'B002' => ['R' => [Finish::Beta]],
                 '011' => ['NR' => [Finish::Beta]],
             ],
+            $code,
         );
     }
 
@@ -55,6 +56,17 @@ final class CyberpunkQuickEntryParserTest extends TestCase
         yield 'unknown number' => ['999', [], [['999', 'unknown_number']]];
         yield 'separators' => ['1, 7 b; 5a + 11', [['001', 'normal', 1], ['007', 'beta', 1], ['005A', 'normal', 1], ['011', 'beta', 1]], []];
         yield 'quantity out of range' => ['1*0', [], [['1*0', 'invalid_quantity']]];
+        yield 'printed prefix with a hyphen' => ['PRM-007', [['007', 'normal', 1]], []];
+        yield 'printed prefix with a space' => ['PRM 007', [['007', 'normal', 1]], []];
+        yield 'printed prefix stuck to the number' => ['PRM007', [['007', 'normal', 1]], []];
+        yield 'set code prefix in lower case' => ['prm01-007', [['007', 'normal', 1]], []];
+        yield 'set code prefix and lettered number' => ['PRM01-005A', [['005A', 'normal', 1]], []];
+        yield 'set code prefix stuck to the number' => ['PRM01007', [['007', 'normal', 1]], []];
+        yield 'stuck prefix whose number starts like the set code' => ['PRM011', [['011', 'beta', 1]], []];
+        yield 'prefix with beta and quantity' => ['PRM-7 b x3, prm 1 beta, PRM-5b*2', [['007', 'beta', 3], ['001', 'beta', 1], ['005B', 'normal', 2]], []];
+        yield 'foreign prefix' => ['MS01-005A', [], [['MS01-005A', 'unknown_number']]];
+        yield 'foreign prefix without digits' => ['MS-007*2', [], [['MS-007*2', 'unknown_number']]];
+        yield 'set code alone' => ['PRM01', [], [['PRM01', 'unknown_number']]];
     }
 
     /**
@@ -68,6 +80,14 @@ final class CyberpunkQuickEntryParserTest extends TestCase
 
         self::assertSame($lines, array_map(static fn (QuickEntryLine $l): array => [$l->number, $l->finish->value, $l->quantity], $parse->lines));
         self::assertSame($rejected, array_map(static fn (QuickEntryRejection $r): array => [$r->token, $r->reason->value], $parse->rejected));
+    }
+
+    public function test_the_prefix_follows_the_code_of_the_set(): void
+    {
+        $parse = (new CyberpunkRules())->parseQuickEntry('MS-007, ms01 1, PRM-007', $this->set('MS01'));
+
+        self::assertSame(['007', '001'], array_map(static fn (QuickEntryLine $l): string => $l->number, $parse->lines));
+        self::assertSame(['PRM-007'], array_map(static fn (QuickEntryRejection $r): string => $r->token, $parse->rejected));
     }
 
     public function test_the_separators_are_those_of_magic(): void
