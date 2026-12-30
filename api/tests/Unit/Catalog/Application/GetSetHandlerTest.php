@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Unit\Catalog\Application;
 
+use App\Catalog\Application\FrenchEditions;
 use App\Catalog\Application\Query\GetSet;
 use App\Catalog\Application\Query\GetSetHandler;
 use App\Catalog\Application\Query\SetSummary;
@@ -14,12 +15,15 @@ use App\Catalog\Domain\Finish;
 use App\Catalog\Domain\GameCode;
 use App\Catalog\Domain\LocalizedNames;
 use App\Catalog\Domain\RarityCode;
+use App\Catalog\Domain\RegionalCodes;
+use App\Catalog\Domain\RegionalNumbering;
 use App\Catalog\Domain\Set;
 use App\Catalog\Domain\SetId;
 use App\Catalog\Infrastructure\Game\YuGiOh\YuGiOhRules;
 use App\Tests\Catalog\InMemory\InMemoryCardRepository;
 use App\Tests\Catalog\InMemory\InMemoryPrintingImageRepository;
 use App\Tests\Catalog\InMemory\InMemoryRarityRepository;
+use App\Tests\Catalog\InMemory\InMemoryRegionalNumberingRepository;
 use App\Tests\Catalog\InMemory\InMemorySetRepository;
 use PHPUnit\Framework\TestCase;
 
@@ -29,6 +33,7 @@ final class GetSetHandlerTest extends TestCase
     private InMemoryCardRepository $cards;
     private InMemoryRarityRepository $rarities;
     private InMemoryPrintingImageRepository $printingImages;
+    private InMemoryRegionalNumberingRepository $numberings;
     private GetSetHandler $handler;
 
     protected function setUp(): void
@@ -38,7 +43,8 @@ final class GetSetHandlerTest extends TestCase
         $this->rarities = new InMemoryRarityRepository();
         $this->printingImages = new InMemoryPrintingImageRepository($this->cards);
         $this->rarities->upsertAll(GameCode::fromString('yugioh'), (new YuGiOhRules())->rarities());
-        $this->handler = new GetSetHandler($this->sets, $this->cards, $this->rarities, $this->printingImages);
+        $this->numberings = new InMemoryRegionalNumberingRepository();
+        $this->handler = new GetSetHandler($this->sets, $this->cards, $this->rarities, $this->printingImages, new FrenchEditions($this->sets, $this->cards, $this->numberings));
     }
 
     public function test_detail_lists_cards_in_natural_order_with_printings_by_rarity_order(): void
@@ -103,6 +109,35 @@ final class GetSetHandlerTest extends TestCase
         );
         self::assertNull($detail->summary->releaseDate);
         self::assertSame('listed', $detail->summary->status);
+    }
+
+    public function test_detail_gives_the_french_edition_and_keeps_the_order_of_the_set(): void
+    {
+        $set = Set::list(SetId::generate(), GameCode::fromString('yugioh'), 'SDK', 'Starter Deck: Kaiba', null, 3, 'ref', new \DateTimeImmutable('2026-01-01 00:00:00+00:00'));
+        $set->markSyncing(new \DateTimeImmutable('2026-01-01 00:00:00+00:00'));
+        $set->markReady(new \DateTimeImmutable('2026-01-01 00:00:00+00:00'));
+        $set->changeRegionalCodes(RegionalCodes::fromArray(['fr' => 'DDK']));
+        $this->sets->save($set);
+        foreach (['001', '002', '003'] as $number) {
+            $this->cards->save(Card::create(CardId::generate(), $set->id(), $number, LocalizedNames::fromArray(['en' => 'Card '.$number]), [], $number));
+        }
+        $this->numberings->save($set->id(), RegionalNumbering::fromArray(['DDK-F' => ['001' => '001', '002' => '003']]));
+
+        $detail = ($this->handler)(new GetSet($set->id()->toString()));
+
+        self::assertNotNull($detail->frenchEdition);
+        self::assertSame('DDK', $detail->frenchEdition->code);
+        self::assertSame(2, $detail->frenchEdition->cardCount);
+        self::assertSame(['001', '002', '003'], array_column($detail->cards, 'number'));
+        self::assertSame(['F001', null, 'F002'], array_column($detail->toPayload('/')['cards'], 'frenchNumber'));
+    }
+
+    public function test_detail_of_a_set_without_french_numbering_has_no_french_edition(): void
+    {
+        $set = Set::list(SetId::generate(), GameCode::fromString('yugioh'), 'MAMO', 'MAMO', null, 1, 'ref', new \DateTimeImmutable('2026-01-01 00:00:00+00:00'));
+        $this->sets->save($set);
+
+        self::assertNull(($this->handler)(new GetSet($set->id()->toString()))->frenchEdition);
     }
 
     public function test_unknown_or_malformed_set_is_not_found(): void

@@ -90,6 +90,12 @@ final class DetachedCardRepository implements CardRepository
         return $this->inner->countBySets($setIds);
     }
 
+    #[\Override]
+    public function numbersBySets(array $setIds): array
+    {
+        return $this->inner->numbersBySets($setIds);
+    }
+
     /**
      * A copy that shares nothing mutable with the original: the card and each of its printings.
      */

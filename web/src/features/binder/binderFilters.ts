@@ -1,4 +1,5 @@
 import type { CatalogCard, Holding } from '../../api/types';
+import { inFrenchOrder, isAbsentFromFrenchEdition, type FrenchNumbering } from './frenchEdition';
 import { matchesSearch } from './matchesSearch';
 
 export type Printing = CatalogCard['printings'][number];
@@ -124,36 +125,48 @@ export function families(cards: CatalogCard[]): string[] {
   return [...found];
 }
 
-export function summarize(cards: CatalogCard[], holdings: Holding[]): BinderSummary {
+/**
+ * En numérotation française, la complétion porte sur les cartes de l'édition française (comme la progression de l'API) ;
+ * les exemplaires et les doubles comptent toujours toutes les cartes.
+ */
+export function summarize(cards: CatalogCard[], holdings: Holding[], french: FrenchNumbering | null = null): BinderSummary {
   const quantities = quantitiesByPrinting(holdings);
-  const summary: BinderSummary = { cardCount: cards.length, ownedCards: 0, copies: 0, duplicates: 0 };
+  const counted = (card: CatalogCard) => !isAbsentFromFrenchEdition(card, french);
+  const summary: BinderSummary = { cardCount: cards.filter(counted).length, ownedCards: 0, copies: 0, duplicates: 0 };
   for (const card of cards) {
     const copies = card.printings.reduce((sum, printing) => sum + (quantities.get(printing.id) ?? 0), 0);
     summary.copies += copies;
-    if (copies > 0) {
+    if (copies > 0 && counted(card)) {
       summary.ownedCards += 1;
+    }
+    if (copies > 0) {
       summary.duplicates += copies - 1;
     }
   }
   return summary;
 }
 
-const keepsStatus = (item: BinderItem, status: StatusFilter): boolean =>
+/** Une carte absente de l'édition française appliquée n'est pas à compléter : jamais « manquante ». */
+const keepsStatus = (item: BinderItem, status: StatusFilter, french: FrenchNumbering | null): boolean =>
   status === 'all' ||
   (status === 'owned' && item.quantity > 0) ||
-  (status === 'missing' && item.quantity === 0) ||
+  (status === 'missing' && item.quantity === 0 && !isAbsentFromFrenchEdition(item.card, french)) ||
   (status === 'duplicates' && item.duplicates > 0);
 
 interface Context {
   setCode: string;
   language: string | undefined;
+  /** Numérotation française appliquée (voir frenchNumbering) : ordre et recherche par numéro français. */
+  french?: FrenchNumbering | null;
 }
 
 /**
  * Éléments à afficher selon les préférences, avec les compteurs des statuts et des raretés.
- * Les cartes arrivent triées par numéro (ordre naturel) et leurs versions par rareté : le tri « numéro » garde cet ordre.
+ * Les cartes arrivent triées par numéro (ordre naturel) et leurs versions par rareté : le tri « numéro » garde cet ordre,
+ * ou, en numérotation française, l'ordre des numéros français, les cartes absentes de l'édition française à la fin.
  */
 export function buildItems(cards: CatalogCard[], holdings: Holding[], prefs: BinderPrefs, context: Context): BinderView {
+  const french = context.french ?? null;
   const quantities = quantitiesByPrinting(holdings);
   const qty = (printing: Printing) => quantities.get(printing.id) ?? 0;
   const position = new Map<BinderItem, number>();
@@ -163,11 +176,11 @@ export function buildItems(cards: CatalogCard[], holdings: Holding[], prefs: Bin
     candidates.push(item);
   };
 
-  for (const card of cards) {
+  for (const card of french ? inFrenchOrder(cards) : cards) {
     if (prefs.family !== null && card.attributes.family !== prefs.family) {
       continue;
     }
-    if (!matchesSearch(card, prefs.query, context.setCode)) {
+    if (!matchesSearch(card, prefs.query, context.setCode, french?.code)) {
       continue;
     }
     const printings = prefs.rarity === null ? card.printings : card.printings.filter((p) => p.rarity.code === prefs.rarity);
@@ -190,7 +203,7 @@ export function buildItems(cards: CatalogCard[], holdings: Holding[], prefs: Bin
   }
 
   const statusCounts = Object.fromEntries(
-    STATUS_FILTERS.map((status) => [status, candidates.filter((item) => keepsStatus(item, status)).length]),
+    STATUS_FILTERS.map((status) => [status, candidates.filter((item) => keepsStatus(item, status, french)).length]),
   ) as Record<StatusFilter, number>;
 
   const byNumber = (a: BinderItem, b: BinderItem) => (position.get(a) ?? 0) - (position.get(b) ?? 0);
@@ -200,7 +213,7 @@ export function buildItems(cards: CatalogCard[], holdings: Holding[], prefs: Bin
     name: (a, b) =>
       cardName(a.card, context.language).localeCompare(cardName(b.card, context.language), 'fr') || byNumber(a, b),
   };
-  const items = candidates.filter((item) => keepsStatus(item, prefs.status)).sort(compare[prefs.sort]);
+  const items = candidates.filter((item) => keepsStatus(item, prefs.status, french)).sort(compare[prefs.sort]);
 
   const rarities = rarityOrder(cards).map((rarity) => {
     const withRarity = cards

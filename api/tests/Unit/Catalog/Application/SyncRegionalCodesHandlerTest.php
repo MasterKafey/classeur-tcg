@@ -7,6 +7,7 @@ namespace App\Tests\Unit\Catalog\Application;
 use App\Catalog\Application\Command\SyncRegionalCodes;
 use App\Catalog\Application\Command\SyncRegionalCodesHandler;
 use App\Catalog\Application\Command\SyncRegionalCodesResult;
+use App\Catalog\Application\Command\SyncSetContent;
 use App\Catalog\Domain\Exception\CatalogSourceUnavailable;
 use App\Catalog\Domain\GameCode;
 use App\Catalog\Domain\Port\RegionalSetCodes;
@@ -15,12 +16,15 @@ use App\Catalog\Domain\RegionalNumbering;
 use App\Catalog\Domain\Set;
 use App\Catalog\Domain\SetId;
 use App\Catalog\Domain\SetOrigin;
+use App\Catalog\Domain\SetStatus;
 use App\Catalog\Infrastructure\Game\TaggedGameRegistry;
 use App\Tests\Catalog\DetachedSetRepository;
 use App\Tests\Catalog\FakeGameModule;
 use App\Tests\Catalog\InMemory\InMemoryRegionalNumberingRepository;
 use App\Tests\Catalog\ScriptedRegionalCodeSource;
 use App\Tests\Catalog\SpyCatalogLogger;
+use App\Tests\Shared\FrozenClock;
+use App\Tests\Shared\SpyAsyncCommandBus;
 use PHPUnit\Framework\TestCase;
 
 final class SyncRegionalCodesHandlerTest extends TestCase
@@ -29,6 +33,7 @@ final class SyncRegionalCodesHandlerTest extends TestCase
     private InMemoryRegionalNumberingRepository $numberings;
     private ScriptedRegionalCodeSource $source;
     private SpyCatalogLogger $logger;
+    private SpyAsyncCommandBus $bus;
     private SyncRegionalCodesHandler $handler;
 
     protected function setUp(): void
@@ -41,7 +46,8 @@ final class SyncRegionalCodesHandlerTest extends TestCase
             new FakeGameModule(regionalCodes: $this->source),
             new FakeGameModule('magic', 'Magic'),
         ]);
-        $this->handler = new SyncRegionalCodesHandler($registry, $this->sets, $this->numberings, $this->logger);
+        $this->bus = new SpyAsyncCommandBus();
+        $this->handler = new SyncRegionalCodesHandler($registry, $this->sets, $this->numberings, $this->logger, $this->bus, new FrozenClock('2026-06-01 00:00:00'));
     }
 
     private function seed(string $code, string $name, string $game = 'yugioh'): Set
@@ -86,7 +92,7 @@ final class SyncRegionalCodesHandlerTest extends TestCase
 
         $result = ($this->handler)(new SyncRegionalCodes('yugioh'));
 
-        self::assertEquals(new SyncRegionalCodesResult(found: 2, withCodes: 1, changed: 1, notFound: 0), $result);
+        self::assertEquals(new SyncRegionalCodesResult(found: 2, withCodes: 1, changed: 1, notFound: 0, unmatched: 0, resynchronised: 0), $result);
         self::assertSame([['LOB' => 'Legend of Blue Eyes White Dragon', 'MAMO' => 'Magnificent Mavens']], $this->source->asked, 'only the sets of the game, in one call');
         self::assertSame(['fr' => 'LDD'], $this->sets->get($lob->id())->regionalCodes()->toArray());
         self::assertTrue($this->sets->get($mamo->id())->regionalCodes()->isEmpty());
@@ -141,11 +147,74 @@ final class SyncRegionalCodesHandlerTest extends TestCase
         self::assertTrue($this->numberings->of($sdy->id())->isEmpty());
     }
 
+    public function test_regional_cards_without_counterpart_are_logged_and_counted(): void
+    {
+        $lob = $this->seed('LOB', 'Legend of Blue Eyes White Dragon');
+        $this->source->found = ['LOB' => new RegionalSetCodes(
+            RegionalCodes::fromArray(['fr' => 'LDD']),
+            RegionalNumbering::fromArray(['LDD-F' => ['002' => '004']]),
+            ['LDD-F' => ['LDD-F200 Carte Inconnue', 'LDD-F201 Autre Carte']],
+        )];
+
+        $result = ($this->handler)(new SyncRegionalCodes('yugioh'));
+
+        self::assertSame(2, $result->unmatched);
+        self::assertSame('004', $this->numberings->of($lob->id())->numberFor('LDD-F', '002'), 'the matched cards are stored all the same');
+        self::assertContains(
+            ['level' => 'warning', 'message' => 'Catalog set {code}: {count} regional cards of {prefix} without an English counterpart, left unmapped: {cards}', 'context' => ['game' => 'yugioh', 'code' => 'LOB', 'prefix' => 'LDD-F', 'count' => 2, 'cards' => 'LDD-F200 Carte Inconnue, LDD-F201 Autre Carte']],
+            $this->logger->entries,
+        );
+    }
+
+    public function test_a_ready_set_merged_by_the_old_numbering_is_synchronised_again_to_show_its_french_edition(): void
+    {
+        $old = $this->seedReady('LOB', 'Legend of Blue Eyes White Dragon', contentNumbering: 1);
+        $current = $this->seedReady('SDK', 'Starter Deck: Kaiba', contentNumbering: 2);
+        $plain = $this->seedReady('MAMO', 'Magnificent Mavens', contentNumbering: 1);
+        $this->source->found = [
+            'LOB' => self::found(['fr' => 'LDD'], ['LDD-F' => ['002' => '004']]),
+            'SDK' => self::found(['fr' => 'DDK'], ['DDK-F' => ['002' => '003']]),
+            'MAMO' => self::found([]),
+        ];
+
+        $result = ($this->handler)(new SyncRegionalCodes('yugioh'));
+
+        self::assertSame(1, $result->resynchronised);
+        self::assertEquals([new SyncSetContent($old->id()->toString())], $this->bus->dispatched, 'only the set with a French edition and an old content');
+        self::assertSame(SetStatus::Queued, $this->sets->get($old->id())->status());
+        self::assertSame(SetStatus::Ready, $this->sets->get($current->id())->status());
+        self::assertSame(SetStatus::Ready, $this->sets->get($plain->id())->status());
+    }
+
+    public function test_a_set_already_queued_again_is_not_queued_twice(): void
+    {
+        $old = $this->seedReady('LOB', 'Legend of Blue Eyes White Dragon', contentNumbering: 1);
+        $this->source->found = ['LOB' => self::found(['fr' => 'LDD'], ['LDD-F' => ['002' => '004']])];
+        ($this->handler)(new SyncRegionalCodes('yugioh'));
+
+        $result = ($this->handler)(new SyncRegionalCodes('yugioh'));
+
+        self::assertSame(0, $result->resynchronised, 'queued, not ready: left to the run in progress');
+        self::assertCount(1, $this->bus->dispatched);
+        self::assertSame(SetStatus::Queued, $this->sets->get($old->id())->status());
+    }
+
+    private function seedReady(string $code, string $name, int $contentNumbering): Set
+    {
+        $set = $this->seed($code, $name);
+        $set->markSyncing(new \DateTimeImmutable('2026-01-01 00:00:00+00:00'));
+        $set->markReady(new \DateTimeImmutable('2026-01-01 00:00:00+00:00'));
+        new \ReflectionProperty(Set::class, 'contentNumbering')->setValue($set, $contentNumbering);
+        $this->sets->seed($set);
+
+        return $set;
+    }
+
     public function test_a_game_without_regional_codes_does_nothing(): void
     {
         $this->seed('M10', 'Magic 2010', 'magic');
 
-        self::assertEquals(new SyncRegionalCodesResult(0, 0, 0, 0), ($this->handler)(new SyncRegionalCodes('magic')));
+        self::assertEquals(new SyncRegionalCodesResult(0, 0, 0, 0, 0, 0), ($this->handler)(new SyncRegionalCodes('magic')));
         self::assertSame([], $this->source->asked);
     }
 

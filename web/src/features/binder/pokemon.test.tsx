@@ -21,6 +21,7 @@ const CARD: CatalogCard = {
   names: { en: 'Bulbasaur', fr: 'Bulbizarre' },
   attributes: {},
   imageUrl: '/api/catalog/images/pokemon/PKD/001.png',
+  frenchNumber: null,
   printings: [
     { id: id(1), rarity: COMMON, finish: 'normal', imageUrl: null },
     { id: id(2), rarity: COMMON, finish: 'pokeball', imageUrl: null },
@@ -37,6 +38,7 @@ const POKEMON: SetDetail = {
   status: 'ready',
   regionalCodes: {},
   region: null,
+  frenchEdition: null,
   cards: [CARD],
 };
 

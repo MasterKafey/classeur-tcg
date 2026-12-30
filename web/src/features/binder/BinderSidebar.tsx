@@ -95,7 +95,8 @@ export function BinderSidebar({
           <div className="set-head__meta">
             <SetProgress status={set.status} variant={set.status === 'ready' || set.status === 'listed' ? 'compact' : 'full'} />
             {released && <span className="note">{t('catalog.released', { date: released })}</span>}
-            <span className="note">{t('catalog.cardCount', { count: set.cards.length })}</span>
+            {/* French numbering applied: the cards of the French edition, as in the progress. */}
+            <span className="note">{t('catalog.cardCount', { count: summary.cardCount })}</span>
           </div>
         </div>
       </div>

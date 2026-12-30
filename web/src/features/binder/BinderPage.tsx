@@ -31,6 +31,7 @@ import { BinderGrid } from './BinderGrid';
 import { BinderSidebar } from './BinderSidebar';
 import { BinderToolbar } from './BinderToolbar';
 import { CardZoom } from './CardZoom';
+import { frenchNumbering } from './frenchEdition';
 import { useHoldings } from './useHoldings';
 import { QuickEntryDialog } from './QuickEntryDialog';
 import './binder.css';
@@ -179,11 +180,13 @@ export function BinderView({
     () => ({ ...prefs, query, status: holdingsKnown ? prefs.status : 'all' }),
     [prefs, query, holdingsKnown],
   );
+  // Collection en français et extension à édition française propre (LDD pour LOB) : numéros, ordre et complétion français.
+  const french = frenchNumbering(data, language);
   const view = useMemo(
-    () => buildItems(cards, owned, applied, { setCode: data.code, language }),
-    [cards, owned, applied, data.code, language],
+    () => buildItems(cards, owned, applied, { setCode: data.code, language, french }),
+    [cards, owned, applied, data.code, language, french],
   );
-  const summary = useMemo(() => summarize(cards, owned), [cards, owned]);
+  const summary = useMemo(() => summarize(cards, owned, french), [cards, owned, french]);
   const quantities = useMemo(() => quantitiesByPrinting(owned), [owned]);
   const cardFamilies = useMemo(() => families(cards), [cards]);
 
@@ -272,6 +275,8 @@ export function BinderView({
                 onOpen={(item, index) => setZoom({ item, index })}
                 holdingsKnown={holdingsKnown}
                 game={data.game}
+                setCode={data.code}
+                french={french}
               />
             </>
           )}
@@ -288,6 +293,8 @@ export function BinderView({
             count={view.items.length}
             modal={!wide}
             readOnly={readOnly}
+            setCode={data.code}
+            french={french}
             suspended={!zoomShown}
             onPrevious={() => moveZoom(-1)}
             onNext={() => moveZoom(1)}

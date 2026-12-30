@@ -39,12 +39,17 @@ final readonly class SyncRegionalCodesCommand
         \assert($result instanceof SyncRegionalCodesResult);
 
         $io->writeln(\sprintf(
-            '%d trouvées, %d avec un code régional, %d modifiées, %d introuvables',
+            '%d trouvées, %d avec un code régional, %d modifiées, %d introuvables, %d %s',
             $result->found,
             $result->withCodes,
             $result->changed,
             $result->notFound,
+            $result->unmatched,
+            $result->unmatched > 1 ? 'cartes régionales sans correspondance (voir les journaux)' : 'carte régionale sans correspondance',
         ));
+        if ($result->resynchronised > 0) {
+            $io->writeln(\sprintf('%d extension(s) à édition française remise(s) en synchronisation (contenu de l\'ancienne numérotation).', $result->resynchronised));
+        }
 
         return Command::SUCCESS;
     }

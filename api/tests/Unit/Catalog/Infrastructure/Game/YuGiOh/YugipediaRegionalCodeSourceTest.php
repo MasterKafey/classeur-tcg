@@ -121,6 +121,42 @@ final class YugipediaRegionalCodeSourceTest extends TestCase
         self::assertSame('003', $found['SDK']->numbering->numberFor('DDK-F', '002'));
     }
 
+    public function test_a_card_spelled_differently_in_the_french_list_is_still_the_same_card(): void
+    {
+        $found = $this->source()->find(['LOB' => 'Legend of Blue Eyes White Dragon']);
+
+        self::assertSame('112', $found['LOB']->numbering->numberFor('LDD-F', '090'), '"Steel Ogre Grotto #1" is NA "Steel Ogre Grotto 1"');
+        self::assertSame([], $found['LOB']->unmatched, 'every French card of LOB has its English counterpart');
+    }
+
+    public function test_a_french_card_without_an_english_counterpart_is_reported_not_invented(): void
+    {
+        $this->wiki->pages['Set Card Lists:Starter Deck: Kaiba (TCG-FR)'] .= "\nDDK-F047; Carte Seulement Française; Common\n";
+
+        $found = $this->source()->find(['SDK' => 'Starter Deck: Kaiba']);
+
+        self::assertNull($found['SDK']->numbering->numberFor('DDK-F', '047'));
+        self::assertSame(['DDK-F' => ['DDK-F047 Carte Seulement Française']], $found['SDK']->unmatched);
+        self::assertCount(46, $found['SDK']->numbering->toArray()['DDK-F']);
+    }
+
+    public function test_a_french_card_of_the_european_printing_only_maps_to_its_european_number(): void
+    {
+        // Magic Ruler: the European printing has cards North America never had in the set (MRL-E104... Mammoth
+        // Graveyard), and a European card under a number North America uses for another card (MRL-E103 Beaver Warrior,
+        // kept as "E103" by the catalogue).
+        $this->wiki->pages['Set Card Lists:Legend of Blue Eyes White Dragon (TCG-FR)'] .= "\nLDD-F200; Euro Only Card; Common\nLDD-F201; Other Euro Card; Common\nLDD-F202; Nowhere Card; Common\n";
+        $this->wiki->pages['Set Card Lists:Legend of Blue Eyes White Dragon (TCG-EU)'] = "{{Set list|region=EU|\nLOB-E001; Blue-Eyes White Dragon; Ultra Rare\nLOB-E127; Euro Only Card; Common\nLOB-E100; Other Euro Card; Common\n}}";
+
+        $found = $this->source()->find(['LOB' => 'Legend of Blue Eyes White Dragon']);
+
+        $lob = $found['LOB']->numbering;
+        self::assertSame('127', $lob->numberFor('LDD-F', '200'), 'a number North America does not use');
+        self::assertSame('E100', $lob->numberFor('LDD-F', '201'), 'LOB-100 is another card in North America');
+        self::assertSame('001', $lob->numberFor('LDD-F', '001'), 'North America first');
+        self::assertSame(['LDD-F' => ['LDD-F202 Nowhere Card']], $found['LOB']->unmatched);
+    }
+
     public function test_nothing_to_find_asks_nothing(): void
     {
         self::assertSame([], $this->source()->find([]));

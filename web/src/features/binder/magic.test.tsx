@@ -22,6 +22,7 @@ const ETCHED_CARD: CatalogCard = {
   names: { en: 'Goblin Guide', fr: 'Guide gobelin' },
   attributes: { family: 'creature', tags: ['r'] },
   imageUrl: '/api/catalog/images/magic/TST/123.jpg',
+  frenchNumber: null,
   printings: [
     { id: id(1), rarity: RARE, finish: 'normal', imageUrl: null },
     { id: id(2), rarity: RARE, finish: 'foil', imageUrl: null },
@@ -39,6 +40,7 @@ const MAGIC: SetDetail = {
   status: 'ready',
   regionalCodes: {},
   region: null,
+  frenchEdition: null,
   cards: [ETCHED_CARD],
 };
 

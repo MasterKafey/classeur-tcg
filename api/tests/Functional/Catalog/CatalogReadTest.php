@@ -192,7 +192,9 @@ final class CatalogReadTest extends CatalogApiTestCase
 
         $card = $set['cards'][0];
         self::assertIsArray($card);
-        self::assertEqualsCanonicalizing(['id', 'number', 'names', 'attributes', 'imageUrl', 'printings'], array_keys($card));
+        self::assertEqualsCanonicalizing(['id', 'number', 'names', 'attributes', 'imageUrl', 'printings', 'frenchNumber'], array_keys($card));
+        self::assertNull($card['frenchNumber'], 'DEMO1 has no French numbering until the regional codes are synchronised');
+        self::assertNull($set['frenchEdition']);
         self::assertIsString($card['imageUrl']);
         self::assertMatchesRegularExpression('#^/api/catalog/images/yugioh/DEMO1/[A-Za-z0-9-]{1,10}\.jpg$#', $card['imageUrl']);
         self::assertIsArray($card['printings']);

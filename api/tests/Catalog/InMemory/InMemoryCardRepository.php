@@ -149,4 +149,17 @@ final class InMemoryCardRepository implements CardRepository
 
         return $counts;
     }
+
+    #[\Override]
+    public function numbersBySets(array $setIds): array
+    {
+        $numbers = [];
+        foreach ($setIds as $setId) {
+            foreach ($this->ofSet($setId) as $card) {
+                $numbers[$setId->toString()][$card->id()->toString()] = $card->number();
+            }
+        }
+
+        return $numbers;
+    }
 }

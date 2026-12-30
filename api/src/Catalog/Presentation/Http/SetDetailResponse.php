@@ -11,7 +11,7 @@ use OpenApi\Attributes as OA;
  * A set with its cards. Image keys become API URLs under the images prefix (the image is served by the API, never by
  * the source).
  */
-#[OA\Schema(schema: 'SetDetailResponse', required: ['id', 'game', 'code', 'name', 'releaseDate', 'declaredCardCount', 'status', 'regionalCodes', 'region', 'cards'])]
+#[OA\Schema(schema: 'SetDetailResponse', required: ['id', 'game', 'code', 'name', 'releaseDate', 'declaredCardCount', 'status', 'regionalCodes', 'region', 'frenchEdition', 'cards'])]
 final readonly class SetDetailResponse
 {
     private const IMAGE_URL_PREFIX = '/api/catalog/images/';
@@ -36,14 +36,27 @@ final readonly class SetDetailResponse
         public object $regionalCodes,
         #[OA\Property(description: 'Region of the cards of a set added on demand from Yugipedia (JP for a Japanese set); null for the sets of the game source.', nullable: true, example: 'JP')]
         public ?string $region,
+        /** @var array{code: string, cardCount: int}|null */
+        #[OA\Property(
+            description: 'The French edition of the set when it was printed with its own card list (Yu-Gi-Oh!: SDK is DDK in French, 46 of its 50 cards): its code without the language letter and its number of cards. Null when the set has none (the French cards share the English numbering). Display data: a card keeps its number.',
+            required: ['code', 'cardCount'],
+            properties: [
+                new OA\Property(property: 'code', type: 'string', example: 'DDK'),
+                new OA\Property(property: 'cardCount', type: 'integer', example: 46),
+            ],
+            type: 'object',
+            nullable: true,
+        )]
+        public ?array $frenchEdition,
         #[OA\Property(type: 'array', items: new OA\Items(
-            required: ['id', 'number', 'names', 'attributes', 'imageUrl', 'printings'],
+            required: ['id', 'number', 'names', 'attributes', 'imageUrl', 'printings', 'frenchNumber'],
             properties: [
                 new OA\Property(property: 'id', type: 'string', format: 'uuid'),
                 new OA\Property(property: 'number', type: 'string', example: '001'),
                 new OA\Property(property: 'names', type: 'object', additionalProperties: new OA\AdditionalProperties(type: 'string')),
                 new OA\Property(property: 'attributes', type: 'object', additionalProperties: true),
                 new OA\Property(property: 'imageUrl', type: 'string', nullable: true, example: '/api/catalog/images/yugioh/MAMO/001.jpg'),
+                new OA\Property(property: 'frenchNumber', type: 'string', nullable: true, example: 'F012', description: 'The number of the card in the French edition, as printed after its code (DDK-F012); null without a French edition or for a card absent from it.'),
                 new OA\Property(property: 'printings', type: 'array', items: new OA\Items(
                     required: ['id', 'rarity', 'finish', 'imageUrl'],
                     properties: [
@@ -81,6 +94,7 @@ final readonly class SetDetailResponse
             $payload['status'],
             (object) $payload['regionalCodes'],
             $payload['region'],
+            $payload['frenchEdition'],
             $payload['cards'],
         );
     }

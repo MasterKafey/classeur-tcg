@@ -142,6 +142,30 @@ final readonly class DoctrineHoldingRepository implements HoldingRepository
     }
 
     #[\Override]
+    public function ownedCardIds(string $userId, array $setIds): array
+    {
+        if ([] === $setIds) {
+            return [];
+        }
+
+        $rows = $this->connection()->fetchAllAssociative(
+            'SELECT DISTINCT set_id, card_id FROM collection_holding
+             WHERE user_id = :user AND set_id IN (:sets) AND quantity > 0
+             ORDER BY set_id, card_id',
+            ['user' => strtolower($userId), 'sets' => array_map(strtolower(...), $setIds)],
+            ['sets' => ArrayParameterType::STRING],
+        );
+
+        $owned = [];
+        foreach ($rows as $row) {
+            \assert(\is_string($row['set_id']) && \is_string($row['card_id']));
+            $owned[$row['set_id']][] = $row['card_id'];
+        }
+
+        return $owned;
+    }
+
+    #[\Override]
     public function quantitiesByPrinting(string $userId, ?string $setId): array
     {
         $rows = $this->connection()->fetchAllAssociative(

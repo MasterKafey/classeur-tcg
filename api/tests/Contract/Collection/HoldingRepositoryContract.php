@@ -158,6 +158,29 @@ trait HoldingRepositoryContract
         self::assertSame([], $repository->progress(self::HOLDING_USER_A, []));
     }
 
+    public function test_owned_card_ids_lists_the_cards_held_in_at_least_one_copy_by_set(): void
+    {
+        $repository = $this->holdings();
+        $repository->save(
+            $this->holding(self::HOLDING_USER_A, self::PRINTING_1, Language::French, self::CARD_1, self::HOLDING_SET_1, 2),
+            $this->holding(self::HOLDING_USER_A, self::PRINTING_2, Language::English, self::CARD_1, self::HOLDING_SET_1, 1),
+            $this->holding(self::HOLDING_USER_A, self::PRINTING_3, Language::French, self::CARD_2, self::HOLDING_SET_1, 0),
+            $this->holding(self::HOLDING_USER_A, self::PRINTING_4, Language::English, self::CARD_3, self::HOLDING_SET_1, 1),
+            $this->holding(self::HOLDING_USER_A, self::PRINTING_5, Language::French, self::CARD_4, self::HOLDING_SET_3, 6),
+            $this->holding(self::HOLDING_USER_B, self::PRINTING_3, Language::French, self::CARD_2, self::HOLDING_SET_1, 5),
+        );
+
+        $owned = $repository->ownedCardIds(self::HOLDING_USER_A, [strtoupper(self::HOLDING_SET_1), self::HOLDING_SET_2]);
+
+        self::assertSame([self::HOLDING_SET_1], array_keys($owned), 'by lower-case set id, a set without any card held is absent');
+        $cards = $owned[self::HOLDING_SET_1];
+        sort($cards);
+        $expected = [self::CARD_1, self::CARD_3];
+        sort($expected);
+        self::assertSame($expected, $cards);
+        self::assertSame([], $repository->ownedCardIds(self::HOLDING_USER_A, []));
+    }
+
     public function test_quantities_by_printing_sum_the_languages_and_keep_positive_quantities_of_that_user(): void
     {
         $repository = $this->holdings();

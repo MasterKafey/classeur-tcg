@@ -45,6 +45,15 @@ interface HoldingRepository
     public function progress(string $userId, array $setIds): array;
 
     /**
+     * The cards the user holds in at least one copy (any printing, any language), by set.
+     *
+     * @param list<string> $setIds
+     *
+     * @return array<string, list<string>> lower-case set id => card ids; a set without any card held is absent
+     */
+    public function ownedCardIds(string $userId, array $setIds): array;
+
+    /**
      * The printings the user holds, languages added together, quantities above 0 only.
      *
      * @param string|null $setId restricts the result to the printings of this set

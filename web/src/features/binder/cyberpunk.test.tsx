@@ -21,6 +21,7 @@ const CARD: CatalogCard = {
   names: { en: 'Neon Runner' },
   attributes: { family: 'legend', tags: ['red'] },
   imageUrl: '/api/catalog/images/cyberpunk/CPD/001.jpg',
+  frenchNumber: null,
   printings: [
     { id: id(1), rarity: COMMON, finish: 'normal', imageUrl: null },
     { id: id(2), rarity: COMMON, finish: 'beta', imageUrl: null },
@@ -37,6 +38,7 @@ const CYBERPUNK: SetDetail = {
   status: 'ready',
   regionalCodes: {},
   region: null,
+  frenchEdition: null,
   cards: [CARD],
 };
 

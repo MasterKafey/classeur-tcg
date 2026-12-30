@@ -187,6 +187,9 @@
 button.binder-item__open { cursor: pointer }
 .binder-item__meta { display: grid; gap: 3px; min-width: 0; padding: 0 2px }
 .binder-item__number { font: 500 11px var(--f-mono); color: var(--faint) }
+.binder-item__numbers { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 6px; min-width: 0 }
+.binder-item__number--en { font-size: 10px; opacity: .8 }
+.binder-item__absent { margin: 0; font-size: 11px; font-style: italic; color: var(--muted) }
 .binder-item__name { font-size: 13px; font-weight: 500; line-height: 1.3; overflow: hidden; overflow-wrap: anywhere; display: -webkit-box;
   -webkit-line-clamp: 2; -webkit-box-orient: vertical }
 .binder-item__rarities { display: flex; flex-wrap: wrap; gap: 4px; min-width: 0 }

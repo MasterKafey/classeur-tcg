@@ -17,8 +17,11 @@ use App\Catalog\Domain\RegionalNumbering;
  * The regional prefixes (fr_, de_, it_, sp_, pt_ and eu_prefix: "LDD-F") give the codes without their language letter.
  * The early European printings (a single language letter: "LDD-F", "LOB-G") are numbered their own way: their card
  * list ("Set Card Lists:<set> (TCG-FR)") is matched card by card, by name, with the North American list (else the
- * English one), whose numbers are the catalogue's. A card whose name is missing from the English list, or listed
- * there more than once, is left unmapped. The modern prefixes ("-FR") share the English numbering: nothing to map.
+ * English one), whose numbers are the catalogue's. Names are compared without case, spaces nor punctuation, so that
+ * "Steel Ogre Grotto #1" (FR) is "Steel Ogre Grotto 1" (NA). A card whose name is missing from the English list, or
+ * listed there more than once, is looked up in the European English list ("(TCG-EU)", "MRL-E104"): the early European
+ * printings hold cards North America never had in the set, which the catalogue numbers as YGOPRODeck does ("104", or
+ * "E103" when North America uses 103 for another card). A card found in neither is left unmapped and reported. The modern prefixes ("-FR") share the English numbering: nothing to map.
  */
 final readonly class YugipediaRegionalCodeSource implements RegionalCodeSource
 {
@@ -71,19 +74,24 @@ final readonly class YugipediaRegionalCodeSource implements RegionalCodeSource
         $found = [];
         foreach ($codes as $code => $regional) {
             $numbering = [];
+            $unmatched = [];
             $english = null;
             foreach (self::ENGLISH_LISTS as $suffix) {
                 $english ??= $lists[self::listTitle($infoboxes[$code][0], $suffix)] ?? null;
             }
             if (null !== $english) {
                 $numbers = $this->englishNumbers($english);
+                $european = $this->europeanNumbers($lists[self::listTitle($infoboxes[$code][0], 'EU')] ?? [], $numbers);
                 foreach ($wanted[$code] ?? [] as $prefix => $listTitle) {
                     if (isset($lists[$listTitle])) {
-                        $numbering[$prefix] = self::mapped($lists[$listTitle], $prefix, $numbers);
+                        [$numbering[$prefix], $left] = self::mapped($lists[$listTitle], $prefix, $numbers, $european);
+                        if ([] !== $left) {
+                            $unmatched[$prefix] = $left;
+                        }
                     }
                 }
             }
-            $found[(string) $code] = new RegionalSetCodes($regional, RegionalNumbering::fromArray($numbering));
+            $found[(string) $code] = new RegionalSetCodes($regional, RegionalNumbering::fromArray($numbering), $unmatched);
         }
 
         return $found;
@@ -178,26 +186,62 @@ final readonly class YugipediaRegionalCodeSource implements RegionalCodeSource
     }
 
     /**
-     * @param list<array{code: string, name: string}> $entries the regional list
+     * The catalogue numbers of the cards of the European English list missing from the English one: the plain number,
+     * or with its region letter when the English list uses that number ("E103"). Only single-letter European codes.
+     *
+     * @param list<array{code: string, name: string}> $entries the European English list
      * @param array<string, list<string>>             $numbers English numbers by normalised name
      *
-     * @return array<string, string> regional number => English number, for the cards with exactly one English number
+     * @return array<string, list<string>> normalised card name => its numbers in the catalogue's numbering
      */
-    private static function mapped(array $entries, string $prefix, array $numbers): array
+    private function europeanNumbers(array $entries, array $numbers): array
+    {
+        $used = array_fill_keys(array_merge(...array_values($numbers)), true);
+        $european = [];
+        foreach ($entries as $entry) {
+            $key = self::nameKey($entry['name']);
+            $rest = substr($entry['code'], (int) strpos($entry['code'], '-') + 1);
+            $number = $this->rules->numberFromSourceCode($entry['code']);
+            $region = str_ends_with($rest, $number) ? substr($rest, 0, \strlen($rest) - \strlen($number)) : '';
+            if (isset($numbers[$key]) || !str_contains($entry['code'], '-') || 1 !== \strlen($region)) {
+                continue;
+            }
+            $european[$key][] = isset($used[$number]) ? $region.$number : $number;
+        }
+
+        return array_map(static fn (array $list): array => array_values(array_unique($list)), $european);
+    }
+
+    /**
+     * @param list<array{code: string, name: string}> $entries  the regional list
+     * @param array<string, list<string>>             $numbers  English numbers by normalised name
+     * @param array<string, list<string>>             $european European English numbers by normalised name, for the others
+     *
+     * @return array{array<string, string>, list<string>} regional number => English number, for the cards with exactly
+     *                                                    one English number; then the printed code and name of the others
+     */
+    private static function mapped(array $entries, string $prefix, array $numbers, array $european = []): array
     {
         $map = [];
+        $left = [];
         foreach ($entries as $entry) {
             if (!str_starts_with($entry['code'], $prefix)) {
                 continue;
             }
             $regional = substr($entry['code'], \strlen($prefix));
-            $english = $numbers[self::nameKey($entry['name'])] ?? [];
-            if ('' !== $regional && 1 === \count($english)) {
+            $key = self::nameKey($entry['name']);
+            $english = $numbers[$key] ?? $european[$key] ?? [];
+            if ('' === $regional) {
+                continue;
+            }
+            if (1 === \count($english)) {
                 $map[$regional] = $english[0];
+            } else {
+                $left[] = $entry['code'].' '.$entry['name'];
             }
         }
 
-        return $map;
+        return [$map, $left];
     }
 
     /** @param array<string, string> $fields */

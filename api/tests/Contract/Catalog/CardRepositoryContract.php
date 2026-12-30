@@ -427,4 +427,27 @@ trait CardRepositoryContract
         self::assertSame($expected, $counts);
         self::assertSame([], $repository->countBySets([]));
     }
+
+    public function test_numbers_by_sets_gives_the_number_of_each_card_by_set(): void
+    {
+        $repository = $this->cardRepository();
+        $sdk = SetId::generate();
+        $other = SetId::generate();
+        $terra = $this->newCard($sdk, '013');
+        $giant = $this->newCard($sdk, '002');
+        $repository->save($terra);
+        $repository->save($giant);
+        $repository->save($this->newCard($other, '100'));
+        $this->forgetLoadedCards();
+
+        $numbers = $repository->numbersBySets([$sdk, SetId::generate()]);
+
+        self::assertSame([$sdk->toString()], array_keys($numbers), 'a set without cards is absent');
+        $expected = [$giant->id()->toString() => '002', $terra->id()->toString() => '013'];
+        ksort($expected);
+        $actual = $numbers[$sdk->toString()];
+        ksort($actual);
+        self::assertSame($expected, $actual);
+        self::assertSame([], $repository->numbersBySets([]));
+    }
 }

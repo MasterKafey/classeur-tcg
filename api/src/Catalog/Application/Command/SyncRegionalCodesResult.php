@@ -18,6 +18,10 @@ final readonly class SyncRegionalCodesResult
         public int $changed,
         /** Sets the source did not find: logged, left as they were. */
         public int $notFound,
+        /** Regional cards (all sets) without a counterpart in the set: logged, left unmapped. */
+        public int $unmatched = 0,
+        /** Ready sets queued again: a French edition to show, but a content merged by the old numbering rules. */
+        public int $resynchronised = 0,
     ) {
     }
 }

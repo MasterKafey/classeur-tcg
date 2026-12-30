@@ -291,6 +291,8 @@
     "search": "Rechercher une carte (numéro ou nom)",
     "quantity": "×{{count}}",
     "missing": "Manquante",
+    "englishNumber": "Numéro anglais",
+    "absentFromFrench": "Absente de l'édition française",
     "noMatch": "Aucune carte ne correspond à ces filtres.",
     "loadingHoldings": "Chargement de ta collection…",
     "value": "Valeur",

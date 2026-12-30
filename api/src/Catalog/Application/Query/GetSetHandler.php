@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Catalog\Application\Query;
 
+use App\Catalog\Application\FrenchEditions;
 use App\Catalog\Application\Identifiers;
 use App\Catalog\Application\Port\PrintingImageRepository;
 use App\Catalog\Domain\Card;
@@ -25,6 +26,7 @@ final readonly class GetSetHandler implements QueryHandler
         private CardRepository $cards,
         private RarityRepository $rarities,
         private PrintingImageRepository $printingImages,
+        private FrenchEditions $frenchEditions,
     ) {
     }
 
@@ -41,9 +43,15 @@ final readonly class GetSetHandler implements QueryHandler
         $cards = $this->cards->ofSet($set->id());
         usort($cards, static fn (Card $a, Card $b): int => strnatcmp($a->number(), $b->number()));
 
+        $numbers = [];
+        foreach ($cards as $card) {
+            $numbers[$card->id()->toString()] = $card->number();
+        }
+
         return new SetDetail(
             SetSummary::fromSet($set),
             array_map(fn (Card $card): array => $this->cardView($card, $rarities, $imageKeys), $cards),
+            $this->frenchEditions->ofSet($set, $numbers),
         );
     }
 

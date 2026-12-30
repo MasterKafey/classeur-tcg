@@ -25,6 +25,7 @@ export function card(
     names,
     attributes: { family: 'monster', tags: ['effect'] },
     imageUrl: `/api/catalog/images/yugioh/DEMO1/${number}.jpg`,
+    frenchNumber: null,
     printings: rarities.map((rarity) => ({ id: printingId(number, rarity.code), rarity, finish: 'normal', imageUrl: null })),
     ...overrides,
   };
@@ -56,5 +57,25 @@ export const DETAIL: SetDetail = {
   status: 'ready',
   regionalCodes: {},
   region: null,
+  frenchEdition: null,
   cards: CARDS,
+};
+
+/**
+ * Extension à édition française propre, comme LOB / LDD : LDD-F002 est la 004, la 002 est absente de l'édition française.
+ * Ordre français : 001 (F001), 004 (F002), 003 (F003), puis 002 (absente).
+ */
+export const FRENCH_DETAIL: SetDetail = {
+  ...DETAIL,
+  id: '0197c4e0-0000-7000-8000-00000000lob1',
+  code: 'LOB',
+  name: 'La Légende du Dragon Blanc aux Yeux Bleus',
+  regionalCodes: { fr: 'LDD' },
+  frenchEdition: { code: 'LDD', cardCount: 3 },
+  cards: [
+    card('001', { en: 'Blue-Eyes White Dragon', fr: 'Dragon Blanc aux Yeux Bleus' }, [RARITIES.C], { frenchNumber: 'F001' }),
+    card('002', { en: 'Hitotsu-Me Giant', fr: 'Géant Hitotsu-Me' }),
+    card('003', { en: 'Dark Magician', fr: 'Magicien Sombre' }, [RARITIES.C], { frenchNumber: 'F003' }),
+    card('004', { en: 'Skull Servant', fr: 'Serviteur Squelette' }, [RARITIES.C], { frenchNumber: 'F002' }),
+  ],
 };

@@ -65,4 +65,13 @@ interface CardRepository
      * @return array<string, int>
      */
     public function countBySets(array $setIds): array;
+
+    /**
+     * The number of each card of $setIds, by set id then card id; a set without cards is absent. One query.
+     *
+     * @param list<SetId> $setIds
+     *
+     * @return array<string, array<string, string>> set id => (card id => number)
+     */
+    public function numbersBySets(array $setIds): array;
 }

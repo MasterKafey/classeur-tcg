@@ -73,7 +73,7 @@ final class SyncCommandsTest extends KernelTestCase
         $tester = $this->tester('app:catalog:sync-regional-codes');
 
         self::assertSame(0, $tester->execute([]));
-        self::assertStringContainsString('1 trouvées, 1 avec un code régional, 1 modifiées, 1 introuvables', $tester->getDisplay(), 'the fixture knows DEMO1 only');
+        self::assertStringContainsString('1 trouvées, 1 avec un code régional, 1 modifiées, 1 introuvables, 0 carte régionale sans correspondance', $tester->getDisplay(), 'the fixture knows DEMO1 only');
 
         $set = self::getContainer()->get(SetRepository::class)->findByCode(GameCode::fromString('yugioh'), 'DEMO1');
         self::assertNotNull($set);

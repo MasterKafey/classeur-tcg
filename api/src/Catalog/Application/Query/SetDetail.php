@@ -5,7 +5,8 @@ declare(strict_types=1);
 namespace App\Catalog\Application\Query;
 
 /**
- * A set with its cards, sorted by number (natural order), each card's printings sorted by rarity order.
+ * A set with its cards, sorted by number (natural order), each card's printings sorted by rarity order, and its French
+ * edition when it has its own card list (each card in it gets its French number; the order stays the set's).
  * The image key is turned into a URL by the Presentation layer.
  *
  * @phpstan-type RarityView array{code: string, label: string, shortLabel: string, prestige: bool, quickHint: string|null}
@@ -20,17 +21,19 @@ final readonly class SetDetail
     public function __construct(
         public SetSummary $summary,
         public array $cards,
+        public ?FrenchEditionView $frenchEdition = null,
     ) {
     }
 
     /**
      * The set as the API shows it: each image key becomes a URL under the given prefix (null without an image).
      *
-     * @return array{id: string, game: string, code: string, name: string, releaseDate: string|null, declaredCardCount: int, status: string, regionalCodes: array<string, string>, region: string|null, cards: list<array<string, mixed>>}
+     * @return array{id: string, game: string, code: string, name: string, releaseDate: string|null, declaredCardCount: int, status: string, regionalCodes: array<string, string>, region: string|null, frenchEdition: array{code: string, cardCount: int}|null, cards: list<array<string, mixed>>}
      */
     public function toPayload(string $imageUrlPrefix): array
     {
         $imageUrl = static fn (?string $imageKey): ?string => null === $imageKey ? null : $imageUrlPrefix.$imageKey;
+        $french = $this->frenchEdition;
 
         return [
             'id' => $this->summary->id,
@@ -42,7 +45,8 @@ final readonly class SetDetail
             'status' => $this->summary->status,
             'regionalCodes' => $this->summary->regionalCodes,
             'region' => $this->summary->region,
-            'cards' => array_map(static function (array $card) use ($imageUrl): array {
+            'frenchEdition' => null === $french ? null : ['code' => $french->code, 'cardCount' => $french->cardCount],
+            'cards' => array_map(static function (array $card) use ($imageUrl, $french): array {
                 $imageKey = $card['imageKey'];
                 unset($card['imageKey']);
                 $card['imageUrl'] = $imageUrl($imageKey);
@@ -53,6 +57,7 @@ final readonly class SetDetail
 
                     return $printing;
                 }, $card['printings']);
+                $card['frenchNumber'] = $french?->numbers[$card['id']] ?? null;
 
                 return $card;
             }, $this->cards),

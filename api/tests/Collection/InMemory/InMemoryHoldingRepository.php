@@ -89,6 +89,19 @@ final class InMemoryHoldingRepository implements HoldingRepository
     }
 
     #[\Override]
+    public function ownedCardIds(string $userId, array $setIds): array
+    {
+        $owned = [];
+        foreach ($setIds as $setId) {
+            foreach ($this->ofSet($userId, $setId) as $holding) {
+                $owned[strtolower($setId)][$holding->cardId()] = true;
+            }
+        }
+
+        return array_map(static fn (array $cards): array => array_map(strval(...), array_keys($cards)), $owned);
+    }
+
+    #[\Override]
     public function quantitiesByPrinting(string $userId, ?string $setId): array
     {
         $quantities = [];

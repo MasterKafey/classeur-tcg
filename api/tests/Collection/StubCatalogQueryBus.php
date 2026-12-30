@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Tests\Collection;
 
+use App\Catalog\Application\Query\FrenchEditionView;
+use App\Catalog\Application\Query\GetFrenchEditions;
 use App\Catalog\Application\Query\GetPrintings;
 use App\Catalog\Application\Query\GetSetCardCounts;
 use App\Catalog\Application\Query\GetSetSummaries;
@@ -12,6 +14,7 @@ use App\Catalog\Application\Query\PrintingView;
 use App\Catalog\Application\Query\QuickEntryResult;
 use App\Catalog\Application\Query\SetSummary;
 use App\Catalog\Domain\Exception\SetNotFound;
+use App\Identity\Application\Query\GetCardLanguage;
 use App\Shared\Application\QueryBus;
 
 /**
@@ -19,7 +22,9 @@ use App\Shared\Application\QueryBus;
  * - GetPrintings: the known printings, in the order asked, unknown ids ignored;
  * - GetSetSummaries: the known summaries, in the order asked, unknown ids ignored;
  * - GetSetCardCounts: the registered count of each set asked, 0 otherwise;
- * - ParseQuickEntry: the result registered for the set and the text, SetNotFound for an unknown set.
+ * - ParseQuickEntry: the result registered for the set and the text, SetNotFound for an unknown set;
+ * - GetFrenchEditions: the registered editions of the sets asked;
+ * - GetCardLanguage (Identity): the registered language of the user, else en.
  * Every query asked is kept in $asked.
  */
 final class StubCatalogQueryBus implements QueryBus
@@ -38,6 +43,22 @@ final class StubCatalogQueryBus implements QueryBus
 
     /** @var array<string, int> by set id */
     private array $cardCounts = [];
+
+    /** @var array<string, FrenchEditionView> by set id */
+    private array $frenchEditions = [];
+
+    /** @var array<string, string> by user id */
+    private array $cardLanguages = [];
+
+    public function addFrenchEdition(string $setId, FrenchEditionView $edition): void
+    {
+        $this->frenchEditions[$setId] = $edition;
+    }
+
+    public function setCardLanguage(string $userId, string $language): void
+    {
+        $this->cardLanguages[$userId] = $language;
+    }
 
     public function addSummary(SetSummary $summary): void
     {
@@ -90,6 +111,14 @@ final class StubCatalogQueryBus implements QueryBus
             }
 
             return $counts;
+        }
+
+        if ($query instanceof GetFrenchEditions) {
+            return array_intersect_key($this->frenchEditions, array_flip($query->setIds));
+        }
+
+        if ($query instanceof GetCardLanguage) {
+            return $this->cardLanguages[$query->userId] ?? 'en';
         }
 
         \assert($query instanceof ParseQuickEntry);

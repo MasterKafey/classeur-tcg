@@ -11,8 +11,10 @@ const withoutLeadingZeros = (text: string): string => text.replace(/^([a-z]?)0+(
  * lettres en tête (un préfixe de langue, quel qu'il soit), lui être égale ; sinon on cherche la requête dans les noms
  * de la carte, toutes langues confondues.
  * « L5DD-FRY35 », « FRY35 » trouvent Y35 ; « MAMO-FR034 », « FR034 », « 034 », « 34 » trouvent 034.
+ * Avec le code de l'édition française (numérotation française appliquée), le numéro français compte aussi :
+ * « LDD-F002 », « F002 », « f2 » trouvent la carte imprimée LDD-F002.
  */
-export function matchesSearch(card: CatalogCard, query: string, setCode: string): boolean {
+export function matchesSearch(card: CatalogCard, query: string, setCode: string, frenchCode?: string): boolean {
   const raw = query.trim().toLowerCase();
   if (raw === '') {
     return true;
@@ -34,5 +36,18 @@ export function matchesSearch(card: CatalogCard, query: string, setCode: string)
     onNumber = q.slice(drop) === number;
   }
 
-  return onNumber || Object.values(card.names).some((name) => name.toLowerCase().includes(raw));
+  return onNumber || onFrenchNumber(card, query, frenchCode) || Object.values(card.names).some((name) => name.toLowerCase().includes(raw));
+}
+
+/** Le numéro français de la carte (« F002 »), code français en tête facultatif, aux zéros de tête près. */
+function onFrenchNumber(card: CatalogCard, query: string, frenchCode: string | undefined): boolean {
+  if (frenchCode === undefined || card.frenchNumber === null) {
+    return false;
+  }
+  const code = compact(frenchCode);
+  let q = compact(query);
+  if (q.startsWith(code)) {
+    q = q.slice(code.length).replace(/^-/, '');
+  }
+  return q !== '' && withoutLeadingZeros(q) === withoutLeadingZeros(card.frenchNumber.toLowerCase());
 }

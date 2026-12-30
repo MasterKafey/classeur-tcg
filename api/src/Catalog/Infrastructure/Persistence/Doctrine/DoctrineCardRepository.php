@@ -240,6 +240,29 @@ final readonly class DoctrineCardRepository implements CardRepository
         return $counts;
     }
 
+    #[\Override]
+    public function numbersBySets(array $setIds): array
+    {
+        $wanted = array_values(array_unique(array_map(static fn (SetId $id): string => $id->toString(), $setIds)));
+        if ([] === $wanted) {
+            return [];
+        }
+
+        /** @var list<array{id: string, set_id: string, number: string}> $rows */
+        $rows = $this->entityManager()->getConnection()->fetchAllAssociative(
+            'SELECT id, set_id, number FROM catalog_card WHERE set_id IN (:sets)',
+            ['sets' => $wanted],
+            ['sets' => ArrayParameterType::STRING],
+        );
+
+        $numbers = [];
+        foreach ($rows as $row) {
+            $numbers[$row['set_id']][$row['id']] = $row['number'];
+        }
+
+        return $numbers;
+    }
+
     private function entityManager(): EntityManagerInterface
     {
         $entityManager = $this->registry->getManagerForClass(Card::class);

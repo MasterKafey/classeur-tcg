@@ -2,6 +2,7 @@ import { useState, type ReactNode, type Ref } from 'react';
 import { useTranslation } from 'react-i18next';
 import { cardName, isApiImage, itemKey, rarityClass, type BinderItem, type Grouping, type Printing } from './binderFilters';
 import { cardImageSize } from './cardImage';
+import { isAbsentFromFrenchEdition, type FrenchNumbering } from './frenchEdition';
 import { RarityChip } from './RarityChip';
 
 interface BinderGridProps {
@@ -17,10 +18,25 @@ interface BinderGridProps {
   game: string;
   /** Liste elle-même, focalisable par programme : reçoit le focus quand l'élément qui l'avait a quitté les filtres. */
   listRef?: Ref<HTMLUListElement>;
+  /** Code de l'extension (numéro anglais complet, en numérotation française). */
+  setCode?: string;
+  /** Numérotation française appliquée : numéro français en tête, anglais en petit, mention des cartes absentes. */
+  french?: FrenchNumbering | null;
 }
 
 /** Grille du classeur : chaque élément a son emplacement, atténué s'il n'est pas possédé. */
-export function BinderGrid({ items, group, quantities, language, onOpen, holdingsKnown = true, game, listRef }: BinderGridProps) {
+export function BinderGrid({
+  items,
+  group,
+  quantities,
+  language,
+  onOpen,
+  holdingsKnown = true,
+  game,
+  listRef,
+  setCode = '',
+  french = null,
+}: BinderGridProps) {
   const { t } = useTranslation();
   return (
     <ul ref={listRef} className="binder-grid" aria-label={t('catalog.cards')} tabIndex={-1}>
@@ -33,6 +49,8 @@ export function BinderGrid({ items, group, quantities, language, onOpen, holding
             language={language}
             known={holdingsKnown}
             game={game}
+            setCode={setCode}
+            french={french}
             onOpen={onOpen ? () => onOpen(item, index) : undefined}
           />
         </li>
@@ -48,14 +66,19 @@ interface ItemBodyProps {
   language: string | undefined;
   known: boolean;
   game: string;
+  setCode: string;
+  french: FrenchNumbering | null;
   onOpen?: () => void;
 }
 
-function ItemBody({ item, versions, quantities, language, known, game, onOpen }: ItemBodyProps) {
+function ItemBody({ item, versions, quantities, language, known, game, setCode, french, onOpen }: ItemBodyProps) {
   const { t, i18n } = useTranslation();
   const { card, printing, quantity } = item;
   const name = cardName(card, language);
   const owned = quantity > 0;
+  // Absente de l'édition française appliquée : hors complétion, donc jamais « Manquante ».
+  const absent = isAbsentFromFrenchEdition(card, french);
+  const frenchNumber = french ? card.frenchNumber : null;
   // The shown printing's own image (whatever the grouping) replaces the card image, and its overlay label, which the image already carries.
   const ownImage = printing?.imageUrl ?? null;
   const imageUrl = ownImage ?? card.imageUrl;
@@ -75,7 +98,7 @@ function ItemBody({ item, versions, quantities, language, known, game, onOpen }:
   if (image) {
     tileClasses.push('tile--real');
   }
-  if (known && !owned) {
+  if (known && !owned && !absent) {
     tileClasses.push('tile--missing');
   }
 
@@ -99,17 +122,25 @@ function ItemBody({ item, versions, quantities, language, known, game, onOpen }:
         {known &&
           (owned ? (
             <span className="tile__qty">{t('binder.quantity', { count: quantity })}</span>
-          ) : (
+          ) : absent ? null : (
             <span className="tile__missing">
               <span>{t('binder.missing')}</span>
             </span>
           ))}
       </div>
       <div className="binder-item__meta">
-        <span className="binder-item__number" data-testid="card-number">
-          {card.number}
+        <span className="binder-item__numbers">
+          <span className="binder-item__number" data-testid="card-number">
+            {frenchNumber ?? card.number}
+          </span>
+          {frenchNumber !== null && (
+            <span className="binder-item__number binder-item__number--en" data-testid="card-english-number" title={t('binder.englishNumber')}>
+              {setCode}-{card.number}
+            </span>
+          )}
         </span>
         <span className="binder-item__name">{name}</span>
+        {absent && <span className="binder-item__absent">{t('binder.absentFromFrench')}</span>}
         {versions.length > 0 && (
           <span className="binder-item__rarities">
             {versions.map((version) => (

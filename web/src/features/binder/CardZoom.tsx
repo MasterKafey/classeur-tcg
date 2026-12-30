@@ -10,6 +10,7 @@ import { PricePanel } from '../pricing/PricePanel';
 import type { PriceView } from '../pricing/usePrices';
 import { cardName, isApiImage, type Printing } from './binderFilters';
 import { cardImageSize } from './cardImage';
+import { isAbsentFromFrenchEdition, type FrenchNumbering } from './frenchEdition';
 import { NameCorrectionForm } from './NameCorrectionForm';
 import { RarityChip } from './RarityChip';
 import { newClientRequestId, useCollectionMutations, useUndoBatch } from './useCollectionMutations';
@@ -51,6 +52,10 @@ interface CardZoomProps {
   suspended?: boolean;
   /** Public profile: versions and quantities only (no language choice, −/+, price, « Cote » or name correction). */
   readOnly?: boolean;
+  /** Code de l'extension : numéros complets en numérotation française (« LOB-004 »). */
+  setCode?: string;
+  /** Numérotation française appliquée : code imprimé français en tête (« LDD-F002 »), numéro anglais en petit. */
+  french?: FrenchNumbering | null;
   onPrevious(): void;
   onNext(): void;
   onClose(): void;
@@ -72,6 +77,8 @@ export function CardZoom({
   modal,
   suspended = false,
   readOnly = false,
+  setCode = '',
+  french = null,
   onPrevious,
   onNext,
   onClose,
@@ -141,8 +148,26 @@ export function CardZoom({
         </div>
         <div className="zoom__info">
           <p className="zoom__number">
-            <span className="binder-item__number">{card.number}</span>
+            {french === null ? (
+              <span className="binder-item__number" data-testid="zoom-number">
+                {card.number}
+              </span>
+            ) : card.frenchNumber !== null ? (
+              <>
+                <span className="binder-item__number" data-testid="zoom-number">
+                  {french.code}-{card.frenchNumber}
+                </span>{' '}
+                <span className="binder-item__number binder-item__number--en" data-testid="card-english-number" title={t('binder.englishNumber')}>
+                  {setCode}-{card.number}
+                </span>
+              </>
+            ) : (
+              <span className="binder-item__number" data-testid="zoom-number">
+                {setCode}-{card.number}
+              </span>
+            )}
           </p>
+          {isAbsentFromFrenchEdition(card, french) && <p className="binder-item__absent">{t('binder.absentFromFrench')}</p>}
           {type && <p className="zoom__type">{type}</p>}
           {!readOnly && (
             <div className="field">
