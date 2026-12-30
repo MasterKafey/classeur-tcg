@@ -37,3 +37,4 @@ export const PROFILE: PublicProfile = {
 
 export const PROFILE_URL = `GET /api/profiles/${HANDLE}`;
 export const PUBLIC_SET_URL = `GET /api/profiles/${HANDLE}/sets/${DETAIL.id}`;
+export const PUBLIC_PRICES_URL = `GET /api/profiles/${HANDLE}/sets/${DETAIL.id}/prices`;

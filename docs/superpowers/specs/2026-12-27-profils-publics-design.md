@@ -22,7 +22,7 @@ Deux volets livrés ensemble : les profils publics, et une reprise de la page d'
 
 ## Anti-objectifs (échec même si « ça marche »)
 
-- Un visiteur voit l'e-mail, la **valeur** (cotes, total, historique de valeur), l'historique des saisies, les corrections de noms ou quoi que ce soit d'administration.
+- Un visiteur voit l'e-mail, la **valeur** de la collection (total, valeur d'une extension, historique de valeur, quantité × cote), l'historique des saisies, les corrections de noms ou quoi que ce soit d'administration. La cote d'une carte, version par version, est permise (décision de l'utilisateur, 2026-12-30) : c'est une donnée de marché, pas la valeur de la collection.
 - Un visiteur peut **modifier** quoi que ce soit, ou déclencher une écriture.
 - On peut deviner qu'un compte privé existe : un profil privé et un pseudo inconnu répondent exactement pareil (404, même corps).
 - Le profil expose une extension que le propriétaire ne suit pas.
@@ -56,14 +56,15 @@ Routes **ouvertes sans session** (ajoutées à `access_control`), limitées par 
 - Profil privé, pseudo inconnu, compte non confirmé ou **bloqué** par un administrateur, extension non suivie : **404 identique**. Bloquer reste la façon de retirer un pseudo ou un nom affiché injurieux. *Choix du concepteur.*
 - Le propriétaire connecté voit son propre profil même privé (aperçu) ; la page le signale par un bandeau « Ton profil est privé : toi seul le vois ».
 - Les images de cartes (`/api/catalog/images/…`) deviennent publiques : ce sont des données de catalogue, pas des données de compte.
-- Aucune route de prix, de valeur, de lots ou de corrections n'est ouverte.
+- `GET /api/profiles/{handle}/sets/{setId}/prices` → `{ priceDate, prices: { printingId: PriceView } }`, la dernière cote Cardmarket de chaque version de l'extension, comme `GET /api/pricing/sets/{setId}/prices` (même limiteur, mêmes 404 que la route de l'extension : seulement une extension prête que le propriétaire suit). Ajoutée le 2026-12-30 (décision de l'utilisateur) : cote par version seulement, jamais de total, de valeur d'extension, d'historique ni de quantité × cote.
+- Aucune autre route de prix, ni de valeur, de lots ou de corrections n'est ouverte.
 - Une requête Identity `FindPublicProfile(handle, viewerId?)` renvoie l'identifiant du propriétaire si le profil est visible pour ce visiteur, sinon rien ; Collection la pose via le `QueryBus` (règle Deptrac existante).
 
 ### Site (web)
 
 - Routes `/u/:handle` et `/u/:handle/:setId`, **hors** `RequireAuth`. En-tête : la barre habituelle si le visiteur est connecté, sinon une barre minimale (logo, « Classeur », « Se connecter »).
 - Page profil : nom affiché, nombre d'extensions suivies et nombre de cartes distinctes possédées (somme des `ownedCardCount`), tuiles magazine (`SetTile`) qui mènent à `/u/:handle/:setId`. Aucune extension suivie → « Aucune extension pour l'instant ».
-- Classeur public : `BinderPage` en mode lecture seule, alimenté par la route publique. Sont absents : valeur, « Ajout rapide », historique, boutons + / −, panneau de cote, correction de nom. Fil d'Ariane : « {nom affiché} › {extension} ». Les noms de cartes suivent la langue du propriétaire (`cardLanguage` du profil).
+- Classeur public : `BinderPage` en mode lecture seule, alimenté par la route publique. Sont absents : valeur, « Ajout rapide », historique, boutons + / −, correction de nom. Le zoom d'une carte montre la cote de chaque version et le panneau « Cote » de la version choisie en lecture seule (dernière cote et son détail, sans courbe d'évolution ni liens de marché), alimentés par la route publique des cotes ; sans réponse de cette route, pas de cote du tout. Fil d'Ariane : « {nom affiché} › {extension} ». Les noms de cartes suivent la langue du propriétaire (`cardLanguage` du profil).
 - 404 de l'API → page « Ce profil n'existe pas ou n'est pas public. »
 - « Mon compte », nouvelle section « Profil public » : champ pseudo (avec aperçu de l'adresse), interrupteur « Rendre mon profil public », bouton « Copier l'adresse », lien « Voir mon profil ».
 

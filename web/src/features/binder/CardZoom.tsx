@@ -6,7 +6,7 @@ import { CARD_LANGUAGES, type CardLanguage, type CatalogCard, type Holding } fro
 import { SidePanel } from '../../components/SidePanel';
 import { useToast } from '../../components/toast';
 import { formatCents } from '../../lib/money';
-import { PricePanel } from '../pricing/PricePanel';
+import { PricePanel, StaticPricePanel } from '../pricing/PricePanel';
 import type { PriceView } from '../pricing/usePrices';
 import { cardName, isApiImage, type Printing } from './binderFilters';
 import { cardImageSize } from './cardImage';
@@ -38,7 +38,10 @@ interface CardZoomProps {
   setId: string;
   /** Possessions de l'extension (toutes langues). */
   holdings: Holding[];
-  /** Dernière cote de chaque version cotée de l'extension (absente tant qu'elle n'est pas chargée). */
+  /**
+   * Dernière cote de chaque version cotée de l'extension (absente tant qu'elle n'est pas chargée). En lecture seule
+   * (profil public), donnée seulement quand la route publique des cotes a répondu : cote de chaque version, sans plus.
+   */
   prices?: Record<string, PriceView>;
   /** Langue des cartes de l'utilisateur : nom affiché et langue choisie au départ. */
   language: CardLanguage;
@@ -50,7 +53,7 @@ interface CardZoomProps {
   modal: boolean;
   /** Set aside while another dialog (quick entry) is open: hidden and inert, its state kept. */
   suspended?: boolean;
-  /** Public profile: versions and quantities only (no language choice, −/+, price, « Cote » or name correction). */
+  /** Public profile: versions, quantities and prices only (no language choice, −/+, price history, market links or name correction). */
   readOnly?: boolean;
   /** Code de l'extension : numéros complets en numérotation française (« LOB-004 »). */
   setCode?: string;
@@ -70,7 +73,7 @@ export function CardZoom({
   game,
   setId,
   holdings,
-  prices = {},
+  prices,
   language,
   initialPrintingId,
   count,
@@ -84,6 +87,9 @@ export function CardZoom({
   onClose,
 }: CardZoomProps) {
   const { t } = useTranslation();
+  // Read-only, prices show only once the public route gave them; the owner always sees the column (— while loading).
+  const showPrices = !readOnly || prices !== undefined;
+  const priceMap = prices ?? {};
   const [selected, setSelected] = useState<CardLanguage>(language);
   const [picked, setPicked] = useState<string | null>(null);
   // Changing card or tile (previous / next) forgets the version picked inside the zoom
@@ -190,15 +196,17 @@ export function CardZoom({
                   setId={setId}
                   language={selected}
                   holdings={holdings.filter((holding) => holding.printingId === printing.id)}
-                  reference={prices[printing.id]?.reference ?? null}
+                  reference={priceMap[printing.id]?.reference ?? null}
                   selected={printing.id === selectedPrinting?.id}
                   readOnly={readOnly}
+                  showPrice={showPrices}
                   onSelect={() => setPicked(printing.id)}
                 />
               ))}
             </ul>
           )}
           {!readOnly && selectedPrinting && <PricePanel printingId={selectedPrinting.id} language={selected} />}
+          {readOnly && prices !== undefined && selectedPrinting && <StaticPricePanel latest={prices[selectedPrinting.id] ?? null} />}
           {!readOnly && <NameCorrectionForm key={card.id} card={card} language={language} />}
           <div className="zoom__nav">
             <button type="button" className="btn ghost" disabled={count < 2} onClick={onPrevious}>
@@ -224,8 +232,10 @@ interface VersionRowProps {
   reference: number | null;
   /** Version dont le panneau « Cote » est affiché. */
   selected: boolean;
-  /** Quantities only: no price, no −/+ (the stepper and its mutations are not even mounted). */
+  /** No −/+ (the stepper and its mutations are not even mounted). */
   readOnly: boolean;
+  /** Price column (the owner always; a visitor once the public prices are loaded). */
+  showPrice: boolean;
   onSelect(): void;
 }
 
@@ -235,7 +245,7 @@ function rarityLabel(t: TFunction, printing: Printing): string {
   return `${printing.rarity.shortLabel}${finish}`;
 }
 
-function VersionRow({ printing, setId, language, holdings, reference, selected, readOnly, onSelect }: VersionRowProps) {
+function VersionRow({ printing, setId, language, holdings, reference, selected, readOnly, showPrice, onSelect }: VersionRowProps) {
   const { t } = useTranslation();
   const quantityIn = (code: CardLanguage) => holdings.find((holding) => holding.language === code)?.quantity ?? 0;
   const owned = CARD_LANGUAGES.map((code) => ({ code, quantity: quantityIn(code) })).filter((entry) => entry.quantity > 0);
@@ -251,7 +261,7 @@ function VersionRow({ printing, setId, language, holdings, reference, selected, 
                 <span key={entry.code}>{t('zoom.owned', { language: entry.code.toUpperCase(), count: entry.quantity })}</span>
               ))}
         </span>
-        {!readOnly && (
+        {showPrice && (
           <span className="zoom__price" data-testid="version-price">
             {formatCents(reference)}
           </span>

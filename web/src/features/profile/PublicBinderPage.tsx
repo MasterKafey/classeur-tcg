@@ -5,9 +5,12 @@ import { Breadcrumbs } from '../../components/nav/Breadcrumbs';
 import { Skeleton } from '../../components/loading/Skeleton';
 import { BinderSkeleton, BinderView } from '../binder/BinderPage';
 import { ProfileNotFound } from './ProfileNotFound';
-import { isNotFound, usePublicProfile, usePublicSet } from './usePublicProfile';
+import { isNotFound, usePublicProfile, usePublicSet, usePublicSetPrices } from './usePublicProfile';
 
-/** Read-only binder of a set on a public profile `/u/:handle/:setId`: no value, prices, history, quick entry nor −/+. */
+/**
+ * Read-only binder of a set on a public profile `/u/:handle/:setId`: the price of each card in its zoom, but no value,
+ * total, history, quick entry nor −/+.
+ */
 export function PublicBinderPage() {
   const { handle = '', setId = '' } = useParams();
   return <PublicBinder key={`${handle}/${setId}`} handle={handle} setId={setId} />;
@@ -17,6 +20,8 @@ function PublicBinder({ handle, setId }: { handle: string; setId: string }) {
   const { t } = useTranslation();
   const profile = usePublicProfile(handle);
   const publicSet = usePublicSet(handle, setId);
+  // Prices are a bonus: a failure leaves the binder as it is, without prices.
+  const prices = usePublicSetPrices(handle, setId);
   const followed = profile.data?.followedSets.find((set) => set.id === setId);
 
   const error = profile.error ?? publicSet.error;
@@ -51,6 +56,7 @@ function PublicBinder({ handle, setId }: { handle: string; setId: string }) {
           language={profile.data?.cardLanguage}
           breadcrumbs={breadcrumbs}
           readOnly
+          prices={prices.data?.prices}
         />
       ) : error ? (
         breadcrumbs

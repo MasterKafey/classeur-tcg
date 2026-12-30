@@ -143,7 +143,7 @@ export interface BinderViewProps {
   /** Language card names are shown in (the owner's, on a public profile). */
   language: string | undefined;
   breadcrumbs: ReactNode;
-  /** Public profile: nothing that writes, prices or tells the value or history is rendered. */
+  /** Public profile: nothing that writes or tells the value or history is rendered; only each card's own price, in its zoom. */
   readOnly: boolean;
   value?: { cents: number | null; priceDate: string | null };
   prices?: Record<string, PriceView>;

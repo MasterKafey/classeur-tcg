@@ -57,7 +57,25 @@ export function PricePanel({ printingId, language }: PricePanelProps) {
   );
 }
 
-function PriceDetail({ latest, history }: { latest: PriceView; history: PriceView[] }) {
+/**
+ * Panneau « Cote » en lecture seule d'un profil public : la dernière cote de la version (prix moyen en tête, détail,
+ * date), sans évolution ni liens de marché. Jamais de total ni de valeur d'exemplaires.
+ */
+export function StaticPricePanel({ latest }: { latest: PriceView | null }) {
+  const { t } = useTranslation();
+  const titleId = useId();
+  return (
+    <section className="price-panel" aria-labelledby={titleId}>
+      <h3 id={titleId} className="price-panel__title">
+        {t('pricing.title')}
+      </h3>
+      {latest ? <PriceDetail latest={latest} /> : <p className="note">{t('pricing.none')}</p>}
+    </section>
+  );
+}
+
+/** Détail d'une cote ; l'évolution n'est tracée qu'avec un historique. */
+function PriceDetail({ latest, history }: { latest: PriceView; history?: PriceView[] }) {
   const { t } = useTranslation();
   const lead = latest.avg30 ?? latest.avg;
   const rows: [string, number | null][] = [
@@ -66,7 +84,7 @@ function PriceDetail({ latest, history }: { latest: PriceView; history: PriceVie
     [t('pricing.avg7'), latest.avg7],
     [t('pricing.avg1'), latest.avg1],
   ];
-  const points = history.flatMap((day) => (day.reference === null ? [] : [{ date: day.date, value: day.reference }]));
+  const points = (history ?? []).flatMap((day) => (day.reference === null ? [] : [{ date: day.date, value: day.reference }]));
 
   return (
     <>
@@ -82,7 +100,7 @@ function PriceDetail({ latest, history }: { latest: PriceView; history: PriceVie
           </div>
         ))}
       </div>
-      <LineChart title={t('pricing.chart')} points={points} formatValue={formatCents} />
+      {history && <LineChart title={t('pricing.chart')} points={points} formatValue={formatCents} />}
       <p className="note price-panel__source">{t('pricing.source', { date: formatDay(latest.date) })}</p>
     </>
   );

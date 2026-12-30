@@ -14,9 +14,19 @@ use App\Collection\Domain\Port\FollowedSetRepository;
 use App\Identity\Domain\Email;
 use App\Identity\Domain\Port\UserRepository;
 use App\Identity\Domain\User;
+use App\Pricing\Domain\DailyPrice;
+use App\Pricing\Domain\MarketProduct;
+use App\Pricing\Domain\Port\MarketProductRepository;
+use App\Pricing\Domain\Port\PriceMappingRepository;
+use App\Pricing\Domain\Port\PriceRepository;
+use App\Pricing\Domain\Price;
+use App\Pricing\Domain\PriceMapping;
+use App\Pricing\Domain\PriceVariant;
+use App\Pricing\Domain\ProductId;
 
 /**
- * The anonymous, read-only views of a profile: GET /api/profiles/{handle} and /api/profiles/{handle}/sets/{setId}.
+ * The anonymous, read-only views of a profile: GET /api/profiles/{handle}, /api/profiles/{handle}/sets/{setId} and
+ * its prices, /api/profiles/{handle}/sets/{setId}/prices.
  */
 final class PublicProfilesTest extends CollectionApiTestCase
 {
@@ -244,6 +254,87 @@ final class PublicProfilesTest extends CollectionApiTestCase
         $this->client->setServerParameter('REMOTE_ADDR', '203.0.113.8');
         $this->client->request('GET', '/api/profiles/inconnu');
         $this->assertProblem(404, 'not_found');
+    }
+
+    public function test_public_set_prices_give_the_price_of_each_printing_and_nothing_valued(): void
+    {
+        $demo1 = $this->loadDemoSets();
+        $this->loginAsMember();
+        $this->postJson(self::FOLLOWED_SETS, ['setId' => $demo1]);
+        $this->quickEntry($demo1, '001*3');
+        $common = $this->printingOf($demo1, '001');
+        $this->priced($demo1, $common, new Price(120, 80, 150, 110, 115, 130));
+        $this->client->request('GET', '/api/pricing/sets/'.$demo1.'/prices');
+        $owner = $this->responseJson();
+        $this->patchJson('/api/me', ['handle' => 'jean-public', 'profilePublic' => true]);
+        $this->logout();
+
+        $this->client->request('GET', '/api/profiles/jean-public/sets/'.strtoupper($demo1).'/prices');
+
+        self::assertResponseStatusCodeSame(200);
+        self::assertFalse($this->client->getResponse()->headers->has('Set-Cookie'), 'a visitor is never given a session');
+        $body = $this->responseJson();
+        self::assertSame(['priceDate', 'prices'], array_keys($body));
+        // The very prices the owner sees, printing by printing.
+        self::assertSame($owner, $body);
+        self::assertIsArray($body['prices']);
+        self::assertSame([$common], array_keys($body['prices']));
+        self::assertIsArray($body['prices'][$common]);
+        self::assertSame(150, $body['prices'][$common]['reference']);
+        // Held three times: never multiplied, summed nor dated over time.
+        $content = strtolower((string) $this->client->getResponse()->getContent());
+        self::assertNotContains(450, $body['prices'][$common], 'no quantity × price');
+        foreach (['total', 'value', 'quantity', 'history', 'copies'] as $forbidden) {
+            self::assertStringNotContainsString($forbidden, $content);
+        }
+    }
+
+    public function test_public_set_prices_answer_the_same_404_as_the_set_for_a_hidden_profile_or_set(): void
+    {
+        $demo1 = $this->loadDemoSets();
+        $this->loginAsMember();
+        // Priced and held, but not followed.
+        $this->quickEntry($demo1, '001');
+        $this->priced($demo1, $this->printingOf($demo1, '001'), new Price(120, 80, 150, 110, 115, 130));
+        $this->patchJson('/api/me', ['handle' => 'jean-public', 'profilePublic' => true]);
+        $this->logout();
+        $this->registerAndConfirm('prive@exemple.fr');
+        $this->login('prive@exemple.fr');
+        $this->postJson(self::FOLLOWED_SETS, ['setId' => $demo1]);
+        $this->patchJson('/api/me', ['handle' => 'prive']);
+        self::assertResponseStatusCodeSame(200);
+        $this->logout();
+
+        $answers = [];
+        $uris = [
+            '/api/profiles/inconnu/sets/'.$demo1,
+            '/api/profiles/inconnu/sets/'.$demo1.'/prices',
+            '/api/profiles/prive/sets/'.$demo1.'/prices',
+            '/api/profiles/jean-public/sets/'.$demo1.'/prices',
+            '/api/profiles/jean-public/sets/0197c4e0-5f3a-7b2c-9d1e-8a4b6c2d1e0f/prices',
+            '/api/profiles/jean-public/sets/pas-un-uuid/prices',
+        ];
+        foreach ($uris as $uri) {
+            $this->client->getCookieJar()->clear();
+            $this->client->request('GET', $uri);
+            $this->assertProblem(404, 'not_found');
+            $response = $this->client->getResponse();
+            self::assertFalse($response->headers->has('Set-Cookie'), $uri.' sets a cookie');
+            $headers = $response->headers->all();
+            unset($headers['date'], $headers['expires']);
+            ksort($headers);
+            $answers[] = json_encode([$headers, (string) $response->getContent()], \JSON_THROW_ON_ERROR);
+        }
+
+        self::assertCount(1, array_unique($answers), 'private, unknown and unfollowed answer the very same headers and body');
+    }
+
+    /** One Cardmarket price, yesterday, for a printing mapped as the daily refresh would have done. */
+    private function priced(string $setId, string $printingId, Price $price): void
+    {
+        static::getContainer()->get(MarketProductRepository::class)->replaceAll('yugioh', [new MarketProduct('yugioh', ProductId::fromInt(990001), 'Some card', 9901)]);
+        static::getContainer()->get(PriceMappingRepository::class)->saveManual(PriceMapping::manual($printingId, $setId, 'yugioh', ProductId::fromInt(990001), PriceVariant::Normal, new \DateTimeImmutable()));
+        static::getContainer()->get(PriceRepository::class)->upsertMany([new DailyPrice($printingId, new \DateTimeImmutable('-1 day'), $price)]);
     }
 
     private function logout(): void

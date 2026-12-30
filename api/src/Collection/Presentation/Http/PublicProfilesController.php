@@ -6,8 +6,11 @@ namespace App\Collection\Presentation\Http;
 
 use App\Collection\Application\Query\GetPublicProfile;
 use App\Collection\Application\Query\GetPublicSet;
+use App\Collection\Application\Query\GetPublicSetPrices;
 use App\Collection\Application\Query\PublicProfileSetsView;
 use App\Collection\Application\Query\PublicSetView;
+use App\Pricing\Application\Query\PriceView;
+use App\Pricing\Application\Query\SetPrices;
 use App\Shared\Application\CurrentUser;
 use App\Shared\Application\QueryBus;
 use App\Shared\Presentation\Http\ProblemDoc;
@@ -61,6 +64,42 @@ final readonly class PublicProfilesController
         $view = $this->queries->ask(new GetPublicSet($handle, $setId, $this->currentUser->idIfAuthenticated()));
 
         return new JsonResponse(PublicSetResponse::fromView($view));
+    }
+
+    #[Route('/api/profiles/{handle}/sets/{setId}/prices', name: 'api_public_profile_set_prices', methods: ['GET'])]
+    #[OA\Get(summary: 'The latest Cardmarket price of each printing of a set of a public profile', description: 'The same prices the owner sees (GET /api/pricing/sets/{setId}/prices), printing by printing: never a total, a value nor a history. Only a ready set the owner follows. Open without a session; 120 requests per minute per IP address, shared with the profile.', security: [])]
+    #[OA\Parameter(name: 'handle', in: 'path', required: true, schema: new OA\Schema(type: 'string', example: 'etoily'))]
+    #[OA\Parameter(name: 'setId', in: 'path', required: true, schema: new OA\Schema(type: 'string', format: 'uuid'))]
+    #[OA\Response(response: 200, description: 'The prices, keyed by printing id.', content: new OA\JsonContent(
+        required: ['priceDate', 'prices'],
+        properties: [
+            new OA\Property(property: 'priceDate', type: 'string', format: 'date', nullable: true, description: 'The most recent price date.'),
+            // The schema is Pricing's; its PHP class belongs to Pricing's Presentation layer, which Collection may not use.
+            new OA\Property(property: 'prices', type: 'object', additionalProperties: new OA\AdditionalProperties(ref: '#/components/schemas/PriceView')),
+        ],
+        type: 'object',
+    ))]
+    public function prices(string $handle, string $setId, Request $request): JsonResponse
+    {
+        $this->consume($request);
+
+        /** @var SetPrices $prices */
+        $prices = $this->queries->ask(new GetPublicSetPrices($handle, $setId, $this->currentUser->idIfAuthenticated()));
+
+        // An ArrayObject keeps an empty map an object ({}) instead of a list ([]).
+        return new JsonResponse([
+            'priceDate' => $prices->priceDate,
+            'prices' => new \ArrayObject(array_map(static fn (PriceView $view): array => [
+                'date' => $view->date,
+                'avg' => $view->avg,
+                'low' => $view->low,
+                'trend' => $view->trend,
+                'avg1' => $view->avg1,
+                'avg7' => $view->avg7,
+                'avg30' => $view->avg30,
+                'reference' => $view->reference,
+            ], $prices->prices)),
+        ]);
     }
 
     /**
