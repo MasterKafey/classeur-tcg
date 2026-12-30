@@ -8,6 +8,9 @@ use App\Pricing\Domain\Exception\InvalidPrice;
 
 /**
  * The Cardmarket price guide figures of one printing, in euro cents. Null when Cardmarket gives nothing.
+ *
+ * Cardmarket writes 0 where it has no data (for instance the normal side of a card only sold as a foil): an amount
+ * of 0 is read as missing, never as a free card. A 0 already stored is skipped by reference() the same way.
  */
 final readonly class Price
 {
@@ -31,7 +34,8 @@ final readonly class Price
 
     /**
      * Reads the euro values of a price guide entry. A value that is absent, null, not numeric (a numeric
-     * string counts) or negative becomes null; any other one becomes (int) round($euros * 100).
+     * string counts), negative or zero once rounded to the cent becomes null; any other one becomes
+     * (int) round($euros * 100).
      */
     public static function fromEuros(mixed $avg, mixed $low, mixed $trend, mixed $avg1, mixed $avg7, mixed $avg30): self
     {
@@ -46,11 +50,18 @@ final readonly class Price
     }
 
     /**
-     * The amount a printing is worth: the trend, else the 30-day average, else the average (the old site's rule).
+     * The amount a printing is worth: the trend, else the 30-day average, else the average (the old site's rule),
+     * an amount of 0 being no data. DbalPriceRepository applies the same rule in SQL: keep both in step.
      */
     public function reference(): ?int
     {
-        return $this->trend ?? $this->avg30 ?? $this->avg;
+        foreach ([$this->trend, $this->avg30, $this->avg] as $amount) {
+            if (null !== $amount && $amount > 0) {
+                return $amount;
+            }
+        }
+
+        return null;
     }
 
     private static function cents(mixed $euros): ?int
@@ -64,7 +75,8 @@ final readonly class Price
             return null;
         }
         $cents = round($euros * 100);
-        if (!is_finite($cents) || $cents > \PHP_INT_MAX) {
+        // 0 is how Cardmarket says it has no data.
+        if (!is_finite($cents) || $cents <= 0 || $cents > \PHP_INT_MAX) {
             return null;
         }
 

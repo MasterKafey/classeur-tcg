@@ -224,6 +224,19 @@ trait PriceRepositoryContract
         self::assertSame([['date' => '2026-12-20', 'valueCents' => 40 + 30 + 10]], $history);
     }
 
+    public function test_value_history_reads_a_stored_zero_as_no_data(): void
+    {
+        $repository = $this->prices();
+        $repository->upsertMany([
+            new DailyPrice(self::P1, new \DateTimeImmutable('2026-12-20'), new Price(10, null, 0, null, null, 30)),
+            new DailyPrice(self::P2, new \DateTimeImmutable('2026-12-20'), new Price(0, null, 0, null, null, 0)),
+        ]);
+
+        $history = $repository->valueHistory([self::P1 => 1, self::P2 => 1], new \DateTimeImmutable('2026-12-01'));
+
+        self::assertSame([['date' => '2026-12-20', 'valueCents' => 30]], $history);
+    }
+
     public function test_value_history_without_quantities_is_empty(): void
     {
         self::assertSame([], $this->prices()->valueHistory([], new \DateTimeImmutable('2026-01-01')));

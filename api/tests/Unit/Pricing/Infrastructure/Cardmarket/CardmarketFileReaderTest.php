@@ -104,4 +104,20 @@ final class CardmarketFileReaderTest extends TestCase
 
         self::assertSame([], $this->logged);
     }
+
+    public function test_a_real_cyberpunk_guide_entry_has_its_price_on_the_foil_side_only(): void
+    {
+        // Real excerpt of game 23: a Rare and above is only sold as a foil, its normal side reads trend 0 (no data).
+        $path = __DIR__.'/../../../../Fixtures/cardmarket/cyberpunk/price_guide.json';
+        $entries = [];
+        foreach ((new CardmarketFileReader())->priceGuide($path)->entries as $entry) {
+            $entries[$entry->productId] = $entry;
+        }
+
+        self::assertCount(26, $entries);
+        self::assertSame(96, $entries[905088]->foil->reference());
+        self::assertNull($entries[905088]->normal->trend);
+        self::assertNull($entries[905088]->normal->reference());
+        self::assertSame(6, $entries[905113]->normal->reference(), 'a Common is priced on its normal side');
+    }
 }
