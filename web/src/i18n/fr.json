@@ -3,7 +3,9 @@
     "name": "Classeur",
     "tagline": "Collection de cartes",
     "loading": "Chargement…",
-    "legal": "Classeur est un projet personnel non officiel, sans lien avec Konami, Wizards of the Coast, Nintendo ni The Pokémon Company. Les images de cartes appartiennent à leurs ayants droit."
+    "legal": "Classeur est un projet personnel non officiel, sans lien avec Konami, Wizards of the Coast, Nintendo, The Pokémon Company, WeirdCo ni CD PROJEKT RED. Les images de cartes appartiennent à leurs ayants droit.",
+    "credits": "Données Cyberpunk TCG :",
+    "creditsLink": "Deckodex"
   },
   "common": {
     "email": "Adresse e-mail",
@@ -375,6 +377,11 @@
         "other": "Autre"
       },
       "tags": { "w": "Blanc", "u": "Bleu", "b": "Noir", "r": "Rouge", "g": "Vert" }
+    },
+    "cyberpunk": {
+      "quickEntrySyntax": { "one": "{{number}}", "copies": "{{number}}*3", "finish": "{{number}} b", "finishCaption": "Beta (b)" },
+      "family": { "legend": "Légende", "unit": "Unité", "program": "Programme", "gear": "Équipement", "other": "Autre" },
+      "tags": { "red": "Rouge", "blue": "Bleu", "green": "Vert", "yellow": "Jaune" }
     }
   },
   "errors": {

@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ME, mockApi, renderRoute, reply } from '../test-utils';
 import { apiFetch, ApiError } from '../api/client';
@@ -15,7 +15,7 @@ describe('AppShell', () => {
 
 describe('Mention légale', () => {
   const NOTICE =
-    'Classeur est un projet personnel non officiel, sans lien avec Konami, Wizards of the Coast, Nintendo ni The Pokémon Company. Les images de cartes appartiennent à leurs ayants droit.';
+    'Classeur est un projet personnel non officiel, sans lien avec Konami, Wizards of the Coast, Nintendo, The Pokémon Company, WeirdCo ni CD PROJEKT RED. Les images de cartes appartiennent à leurs ayants droit.';
 
   it('s’affiche en pied de page des écrans connectés', async () => {
     mockApi({ 'GET /api/me': reply.json(ME) });
@@ -28,6 +28,17 @@ describe('Mention légale', () => {
     mockApi({});
     renderRoute('/connexion');
     expect(screen.getByRole('contentinfo')).toHaveTextContent(NOTICE);
+  });
+
+  it('crédite Deckodex pour les données Cyberpunk TCG', () => {
+    mockApi({});
+    renderRoute('/connexion');
+    const footer = screen.getByRole('contentinfo');
+    expect(footer).toHaveTextContent('Données Cyberpunk TCG : Deckodex');
+    const link = within(footer).getByRole('link', { name: 'Deckodex' });
+    expect(link).toHaveAttribute('href', 'https://deckodex.com/developers');
+    expect(link).toHaveAttribute('target', '_blank');
+    expect(link).toHaveAttribute('rel', 'noopener noreferrer');
   });
 });
 

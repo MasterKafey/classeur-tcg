@@ -147,6 +147,24 @@
 .binder:where([data-game="pokemon"]) .side-rarity--UR .side-rarity__track i, .binder:where([data-game="pokemon"]) .side-rarity--SIR .side-rarity__track i, .binder:where([data-game="pokemon"]) .side-rarity--HR .side-rarity__track i { background: var(--gold) }
 .binder:where([data-game="pokemon"]) .side-rarity--IR .side-rarity__track i, .binder:where([data-game="pokemon"]) .side-rarity--SR .side-rarity__track i { background: var(--focus) }
 .binder:where([data-game="pokemon"]) .side-rarity--BWR .side-rarity__track i { background: var(--violet) }
+/* Cyberpunk TCG : C, U, R neutres ; E bleu ; S et IO argent hachuré ; IL or, IS violet, NR or sur violet, seules avec le reflet fort. */
+.binder:where([data-game="cyberpunk"]) { --card-ratio: 600 / 838 }
+.binder:where([data-game="cyberpunk"]) .r-C { color: var(--faint); border-color: var(--line) }
+.binder:where([data-game="cyberpunk"]) .r-U { color: var(--silver); border-color: color-mix(in srgb, var(--silver) 55%, transparent) }
+.binder:where([data-game="cyberpunk"]) .r-R { color: var(--muted); border-color: color-mix(in srgb, var(--muted) 60%, transparent); background: var(--panel-2) }
+.binder:where([data-game="cyberpunk"]) .r-E { color: var(--focus); border-color: color-mix(in srgb, var(--focus) 45%, transparent); background: color-mix(in srgb, var(--focus) 10%, var(--panel)) }
+.binder:where([data-game="cyberpunk"]) .r-S, .binder:where([data-game="cyberpunk"]) .r-IO { color: var(--silver); border-color: color-mix(in srgb, var(--silver) 55%, transparent);
+  background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--silver) 22%, var(--panel)) 0 4px, var(--panel) 4px 8px) }
+.binder:where([data-game="cyberpunk"]) .r-IL { color: var(--gold); border-color: color-mix(in srgb, var(--gold) 55%, transparent); background: var(--gold-soft) }
+.binder:where([data-game="cyberpunk"]) .r-IS { color: var(--violet); border-color: color-mix(in srgb, var(--violet) 55%, transparent); background: color-mix(in srgb, var(--violet) 14%, var(--panel)) }
+.binder:where([data-game="cyberpunk"]) .r-NR { color: var(--gold); border-color: transparent; background: var(--violet) }
+.binder:where([data-game="cyberpunk"]) .side-rarity--C .side-rarity__track i { background: var(--faint) }
+.binder:where([data-game="cyberpunk"]) .side-rarity--U .side-rarity__track i, .binder:where([data-game="cyberpunk"]) .side-rarity--S .side-rarity__track i, .binder:where([data-game="cyberpunk"]) .side-rarity--IO .side-rarity__track i { background: var(--silver) }
+.binder:where([data-game="cyberpunk"]) .side-rarity--R .side-rarity__track i { background: var(--muted) }
+.binder:where([data-game="cyberpunk"]) .side-rarity--E .side-rarity__track i { background: var(--focus) }
+.binder:where([data-game="cyberpunk"]) .side-rarity--IL .side-rarity__track i { background: var(--gold) }
+.binder:where([data-game="cyberpunk"]) .side-rarity--IS .side-rarity__track i { background: var(--violet) }
+.binder:where([data-game="cyberpunk"]) .side-rarity--NR .side-rarity__track i { background: linear-gradient(90deg, var(--violet), var(--gold)) }
 .binder .rarity__finish { font-weight: 700; cursor: help }
 
 .binder .rarity--off { opacity: .35; background: transparent; color: var(--muted); border-color: var(--line); text-shadow: none }
@@ -229,6 +247,19 @@ button.binder-item__open { cursor: pointer }
 .binder:where([data-game="yugioh"]) .fx-GMR::after { content: attr(data-label); inset: auto 6% 3.5% auto; height: auto; width: auto; padding: 2px 6px; border-radius: 4px;
   font: 700 9px/1.2 var(--f-mono); color: #fff; background: rgba(60, 25, 120, .85); letter-spacing: .06em }
 .binder:where([data-game="yugioh"]) .fx-GMR { box-shadow: 0 0 0 2px #8a5cf0, 0 4px 16px rgba(138, 92, 240, .45) }
+
+.binder:where([data-game="cyberpunk"]) .fx-E::after, .binder:where([data-game="cyberpunk"]) .fx-S::after, .binder:where([data-game="cyberpunk"]) .fx-IO::after {
+  background: linear-gradient(115deg, transparent 38%, color-mix(in srgb, var(--silver) 45%, transparent) 50%, transparent 62%); background-size: 300% 300%;
+  background-position: var(--mx) var(--my); mix-blend-mode: screen; opacity: .5 }
+.binder:where([data-game="cyberpunk"]) .fx-IL::before, .binder:where([data-game="cyberpunk"]) .fx-IS::before, .binder:where([data-game="cyberpunk"]) .fx-NR::before {
+  background: linear-gradient(125deg, color-mix(in srgb, var(--violet) 55%, transparent), color-mix(in srgb, var(--gold) 50%, transparent), color-mix(in srgb, var(--violet) 55%, transparent));
+  background-size: 300% 300%; background-position: var(--mx) var(--my); mix-blend-mode: color-dodge; opacity: .45 }
+.binder:where([data-game="cyberpunk"]) .fx-IL::after, .binder:where([data-game="cyberpunk"]) .fx-IS::after, .binder:where([data-game="cyberpunk"]) .fx-NR::after {
+  background: linear-gradient(115deg, transparent 30%, color-mix(in srgb, var(--gold) 45%, transparent) 45%, color-mix(in srgb, var(--silver) 70%, transparent) 50%, color-mix(in srgb, var(--gold) 45%, transparent) 55%, transparent 70%);
+  background-size: 300% 300%; background-position: var(--mx) var(--my); mix-blend-mode: screen; opacity: .8 }
+.binder:where([data-game="cyberpunk"]) .fx-IL { box-shadow: 0 0 0 1px var(--gold), 0 4px 14px color-mix(in srgb, var(--gold) 40%, transparent) }
+.binder:where([data-game="cyberpunk"]) .fx-IS { box-shadow: 0 0 0 1px var(--violet), 0 4px 14px color-mix(in srgb, var(--violet) 40%, transparent) }
+.binder:where([data-game="cyberpunk"]) .fx-NR { box-shadow: 0 0 0 2px var(--violet), 0 0 0 3px var(--gold), 0 4px 16px color-mix(in srgb, var(--violet) 45%, transparent) }
 
 /* Sur une vraie image, effets discrets ; carte non possédée : atténuée, sans effet */
 .binder .tile.tile--real::before, .binder .tile.tile--real::after { opacity: .35 }

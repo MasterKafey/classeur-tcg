@@ -11,7 +11,8 @@ import { dirname, resolve } from 'node:path';
  * local, le parcours du catalogue est ignoré (E2E_CATALOG_FIXTURE) ; en CI, l'exécution échoue. De même, le parcours
  * des cotes n'est activé (E2E_PRICE_FIXTURE) que si la pile tourne avec PRICE_SOURCE=fixture : sinon il est ignoré
  * en local et l'exécution échoue en CI. Le parcours Magic suit la même logique avec MAGIC_CATALOG_SOURCE=fixture
- * (E2E_MAGIC_FIXTURE), et le parcours Pokémon avec POKEMON_CATALOG_SOURCE=fixture (E2E_POKEMON_FIXTURE).
+ * (E2E_MAGIC_FIXTURE), le parcours Pokémon avec POKEMON_CATALOG_SOURCE=fixture (E2E_POKEMON_FIXTURE), et le parcours
+ * Cyberpunk TCG avec CYBERPUNK_CATALOG_SOURCE=fixture (E2E_CYBERPUNK_FIXTURE).
  */
 export default function globalSetup(): void {
   const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
@@ -59,6 +60,17 @@ export default function globalSetup(): void {
   } else {
     process.stdout.write(`POKEMON_CATALOG_SOURCE=${pokemonSource} : parcours Pokémon ignoré (relancer la pile avec POKEMON_CATALOG_SOURCE=fixture).
 `);
+  }
+
+  const cyberpunkSource = phpEnv('CYBERPUNK_CATALOG_SOURCE');
+  if (cyberpunkSource === 'fixture') {
+    binConsole('app:catalog:sync-sets', 'cyberpunk');
+    process.env.E2E_CYBERPUNK_FIXTURE = '1';
+  } else if (process.env.CI) {
+    // In CI, the Cyberpunk TCG journey must run: never skip it silently.
+    throw new Error(`CYBERPUNK_CATALOG_SOURCE=${cyberpunkSource || '(vide)'} : la CI e2e exige une pile démarrée avec CYBERPUNK_CATALOG_SOURCE=fixture.`);
+  } else {
+    process.stdout.write(`CYBERPUNK_CATALOG_SOURCE=${cyberpunkSource} : parcours Cyberpunk TCG ignoré (relancer la pile avec CYBERPUNK_CATALOG_SOURCE=fixture).\n`);
   }
 
   const priceSource = phpEnv('PRICE_SOURCE');
