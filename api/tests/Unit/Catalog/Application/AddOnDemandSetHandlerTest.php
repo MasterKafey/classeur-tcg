@@ -6,7 +6,6 @@ namespace App\Tests\Unit\Catalog\Application;
 
 use App\Catalog\Application\Command\AddOnDemandSet;
 use App\Catalog\Application\Command\AddOnDemandSetHandler;
-use App\Catalog\Application\Command\SyncSetContent;
 use App\Catalog\Application\Exception\OnDemandSetExists;
 use App\Catalog\Application\Exception\OnDemandSetNotFound;
 use App\Catalog\Application\Exception\OnDemandSetRefused;
@@ -21,36 +20,37 @@ use App\Tests\Catalog\FakeOnDemandSetSource;
 use App\Tests\Catalog\InMemory\InMemorySetRepository;
 use App\Tests\Catalog\SpyCatalogLogger;
 use App\Tests\Shared\FrozenClock;
-use App\Tests\Shared\SpyAsyncCommandBus;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 final class AddOnDemandSetHandlerTest extends TestCase
 {
     private const SK2 = 'Set Card Lists:Structure Deck: Kaiba Volume 2 (OCG-JP)';
+    private const USER = '0197c4e0-5f3a-7b2c-9d1e-8a4b6c2d1e0f';
     private const BCTK = 'Set Card Lists:Battle City Tournament Kit (TCG-EN)';
 
     private InMemorySetRepository $sets;
     private FakeOnDemandSetSource $source;
-    private SpyAsyncCommandBus $bus;
+    private SpyCatalogLogger $logger;
     private AddOnDemandSetHandler $handler;
 
     protected function setUp(): void
     {
         $this->sets = new InMemorySetRepository();
         $this->source = new FakeOnDemandSetSource();
-        $this->bus = new SpyAsyncCommandBus();
-        $this->handler = new AddOnDemandSetHandler($this->sets, $this->source, $this->bus, new FrozenClock('2026-12-30 10:00:00+00:00'), new SpyCatalogLogger());
+        $this->handler = new AddOnDemandSetHandler($this->sets, $this->source, new FrozenClock('2026-12-30 10:00:00+00:00'), $this->logger = new SpyCatalogLogger());
     }
 
-    public function test_adds_the_set_under_its_printed_code_and_queues_its_content(): void
+    public function test_adds_a_japanese_set_under_its_code_and_region_and_leaves_its_content_to_the_first_follow(): void
     {
         $this->source->withSet(FakeOnDemandSetSource::set(self::SK2, 'SK2'));
 
-        $id = ($this->handler)(new AddOnDemandSet('yugioh', self::SK2));
+        $id = ($this->handler)(new AddOnDemandSet('yugioh', self::SK2, self::USER));
 
         $set = $this->sets->get(SetId::fromString($id));
-        self::assertSame('SK2', $set->code());
+        // Stored apart from the code a set of the game's source may take some day.
+        self::assertSame('SK2-JP', $set->code());
+        self::assertSame(self::USER, $set->addedBy());
         self::assertSame('SK2', $set->printedCode());
         self::assertSame(SetOrigin::Yugipedia, $set->origin());
         self::assertSame('JP', $set->region());
@@ -58,8 +58,35 @@ final class AddOnDemandSetHandlerTest extends TestCase
         self::assertSame(57, $set->declaredCardCount());
         self::assertSame(self::SK2, $set->sourceRef());
         self::assertSame('2003-12-11', $set->releaseDate()?->format('Y-m-d'));
-        self::assertSame(SetStatus::Queued, $set->status());
-        self::assertEquals([new SyncSetContent($id)], $this->bus->dispatched);
+        self::assertSame(SetStatus::Listed, $set->status());
+        self::assertSame(['game' => 'yugioh', 'code' => 'SK2-JP', 'reference' => self::SK2, 'userId' => self::USER], $this->logger->entries[0]['context'] ?? null);
+    }
+
+    public function test_an_english_set_keeps_its_printed_code(): void
+    {
+        $this->source->withSet(FakeOnDemandSetSource::set(self::BCTK, 'TKN4', 7, 'EN', 'Battle City Tournament Kit'));
+
+        $set = $this->sets->get(SetId::fromString(($this->handler)(new AddOnDemandSet('yugioh', self::BCTK))));
+
+        self::assertSame(['TKN4', 'TKN4', null], [$set->code(), $set->printedCode(), $set->addedBy()]);
+    }
+
+    public function test_a_concurrent_addition_of_the_same_list_under_another_code_is_the_set_already_added(): void
+    {
+        $this->source->withSet(FakeOnDemandSetSource::set(self::SK2, 'SK2'));
+        $concurrent = Set::addOnDemand(SetId::generate(), GameCode::fromString('yugioh'), SetOrigin::Yugipedia, 'SK2-JP-2', 'SK2', 'JP', 'Structure Deck: Kaiba Volume 2', null, 57, self::SK2, new \DateTimeImmutable('2026-01-01'));
+        $this->sets->beforeAdd = function () use ($concurrent): void {
+            $this->sets->beforeAdd = null;
+            $this->sets->add($concurrent);
+        };
+
+        try {
+            ($this->handler)(new AddOnDemandSet('yugioh', self::SK2));
+            self::fail('a second set was added');
+        } catch (OnDemandSetExists $e) {
+            self::assertSame($concurrent->id()->toString(), $e->setId);
+        }
+        self::assertCount(1, $this->sets->ofGame(GameCode::fromString('yugioh')));
     }
 
     public function test_a_code_already_held_gets_a_code_of_its_own_and_keeps_the_printed_one(): void
@@ -78,12 +105,12 @@ final class AddOnDemandSetHandlerTest extends TestCase
 
     public function test_a_japanese_set_whose_code_is_held_is_stored_with_its_region(): void
     {
-        $this->sets->save($this->listed('SK2', 'Another SK2'));
+        $this->sets->save($this->listed('SK2-JP', 'Another SK2-JP'));
         $this->source->withSet(FakeOnDemandSetSource::set(self::SK2, 'SK2'));
 
         $set = $this->sets->get(SetId::fromString(($this->handler)(new AddOnDemandSet('yugioh', self::SK2))));
 
-        self::assertSame(['SK2-JP', 'SK2'], [$set->code(), $set->printedCode()]);
+        self::assertSame(['SK2-JP-2', 'SK2'], [$set->code(), $set->printedCode()]);
     }
 
     public function test_the_same_page_twice_is_refused_with_the_set_already_added(): void
@@ -150,7 +177,6 @@ final class AddOnDemandSetHandlerTest extends TestCase
             self::assertSame($reason, $e->reason);
         }
         self::assertSame([], $this->sets->ofGame(GameCode::fromString('yugioh')));
-        self::assertSame([], $this->bus->dispatched);
     }
 
     public function test_an_unreadable_source_is_reported(): void

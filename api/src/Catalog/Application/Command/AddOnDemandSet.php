@@ -12,6 +12,8 @@ final readonly class AddOnDemandSet
     public function __construct(
         public string $game,
         public string $reference,
+        /** The user adding it; null from the command line. */
+        public ?string $addedBy = null,
     ) {
     }
 }

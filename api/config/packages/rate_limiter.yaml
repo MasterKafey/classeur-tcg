@@ -47,18 +47,26 @@ framework:
             limit: 30
             interval: '1 hour'
             cache_pool: cache.rate_limiter
-        # Yugipedia lookups of a user (each asks Yugipedia up to three pages): 60 per hour, counted on every attempt.
+        # Yugipedia lookups of a user (each sends Yugipedia up to three requests, cached a day): 60 per hour, counted on
+        # every attempt.
         yugipedia_lookup:
             policy: sliding_window
             limit: 60
             interval: '1 hour'
             cache_pool: cache.rate_limiter
-        # Sets added from Yugipedia by a user (each queues the loading of its cards): 10 per hour, counted on every
-        # attempt.
+        # Sets added from Yugipedia by a user (each adds a set to the shared catalogue; its cards are read when someone
+        # follows it): 10 per hour, counted on every attempt...
         yugipedia_add:
             policy: sliding_window
             limit: 10
             interval: '1 hour'
+            cache_pool: cache.rate_limiter
+        # ...and 50 per day for all users together (YUGIPEDIA_ADD_DAILY_LIMIT, see .env), counted on the attempts
+        # the per-user limit lets through.
+        yugipedia_add_global:
+            policy: fixed_window
+            limit: '%env(int:YUGIPEDIA_ADD_DAILY_LIMIT)%'
+            interval: '1 day'
             cache_pool: cache.rate_limiter
         # Name proposals of a user: 20 per hour, counted on every attempt.
         name_correction:

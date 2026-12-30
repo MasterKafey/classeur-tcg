@@ -21,6 +21,9 @@ final class InMemorySetRepository implements SetRepository
 
     private readonly InMemorySetDemandStore $demands;
 
+    /** Run once at the start of the next add() calls: a concurrent insertion, between a read and the insert. */
+    public ?\Closure $beforeAdd = null;
+
     public function __construct(?InMemorySetDemandStore $demands = null)
     {
         $this->demands = $demands ?? new InMemorySetDemandStore();
@@ -35,7 +38,14 @@ final class InMemorySetRepository implements SetRepository
     #[\Override]
     public function add(Set $set): bool
     {
+        if (null !== $this->beforeAdd) {
+            ($this->beforeAdd)();
+        }
         if (null !== $this->findByCode($set->game(), $set->code())) {
+            return false;
+        }
+        // The unique reference of a set added on demand.
+        if (!$set->comesFromGameSource() && null !== $this->findByOriginRef($set->game(), $set->origin(), $set->sourceRef())) {
             return false;
         }
         $this->sets[$set->id()->toString()] = $set;

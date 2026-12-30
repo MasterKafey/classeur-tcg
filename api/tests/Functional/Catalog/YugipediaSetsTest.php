@@ -13,7 +13,8 @@ use App\Shared\Application\CommandBus;
 
 /**
  * Sets added from Yugipedia, against the recorded pages of fixtures/catalog/yugioh/yugipedia-sets.json
- * (CATALOG_SOURCE=fixture: no network). Queued commands run inline: the cards are there once the set is added.
+ * (CATALOG_SOURCE=fixture: no network). A set added is listed; following it queues its content, and queued commands
+ * run inline here: the cards are there once it is followed.
  */
 final class YugipediaSetsTest extends CatalogApiTestCase
 {
@@ -44,9 +45,17 @@ final class YugipediaSetsTest extends CatalogApiTestCase
 
         $added = $this->postJson(self::URI, ['reference' => self::SK2]);
         self::assertResponseStatusCodeSame(201);
-        self::assertSame(['SK2', 'Structure Deck: Kaiba Volume 2', 'JP', 57], [$added['code'], $added['name'], $added['region'], $added['declaredCardCount']]);
+        self::assertSame(['SK2', 'Structure Deck: Kaiba Volume 2', 'JP', 57, 'listed'], [$added['code'], $added['name'], $added['region'], $added['declaredCardCount'], $added['status']]);
         $setId = $added['id'];
         self::assertIsString($setId);
+        $stored = static::getContainer()->get(SetRepository::class)->get(SetId::fromString($setId));
+        self::assertSame(['SK2-JP', $this->currentUserId()], [$stored->code(), $stored->addedBy()], 'stored apart from a future SK2 of the game source');
+
+        // Nothing read until someone follows it.
+        $this->client->request('GET', '/api/catalog/sets/'.$setId);
+        self::assertSame([], $this->responseJson()['cards']);
+        $this->postJson('/api/collection/followed-sets', ['setId' => $setId]);
+        self::assertResponseIsSuccessful();
 
         $this->client->request('GET', '/api/catalog/sets/'.$setId);
         self::assertResponseStatusCodeSame(200);
@@ -58,10 +67,10 @@ final class YugipediaSetsTest extends CatalogApiTestCase
         self::assertIsArray($lord);
         self::assertSame('014', $lord['number']);
         self::assertSame(['en' => 'Lord of D.', 'fr' => 'Seigneur des D'], $lord['names']);
-        self::assertSame('/api/catalog/images/yugioh/SK2/014.jpg', $lord['imageUrl'], 'the fixture placeholder stands for the Yugipedia file');
+        self::assertSame('/api/catalog/images/yugioh/SK2-JP/014.jpg', $lord['imageUrl'], 'the fixture placeholder stands for the Yugipedia file');
         self::assertIsArray($lord['printings']);
         self::assertIsArray($lord['printings'][0]);
-        self::assertSame('/api/catalog/images/yugioh/SK2/014-C.jpg', $lord['printings'][0]['imageUrl']);
+        self::assertSame('/api/catalog/images/yugioh/SK2-JP/014-C.jpg', $lord['printings'][0]['imageUrl']);
 
         $preview = $this->postJson('/api/catalog/sets/'.$setId.'/quick-entry', ['text' => 'SK2-014 + 020 + SK2-999']);
         self::assertResponseStatusCodeSame(200);
@@ -97,6 +106,7 @@ final class YugipediaSetsTest extends CatalogApiTestCase
 
         $first = $this->postJson(self::URI, ['reference' => self::TP1]);
         self::assertResponseStatusCodeSame(201);
+        $this->postJson('/api/collection/followed-sets', ['setId' => $first['id']]);
         $second = $this->postJson(self::URI, ['reference' => self::TP2]);
         self::assertResponseStatusCodeSame(201);
         self::assertSame(['TKN3', 'TKN3'], [$first['code'], $second['code']], 'both show the code printed on their cards');
@@ -120,6 +130,7 @@ final class YugipediaSetsTest extends CatalogApiTestCase
         $this->loginAsMember();
         $added = $this->postJson(self::URI, ['reference' => self::TP1]);
         self::assertIsString($added['id']);
+        $this->postJson('/api/collection/followed-sets', ['setId' => $added['id']]);
         $cards = static::getContainer()->get(CardRepository::class);
         $ids = static fn (): array => array_map(static fn ($card): string => $card->number().'='.$card->id()->toString(), $cards->ofSet(SetId::fromString($added['id'])));
         $before = $ids();
@@ -163,6 +174,25 @@ final class YugipediaSetsTest extends CatalogApiTestCase
         $this->assertProblem(401, 'unauthenticated');
         $this->postJson(self::URI, ['reference' => self::SK2]);
         $this->assertProblem(401, 'unauthenticated');
+    }
+
+    public function test_the_additions_of_all_users_are_capped_per_day(): void
+    {
+        // YUGIPEDIA_ADD_DAILY_LIMIT=12 in .env.test (50 by default).
+        $this->loginAsMember();
+        for ($i = 0; $i < 10; ++$i) {
+            $this->postJson(self::URI, ['reference' => 'Set Card Lists:Nowhere '.$i.' (TCG-EN)']);
+            $this->assertProblem(404, 'yugipedia_set_not_found');
+        }
+        $this->registerAndConfirm('marie@exemple.fr');
+        $this->login('marie@exemple.fr');
+        for ($i = 0; $i < 2; ++$i) {
+            $this->postJson(self::URI, ['reference' => 'Set Card Lists:Elsewhere '.$i.' (TCG-EN)']);
+            $this->assertProblem(404, 'yugipedia_set_not_found');
+        }
+
+        $this->postJson(self::URI, ['reference' => self::SK2]);
+        $this->assertProblem(429, 'too_many_requests');
     }
 
     public function test_the_11th_addition_and_the_61st_lookup_of_the_hour_are_429(): void

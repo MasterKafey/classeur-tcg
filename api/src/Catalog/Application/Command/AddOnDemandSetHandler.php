@@ -19,27 +19,22 @@ use App\Catalog\Domain\Port\SetRepository;
 use App\Catalog\Domain\Set;
 use App\Catalog\Domain\SetId;
 use App\Catalog\Domain\SetOrigin;
-use App\Shared\Application\AsyncCommandBus;
 use App\Shared\Application\CommandHandler;
 use App\Shared\Domain\Clock;
 
 /**
  * Creates the set an on-demand source found under a reference (read again from the source: what the user saw may be
- * stale), then queues the synchronisation of its content: the cards are read by the worker, never in the request.
+ * stale), listed only: its content is loaded when someone follows it (RegisterSetDemand), like any listed set, so
+ * that a set nobody follows costs no reading of the source and no image.
  *
- * The set keeps the code printed on its cards. When another set of the game holds it, the set is stored under a code
- * of its own: the printed code and its region (SK2-JP), else the printed code and a counter (TKN4-2), so that the
- * set list of the game's own source never meets it. Returns the id of the set.
+ * The set is stored under the first free code of OnDemandSetRules::storageCodes() (SK2-JP, TKN3, TKN4-2), and keeps
+ * the code printed on its cards. Returns the id of the set.
  */
 final readonly class AddOnDemandSetHandler implements CommandHandler
 {
-    /** Codes tried after the printed one and its region, before giving up. */
-    private const MAX_COUNTER = 99;
-
     public function __construct(
         private SetRepository $sets,
         private OnDemandSetSources $sources,
-        private AsyncCommandBus $bus,
         private Clock $clock,
         private CatalogLogger $logger,
     ) {
@@ -70,28 +65,25 @@ final readonly class AddOnDemandSetHandler implements CommandHandler
             throw new OnDemandSetExists($existing->id()->toString());
         }
 
-        $set = $this->insert($game, $source->origin(), $found);
-        $this->logger->info('Catalog set added on demand', ['game' => $game->toString(), 'code' => $set->code(), 'reference' => $found->reference]);
-
-        if ($this->sets->transitionToQueued($set->id(), false, $this->clock->now())) {
-            $this->bus->dispatchAsync(new SyncSetContent($set->id()->toString()));
-        }
+        $set = $this->insert($game, $source->origin(), $found, $command->addedBy);
+        $this->logger->info('Catalog set added on demand', ['game' => $game->toString(), 'code' => $set->code(), 'reference' => $found->reference, 'userId' => $command->addedBy]);
 
         return $set->id()->toString();
     }
 
-    private function insert(GameCode $game, SetOrigin $origin, OnDemandSet $found): Set
+    private function insert(GameCode $game, SetOrigin $origin, OnDemandSet $found, ?string $addedBy): Set
     {
         $printed = mb_strtoupper(trim($found->code));
-        foreach ($this->codes($printed, $found->region) as $code) {
+        foreach (OnDemandSetRules::storageCodes($printed, $found->region) as $code) {
             if (null !== $this->sets->findByCode($game, $code)) {
                 continue;
             }
-            $set = Set::addOnDemand(SetId::generate(), $game, $origin, $code, $printed, $found->region, $found->name, $found->releaseDate, $found->cardCount, $found->reference, $this->clock->now());
+            $set = Set::addOnDemand(SetId::generate(), $game, $origin, $code, $printed, $found->region, $found->name, $found->releaseDate, $found->cardCount, $found->reference, $this->clock->now(), $addedBy);
             if ($this->sets->add($set)) {
                 return $set;
             }
-            // Taken between the read and the insert: added by a concurrent request from the same reference?
+            // The code, or the reference (unique for an on-demand origin), was taken between the read and the
+            // insert: by a concurrent request adding the same list?
             $concurrent = $this->sets->findByOriginRef($game, $origin, $found->reference);
             if (null !== $concurrent) {
                 throw new OnDemandSetExists($concurrent->id()->toString());
@@ -99,23 +91,5 @@ final readonly class AddOnDemandSetHandler implements CommandHandler
         }
 
         throw new OnDemandSetRefused(OnDemandSetRules::UNFIT_CODE);
-    }
-
-    /** @return iterable<string> the codes to try, each fit for storage */
-    private function codes(string $printed, ?string $region): iterable
-    {
-        yield $printed;
-        if (null !== $region && !\in_array(mb_strtoupper($region), ['EN', 'NA', 'EU'], true)) {
-            $regional = $printed.'-'.mb_strtoupper($region);
-            if (1 === preg_match(SyncSetListHandler::STORABLE_CODE, $regional)) {
-                yield $regional;
-            }
-        }
-        for ($counter = 2; $counter <= self::MAX_COUNTER; ++$counter) {
-            $numbered = $printed.'-'.$counter;
-            if (1 === preg_match(SyncSetListHandler::STORABLE_CODE, $numbered)) {
-                yield $numbered;
-            }
-        }
     }
 }

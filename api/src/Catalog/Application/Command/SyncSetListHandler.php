@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Catalog\Application\Command;
 
 use App\Catalog\Application\Identifiers;
+use App\Catalog\Application\OnDemandSetRules;
 use App\Catalog\Application\Port\CatalogLogger;
 use App\Catalog\Application\Port\GameRegistry;
 use App\Catalog\Domain\Port\SetRepository;
@@ -26,8 +27,8 @@ use App\Shared\Domain\Clock;
  * found by code only, whose reference differs, belongs to another set: the entry is logged and skipped, so that one
  * set's reference never lands on another one's row.
  *
- * A set added on demand (from another source: Yugipedia) is never created, updated or removed here: an entry whose
- * code it holds is logged and skipped.
+ * A set added on demand (from another source: Yugipedia) is never created, updated or removed here. When the source
+ * lists the code it is stored under, it moves to a code of its own (moveAside) and the source's set is created.
  */
 final readonly class SyncSetListHandler implements CommandHandler
 {
@@ -62,6 +63,13 @@ final readonly class SyncSetListHandler implements CommandHandler
             $set = $stableRefs ? $this->sets->findBySourceRef($game, $entry->sourceRef) : null;
             $set = null !== $set && $set->comesFromGameSource() ? $set : null;
             $set ??= $this->sets->findByCode($game, $code);
+            if (null !== $set && !$set->comesFromGameSource()) {
+                if (!$this->moveAside($set)) {
+                    ++$skipped;
+                    continue;
+                }
+                $set = null;
+            }
             if (null === $set) {
                 if ($this->sets->add(Set::list(SetId::generate(), $game, $code, $entry->name, $entry->releaseDate, $entry->declaredCardCount, $entry->sourceRef, $this->clock->now()))) {
                     ++$created;
@@ -71,6 +79,7 @@ final readonly class SyncSetListHandler implements CommandHandler
                 $set = $this->sets->findByCode($game, $code) ?? throw new \LogicException('A set refused as a duplicate must exist.');
             }
             if (!$set->comesFromGameSource()) {
+                // Added on demand under this code between the read and the insert: the next run moves it.
                 $this->logger->warning('Catalog set code held by a set added on demand, set skipped', [
                     'game' => $game->toString(),
                     'code' => $code,
@@ -110,6 +119,38 @@ final readonly class SyncSetListHandler implements CommandHandler
         ]);
 
         return new SyncSetListResult($created, $updated, $unchanged, $skipped);
+    }
+
+    /**
+     * Moves a set added on demand off the code the game's source now lists, to the first free code of its own
+     * (OnDemandSetRules::storageCodes): the same set, same id and printed code, so that its holdings follow. False
+     * when no code is free (the source's set is then skipped).
+     */
+    private function moveAside(Set $set): bool
+    {
+        $held = $set->code();
+        foreach (OnDemandSetRules::storageCodes($set->printedCode(), $set->region()) as $code) {
+            if ($code === $held || null !== $this->sets->findByCode($set->game(), $code)) {
+                continue;
+            }
+            $set->moveToCode($code);
+            $this->sets->save($set);
+            $this->logger->info('Catalog set added on demand moved to a code of its own', [
+                'game' => $set->game()->toString(),
+                'set' => $set->id()->toString(),
+                'from' => $held,
+                'to' => $code,
+            ]);
+
+            return true;
+        }
+        $this->logger->warning('Catalog set code held by a set added on demand, set skipped', [
+            'game' => $set->game()->toString(),
+            'code' => $held,
+            'origin' => $set->origin()->value,
+        ]);
+
+        return false;
     }
 
     /**

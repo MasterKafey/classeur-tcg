@@ -29,9 +29,9 @@ final class AddYugipediaSetCommandTest extends KernelTestCase
         self::assertStringContainsString('V Jump Edition 2 Token Pack', $tester->getDisplay());
 
         self::assertSame(0, $tester->execute(['game' => 'yugioh', '--reference' => self::SK2]));
-        $set = self::getContainer()->get(SetRepository::class)->findByCode(GameCode::fromString('yugioh'), 'SK2');
+        $set = self::getContainer()->get(SetRepository::class)->findByCode(GameCode::fromString('yugioh'), 'SK2-JP');
         self::assertNotNull($set);
-        self::assertSame('JP', $set->region());
+        self::assertSame(['JP', 'SK2', null], [$set->region(), $set->printedCode(), $set->addedBy()]);
 
         self::assertSame(1, $tester->execute(['game' => 'yugioh', '--reference' => self::SK2]));
         self::assertStringContainsString('Déjà au catalogue', $tester->getDisplay());

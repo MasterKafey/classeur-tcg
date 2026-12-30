@@ -23,7 +23,8 @@ use Symfony\Component\Routing\Attribute\Route;
 
 /**
  * The Yu-Gi-Oh! sets YGOPRODeck does not list, added from Yugipedia by any signed-in user (a confirmed account):
- * looked up, then added; the cards are loaded by the worker. Both are limited per user.
+ * looked up, then added (listed: its cards are loaded by the worker once someone follows it). Both are limited per
+ * user; the additions also for all users together, per day.
  */
 #[OA\Tag(name: 'Catalogue')]
 #[ProblemDoc(401, 'Not signed in (unauthenticated).')]
@@ -35,6 +36,7 @@ final readonly class YugipediaSetsController
         private CurrentUser $currentUser,
         private RateLimiterFactoryInterface $yugipediaLookupLimiter,
         private RateLimiterFactoryInterface $yugipediaAddLimiter,
+        private RateLimiterFactoryInterface $yugipediaAddGlobalLimiter,
     ) {
     }
 
@@ -57,7 +59,7 @@ final readonly class YugipediaSetsController
     }
 
     #[Route('/api/catalog/games/{game}/yugipedia-sets', name: 'api_catalog_yugipedia_sets_add', methods: ['POST'])]
-    #[OA\Post(summary: 'Add a set from Yugipedia', description: 'The set found under the reference given by the lookup, read again from Yugipedia. Its cards are loaded in the background (status queued, then ready): follow it like any set. 10 additions per hour.')]
+    #[OA\Post(summary: 'Add a set from Yugipedia', description: 'The set found under the reference given by the lookup, read again from Yugipedia. The set is listed: its cards are loaded when someone follows it, like any listed set. 10 additions per hour and per user, 50 per day for all users.')]
     #[OA\Parameter(name: 'game', in: 'path', required: true, schema: new OA\Schema(type: 'string', example: 'yugioh'))]
     #[OA\RequestBody(required: true, content: new OA\JsonContent(required: ['reference'], properties: [
         new OA\Property(property: 'reference', type: 'string', maxLength: 255, example: 'Set Card Lists:Structure Deck: Kaiba Volume 2 (OCG-JP)'),
@@ -66,16 +68,18 @@ final readonly class YugipediaSetsController
     #[ProblemDoc(404, 'Unknown game or game without Yugipedia (not_found); the reference names no set with a card list (yugipedia_set_not_found).')]
     #[ProblemDoc(409, 'The catalogue already holds the set (set_exists, with setId).')]
     #[ProblemDoc(422, 'The set cannot be added: more than 1000 cards (too_many_cards), no numbered card (no_cards), code unfit for the catalogue (unfit_code).')]
-    #[ProblemDoc(429, 'Too many additions (too_many_requests).')]
+    #[ProblemDoc(429, 'Too many additions, of the user or of all users today (too_many_requests).')]
     #[ProblemDoc(503, 'Yugipedia cannot be read (source_unavailable).')]
     public function add(string $game, Request $request): JsonResponse
     {
-        // Counted on every attempt, valid or not.
-        $this->yugipediaAddLimiter->create($this->currentUser->id())->consume()->ensureAccepted();
+        // Counted on every attempt, valid or not: per user, then for everyone.
+        $userId = $this->currentUser->id();
+        $this->yugipediaAddLimiter->create($userId)->consume()->ensureAccepted();
+        $this->yugipediaAddGlobalLimiter->create('all')->consume()->ensureAccepted();
 
         $reference = mb_substr(RequestBody::fromRequest($request)->string('reference'), 0, 255);
         /** @var string $setId */
-        $setId = $this->commands->dispatch(new AddOnDemandSet($game, $reference));
+        $setId = $this->commands->dispatch(new AddOnDemandSet($game, $reference, $userId));
         /** @var list<SetSummary> $summaries */
         $summaries = $this->queries->ask(new GetSetSummaries([$setId]));
 

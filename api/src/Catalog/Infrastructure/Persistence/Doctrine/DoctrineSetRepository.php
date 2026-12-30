@@ -48,7 +48,8 @@ final readonly class DoctrineSetRepository implements SetRepository
     }
 
     /**
-     * DBAL only, with ON CONFLICT DO NOTHING: a violation of the unique (game, code) would close the entity manager.
+     * DBAL only, with ON CONFLICT DO NOTHING: a violation of the unique (game, code), or of the unique reference of a
+     * set added on demand, would close the entity manager.
      */
     #[\Override]
     public function add(Set $set): bool
@@ -58,9 +59,9 @@ final readonly class DoctrineSetRepository implements SetRepository
         return $entityManager->wrapInTransaction(static function () use ($entityManager, $set): bool {
             $connection = $entityManager->getConnection();
             $inserted = $connection->fetchOne(
-                'INSERT INTO catalog_set (id, game, code, name, release_date, declared_card_count, source_ref, status, content_synced_at, sync_error, enabled_by_admin, status_changed_at, regional_codes, content_numbering, origin, region, printed_code)
-                 VALUES (:id, :game, :code, :name, :release_date, :declared_card_count, :source_ref, :status, :content_synced_at, :sync_error, :enabled_by_admin, :status_changed_at, :regional_codes, :content_numbering, :origin, :region, :printed_code)
-                 ON CONFLICT (game, code) DO NOTHING
+                'INSERT INTO catalog_set (id, game, code, name, release_date, declared_card_count, source_ref, status, content_synced_at, sync_error, enabled_by_admin, status_changed_at, regional_codes, content_numbering, origin, region, printed_code, added_by)
+                 VALUES (:id, :game, :code, :name, :release_date, :declared_card_count, :source_ref, :status, :content_synced_at, :sync_error, :enabled_by_admin, :status_changed_at, :regional_codes, :content_numbering, :origin, :region, :printed_code, :added_by)
+                 ON CONFLICT DO NOTHING
                  RETURNING id',
                 [
                     'id' => $set->id()->toString(),
@@ -80,6 +81,7 @@ final readonly class DoctrineSetRepository implements SetRepository
                     'origin' => $set->origin()->value,
                     'region' => $set->region(),
                     'printed_code' => $set->printedCode() === $set->code() ? null : $set->printedCode(),
+                    'added_by' => $set->addedBy(),
                 ],
                 [
                     'release_date' => 'date_immutable',

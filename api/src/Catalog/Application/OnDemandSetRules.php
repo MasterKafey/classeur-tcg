@@ -27,6 +27,12 @@ final class OnDemandSetRules
     public const UNFIT_CODE = 'unfit_code';
     public const EXISTS = 'exists';
 
+    /** Regions of the usual English cards: a set of theirs is stored under its printed code. */
+    public const ENGLISH_REGIONS = ['EN', 'NA', 'EU', 'OC', 'AU'];
+
+    /** Counters tried after the first storage code, before giving up. */
+    private const MAX_COUNTER = 99;
+
     /** Why the set cannot be added whatever the catalogue holds; null when it can. */
     public static function refusal(OnDemandSet $set): ?string
     {
@@ -56,6 +62,37 @@ final class OnDemandSetRules
         }
 
         return null;
+    }
+
+    /**
+     * The codes a set added on demand may be stored under, in order, each fit for storage. A set of non-English cards
+     * is stored with its region from the start (SK2-JP, then SK2-JP-2...), so that the set its game's source may list
+     * some day under the printed code (SK2) never meets it; an English set under its printed code (TKN3), then with a
+     * counter (TKN3-2...). The printed code stays for display and quick entry.
+     *
+     * @return list<string>
+     */
+    public static function storageCodes(string $printed, ?string $region): array
+    {
+        $printed = mb_strtoupper(trim($printed));
+        $region = mb_strtoupper(trim($region ?? ''));
+        $base = $printed;
+        if ('' !== $region && !\in_array($region, self::ENGLISH_REGIONS, true)) {
+            $regional = $printed.'-'.$region;
+            $base = self::storable($regional) ? $regional : null;
+        }
+
+        $codes = null === $base ? [] : [$base];
+        for ($counter = 2; $counter <= self::MAX_COUNTER; ++$counter) {
+            $codes[] = ($base ?? $printed).'-'.$counter;
+        }
+
+        return array_values(array_filter($codes, self::storable(...)));
+    }
+
+    private static function storable(string $code): bool
+    {
+        return 1 === preg_match(SyncSetListHandler::STORABLE_CODE, $code);
     }
 
     private static function sameName(string $a, string $b): bool

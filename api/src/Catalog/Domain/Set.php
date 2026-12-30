@@ -44,10 +44,13 @@ final class Set
      */
     private ?string $printedCode = null;
 
+    /** The user who added a set on demand (null: added from the command line, or a set of the game's source). */
+    private ?string $addedBy = null;
+
     private function __construct(
         private readonly SetId $id,
         private readonly GameCode $game,
-        private readonly string $code,
+        private string $code,
         private string $name,
         private ?\DateTimeImmutable $releaseDate,
         private int $declaredCardCount,
@@ -87,14 +90,35 @@ final class Set
         int $declaredCardCount,
         string $sourceRef,
         \DateTimeImmutable $listedAt,
+        ?string $addedBy = null,
     ): self {
         $set = self::list($id, $game, $code, $name, $releaseDate, $declaredCardCount, $sourceRef, $listedAt);
         $set->origin = $origin;
+        $set->addedBy = $addedBy;
         $printedCode = mb_strtoupper(trim($printedCode));
         $set->printedCode = $printedCode === $set->code ? null : $printedCode;
         $set->region = null === $region || '' === trim($region) ? null : mb_strtoupper(trim($region));
 
         return $set;
+    }
+
+    /**
+     * A set added on demand leaves its stored code to a set of the game's source claiming it (TKN3 becomes TKN3-2):
+     * same set, same id (the holdings follow), same printed code.
+     */
+    public function moveToCode(string $code): void
+    {
+        if ($this->comesFromGameSource()) {
+            throw new \LogicException('Only a set added on demand moves to another code.');
+        }
+        $printed = $this->printedCode();
+        $this->code = mb_strtoupper(trim($code));
+        $this->printedCode = $printed === $this->code ? null : $printed;
+    }
+
+    public function addedBy(): ?string
+    {
+        return $this->addedBy;
     }
 
     public function updateListing(string $name, ?\DateTimeImmutable $releaseDate, int $declaredCardCount, string $sourceRef): void

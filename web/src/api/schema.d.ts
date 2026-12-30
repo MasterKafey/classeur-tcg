@@ -333,7 +333,7 @@ export interface paths {
         put?: never;
         /**
          * Add a set from Yugipedia
-         * @description The set found under the reference given by the lookup, read again from Yugipedia. Its cards are loaded in the background (status queued, then ready): follow it like any set. 10 additions per hour.
+         * @description The set found under the reference given by the lookup, read again from Yugipedia. The set is listed: its cards are loaded when someone follows it, like any listed set. 10 additions per hour and per user, 50 per day for all users.
          */
         post: operations["post_api_catalog_yugipedia_sets_add"];
         delete?: never;
@@ -518,6 +518,26 @@ export interface paths {
          * @description Only a ready set the owner follows. Open without a session; 120 requests per minute per IP address, shared with the profile.
          */
         get: operations["get_api_public_profile_set"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/profiles/{handle}/sets/{setId}/prices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The latest Cardmarket price of each printing of a set of a public profile
+         * @description The same prices the owner sees (GET /api/pricing/sets/{setId}/prices), printing by printing: never a total, a value nor a history. Only a ready set the owner follows. Open without a session; 120 requests per minute per IP address, shared with the profile.
+         */
+        get: operations["get_api_public_profile_set_prices"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1399,6 +1419,13 @@ export interface components {
              * @example JP
              */
             region: string | null;
+            /** @description The French edition of the set when it was printed with its own card list (Yu-Gi-Oh!: SDK is DDK in French, 46 of its 50 cards): its code without the language letter and its number of cards. Null when the set has none (the French cards share the English numbering). Display data: a card keeps its number. */
+            frenchEdition: {
+                /** @example DDK */
+                code: string;
+                /** @example 46 */
+                cardCount: number;
+            } | null;
             cards: {
                 /** Format: uuid */
                 id: string;
@@ -1412,6 +1439,11 @@ export interface components {
                 };
                 /** @example /api/catalog/images/yugioh/MAMO/001.jpg */
                 imageUrl: string | null;
+                /**
+                 * @description The number of the card in the French edition, as printed after its code (DDK-F012); null without a French edition or for a card absent from it.
+                 * @example F012
+                 */
+                frenchNumber: string | null;
                 printings: {
                     /** Format: uuid */
                     id: string;
@@ -2722,7 +2754,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemResponse"];
                 };
             };
-            /** @description Too many additions (too_many_requests). */
+            /** @description Too many additions, of the user or of all users today (too_many_requests). */
             429: {
                 headers: {
                     [name: string]: unknown;
@@ -3207,6 +3239,56 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PublicSetResponse"];
+                };
+            };
+            /** @description No public profile, or no such set on it (not_found): the reason is never told. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemResponse"];
+                };
+            };
+            /** @description Too many requests from this address (too_many_requests). */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemResponse"];
+                };
+            };
+        };
+    };
+    get_api_public_profile_set_prices: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                handle: string;
+                setId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The prices, keyed by printing id. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /**
+                         * Format: date
+                         * @description The most recent price date.
+                         */
+                        priceDate: string | null;
+                        prices: {
+                            [key: string]: components["schemas"]["PriceView"];
+                        };
+                    };
                 };
             };
             /** @description No public profile, or no such set on it (not_found): the reason is never told. */

@@ -43,21 +43,29 @@ final class SyncSetListHandlerTest extends TestCase
         $this->handler = new SyncSetListHandler($registry, $this->sets, $this->logger, new FrozenClock('2026-12-19 04:00:00+00:00'));
     }
 
-    public function test_a_set_added_on_demand_is_never_altered_by_the_set_list_even_when_the_source_lists_its_code(): void
+    public function test_a_set_of_the_source_claiming_the_code_of_a_set_added_on_demand_moves_that_set_to_a_code_of_its_own(): void
     {
         $game = GameCode::fromString('yugioh');
         $reference = 'Set Card Lists:Token Pack Version 1.0 (TCG-EN)';
         $added = Set::addOnDemand(SetId::generate(), $game, SetOrigin::Yugipedia, 'TKN3', 'TKN3', 'EN', 'Token Pack Version 1.0', new \DateTimeImmutable('2008-08-18'), 7, $reference, new \DateTimeImmutable('2026-01-01 00:00:00+00:00'));
         $this->sets->seed($added);
+        $this->sets->seed(Set::list(SetId::generate(), $game, 'TKN3-2', 'Taken', null, 1, 'Taken', new \DateTimeImmutable('2026-01-01')));
         $this->source->sets = [new SourceSet('TKN3', 'Some token pack', null, 12, 'Some token pack')];
 
         $result = ($this->handler)(new SyncSetList('yugioh'));
 
-        self::assertEquals(new SyncSetListResult(0, 0, 0, skipped: 1), $result);
-        $kept = $this->sets->get($added->id());
-        self::assertSame(['Token Pack Version 1.0', 7, $reference, SetOrigin::Yugipedia], [$kept->name(), $kept->declaredCardCount(), $kept->sourceRef(), $kept->origin()]);
-        self::assertSame([], $this->sets->saved);
-        self::assertContains('Catalog set code held by a set added on demand, set skipped', array_column($this->logger->entries, 'message'));
+        self::assertEquals(new SyncSetListResult(created: 1, updated: 0, unchanged: 0), $result);
+        // Same set (its holdings follow its id), never altered but for its stored code.
+        $moved = $this->sets->get($added->id());
+        self::assertSame(['TKN3-3', 'TKN3', 'Token Pack Version 1.0', 7, $reference, SetOrigin::Yugipedia], [$moved->code(), $moved->printedCode(), $moved->name(), $moved->declaredCardCount(), $moved->sourceRef(), $moved->origin()]);
+        $claimed = $this->sets->findByCode($game, 'TKN3');
+        self::assertNotNull($claimed);
+        self::assertSame(['Some token pack', SetOrigin::Catalog], [$claimed->name(), $claimed->origin()]);
+        self::assertContains('Catalog set added on demand moved to a code of its own', array_column($this->logger->entries, 'message'));
+
+        // The next run finds the source set and leaves the moved one alone.
+        self::assertEquals(new SyncSetListResult(0, 0, unchanged: 1), ($this->handler)(new SyncSetList('yugioh')));
+        self::assertSame('TKN3-3', $this->sets->get($added->id())->code());
     }
 
     public function test_sync_set_list_creates_new_sets_updates_existing_and_never_deletes(): void

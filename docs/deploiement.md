@@ -162,13 +162,24 @@ La mise à jour qui ajoute les codes européens (migrations `Version202612312100
 
 ### Extensions ajoutées depuis Yugipedia (Yu-Gi-Oh!)
 
-La mise à jour qui permet d'ajouter une extension Yu-Gi-Oh! depuis Yugipedia (extensions japonaises comme SK2, packs de jetons TKN3/TKN4, absents de YGOPRODeck) contient la migration `Version20270101100000` : colonnes `origin` (valeur par défaut `catalog`), `region` et `printed_code` de `catalog_set`. Elle est réversible et garde ses valeurs par défaut : l'ancien `worker` continue pendant `up`. Rien à lancer après le déploiement.
+La mise à jour qui permet d'ajouter une extension Yu-Gi-Oh! depuis Yugipedia (extensions japonaises comme SK2, packs de jetons TKN3/TKN4, absents de YGOPRODeck) contient deux migrations :
 
-- Le conteneur `php` (la recherche et l'ajout) et le `worker` (chargement des cartes et des images) doivent joindre `https://yugipedia.com` et `https://img.yugipedia.com` en sortie, comme pour les codes régionaux. Les pages sont lues une par seconde au plus et gardées un jour en cache.
-- Tout compte connecté (donc confirmé) peut ajouter une extension : 60 recherches et 10 ajouts par heure et par compte (`config/packages/rate_limiter.yaml`, limiteurs `yugipedia_lookup` et `yugipedia_add`). Une liste de plus de 1 000 cartes ou sans carte numérotée est refusée, une extension déjà au catalogue renvoie vers elle, et les cartes sont chargées par le `worker` (file asynchrone), jamais pendant la requête.
-- La synchronisation de la liste YGOPRODeck ne modifie ni ne supprime ces extensions ; si YGOPRODeck liste un jour le même code, l'extension YGOPRODeck est ignorée (avertissement `Catalog set code held by a set added on demand` dans les journaux) tant que l'extension Yugipedia existe.
-- Elles n'ont pas de cotes Cardmarket automatiques (cartes japonaises) ; la liaison manuelle de l'administration reste possible.
-- En ligne de commande, sans limite : `bin/console app:catalog:add-yugipedia-set yugioh TKN3` liste les extensions trouvées, puis `bin/console app:catalog:add-yugipedia-set yugioh --reference "Set Card Lists:Token Pack Version 1.0 (TCG-EN)"` ajoute celle choisie.
+- `Version20270101100000` ajoute à `catalog_set` les colonnes `origin` (valeur par défaut `catalog`), `region` et `printed_code`.
+- `Version20270102100000` ajoute `added_by` (le compte qui a ajouté l'extension) et un index unique partiel : une même liste Yugipedia n'est ajoutée qu'une fois, même par deux requêtes simultanées.
+
+Les deux sont réversibles et gardent des valeurs par défaut : l'ancien `worker` continue pendant `up`. Rien à lancer après le déploiement. Attention : le `down()` de `Version20270101100000` supprime la colonne `origin`. Les extensions Yugipedia deviennent alors des extensions ordinaires, que la synchronisation YGOPRODeck traiterait comme les siennes. Supprime-les, ou garde une sauvegarde, avant de revenir en arrière.
+
+- **Accès réseau.** Le conteneur `php` (la recherche et l'ajout) et le `worker` (chargement des cartes et des images) doivent joindre `https://yugipedia.com` et `https://img.yugipedia.com` en sortie, comme pour les codes régionaux. Les pages sont lues une par seconde au plus, gardées un jour en cache, et une réponse de plus de 16 Mio est refusée.
+- **Qui peut ajouter.** Tout compte connecté (donc confirmé), dans ces limites :
+  - 60 recherches et 10 ajouts par heure et par compte ;
+  - 50 ajouts par jour pour l'ensemble des comptes (`YUGIPEDIA_ADD_DAILY_LIMIT`, voir `.env`).
+
+  Les limiteurs sont `yugipedia_lookup`, `yugipedia_add` et `yugipedia_add_global` dans `config/packages/rate_limiter.yaml`. Une liste de plus de 1 000 cartes, ou sans carte numérotée, est refusée ; une extension déjà au catalogue renvoie vers elle. Le compte qui ajoute une extension est enregistré (`added_by`) et noté dans les journaux (`userId`).
+- **Chargement des cartes.** Une extension ajoutée est seulement listée. Ses cartes et ses images sont chargées par le `worker` quand quelqu'un la suit, comme pour toute extension « Non chargée ». Une liste qui a dépassé 1 000 cartes depuis l'ajout fait échouer la resynchronisation, et les cartes déjà chargées restent.
+- **Code interne.** Une extension de cartes non anglaises est rangée sous son code et sa région (SK2-JP), une extension anglaise sous son code imprimé (TKN3), puis avec un compteur si le code est pris (TKN3-2). Le code imprimé reste affiché et accepté par l'ajout rapide.
+- **Synchronisation YGOPRODeck.** Elle ne modifie ni ne supprime ces extensions. Si YGOPRODeck liste un jour le code interne d'une extension Yugipedia, cette extension passe à un code libre (même identifiant, les exemplaires suivent ; journal `Catalog set added on demand moved to a code of its own`), puis l'extension YGOPRODeck est créée.
+- **Cotes.** Les extensions de cartes asiatiques (régions JP, JA, AE, KR, TC, SC) ne reçoivent aucune liaison Cardmarket automatique : leurs noms anglais trouveraient les cartes anglaises, à d'autres prix. Une liaison automatique déjà posée est retirée ; la liaison manuelle de l'administration reste suivie.
+- **En ligne de commande, sans limite.** `bin/console app:catalog:add-yugipedia-set yugioh TKN3` liste les extensions trouvées, puis `bin/console app:catalog:add-yugipedia-set yugioh --reference "Set Card Lists:Token Pack Version 1.0 (TCG-EN)"` ajoute celle choisie.
 
 ## Sauvegardes
 

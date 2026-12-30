@@ -205,6 +205,35 @@ trait SetRepositoryContract
         self::assertSame('LOB', $plain->printedCode());
     }
 
+    public function test_the_same_reference_of_one_origin_is_added_once_whatever_the_code(): void
+    {
+        $repository = $this->setRepository();
+        $reference = 'Set Card Lists:Structure Deck: Kaiba Volume 2 (OCG-JP)';
+        self::assertTrue($repository->add($this->onDemand('SK2-JP', 'SK2', $reference)));
+
+        self::assertFalse($repository->add($this->onDemand('SK2-JP-2', 'SK2', $reference)), 'a concurrent addition of the same list');
+        // Sets of the game's source may share a reference (the set name of YGOPRODeck).
+        self::assertTrue($repository->add(Set::list(SetId::generate(), GameCode::fromString('yugioh'), 'AAA', 'A', null, 1, 'Same name', new \DateTimeImmutable('2026-01-01'))));
+        self::assertTrue($repository->add(Set::list(SetId::generate(), GameCode::fromString('yugioh'), 'BBB', 'B', null, 1, 'Same name', new \DateTimeImmutable('2026-01-01'))));
+    }
+
+    public function test_a_set_added_on_demand_moved_to_another_code_keeps_its_id_printed_code_and_author(): void
+    {
+        $repository = $this->setRepository();
+        $added = Set::addOnDemand(SetId::generate(), GameCode::fromString('yugioh'), SetOrigin::Yugipedia, 'TKN3', 'TKN3', 'EN', 'Token Pack Version 1.0', null, 7, 'Set Card Lists:Token Pack Version 1.0 (TCG-EN)', new \DateTimeImmutable('2026-01-01 00:00:00+00:00'), '0197c4e0-5f3a-7b2c-9d1e-8a4b6c2d1e0f');
+        self::assertTrue($repository->add($added));
+        $this->forgetLoadedSets();
+        $stored = $repository->get($added->id());
+        $stored->moveToCode('TKN3-2');
+        $repository->save($stored);
+        $this->forgetLoadedSets();
+
+        $loaded = $repository->get($added->id());
+        self::assertSame(['TKN3-2', 'TKN3', '0197c4e0-5f3a-7b2c-9d1e-8a4b6c2d1e0f'], [$loaded->code(), $loaded->printedCode(), $loaded->addedBy()]);
+        self::assertNull($repository->findByCode(GameCode::fromString('yugioh'), 'TKN3'));
+        self::assertSame(['TKN3-2'], $this->codes($repository->search(GameCode::fromString('yugioh'), 'tkn3', 25)));
+    }
+
     public function test_find_by_origin_ref_is_exact_and_scoped_to_the_origin(): void
     {
         $repository = $this->setRepository();
