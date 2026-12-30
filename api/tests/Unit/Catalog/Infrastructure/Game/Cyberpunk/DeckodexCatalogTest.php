@@ -182,6 +182,27 @@ final class DeckodexCatalogTest extends TestCase
         DeckodexCatalog::fromCards($payload, new CyberpunkRules());
     }
 
+    public function test_an_odd_set_entry_is_skipped_with_a_warning_and_the_list_goes_on(): void
+    {
+        $logger = new SpyLogger();
+        $catalog = DeckodexCatalog::fromCards(['game' => 'cyberpunk', 'cards' => []], new CyberpunkRules(), $logger);
+
+        $sets = $catalog->sets(['game' => 'cyberpunk', 'sets' => [
+            ['code' => 'AAA', 'name' => 'First', 'releaseDate' => '2026-11-06', 'cardCount' => 3],
+            ['code' => 'BBB', 'name' => null, 'releaseDate' => '2026-11-06', 'cardCount' => 3],
+            ['name' => 'No code', 'releaseDate' => '2026-11-06', 'cardCount' => 3],
+            ['code' => 'AAA', 'name' => 'Duplicate', 'releaseDate' => '2026-11-06', 'cardCount' => 9],
+            'not a set',
+            ['code' => 'CCC', 'name' => 'Last', 'releaseDate' => null, 'cardCount' => 1],
+        ]]);
+
+        self::assertSame([['AAA', 'First', 3], ['CCC', 'Last', 1]], array_map(static fn (SourceSet $s): array => [$s->code, $s->name, $s->declaredCardCount], $sets));
+        self::assertCount(4, $logger->records);
+        foreach ($logger->records as $record) {
+            self::assertSame('warning', $record['level']);
+        }
+    }
+
     /**
      * @return iterable<string, array{array<mixed>}>
      */
@@ -189,7 +210,7 @@ final class DeckodexCatalogTest extends TestCase
     {
         yield 'another game' => [['game' => 'gundam', 'sets' => []]];
         yield 'no set list' => [['game' => 'cyberpunk']];
-        yield 'a set without code' => [['game' => 'cyberpunk', 'sets' => [['name' => 'X', 'releaseDate' => '2026-11-06', 'cardCount' => 1]]]];
+        yield 'a set list that is not a list' => [['game' => 'cyberpunk', 'sets' => ['a' => ['code' => 'X', 'name' => 'X']]]];
     }
 
     /** @param array<mixed> $payload */

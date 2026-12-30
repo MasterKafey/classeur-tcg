@@ -18,7 +18,10 @@ use Psr\Log\NullLogger;
  *
  * Each print of a Deckodex card is a version (rarity, finish) of one card per number in the print's set. A Beta
  * print (set name ending with "(Beta)") whose number is taken in its set by a normal print of another Deckodex card
- * has a numbering of its own: it becomes the card "B" + number. Odd entries are skipped with a warning, never failing
+ * has a numbering of its own: it becomes the card "B" + number. That rule depends on what Deckodex lists at the time of
+ * the sync, not on the card id label ("MS01-004_preb-002" becomes B002 while "MS01-001_preb-001" stays the Beta of 001,
+ * with the same "preb" label): if Deckodex later adds or removes the normal print holding that number, the Beta moves
+ * between the card "002" and the card "B002" at the next sync (spec 2026-12-30-cyberpunk-design §7, risk 10). Odd entries are skipped with a warning, never failing
  * the whole list: a print without set, a card without name, a second print of the same version.
  */
 final readonly class DeckodexCatalog
@@ -36,6 +39,7 @@ final readonly class DeckodexCatalog
         private array $cardsBySet,
         private array $printedSets,
         private array $imageUrls,
+        private LoggerInterface $logger,
     ) {
     }
 
@@ -153,19 +157,21 @@ final readonly class DeckodexCatalog
             }
         }
 
-        return new self($cardsBySet, $printedSets, $imageUrls);
+        return new self($cardsBySet, $printedSets, $imageUrls, $logger);
     }
 
     /**
      * The sets of the GET cyberpunk/sets response in its order, then every set only known from the prints (promos),
      * by ascending code. A promo set is dated by the earliest listed set whose code prefixes the number of a card
      * printed in it. Each set declares the number of cards it has, or the listed count when it has none.
+     * An odd entry of the list (not an object, without code or name, or a code already listed) is skipped with a
+     * warning; its prints, if any, still give a set derived from them.
      *
      * @param array<mixed> $setsPayload a decoded GET cyberpunk/sets response
      *
      * @return list<SourceSet>
      *
-     * @throws InvalidSourceData when the payload is not a set list of the game
+     * @throws InvalidSourceData when the payload is not a set list of the game (another game, or no list)
      */
     public function sets(array $setsPayload): array
     {
@@ -174,8 +180,9 @@ final readonly class DeckodexCatalog
         foreach (self::listOf($setsPayload, 'sets') as $set) {
             $code = \is_array($set) ? $set['code'] ?? null : null;
             $name = \is_array($set) ? $set['name'] ?? null : null;
-            if (!\is_array($set) || !\is_string($code) || '' === $code || !\is_string($name) || '' === $name || isset($dates[$code])) {
-                throw new InvalidSourceData();
+            if (!\is_array($set) || !\is_string($code) || '' === $code || !\is_string($name) || '' === $name || \array_key_exists($code, $dates)) {
+                $this->logger->warning('Deckodex set skipped: {set} has no code, no name or is listed twice.', ['set' => \is_string($code) ? $code : '?']);
+                continue;
             }
             $date = \is_string($set['releaseDate'] ?? null) ? \DateTimeImmutable::createFromFormat('!Y-m-d', $set['releaseDate']) : false;
             $dates[$code] = false === $date ? null : $date;
