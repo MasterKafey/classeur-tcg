@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Functional\Collection;
 
+use App\Catalog\Application\Command\SyncRegionalCodes;
 use App\Catalog\Application\Port\ImageStorage;
 use App\Catalog\Domain\GameCode;
 use App\Catalog\Domain\Port\SetRepository;
@@ -23,6 +24,7 @@ use App\Pricing\Domain\Price;
 use App\Pricing\Domain\PriceMapping;
 use App\Pricing\Domain\PriceVariant;
 use App\Pricing\Domain\ProductId;
+use App\Shared\Application\CommandBus;
 
 /**
  * The anonymous, read-only views of a profile: GET /api/profiles/{handle}, /api/profiles/{handle}/sets/{setId} and
@@ -68,6 +70,31 @@ final class PublicProfilesTest extends CollectionApiTestCase
         foreach (['email', 'jean@exemple.fr', '"value"', 'price', 'followedat'] as $forbidden) {
             self::assertStringNotContainsString($forbidden, $content);
         }
+    }
+
+    public function test_a_french_owner_s_public_profile_counts_the_french_edition(): void
+    {
+        $demo1 = $this->loadDemoSets();
+        // The fixture's French edition of DEMO1 (DMF): 3 of its 12 cards, 001, 002 and 003 (see ProgressTest).
+        static::getContainer()->get(CommandBus::class)->dispatch(new SyncRegionalCodes('yugioh'));
+        $this->loginAsMember();
+        $this->postJson(self::FOLLOWED_SETS, ['setId' => $demo1]);
+        // 001 is in the French edition, 005 is not.
+        $this->quickEntry($demo1, '001+005', 'fr');
+        $this->patchJson('/api/me', ['handle' => 'jean-fr', 'profilePublic' => true, 'cardLanguage' => 'fr']);
+        self::assertResponseStatusCodeSame(200);
+        $this->logout();
+
+        $this->client->request('GET', '/api/profiles/jean-fr');
+
+        self::assertResponseStatusCodeSame(200);
+        $profile = $this->responseJson();
+        self::assertSame('fr', $profile['cardLanguage']);
+        self::assertIsArray($profile['followedSets']);
+        $set = $profile['followedSets'][0];
+        self::assertIsArray($set);
+        self::assertSame(3, $set['cardCount'], 'the French edition, as the owner sees it');
+        self::assertSame(1, $set['ownedCardCount'], '005 is not in the French edition');
     }
 
     public function test_the_cover_is_the_one_the_owner_sees(): void

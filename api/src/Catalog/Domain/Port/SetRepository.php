@@ -102,6 +102,12 @@ interface SetRepository
     public function requeueIfDue(SetId $id, \DateTimeImmutable $staleBefore, \DateTimeImmutable $stuckBefore, \DateTimeImmutable $now): bool;
 
     /**
+     * Atomic conditional move to queued of a ready set whose content was merged by an older numbering
+     * (Set::markQueuedForCurrentNumbering()). Records $now; of two concurrent callers only one gets true.
+     */
+    public function requeueForCurrentNumbering(SetId $id, \DateTimeImmutable $now): bool;
+
+    /**
      * Atomic conditional move from syncing to failed, written without the unit of work: used after an
      * unexpected error, when the objects in memory can no longer be trusted. No-op in any other status.
      */

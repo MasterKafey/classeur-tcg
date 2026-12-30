@@ -79,6 +79,8 @@ final readonly class FrenchEditions
     }
 
     /**
+     * A French entry naming a number the set has no card for shows nothing here: the regional sync reports it.
+     *
      * @param array<string, string> $cardNumbers card id => number
      */
     private static function view(FrenchEdition $edition, array $cardNumbers): FrenchEditionView

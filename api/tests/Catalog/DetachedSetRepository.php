@@ -44,6 +44,9 @@ final class DetachedSetRepository implements SetRepository
     /** Makes transitionToQueued() refuse every set, as when the row vanished meanwhile. */
     public bool $refuseTransitions = false;
 
+    /** Stored behind the back of the next requeue, as a concurrent run would have just done (then cleared). */
+    public ?Set $storedBeforeNextRequeue = null;
+
     public function __construct(?InMemorySetDemandStore $demands = null)
     {
         $this->inner = new InMemorySetRepository($demands);
@@ -163,6 +166,7 @@ final class DetachedSetRepository implements SetRepository
         if ($this->refuseTransitions) {
             return false;
         }
+        $this->storeConcurrentChange();
 
         return $this->inner->transitionToQueued($id, $force, $now);
     }
@@ -171,6 +175,26 @@ final class DetachedSetRepository implements SetRepository
     public function requeueIfDue(SetId $id, \DateTimeImmutable $staleBefore, \DateTimeImmutable $stuckBefore, \DateTimeImmutable $now): bool
     {
         return $this->inner->requeueIfDue($id, $staleBefore, $stuckBefore, $now);
+    }
+
+    #[\Override]
+    public function requeueForCurrentNumbering(SetId $id, \DateTimeImmutable $now): bool
+    {
+        if ($this->refuseTransitions) {
+            return false;
+        }
+
+        $this->storeConcurrentChange();
+
+        return $this->inner->requeueForCurrentNumbering($id, $now);
+    }
+
+    private function storeConcurrentChange(): void
+    {
+        if (null !== $this->storedBeforeNextRequeue) {
+            $this->inner->save(clone $this->storedBeforeNextRequeue);
+            $this->storedBeforeNextRequeue = null;
+        }
     }
 
     #[\Override]

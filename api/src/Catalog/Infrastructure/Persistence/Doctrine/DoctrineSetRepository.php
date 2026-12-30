@@ -286,6 +286,18 @@ final readonly class DoctrineSetRepository implements SetRepository
     }
 
     /**
+     * The same criteria as Set::markQueuedForCurrentNumbering(), checked by the UPDATE itself.
+     */
+    #[\Override]
+    public function requeueForCurrentNumbering(SetId $id, \DateTimeImmutable $now): bool
+    {
+        return $this->queueWhere($id, $now, 'status = :ready AND content_numbering < :numbering', [
+            'ready' => SetStatus::Ready->value,
+            'numbering' => Set::CONTENT_NUMBERING,
+        ]);
+    }
+
+    /**
      * The same criteria as Set::isDueForRefresh(), checked by the UPDATE itself: since it also moves
      * status_changed_at to now, a second caller finds the set no longer due.
      */

@@ -221,6 +221,14 @@ final class InMemorySetRepository implements SetRepository
     }
 
     #[\Override]
+    public function requeueForCurrentNumbering(SetId $id, \DateTimeImmutable $now): bool
+    {
+        $set = $this->sets[$id->toString()] ?? null;
+
+        return null !== $set && $set->markQueuedForCurrentNumbering($now);
+    }
+
+    #[\Override]
     public function failIfSyncing(SetId $id, SyncError $error, \DateTimeImmutable $now): void
     {
         $set = $this->sets[$id->toString()] ?? null;

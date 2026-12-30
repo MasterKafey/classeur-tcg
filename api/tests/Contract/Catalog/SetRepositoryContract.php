@@ -548,6 +548,42 @@ trait SetRepositoryContract
         self::assertSame('Renamed', $repository->get($set->id())->name());
     }
 
+    public function test_requeue_for_current_numbering_queues_once_only_a_ready_set_merged_by_the_old_numbering(): void
+    {
+        $repository = $this->setRepository();
+        $at = new \DateTimeImmutable('2026-03-02 08:00:00+00:00');
+        $ready = static function (Set $set, int $numbering): Set {
+            $set->markSyncing(new \DateTimeImmutable('2026-01-01 00:00:00+00:00'));
+            $set->markReady(new \DateTimeImmutable('2026-01-01 00:00:00+00:00'));
+            new \ReflectionProperty(Set::class, 'contentNumbering')->setValue($set, $numbering);
+
+            return $set;
+        };
+        $old = $ready($this->newSet('OLD', 'Old numbering'), 1);
+        $current = $ready($this->newSet('CUR', 'Current numbering'), Set::CONTENT_NUMBERING);
+        $listed = $this->newSet('LST', 'Listed');
+        $failed = $this->newSet('FLD', 'Failed');
+        $failed->markSyncing(new \DateTimeImmutable('2026-01-01 00:00:00+00:00'));
+        $failed->markFailed(SyncError::SourceEmpty, new \DateTimeImmutable('2026-01-01 00:00:00+00:00'));
+        foreach ([$old, $current, $listed, $failed] as $set) {
+            $repository->save($set);
+        }
+        $this->forgetLoadedSets();
+
+        self::assertTrue($repository->requeueForCurrentNumbering($old->id(), $at));
+        self::assertFalse($repository->requeueForCurrentNumbering($old->id(), $at), 'a second caller finds it queued');
+        self::assertFalse($repository->requeueForCurrentNumbering($current->id(), $at));
+        self::assertFalse($repository->requeueForCurrentNumbering($listed->id(), $at));
+        self::assertFalse($repository->requeueForCurrentNumbering($failed->id(), $at));
+        self::assertFalse($repository->requeueForCurrentNumbering(SetId::generate(), $at));
+        $this->forgetLoadedSets();
+        self::assertSame(SetStatus::Queued, $repository->get($old->id())->status());
+        self::assertEquals($at, $repository->get($old->id())->statusChangedAt());
+        self::assertSame(SetStatus::Ready, $repository->get($current->id())->status());
+        self::assertSame(SetStatus::Listed, $repository->get($listed->id())->status());
+        self::assertSame(SetStatus::Failed, $repository->get($failed->id())->status());
+    }
+
     public function test_transition_to_unknown_set_is_refused(): void
     {
         self::assertFalse($this->setRepository()->transitionToQueued(SetId::generate(), true, new \DateTimeImmutable('2026-03-01 08:00:00+00:00')));

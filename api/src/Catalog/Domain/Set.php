@@ -197,6 +197,21 @@ final class Set
     }
 
     /**
+     * Moves to queued a ready set whose content was merged by an older numbering (it must be merged again by the
+     * current one, e.g. to map its French edition). Any other set is left as is.
+     */
+    public function markQueuedForCurrentNumbering(\DateTimeImmutable $now): bool
+    {
+        if (SetStatus::Ready !== $this->status || $this->hasCurrentContentNumbering()) {
+            return false;
+        }
+
+        $this->changeStatus(SetStatus::Queued, $now);
+
+        return true;
+    }
+
+    /**
      * Allowed from any state: a redelivered or forced job may start again.
      */
     public function markSyncing(\DateTimeImmutable $now): void

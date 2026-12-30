@@ -8,8 +8,11 @@ use App\Catalog\Application\Command\SyncRegionalCodes;
 use App\Catalog\Application\Command\SyncRegionalCodesHandler;
 use App\Catalog\Application\Command\SyncRegionalCodesResult;
 use App\Catalog\Application\Command\SyncSetContent;
+use App\Catalog\Domain\Card;
+use App\Catalog\Domain\CardId;
 use App\Catalog\Domain\Exception\CatalogSourceUnavailable;
 use App\Catalog\Domain\GameCode;
+use App\Catalog\Domain\LocalizedNames;
 use App\Catalog\Domain\Port\RegionalSetCodes;
 use App\Catalog\Domain\RegionalCodes;
 use App\Catalog\Domain\RegionalNumbering;
@@ -17,9 +20,11 @@ use App\Catalog\Domain\Set;
 use App\Catalog\Domain\SetId;
 use App\Catalog\Domain\SetOrigin;
 use App\Catalog\Domain\SetStatus;
+use App\Catalog\Domain\SyncError;
 use App\Catalog\Infrastructure\Game\TaggedGameRegistry;
 use App\Tests\Catalog\DetachedSetRepository;
 use App\Tests\Catalog\FakeGameModule;
+use App\Tests\Catalog\InMemory\InMemoryCardRepository;
 use App\Tests\Catalog\InMemory\InMemoryRegionalNumberingRepository;
 use App\Tests\Catalog\ScriptedRegionalCodeSource;
 use App\Tests\Catalog\SpyCatalogLogger;
@@ -34,6 +39,7 @@ final class SyncRegionalCodesHandlerTest extends TestCase
     private ScriptedRegionalCodeSource $source;
     private SpyCatalogLogger $logger;
     private SpyAsyncCommandBus $bus;
+    private InMemoryCardRepository $cards;
     private SyncRegionalCodesHandler $handler;
 
     protected function setUp(): void
@@ -47,7 +53,8 @@ final class SyncRegionalCodesHandlerTest extends TestCase
             new FakeGameModule('magic', 'Magic'),
         ]);
         $this->bus = new SpyAsyncCommandBus();
-        $this->handler = new SyncRegionalCodesHandler($registry, $this->sets, $this->numberings, $this->logger, $this->bus, new FrozenClock('2026-06-01 00:00:00'));
+        $this->cards = new InMemoryCardRepository();
+        $this->handler = new SyncRegionalCodesHandler($registry, $this->sets, $this->numberings, $this->cards, $this->logger, $this->bus, new FrozenClock('2026-06-01 00:00:00'));
     }
 
     private function seed(string $code, string $name, string $game = 'yugioh'): Set
@@ -197,6 +204,78 @@ final class SyncRegionalCodesHandlerTest extends TestCase
         self::assertSame(0, $result->resynchronised, 'queued, not ready: left to the run in progress');
         self::assertCount(1, $this->bus->dispatched);
         self::assertSame(SetStatus::Queued, $this->sets->get($old->id())->status());
+    }
+
+    public function test_french_entries_naming_a_number_without_card_are_logged_and_counted(): void
+    {
+        $sdk = $this->seedReady('SDK', 'Starter Deck: Kaiba', contentNumbering: 2);
+        $this->seedReady('LOB', 'Legend of Blue Eyes White Dragon', contentNumbering: 1);
+        foreach (['001', '002'] as $number) {
+            $this->cards->save(Card::create(CardId::generate(), $sdk->id(), $number, LocalizedNames::fromArray(['en' => 'SDK '.$number]), [], $number));
+        }
+        $this->source->found = [
+            'SDK' => self::found(['fr' => 'DDK'], ['DDK-F' => ['001' => '001', '002' => '002', '003' => '050', '004' => 'E100']]),
+            // Merged by the old numbering: queued again, checked by a later run once its content is current.
+            'LOB' => self::found(['fr' => 'LDD'], ['LDD-F' => ['001' => '999']]),
+        ];
+
+        $result = ($this->handler)(new SyncRegionalCodes('yugioh'));
+
+        self::assertSame(2, $result->unmatched);
+        self::assertContains(
+            ['level' => 'warning', 'message' => 'Catalog set {code}: {count} French entries of {prefix} name a card number the set does not have, not shown: {entries}', 'context' => [
+                'game' => 'yugioh',
+                'code' => 'SDK',
+                'prefix' => 'DDK-F',
+                'count' => 2,
+                'entries' => 'F003 → 050, F004 → E100',
+            ]],
+            $this->logger->entries,
+        );
+        self::assertSame(1, $result->resynchronised);
+    }
+
+    public function test_a_set_queued_by_a_concurrent_run_after_being_read_is_not_dispatched_again(): void
+    {
+        $old = $this->seedReady('LOB', 'Legend of Blue Eyes White Dragon', contentNumbering: 1);
+        $queuedMeanwhile = clone $old;
+        $queuedMeanwhile->markQueuedForCurrentNumbering(new \DateTimeImmutable('2026-05-31 23:59:00+00:00'));
+        $this->sets->storedBeforeNextRequeue = $queuedMeanwhile;
+        $this->source->found = ['LOB' => self::found(['fr' => 'LDD'], ['LDD-F' => ['002' => '004']])];
+
+        $result = ($this->handler)(new SyncRegionalCodes('yugioh'));
+
+        self::assertSame(0, $result->resynchronised);
+        self::assertSame([], $this->bus->dispatched, 'the concurrent run has already dispatched it');
+        self::assertEquals(new \DateTimeImmutable('2026-05-31 23:59:00+00:00'), $this->sets->get($old->id())->statusChangedAt());
+    }
+
+    public function test_listed_failed_and_on_demand_sets_are_never_queued_again(): void
+    {
+        $listed = $this->seed('LOB', 'Legend of Blue Eyes White Dragon');
+        $failed = $this->seed('SDK', 'Starter Deck: Kaiba');
+        $failed->markSyncing(new \DateTimeImmutable('2026-01-01 00:00:00+00:00'));
+        $failed->markFailed(SyncError::SourceEmpty, new \DateTimeImmutable('2026-01-01 00:00:00+00:00'));
+        new \ReflectionProperty(Set::class, 'contentNumbering')->setValue($failed, 1);
+        $this->sets->seed($failed);
+        $onDemand = Set::addOnDemand(SetId::generate(), GameCode::fromString('yugioh'), SetOrigin::Yugipedia, 'SDY', 'SDY', 'EU', 'Starter Deck: Yugi', null, 50, 'Set Card Lists:Starter Deck: Yugi (TCG-EN)', new \DateTimeImmutable('2026-01-01 00:00:00+00:00'));
+        $onDemand->markSyncing(new \DateTimeImmutable('2026-01-01 00:00:00+00:00'));
+        $onDemand->markReady(new \DateTimeImmutable('2026-01-01 00:00:00+00:00'));
+        new \ReflectionProperty(Set::class, 'contentNumbering')->setValue($onDemand, 1);
+        $this->sets->seed($onDemand);
+        $this->source->found = [
+            'LOB' => self::found(['fr' => 'LDD'], ['LDD-F' => ['002' => '004']]),
+            'SDK' => self::found(['fr' => 'DDK'], ['DDK-F' => ['002' => '003']]),
+            'SDY' => self::found(['fr' => 'DDY'], ['DDY-F' => ['002' => '003']]),
+        ];
+
+        $result = ($this->handler)(new SyncRegionalCodes('yugioh'));
+
+        self::assertSame(0, $result->resynchronised);
+        self::assertSame([], $this->bus->dispatched);
+        self::assertSame(SetStatus::Listed, $this->sets->get($listed->id())->status());
+        self::assertSame(SetStatus::Failed, $this->sets->get($failed->id())->status());
+        self::assertSame(SetStatus::Ready, $this->sets->get($onDemand->id())->status());
     }
 
     private function seedReady(string $code, string $name, int $contentNumbering): Set
