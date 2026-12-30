@@ -104,6 +104,35 @@ final class InMemoryHoldingRepository implements HoldingRepository
     }
 
     #[\Override]
+    public function usersHolding(string $printingId): array
+    {
+        $users = [];
+        foreach ($this->holdings as $holding) {
+            if ($holding->printingId() === strtolower($printingId)) {
+                $users[$holding->userId()] = true;
+            }
+        }
+        $users = array_keys($users);
+        sort($users);
+
+        return array_map('strval', $users);
+    }
+
+    #[\Override]
+    public function ofPrinting(string $userId, string $printingId): array
+    {
+        $found = array_values(array_filter($this->ofUser($userId), static fn (Holding $holding): bool => $holding->printingId() === strtolower($printingId)));
+
+        return array_map(static fn (Holding $holding): Holding => clone $holding, $found);
+    }
+
+    #[\Override]
+    public function delete(Holding $holding): void
+    {
+        unset($this->holdings[$holding->id()->toString()]);
+    }
+
+    #[\Override]
     public function deleteAllOf(string $userId): void
     {
         $this->holdings = array_filter($this->holdings, static fn (Holding $holding): bool => $holding->userId() !== strtolower($userId));

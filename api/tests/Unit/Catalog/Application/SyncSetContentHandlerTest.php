@@ -37,6 +37,7 @@ use App\Tests\Catalog\FakeCatalogSource;
 use App\Tests\Catalog\FakeGameModule;
 use App\Tests\Catalog\InMemory\InMemoryRarityRepository;
 use App\Tests\Catalog\SpyCatalogLogger;
+use App\Tests\Catalog\SpyPrintingHoldings;
 use App\Tests\Catalog\SpyQuickEntryContents;
 use App\Tests\Shared\FrozenClock;
 use App\Tests\Shared\ImmediateTransactionalSession;
@@ -56,6 +57,7 @@ final class SyncSetContentHandlerTest extends TestCase
     private SpyCatalogLogger $logger;
     private SpyEventPublisher $events;
     private SpyQuickEntryContents $quickEntryContents;
+    private SpyPrintingHoldings $holdings;
     private YuGiOhRules $rules;
     private SyncSetContentHandler $handler;
 
@@ -71,6 +73,7 @@ final class SyncSetContentHandlerTest extends TestCase
         $this->logger = new SpyCatalogLogger();
         $this->events = new SpyEventPublisher();
         $this->quickEntryContents = new SpyQuickEntryContents();
+        $this->holdings = new SpyPrintingHoldings();
         $this->rules = new YuGiOhRules();
         $this->handler = new SyncSetContentHandler(
             new TaggedGameRegistry([new FakeGameModule(rules: $this->rules, source: $this->source)]),
@@ -83,6 +86,7 @@ final class SyncSetContentHandlerTest extends TestCase
             $this->logger,
             $this->events,
             $this->quickEntryContents,
+            $this->holdings,
         );
     }
 
@@ -283,6 +287,103 @@ final class SyncSetContentHandlerTest extends TestCase
         self::assertSame(['fs', 'Flame Swordsman'], [$after['003'][0], $after['003'][1]]);
     }
 
+    /**
+     * LOB as the old numbering stored it: Celtic Guardian twice (005 from LOB-E005, 007), Dark Magician on 003. The
+     * row already on Celtic Guardian's number stays, the other one's copies go onto it (rarity added when missing)
+     * and it is removed; Dark Magician, no longer blocked, moves to 005; Flame Swordsman is new on 003.
+     */
+    public function test_a_duplicate_row_gives_its_copies_to_the_row_of_the_same_card_and_frees_its_number(): void
+    {
+        $ref = 'Legend of Blue Eyes White Dragon';
+        $set = $this->queuedSet('LOB', $ref, ready: true);
+        $dm = $this->stored($set, '003', 'dm', 'Dark Magician', ['UR']);
+        $cgDuplicate = $this->stored($set, '005', 'cg', 'Celtic Guardian', ['SR', 'R']);
+        $cg = $this->stored($set, '007', 'cg', 'Celtic Guardian', ['SR']);
+
+        $this->source->cards[$ref] = [
+            $this->sourceCard('003', ['en' => 'Flame Swordsman'], ['Super Rare'], id: 'fs'),
+            $this->sourceCard('005', ['en' => 'Dark Magician'], ['Ultra Rare'], id: 'dm'),
+            $this->sourceCard('007', ['en' => 'Celtic Guardian'], ['Super Rare'], id: 'cg'),
+        ];
+        ($this->handler)(new SyncSetContent($set->id()->toString()));
+
+        $after = $this->storedByNumber($set);
+        self::assertSame(['003', '005', '007'], array_keys($after));
+        self::assertSame(['fs', 'Flame Swordsman'], [$after['003']->sourceCardId(), $after['003']->names()->get('en')]);
+        self::assertTrue($after['005']->id()->equals($dm->id()), 'Dark Magician keeps its row');
+        self::assertTrue($after['007']->id()->equals($cg->id()), 'the row on its own number is the one kept');
+        self::assertNull($this->cards->find($cgDuplicate->id()), 'the duplicate row is gone');
+        self::assertSame(['R:normal', 'SR:normal'], self::sortedPrintings($after['007']), 'the rarity only the duplicate had is kept');
+        self::assertSame([
+            ['from' => self::printingId($cgDuplicate, 'SR'), 'to' => self::printingId($cg, 'SR'), 'card' => $cg->id()->toString()],
+            ['from' => self::printingId($cgDuplicate, 'R'), 'to' => self::printingId($after['007'], 'R'), 'card' => $cg->id()->toString()],
+        ], $this->holdings->transfers);
+    }
+
+    public function test_a_swap_and_a_duplicate_keep_every_row_on_its_card(): void
+    {
+        $ref = 'Starter Deck: Yugi';
+        $set = $this->queuedSet('SDY', $ref, ready: true);
+        $a = $this->stored($set, '003', 'a', 'Card A', ['C']);
+        $b = $this->stored($set, '005', 'b', 'Card B', ['C']);
+        $bDuplicate = $this->stored($set, '006', 'b', 'Card B', ['C']);
+
+        $this->source->cards[$ref] = [
+            $this->sourceCard('003', ['en' => 'Card B'], ['Common'], id: 'b'),
+            $this->sourceCard('005', ['en' => 'Card A'], ['Common'], id: 'a'),
+        ];
+        ($this->handler)(new SyncSetContent($set->id()->toString()));
+
+        $after = $this->storedByNumber($set);
+        self::assertSame(['003', '005'], array_keys($after));
+        self::assertTrue($after['003']->id()->equals($b->id()));
+        self::assertTrue($after['005']->id()->equals($a->id()));
+        self::assertSame([['from' => self::printingId($bDuplicate, 'C'), 'to' => self::printingId($b, 'C'), 'card' => $b->id()->toString()]], $this->holdings->transfers);
+        self::assertNull($this->cards->find($bDuplicate->id()));
+    }
+
+    /**
+     * A row whose card the source no longer lists sits on the number another stored card moves to: nothing tells
+     * where its copies belong. The set is left untouched and failed, with an error logged.
+     */
+    public function test_a_target_held_by_a_card_the_source_dropped_leaves_the_set_untouched(): void
+    {
+        $ref = 'Legend of Blue Eyes White Dragon';
+        $set = $this->queuedSet('LOB', $ref, ready: true);
+        $dm = $this->stored($set, '003', 'dm', 'Dark Magician', ['UR']);
+        $gone = $this->stored($set, '005', 'gone', 'Dropped Card', ['C']);
+
+        $this->source->cards[$ref] = [
+            $this->sourceCard('003', ['en' => 'Flame Swordsman'], ['Super Rare'], id: 'fs'),
+            $this->sourceCard('005', ['en' => 'Dark Magician'], ['Ultra Rare'], id: 'dm'),
+        ];
+        ($this->handler)(new SyncSetContent($set->id()->toString()));
+
+        $after = $this->storedByNumber($set);
+        self::assertSame(['003', '005'], array_keys($after));
+        self::assertTrue($after['003']->id()->equals($dm->id()));
+        self::assertSame('Dark Magician', $after['003']->names()->get('en'));
+        self::assertTrue($after['005']->id()->equals($gone->id()));
+        self::assertSame('Dropped Card', $after['005']->names()->get('en'));
+        self::assertSame(SetStatus::Failed, $this->sets->get($set->id())->status());
+        self::assertSame([], $this->holdings->transfers);
+        self::assertContains('Catalog set content not merged: a stored card cannot be placed safely', array_column($this->logger->entries, 'message'));
+    }
+
+    public function test_a_row_whose_source_card_changed_on_the_same_number_follows_the_source_when_the_old_card_is_gone(): void
+    {
+        $ref = 'Legend of Blue Eyes White Dragon';
+        $set = $this->queuedSet('LOB', $ref, ready: true);
+        $old = $this->stored($set, '001', 'old-id', 'Card', ['R']);
+
+        $this->source->cards[$ref] = [$this->sourceCard('001', ['en' => 'Card'], ['Rare'], id: 'new-id')];
+        ($this->handler)(new SyncSetContent($set->id()->toString()));
+
+        $after = $this->storedByNumber($set);
+        self::assertTrue($after['001']->id()->equals($old->id()));
+        self::assertSame('new-id', $after['001']->sourceCardId());
+    }
+
     public function test_the_cardmarket_id_of_a_source_printing_is_stored_on_the_printing_and_others_inherit_the_card_one(): void
     {
         $set = $this->queuedSet('LOB', 'Legend of Blue Eyes White Dragon');
@@ -376,10 +477,10 @@ final class SyncSetContentHandlerTest extends TestCase
     public function test_numeric_numbers_are_kept_as_strings_on_a_resync(): void
     {
         $set = $this->queuedSet('SDK', 'SDK');
-        $this->source->cards['SDK'] = [$this->sourceCard('7', ['en' => 'Seven'], ['Rare']), $this->sourceCard('1000', ['en' => 'Thousand'], [])];
+        $this->source->cards['SDK'] = [$this->sourceCard('7', ['en' => 'Seven'], ['Rare'], id: '7'), $this->sourceCard('1000', ['en' => 'Thousand'], [], id: '1000')];
 
         ($this->handler)(new SyncSetContent($set->id()->toString()));
-        $this->source->cards['SDK'] = [$this->sourceCard('7', ['en' => 'Seven again'], ['Super Rare'])];
+        $this->source->cards['SDK'] = [$this->sourceCard('7', ['en' => 'Seven again'], ['Super Rare'], id: '7')];
         ($this->handler)(new SyncSetContent($set->id()->toString()));
 
         $cards = $this->cards->ofSet($set->id());
@@ -519,7 +620,7 @@ final class SyncSetContentHandlerTest extends TestCase
         };
         $handler = new SyncSetContentHandler(
             new TaggedGameRegistry([new FakeGameModule(rules: $this->rules, source: $this->source)]),
-            $this->sets, $this->cards, $rarities, $this->transaction, $this->bus, $this->clock, $this->logger, $this->events, $this->quickEntryContents,
+            $this->sets, $this->cards, $rarities, $this->transaction, $this->bus, $this->clock, $this->logger, $this->events, $this->quickEntryContents, $this->holdings,
         );
 
         try {
@@ -803,5 +904,48 @@ final class SyncSetContentHandlerTest extends TestCase
     private static function statuses(array $sets): array
     {
         return array_map(static fn (Set $set): SetStatus => $set->status(), $sets);
+    }
+
+    /** @param list<string> $rarities rarity codes */
+    private function stored(Set $set, string $number, string $sourceId, string $name, array $rarities): Card
+    {
+        $card = Card::create(CardId::generate(), $set->id(), $number, LocalizedNames::fromArray(['en' => $name]), [], $sourceId);
+        foreach ($rarities as $rarity) {
+            $card->addPrinting(RarityCode::fromString($rarity), Finish::Normal);
+        }
+        $this->cards->seed($card);
+
+        return $card;
+    }
+
+    /** @return array<string, Card> */
+    private function storedByNumber(Set $set): array
+    {
+        $cards = [];
+        foreach ($this->cards->ofSet($set->id()) as $card) {
+            $cards[$card->number()] = $card;
+        }
+        ksort($cards, \SORT_STRING);
+
+        return $cards;
+    }
+
+    private static function printingId(Card $card, string $rarity): string
+    {
+        foreach ($card->printings() as $printing) {
+            if ($printing->rarity()->toString() === $rarity) {
+                return $printing->id()->toString();
+            }
+        }
+        self::fail(\sprintf('No %s printing on %s.', $rarity, $card->number()));
+    }
+
+    /** @return list<string> */
+    private static function sortedPrintings(Card $card): array
+    {
+        $printings = self::printings($card);
+        sort($printings);
+
+        return $printings;
     }
 }

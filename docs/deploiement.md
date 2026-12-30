@@ -136,7 +136,29 @@ docker compose -f compose.prod.yaml --env-file .env.prod up -d --build --wait
 
 Les migrations sont appliquées automatiquement au démarrage de `php` (`RUN_MIGRATIONS=1`) ; `worker` ne les joue jamais. Fais une sauvegarde avant une mise à jour qui contient une migration. La base et les images de cartes sont dans des volumes : elles survivent à la reconstruction.
 
-Après la mise à jour qui ajoute les codes européens (migration `Version20261231210000`), lance une fois `app:catalog:sync-regional-codes yugioh` (voir « Premier démarrage ») : sinon ils n'apparaissent qu'à la lecture planifiée du lundi suivant.
+Les colonnes ajoutées par une migration gardent une valeur par défaut, pour que l'ancien `worker`, encore en marche pendant `up`, continue d'écrire sans les connaître.
+
+### Mise à jour des codes européens et des numéros européens (Yu-Gi-Oh!)
+
+La mise à jour qui ajoute les codes européens (migrations `Version20261231210000` et `Version20261231220000`) corrige aussi la numérotation de quelques anciennes extensions Yu-Gi-Oh! : les numéros européens (LOB-E003…) ne prennent plus la place d'une autre carte, et les cartes seulement européennes gardent leur lettre (WC4-E002). Juste après le déploiement :
+
+1. Resynchronise le contenu des extensions touchées déjà chargées, sans attendre la nuit :
+
+   ```bash
+   for set in LOB SDK SDY MRL WC4 SDD TSC DL1; do
+     docker compose -f compose.prod.yaml --env-file .env.prod exec php bin/console app:catalog:sync-set yugioh "$set"
+   done
+   ```
+
+   La commande met en file une extension même non chargée ; ne garde que celles qui sont « Prête » si tu ne veux pas charger les autres. Chaque carte stockée suit son numéro corrigé avec son identifiant, et une carte stockée deux fois par l'ancienne numérotation est fusionnée : les exemplaires possédés restent sur la même carte, quantités additionnées. Si une extension passe « Erreur, nouvel essai prévu » avec `Catalog set content not merged: a stored card cannot be placed safely` dans les journaux du `worker`, son contenu n'a pas été modifié : regarde la carte indiquée avant de relancer.
+
+2. Lance une fois la lecture des codes régionaux (voir « Premier démarrage ») :
+
+   ```bash
+   docker compose -f compose.prod.yaml --env-file .env.prod exec php bin/console app:catalog:sync-regional-codes yugioh
+   ```
+
+   Sinon ils n'apparaissent qu'à la lecture planifiée du lundi suivant. Tant que le contenu d'une extension n'a pas été resynchronisé (étape 1), l'ajout rapide y refuse les numéros régionaux (LDD-F001) avec « Numéro régional sans correspondance vérifiée » : les numéros anglais restent acceptés.
 
 ## Sauvegardes
 

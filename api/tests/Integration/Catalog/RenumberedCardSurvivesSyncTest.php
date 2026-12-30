@@ -25,6 +25,7 @@ use App\Shared\Domain\Clock;
 use App\Tests\Catalog\FakeCatalogSource;
 use App\Tests\Catalog\FakeGameModule;
 use App\Tests\Catalog\SpyCatalogLogger;
+use App\Tests\Catalog\SpyPrintingHoldings;
 use App\Tests\Catalog\SpyQuickEntryContents;
 use App\Tests\Shared\SpyAsyncCommandBus;
 use App\Tests\Shared\SpyEventPublisher;
@@ -68,6 +69,7 @@ final class RenumberedCardSurvivesSyncTest extends KernelTestCase
             new SpyCatalogLogger(),
             new SpyEventPublisher(),
             new SpyQuickEntryContents(),
+            new SpyPrintingHoldings(),
         );
         $sync(new SyncSetContent($set->id()->toString()));
 
@@ -120,6 +122,7 @@ final class RenumberedCardSurvivesSyncTest extends KernelTestCase
             new SpyCatalogLogger(),
             new SpyEventPublisher(),
             new SpyQuickEntryContents(),
+            new SpyPrintingHoldings(),
         ))(new SyncSetContent($set->id()->toString()));
 
         $container->get('doctrine')->getManager()->clear();

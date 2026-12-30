@@ -135,6 +135,25 @@ final readonly class DoctrineBatchRepository implements BatchRepository
     }
 
     #[\Override]
+    public function usersWithMovementsOf(string $printingId): array
+    {
+        /** @var list<string> */
+        return $this->connection()->fetchFirstColumn(
+            'SELECT DISTINCT user_id FROM collection_movement WHERE printing_id = :printing ORDER BY user_id',
+            ['printing' => strtolower($printingId)],
+        );
+    }
+
+    #[\Override]
+    public function moveMovements(string $userId, string $fromPrintingId, string $toPrintingId): void
+    {
+        $this->connection()->executeStatement(
+            'UPDATE collection_movement SET printing_id = :to WHERE user_id = :user AND printing_id = :from',
+            ['to' => strtolower($toPrintingId), 'user' => strtolower($userId), 'from' => strtolower($fromPrintingId)],
+        );
+    }
+
+    #[\Override]
     public function deleteAllOf(string $userId): void
     {
         $connection = $this->connection();

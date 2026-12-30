@@ -15,6 +15,13 @@ interface CardRepository
     public function save(Card $card): void;
 
     /**
+     * Removes $duplicate, a second row of the card $kept stands for (left by an older synchronisation of the set),
+     * with its printings; its name corrections go to $kept. What the collections hold of it must have been moved
+     * first (PrintingHoldings).
+     */
+    public function removeDuplicate(Card $duplicate, Card $kept): void;
+
+    /**
      * The card with its printings, or null when unknown.
      */
     public function find(CardId $id): ?Card;

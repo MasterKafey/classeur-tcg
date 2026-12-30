@@ -53,7 +53,10 @@ framework:
                     max_retries: 2
                     delay: 1000
             # Images per printing and regional codes of Yu-Gi-Oh! (MediaWiki API); a redirection is never followed.
-            # A transient error is retried twice, at the pace of the throttled transport (1 s per request).
+            # A transient error is retried twice (1 s, then 2 s, never more than 5 s, even when Yugipedia asks for a
+            # longer Retry-After), at the pace of the throttled transport (1 s per request). No Messenger retry adds
+            # to it: DownloadPrintingImagesHandler records a failed lookup and goes on; SyncRegionalCodes stops on the
+            # first unavailable answer and comes from the scheduler transport (the retry strategy is the async one's).
             yugipedia.client:
                 base_uri: 'https://yugipedia.com/'
                 max_redirects: 0
@@ -63,6 +66,7 @@ framework:
                 retry_failed:
                     max_retries: 2
                     delay: 1000
+                    max_delay: 5000
             # Cyberpunk TCG. Deckodex asks to download the full per-game JSON once and cache it locally rather than
             # polling per user request: DeckodexSource keeps the card list for an hour. Transient errors are retried.
             deckodex.client:

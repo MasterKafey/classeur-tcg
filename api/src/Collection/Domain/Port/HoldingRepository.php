@@ -57,4 +57,18 @@ interface HoldingRepository
      * Idempotent.
      */
     public function deleteAllOf(string $userId): void;
+
+    /**
+     * @return list<string> the users holding (or having held: quantity 0) copies of the printing, each once
+     */
+    public function usersHolding(string $printingId): array;
+
+    /**
+     * The user's holdings of the printing, one per language, locked for update (FOR UPDATE).
+     *
+     * @return list<Holding>
+     */
+    public function ofPrinting(string $userId, string $printingId): array;
+
+    public function delete(Holding $holding): void;
 }

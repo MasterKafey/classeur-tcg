@@ -29,6 +29,15 @@
         <field name="syncError" type="string" length="32" nullable="true" enum-type="App\Catalog\Domain\SyncError"/>
         <field name="enabledByAdmin" type="boolean"/>
         <field name="statusChangedAt" type="datetimetz_immutable"/>
-        <field name="regionalCodes" type="catalog_regional_codes"/>
+        <field name="regionalCodes" type="catalog_regional_codes">
+            <options>
+                <option name="default">{}</option>
+            </options>
+        </field>
+        <field name="contentNumbering" type="smallint">
+            <options>
+                <option name="default">1</option>
+            </options>
+        </field>
     </entity>
 </doctrine-mapping>

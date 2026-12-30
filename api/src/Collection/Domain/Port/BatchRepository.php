@@ -52,4 +52,15 @@ interface BatchRepository
      * Removes the user's batches and their movements. Idempotent.
      */
     public function deleteAllOf(string $userId): void;
+
+    /**
+     * @return list<string> the users with movements of the printing, each once
+     */
+    public function usersWithMovementsOf(string $printingId): array;
+
+    /**
+     * Rewrites the user's movements of $fromPrintingId as movements of $toPrintingId (the same physical card):
+     * an undo then applies to the printing that holds the copies.
+     */
+    public function moveMovements(string $userId, string $fromPrintingId, string $toPrintingId): void;
 }

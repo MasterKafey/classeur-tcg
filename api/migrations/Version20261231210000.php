@@ -21,9 +21,7 @@ final class Version20261231210000 extends AbstractMigration
     public function up(Schema $schema): void
     {
         $this->addSql("ALTER TABLE catalog_set ADD regional_codes JSONB DEFAULT '{}' NOT NULL");
-        $this->addSql('ALTER TABLE catalog_set ALTER regional_codes DROP DEFAULT');
         $this->addSql("ALTER TABLE catalog_set_search ADD normalized_aliases VARCHAR(255) DEFAULT '' NOT NULL");
-        $this->addSql('ALTER TABLE catalog_set_search ALTER normalized_aliases DROP DEFAULT');
         $this->addSql('CREATE TABLE catalog_set_regional_numbering (set_id UUID NOT NULL, numbering JSONB NOT NULL, PRIMARY KEY (set_id))');
     }
 

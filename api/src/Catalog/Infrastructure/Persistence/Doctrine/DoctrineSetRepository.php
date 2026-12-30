@@ -57,8 +57,8 @@ final readonly class DoctrineSetRepository implements SetRepository
         return $entityManager->wrapInTransaction(static function () use ($entityManager, $set): bool {
             $connection = $entityManager->getConnection();
             $inserted = $connection->fetchOne(
-                'INSERT INTO catalog_set (id, game, code, name, release_date, declared_card_count, source_ref, status, content_synced_at, sync_error, enabled_by_admin, status_changed_at, regional_codes)
-                 VALUES (:id, :game, :code, :name, :release_date, :declared_card_count, :source_ref, :status, :content_synced_at, :sync_error, :enabled_by_admin, :status_changed_at, :regional_codes)
+                'INSERT INTO catalog_set (id, game, code, name, release_date, declared_card_count, source_ref, status, content_synced_at, sync_error, enabled_by_admin, status_changed_at, regional_codes, content_numbering)
+                 VALUES (:id, :game, :code, :name, :release_date, :declared_card_count, :source_ref, :status, :content_synced_at, :sync_error, :enabled_by_admin, :status_changed_at, :regional_codes, :content_numbering)
                  ON CONFLICT (game, code) DO NOTHING
                  RETURNING id',
                 [
@@ -75,6 +75,7 @@ final readonly class DoctrineSetRepository implements SetRepository
                     'enabled_by_admin' => $set->enabledByAdmin(),
                     'status_changed_at' => $set->statusChangedAt(),
                     'regional_codes' => $set->regionalCodes(),
+                    'content_numbering' => $set->hasCurrentContentNumbering() ? Set::CONTENT_NUMBERING : 1,
                 ],
                 [
                     'release_date' => 'date_immutable',
@@ -83,6 +84,7 @@ final readonly class DoctrineSetRepository implements SetRepository
                     'enabled_by_admin' => ParameterType::BOOLEAN,
                     'status_changed_at' => 'datetimetz_immutable',
                     'regional_codes' => RegionalCodesType::NAME,
+                    'content_numbering' => ParameterType::INTEGER,
                 ],
             );
             if (false === $inserted) {

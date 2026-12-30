@@ -263,4 +263,16 @@ final class SetTest extends TestCase
         self::assertTrue($set->changeRegionalCodes(RegionalCodes::none()));
         self::assertTrue($set->regionalCodes()->isEmpty());
     }
+
+    public function test_a_content_merged_now_has_the_current_numbering(): void
+    {
+        $set = Set::list(SetId::generate(), GameCode::fromString('yugioh'), 'LOB', 'LOB', null, 126, 'ref', new \DateTimeImmutable('2026-01-01 00:00:00+00:00'));
+        self::assertFalse($set->hasCurrentContentNumbering(), 'nothing merged yet');
+
+        $set->markQueued(new \DateTimeImmutable('2026-12-31 00:00:00+00:00'));
+        $set->markSyncing(new \DateTimeImmutable('2026-12-31 00:00:00+00:00'));
+        $set->markReady(new \DateTimeImmutable('2026-12-31 00:00:00+00:00'));
+
+        self::assertTrue($set->hasCurrentContentNumbering());
+    }
 }

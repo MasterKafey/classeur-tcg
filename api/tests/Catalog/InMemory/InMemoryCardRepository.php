@@ -40,6 +40,12 @@ final class InMemoryCardRepository implements CardRepository
     }
 
     #[\Override]
+    public function removeDuplicate(Card $duplicate, Card $kept): void
+    {
+        unset($this->cards[$duplicate->id()->toString()]);
+    }
+
+    #[\Override]
     public function find(CardId $id): ?Card
     {
         return $this->cards[$id->toString()] ?? null;

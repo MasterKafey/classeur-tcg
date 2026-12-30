@@ -23,6 +23,16 @@ final class Set
 
     private RegionalCodes $regionalCodes;
 
+    /**
+     * The numbering rules the content was last merged with: CONTENT_NUMBERING once merged by the current code, 1
+     * for a content merged before 2026-12-31 (Yu-Gi-Oh! numbers then dropped their European region letter: LOB-003
+     * could hold Dark Magician) or never merged.
+     */
+    private int $contentNumbering = 1;
+
+    /** 2: the European numbers of Yu-Gi-Oh! kept apart (2026-12-31). */
+    public const CONTENT_NUMBERING = 2;
+
     private function __construct(
         private readonly SetId $id,
         private readonly GameCode $game,
@@ -121,6 +131,7 @@ final class Set
         $this->assertSyncing();
         $this->changeStatus(SetStatus::Ready, $now);
         $this->contentSyncedAt = $now;
+        $this->contentNumbering = self::CONTENT_NUMBERING;
         $this->syncError = null;
     }
 
@@ -211,6 +222,12 @@ final class Set
     public function syncError(): ?SyncError
     {
         return $this->syncError;
+    }
+
+    /** Whether the stored numbers follow the current numbering rules (what the regional numberings point at). */
+    public function hasCurrentContentNumbering(): bool
+    {
+        return self::CONTENT_NUMBERING === $this->contentNumbering;
     }
 
     public function regionalCodes(): RegionalCodes

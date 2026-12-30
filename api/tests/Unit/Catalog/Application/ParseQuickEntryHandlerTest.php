@@ -133,6 +133,8 @@ final class ParseQuickEntryHandlerTest extends TestCase
     {
         $set = Set::list(SetId::generate(), GameCode::fromString('yugioh'), 'LOB', 'Legend of Blue Eyes White Dragon', null, 126, 'ref', new \DateTimeImmutable('2026-01-01 00:00:00+00:00'));
         $set->changeRegionalCodes(RegionalCodes::fromArray(['fr' => 'LDD', 'it' => 'LDD']));
+        $set->markSyncing(new \DateTimeImmutable('2026-12-31 00:00:00+00:00'));
+        $set->markReady(new \DateTimeImmutable('2026-12-31 00:00:00+00:00'));
         $this->sets->save($set);
         $this->numberings->save($set->id(), RegionalNumbering::fromArray(['LDD-F' => ['002' => '004']]));
         $skull = $this->card($set, '004', [['C', Finish::Normal]]);
@@ -145,6 +147,31 @@ final class ParseQuickEntryHandlerTest extends TestCase
         self::assertSame($this->printingId($skull, 'C'), $result->lines[0]['printingId']);
         self::assertSame(2, $result->lines[0]['quantity']);
         self::assertSame([['token' => 'LDD-I002', 'reason' => 'regional_number_unverified']], $result->rejected);
+    }
+
+    /**
+     * LOB merged with the old numbering (Dark Magician on 003...): the regional numbering points at the corrected
+     * numbers, so it is not used until the content is synchronised again.
+     */
+    public function test_a_regional_number_is_refused_while_the_content_has_the_old_numbering(): void
+    {
+        $set = Set::list(SetId::generate(), GameCode::fromString('yugioh'), 'LOB', 'Legend of Blue Eyes White Dragon', null, 126, 'ref', new \DateTimeImmutable('2026-01-01 00:00:00+00:00'));
+        $set->changeRegionalCodes(RegionalCodes::fromArray(['fr' => 'LDD']));
+        $set->markSyncing(new \DateTimeImmutable('2026-12-01 00:00:00+00:00'));
+        $set->markReady(new \DateTimeImmutable('2026-12-01 00:00:00+00:00'));
+        new \ReflectionProperty(Set::class, 'contentNumbering')->setValue($set, 1);
+        $this->sets->save($set);
+        $this->numberings->save($set->id(), RegionalNumbering::fromArray(['LDD-F' => ['002' => '004']]));
+        $this->card($set, '004', [['C', Finish::Normal]]);
+        $this->card($set, '002', [['C', Finish::Normal]]);
+
+        $result = ($this->handler)(new ParseQuickEntry($set->id()->toString(), 'LDD-F002 + LOB-E002 + 002'));
+
+        self::assertSame(['002'], array_column($result->lines, 'number'), 'the plain number keeps its meaning');
+        self::assertSame([
+            ['token' => 'LDD-F002', 'reason' => 'regional_number_unverified'],
+            ['token' => 'LOB-E002', 'reason' => 'regional_number_unverified'],
+        ], $result->rejected);
     }
 
     public function test_line_resolves_the_printing_of_its_finish(): void

@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace App\Catalog\Application\Command;
 
+use App\Catalog\Application\Exception\UnsafeRenumbering;
 use App\Catalog\Application\Identifiers;
 use App\Catalog\Application\Port\CatalogLogger;
 use App\Catalog\Application\Port\GameRegistry;
+use App\Catalog\Application\Port\PrintingHoldings;
 use App\Catalog\Application\Port\QuickEntryContents;
 use App\Catalog\Domain\Card;
 use App\Catalog\Domain\CardId;
@@ -61,6 +63,7 @@ final readonly class SyncSetContentHandler implements CommandHandler
         private CatalogLogger $logger,
         private EventPublisher $events,
         private QuickEntryContents $quickEntryContents,
+        private PrintingHoldings $holdings,
     ) {
     }
 
@@ -111,12 +114,26 @@ final readonly class SyncSetContentHandler implements CommandHandler
             return;
         }
 
-        $this->transaction->transactional(
-            function () use ($set, $planned, $unknownRarities): void {
-                $this->merge($set, $planned, $unknownRarities);
-            },
-            'catalog.set_content.'.$set->id()->toString(),
-        );
+        try {
+            $this->transaction->transactional(
+                function () use ($set, $planned, $unknownRarities): void {
+                    $this->merge($set, $planned, $unknownRarities);
+                },
+                'catalog.set_content.'.$set->id()->toString(),
+            );
+        } catch (UnsafeRenumbering $e) {
+            // Rolled back: the stored content is untouched. RefreshTrackedSets tries again, and fails the same way
+            // until someone looks at the logged card.
+            $this->logger->error('Catalog set content not merged: a stored card cannot be placed safely', [
+                'set' => $set->id()->toString(),
+                'code' => $set->code(),
+                'number' => $e->number,
+                'sourceCardId' => $e->sourceCardId,
+            ], $e);
+            $this->fail($set, SyncError::InvalidSourceData);
+
+            return;
+        }
         // What the quick-entry preview kept of the set is outdated.
         $this->quickEntryContents->forget($set->id());
 
@@ -217,11 +234,7 @@ final readonly class SyncSetContentHandler implements CommandHandler
             $this->rarities->upsertAll($set->game(), $unknownRarities);
         }
 
-        $existing = [];
-        foreach ($this->cards->ofSet($set->id()) as $card) {
-            $existing[$card->number()] = $card;
-        }
-        $existing = $this->moveRenumberedCards($set, $existing, $planned);
+        $existing = $this->placeStoredCards($set, $planned);
 
         foreach ($planned as $number => $entry) {
             $number = (string) $number;
@@ -244,74 +257,135 @@ final readonly class SyncSetContentHandler implements CommandHandler
     }
 
     /**
-     * A stored card the source now lists, alone, under another number moves to that number with its identifier
-     * (WC4-003 once held the European card now numbered E003, LOB-003 Dark Magician now on 005): the collections
-     * keep the card they hold instead of seeing it renamed into another one. A card the source still lists under its
-     * number, or under several numbers, or whose source identifier several stored cards share, stays. The moving
-     * cards first get a temporary number, so that chains and swaps never meet the unique set and number constraint.
+     * Puts each stored card where the source now lists it, before the merge writes the planned content.
      *
-     * @param array<string, Card>        $existing number => stored card
+     * Each planned number takes the stored row of the same source card: the one already on that number, else any
+     * other one, which moves there with its identifier (WC4-003 once held the European card now E003; LOB-003 Dark
+     * Magician now on 005): what the collections hold of it follows the card, never its old number.
+     *
+     * An older numbering could store a card twice (LOB: Celtic Guardian on 005 and 007). A row left over of a card
+     * that has its row is a duplicate: its copies and movements go onto the kept row's printing of the same rarity
+     * and finish (added when missing), then it is removed.
+     *
+     * A row whose card the source no longer lists may follow the source on its own number (the source card id
+     * changed): it is the only row a planned card's identifier is written over. When such a row sits on a number
+     * another stored card moves to, nothing tells where its copies belong: UnsafeRenumbering, and the caller rolls
+     * everything back.
+     *
+     * The moving rows first get a temporary number, so that chains and swaps never meet the unique set and number
+     * constraint.
+     *
      * @param array<string, PlannedCard> $planned
      *
-     * @return array<string, Card> number => stored card, after the moves
+     * @return array<string, Card> planned number => stored row to update there
+     *
+     * @throws UnsafeRenumbering
      */
-    private function moveRenumberedCards(Set $set, array $existing, array $planned): array
+    private function placeStoredCards(Set $set, array $planned): array
     {
-        /** @var array<string, list<string>> $plannedNumbers source card id => planned numbers */
-        $plannedNumbers = [];
-        foreach ($planned as $number => $entry) {
-            $plannedNumbers[$entry['source']->sourceCardId][] = (string) $number;
-        }
-        /** @var array<string, int> $storedCount source card id => stored cards */
-        $storedCount = [];
-        foreach ($existing as $card) {
-            $storedCount[$card->sourceCardId()] = ($storedCount[$card->sourceCardId()] ?? 0) + 1;
+        $stored = $this->cards->ofSet($set->id());
+        usort($stored, static fn (Card $a, Card $b): int => strnatcmp($a->number(), $b->number()));
+        $byNumber = [];
+        foreach ($stored as $card) {
+            $byNumber[$card->number()] = $card;
         }
 
-        /** @var array<string, string> $moves current number => new number */
-        $moves = [];
-        foreach ($existing as $number => $card) {
+        /** @var array<string, Card> $paired planned number => stored row of the same source card */
+        $paired = [];
+        /** @var array<string, true> $used card id => paired */
+        $used = [];
+        foreach ($planned as $number => $entry) {
             $number = (string) $number;
-            $targets = $plannedNumbers[$card->sourceCardId()] ?? [];
-            if (1 === \count($targets) && $targets[0] !== $number && 1 === $storedCount[$card->sourceCardId()]) {
-                $moves[$number] = $targets[0];
+            $card = $byNumber[$number] ?? null;
+            if (null !== $card && $card->sourceCardId() === $entry['source']->sourceCardId) {
+                $paired[$number] = $card;
+                $used[$card->id()->toString()] = true;
             }
         }
-        // A target held by a card that stays is not free: that move is dropped (and so on, until none is).
-        do {
-            $dropped = false;
-            foreach ($moves as $from => $to) {
-                if (isset($existing[$to]) && !isset($moves[$to])) {
-                    unset($moves[$from]);
-                    $dropped = true;
+        foreach ($planned as $number => $entry) {
+            $number = (string) $number;
+            if (isset($paired[$number])) {
+                continue;
+            }
+            foreach ($stored as $card) {
+                if (!isset($used[$card->id()->toString()]) && $card->sourceCardId() === $entry['source']->sourceCardId) {
+                    $paired[$number] = $card;
+                    $used[$card->id()->toString()] = true;
+                    break;
                 }
             }
-        } while ($dropped);
-        if ([] === $moves) {
-            return $existing;
         }
 
-        foreach (array_keys($moves) as $from) {
-            $card = $existing[$from];
+        /** @var array<string, Card> $keptBySource source card id => paired row */
+        $keptBySource = [];
+        foreach ($paired as $card) {
+            $keptBySource[$card->sourceCardId()] ??= $card;
+        }
+
+        /** @var list<array{Card, Card}> $duplicates [duplicate, kept] */
+        $duplicates = [];
+        /** @var array<string, Card> $staying number => row neither paired nor removed, on that number */
+        $staying = [];
+        foreach ($stored as $card) {
+            if (isset($used[$card->id()->toString()])) {
+                continue;
+            }
+            $kept = $keptBySource[$card->sourceCardId()] ?? null;
+            if (null !== $kept) {
+                $duplicates[] = [$card, $kept];
+            } elseif (isset($planned[$card->number()]) && !isset($paired[$card->number()])) {
+                // The source card id changed on this number, and the old card is listed nowhere any more.
+                $paired[$card->number()] = $card;
+            } else {
+                $staying[$card->number()] = $card;
+            }
+        }
+
+        foreach ($paired as $number => $card) {
+            $number = (string) $number;
+            if ($card->number() !== $number && isset($staying[$number])) {
+                throw new UnsafeRenumbering($number, $staying[$number]->sourceCardId());
+            }
+        }
+
+        foreach ($duplicates as [$duplicate, $kept]) {
+            $this->mergeDuplicate($set, $duplicate, $kept);
+        }
+
+        $moving = array_filter($paired, static fn (Card $card, int|string $number): bool => $card->number() !== (string) $number, \ARRAY_FILTER_USE_BOTH);
+        foreach ($moving as $card) {
             $card->renumber('~'.substr(str_replace('-', '', $card->id()->toString()), -15));
             $this->cards->save($card);
         }
-        $moved = [];
-        foreach ($moves as $from => $to) {
-            $card = $existing[$from];
-            $card->renumber($to);
+        foreach ($moving as $number => $card) {
+            $this->logger->info('Catalog card moved to its new number', ['game' => $set->game()->toString(), 'set' => $set->code(), 'from' => $card->number(), 'to' => (string) $number, 'sourceCardId' => $card->sourceCardId()]);
+            $card->renumber((string) $number);
             $this->cards->save($card);
-            $moved[$to] = $card;
-            $this->logger->info('Catalog card moved to its new number', ['game' => $set->game()->toString(), 'set' => $set->code(), 'from' => (string) $from, 'to' => $to, 'sourceCardId' => $card->sourceCardId()]);
-        }
-        foreach (array_keys($moves) as $from) {
-            unset($existing[$from]);
-        }
-        foreach ($moved as $to => $card) {
-            $existing[(string) $to] = $card;
         }
 
-        return $existing;
+        return $paired;
+    }
+
+    /**
+     * The copies held of $duplicate go onto $kept, printing by printing (same rarity and finish), then it is removed.
+     */
+    private function mergeDuplicate(Set $set, Card $duplicate, Card $kept): void
+    {
+        foreach ($duplicate->printings() as $printing) {
+            $kept->addPrinting($printing->rarity(), $printing->finish());
+        }
+        // The printings the kept row already had keep their stored identifiers; the added ones are stored with theirs.
+        $this->cards->save($kept);
+
+        foreach ($duplicate->printings() as $printing) {
+            foreach ($kept->printings() as $target) {
+                if ($target->rarity()->equals($printing->rarity()) && $target->finish() === $printing->finish()) {
+                    $this->holdings->transfer($printing->id()->toString(), $target->id()->toString(), $kept->id()->toString());
+                }
+            }
+        }
+        $this->cards->removeDuplicate($duplicate, $kept);
+        $this->logger->info('Catalog duplicate card merged into the card it stands for', ['game' => $set->game()->toString(), 'set' => $set->code(), 'number' => $duplicate->number(), 'into' => $kept->number(), 'sourceCardId' => $kept->sourceCardId()]);
     }
 
     /**

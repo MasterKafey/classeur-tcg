@@ -292,6 +292,29 @@ trait SetRepositoryContract
         self::assertSame(['fr' => 'DDK'], $this->setRepository()->get($set->id())->regionalCodes()->toArray());
     }
 
+    public function test_the_content_numbering_is_persisted_by_save_and_add(): void
+    {
+        $repository = $this->setRepository();
+        $merged = $this->newSet('LOB', 'Legend of Blue Eyes White Dragon');
+        $repository->save($merged);
+        $merged->markQueued(new \DateTimeImmutable('2026-12-31 00:00:00+00:00'));
+        $merged->markSyncing(new \DateTimeImmutable('2026-12-31 00:00:00+00:00'));
+        $merged->markReady(new \DateTimeImmutable('2026-12-31 00:00:00+00:00'));
+        $repository->save($merged);
+        $added = $this->newSet('SDK', 'Starter Deck: Kaiba');
+        $added->markQueued(new \DateTimeImmutable('2026-12-31 00:00:00+00:00'));
+        $added->markSyncing(new \DateTimeImmutable('2026-12-31 00:00:00+00:00'));
+        $added->markReady(new \DateTimeImmutable('2026-12-31 00:00:00+00:00'));
+        $repository->add($added);
+        $listed = $this->newSet('SDY', 'Starter Deck: Yugi');
+        $repository->add($listed);
+        $this->forgetLoadedSets();
+
+        self::assertTrue($repository->get($merged->id())->hasCurrentContentNumbering());
+        self::assertTrue($repository->get($added->id())->hasCurrentContentNumbering());
+        self::assertFalse($repository->get($listed->id())->hasCurrentContentNumbering());
+    }
+
     public function test_search_finds_a_set_by_its_regional_code_ranked_like_its_own_code(): void
     {
         $repository = $this->setRepository();

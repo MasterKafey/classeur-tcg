@@ -18,6 +18,7 @@ use App\Catalog\Domain\QuickEntry\QuickEntrySet;
 use App\Catalog\Domain\QuickEntry\RejectionReason;
 use App\Catalog\Domain\Rarity;
 use App\Catalog\Domain\RarityCode;
+use App\Catalog\Domain\RegionalNumbering;
 use App\Shared\Application\QueryHandler;
 
 /**
@@ -86,7 +87,8 @@ final readonly class ParseQuickEntryHandler implements QueryHandler
             $finishesByNumber,
             $set->code(),
             $set->regionalCodes()->distinctCodes(),
-            $this->numberings->of($set->id()),
+            // A content merged with the old numbering: the regional numbering would point at the wrong cards.
+            $set->hasCurrentContentNumbering() ? $this->numberings->of($set->id()) : RegionalNumbering::none(),
         ));
 
         $lines = [];

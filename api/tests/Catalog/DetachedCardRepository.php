@@ -47,6 +47,12 @@ final class DetachedCardRepository implements CardRepository
     }
 
     #[\Override]
+    public function removeDuplicate(Card $duplicate, Card $kept): void
+    {
+        $this->inner->removeDuplicate($duplicate, $kept);
+    }
+
+    #[\Override]
     public function find(CardId $id): ?Card
     {
         $card = $this->inner->find($id);

@@ -163,6 +163,33 @@ final readonly class DoctrineHoldingRepository implements HoldingRepository
     }
 
     #[\Override]
+    public function usersHolding(string $printingId): array
+    {
+        /** @var list<string> */
+        return $this->connection()->fetchFirstColumn(
+            'SELECT DISTINCT user_id FROM collection_holding WHERE printing_id = :printing ORDER BY user_id',
+            ['printing' => strtolower($printingId)],
+        );
+    }
+
+    #[\Override]
+    public function ofPrinting(string $userId, string $printingId): array
+    {
+        $rows = $this->connection()->fetchAllAssociative(
+            'SELECT '.self::COLUMNS.' FROM collection_holding WHERE user_id = :user AND printing_id = :printing ORDER BY language FOR UPDATE',
+            ['user' => strtolower($userId), 'printing' => strtolower($printingId)],
+        );
+
+        return array_map($this->hydrate(...), $rows);
+    }
+
+    #[\Override]
+    public function delete(Holding $holding): void
+    {
+        $this->connection()->executeStatement('DELETE FROM collection_holding WHERE id = :id', ['id' => $holding->id()->toString()]);
+    }
+
+    #[\Override]
     public function deleteAllOf(string $userId): void
     {
         $this->connection()->executeStatement('DELETE FROM collection_holding WHERE user_id = :user', ['user' => strtolower($userId)]);

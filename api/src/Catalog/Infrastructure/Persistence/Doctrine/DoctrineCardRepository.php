@@ -65,6 +65,26 @@ final readonly class DoctrineCardRepository implements CardRepository
     }
 
     #[\Override]
+    public function removeDuplicate(Card $duplicate, Card $kept): void
+    {
+        $entityManager = $this->entityManager();
+        $entityManager->wrapInTransaction(static function () use ($entityManager, $duplicate, $kept): void {
+            $connection = $entityManager->getConnection();
+            $connection->executeStatement('UPDATE catalog_name_correction SET card_id = :kept WHERE card_id = :duplicate', ['kept' => $kept->id()->toString(), 'duplicate' => $duplicate->id()->toString()]);
+            $connection->executeStatement('DELETE FROM catalog_printing WHERE card_id = :duplicate', ['duplicate' => $duplicate->id()->toString()]);
+            $connection->executeStatement('DELETE FROM catalog_card WHERE id = :duplicate', ['duplicate' => $duplicate->id()->toString()]);
+            foreach ($duplicate->printings() as $printing) {
+                if ($entityManager->contains($printing)) {
+                    $entityManager->detach($printing);
+                }
+            }
+            if ($entityManager->contains($duplicate)) {
+                $entityManager->detach($duplicate);
+            }
+        });
+    }
+
+    #[\Override]
     public function find(CardId $id): ?Card
     {
         $card = $this->entityManager()->find(Card::class, $id);

@@ -9,6 +9,7 @@ use App\Collection\Domain\BatchId;
 use App\Collection\Domain\BatchKind;
 use App\Collection\Domain\Exception\BatchNotFound;
 use App\Collection\Domain\Holding;
+use App\Collection\Domain\Movement;
 use App\Collection\Domain\Port\BatchRepository;
 
 /**
@@ -104,6 +105,39 @@ final class InMemoryBatchRepository implements BatchRepository
             $at,
             $undo,
         );
+    }
+
+    #[\Override]
+    public function usersWithMovementsOf(string $printingId): array
+    {
+        $users = [];
+        foreach ($this->batches as $batch) {
+            foreach ($batch->movements() as $movement) {
+                if ($movement->printingId() === strtolower($printingId)) {
+                    $users[$movement->userId()] = true;
+                }
+            }
+        }
+        $users = array_keys($users);
+        sort($users);
+
+        return array_map('strval', $users);
+    }
+
+    #[\Override]
+    public function moveMovements(string $userId, string $fromPrintingId, string $toPrintingId): void
+    {
+        $property = new \ReflectionProperty(Batch::class, 'movements');
+        foreach ($this->ofUser($userId) as $batch) {
+            $stored = $this->batches[$batch->id()->toString()];
+            $property->setValue($stored, array_map(
+                static fn (Movement $movement): Movement => $movement->printingId() !== strtolower($fromPrintingId) ? $movement : new Movement(
+                    $movement->id(), $movement->batchId(), $movement->userId(), $toPrintingId, $movement->language(),
+                    $movement->requestedDelta(), $movement->appliedDelta(), $movement->at(),
+                ),
+                $stored->movements(),
+            ));
+        }
     }
 
     #[\Override]
