@@ -320,4 +320,28 @@ trait UserRepositoryContract
 
         self::assertTrue($repository->handleExists(Handle::fromString('etoily')));
     }
+
+    public function test_taken_handles_with_prefix_lists_the_handles_starting_with_it(): void
+    {
+        $repository = $this->userRepository();
+        foreach (['jean', 'jean-2', 'jeanne', 'paul', 'xjean'] as $i => $handle) {
+            $repository->save($this->newUser('u'.$i.'@exemple.fr', handle: $handle));
+        }
+        $this->forgetLoadedUsers();
+
+        $taken = $repository->takenHandlesWithPrefix('jean');
+        sort($taken);
+
+        self::assertSame(['jean', 'jean-2', 'jeanne'], $taken);
+        self::assertSame([], $repository->takenHandlesWithPrefix('inconnu'));
+    }
+
+    public function test_taken_handles_with_prefix_treats_wildcards_literally(): void
+    {
+        $repository = $this->userRepository();
+        $repository->save($this->newUser(handle: 'jean'));
+
+        self::assertSame([], $repository->takenHandlesWithPrefix('j_an'));
+        self::assertSame([], $repository->takenHandlesWithPrefix('%'));
+    }
 }

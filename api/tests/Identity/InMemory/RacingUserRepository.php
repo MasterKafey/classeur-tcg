@@ -61,6 +61,11 @@ final class RacingUserRepository implements UserRepository
         return $this->inner->handleExists($handle);
     }
 
+    public function takenHandlesWithPrefix(string $prefix): array
+    {
+        return $this->inner->takenHandlesWithPrefix($prefix);
+    }
+
     public function remove(User $user): void
     {
         $this->inner->remove($user);

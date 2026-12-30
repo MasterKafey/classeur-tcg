@@ -70,6 +70,18 @@ final class InMemoryUserRepository implements UserRepository
         return null !== $this->findByHandle($handle);
     }
 
+    public function takenHandlesWithPrefix(string $prefix): array
+    {
+        $taken = [];
+        foreach ($this->users as $user) {
+            if (str_starts_with($user->handle()->toString(), $prefix)) {
+                $taken[] = $user->handle()->toString();
+            }
+        }
+
+        return $taken;
+    }
+
     public function remove(User $user): void
     {
         unset($this->users[$user->id()->toString()]);

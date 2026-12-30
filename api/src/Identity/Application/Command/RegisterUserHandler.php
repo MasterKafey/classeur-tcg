@@ -28,8 +28,11 @@ use App\Shared\Domain\Clock;
 
 final readonly class RegisterUserHandler implements CommandHandler
 {
-    /** Registrations racing for the same handle: after this many lost races, the conflict is let through. */
-    private const HANDLE_ATTEMPTS = 5;
+    /** Lost races for a numbered handle before falling back to a random suffix. */
+    private const NUMBERED_HANDLE_ATTEMPTS = 5;
+
+    /** Lost races in all before the conflict is let through (never seen in practice: random suffixes). */
+    private const MAX_HANDLE_ATTEMPTS = 10;
 
     public function __construct(
         private UserRepository $users,
@@ -59,13 +62,12 @@ final readonly class RegisterUserHandler implements CommandHandler
         }
 
         $handleBase = HandleSuggester::base($displayName->toString());
-        $rank = 1;
         $now = $this->clock->now();
         $user = User::register(
             UserId::generate(),
             $email,
             $displayName,
-            $this->freeHandle($handleBase, $rank),
+            $this->freeHandle($handleBase),
             $this->passwordHasher->hash($password),
             $cardLanguage,
             $now,
@@ -82,12 +84,14 @@ final readonly class RegisterUserHandler implements CommandHandler
 
                 return;
             } catch (HandleAlreadyUsed $conflict) {
-                // A concurrent registration took the handle after our lookup: never surfaced, take the next one.
-                if ($attempt >= self::HANDLE_ATTEMPTS) {
+                // A concurrent registration took the handle after our lookup: never surfaced (registration always
+                // answers the same), take the next free one, or a random one once the numbered ones keep being lost.
+                if ($attempt >= self::MAX_HANDLE_ATTEMPTS) {
                     throw $conflict;
                 }
-                ++$rank;
-                $user->changeHandle($this->freeHandle($handleBase, $rank));
+                $user->changeHandle($attempt < self::NUMBERED_HANDLE_ATTEMPTS
+                    ? $this->freeHandle($handleBase)
+                    : Handle::fromString(HandleSuggester::randomCandidate($handleBase)));
             }
         }
 
@@ -105,18 +109,10 @@ final readonly class RegisterUserHandler implements CommandHandler
     }
 
     /**
-     * The first free candidate of the base from $rank on; $rank is left on it.
-     *
-     * @param positive-int $rank
+     * The free candidate of smallest rank, found with a single read of the handles in use.
      */
-    private function freeHandle(string $base, int &$rank): Handle
+    private function freeHandle(string $base): Handle
     {
-        while (true) {
-            $handle = Handle::fromString(HandleSuggester::candidate($base, $rank));
-            if (!$this->users->handleExists($handle)) {
-                return $handle;
-            }
-            ++$rank;
-        }
+        return Handle::fromString(HandleSuggester::firstFree($base, $this->users->takenHandlesWithPrefix(HandleSuggester::familyPrefix($base))));
     }
 }

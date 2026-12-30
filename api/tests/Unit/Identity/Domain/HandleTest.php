@@ -70,4 +70,11 @@ final class HandleTest extends TestCase
         self::assertTrue(Handle::fromString('jean')->equals(Handle::fromString('jean')));
         self::assertFalse(Handle::fromString('jean')->equals(Handle::fromString('jean-2')));
     }
+
+    public function test_a_stored_handle_is_loaded_even_if_the_rules_have_changed_since(): void
+    {
+        // A word reserved after the account took it must not make the account unloadable.
+        self::assertSame('admin', Handle::fromStorage('admin')->toString());
+        self::assertTrue(Handle::fromStorage('jean')->equals(Handle::fromString('jean')));
+    }
 }

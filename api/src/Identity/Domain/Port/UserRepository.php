@@ -39,6 +39,14 @@ interface UserRepository
 
     public function handleExists(Handle $handle): bool;
 
+    /**
+     * The handles in use that start with $prefix, taken literally (no wildcard), in any order: one read to find
+     * a free handle among the candidates of a base.
+     *
+     * @return list<string>
+     */
+    public function takenHandlesWithPrefix(string $prefix): array;
+
     public function remove(User $user): void;
 
     /**

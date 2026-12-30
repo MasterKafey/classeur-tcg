@@ -28,6 +28,6 @@ final class HandleType extends StringValueObjectType
     #[\Override]
     protected function toPhp(string $value): object
     {
-        return Handle::fromString($value);
+        return Handle::fromStorage($value);
     }
 }

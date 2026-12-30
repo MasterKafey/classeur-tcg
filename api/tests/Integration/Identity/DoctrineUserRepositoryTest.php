@@ -55,4 +55,20 @@ final class DoctrineUserRepositoryTest extends KernelTestCase
         self::assertInstanceOf(UniqueConstraintViolationException::class, $error);
         self::assertStringContainsString('identity_user_pkey', $error->getMessage());
     }
+
+    /**
+     * A handle stored before a rule change (here, a word reserved since) still loads: the account stays usable.
+     */
+    public function test_a_stored_handle_is_not_validated_again_on_load(): void
+    {
+        $repository = $this->userRepository();
+        $user = $this->newUser('jean@exemple.fr', handle: 'jean');
+        $repository->save($user);
+        $connection = self::getContainer()->get('doctrine')->getConnection();
+        self::assertInstanceOf(\Doctrine\DBAL\Connection::class, $connection);
+        $connection->executeStatement("UPDATE identity_user SET handle = 'admin' WHERE id = ?", [$user->id()->toString()]);
+        $this->forgetLoadedUsers();
+
+        self::assertSame('admin', $repository->get($user->id())->handle()->toString());
+    }
 }

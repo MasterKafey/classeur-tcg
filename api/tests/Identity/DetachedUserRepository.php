@@ -64,6 +64,12 @@ final class DetachedUserRepository implements UserRepository
     }
 
     #[\Override]
+    public function takenHandlesWithPrefix(string $prefix): array
+    {
+        return $this->inner->takenHandlesWithPrefix($prefix);
+    }
+
+    #[\Override]
     public function remove(User $user): void
     {
         $this->inner->remove($user);

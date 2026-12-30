@@ -90,6 +90,20 @@ final readonly class DoctrineUserRepository implements UserRepository
         );
     }
 
+    public function takenHandlesWithPrefix(string $prefix): array
+    {
+        // "!" is the LIKE escape character, so that %, _ and ! in the prefix match literally.
+        $pattern = strtr($prefix, ['!' => '!!', '%' => '!%', '_' => '!_']).'%';
+
+        /** @var list<string> $handles */
+        $handles = $this->entityManager()->getConnection()->fetchFirstColumn(
+            "SELECT handle FROM identity_user WHERE handle LIKE ? ESCAPE '!'",
+            [$pattern],
+        );
+
+        return $handles;
+    }
+
     public function remove(User $user): void
     {
         $entityManager = $this->entityManager();

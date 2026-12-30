@@ -104,8 +104,17 @@ final class FindPublicProfileHandlerTest extends TestCase
         $this->save($user);
 
         self::assertNull(($this->handler)(new FindPublicProfile('inconnu', null)));
-        self::assertNull(($this->handler)(new FindPublicProfile('Etoily', null)));
         self::assertNull(($this->handler)(new FindPublicProfile('admin', null)));
         self::assertNull(($this->handler)(new FindPublicProfile('', 'not-a-uuid')));
+    }
+
+    public function test_the_handle_is_matched_whatever_its_case(): void
+    {
+        $user = UserFactory::active(handle: 'manuel');
+        $user->makeProfilePublic();
+        $this->save($user);
+
+        self::assertSame('manuel', ($this->handler)(new FindPublicProfile('Manuel', null))?->handle);
+        self::assertSame('manuel', ($this->handler)(new FindPublicProfile('MANUEL', null))?->handle);
     }
 }

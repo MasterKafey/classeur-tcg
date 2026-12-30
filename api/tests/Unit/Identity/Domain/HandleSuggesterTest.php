@@ -64,4 +64,40 @@ final class HandleSuggesterTest extends TestCase
     {
         self::assertSame('collectionneur-3', HandleSuggester::candidate(HandleSuggester::base('★'), 3));
     }
+
+    public function test_every_candidate_starts_with_the_family_prefix(): void
+    {
+        self::assertSame('jean', HandleSuggester::familyPrefix('jean'));
+        self::assertSame(str_repeat('a', 20), HandleSuggester::familyPrefix(str_repeat('a', 30)));
+        // A cut ending on a dash drops it, so that truncated candidates still start with the prefix.
+        $base = str_repeat('a', 19).'-'.str_repeat('b', 10);
+        self::assertSame(str_repeat('a', 19), HandleSuggester::familyPrefix($base));
+        foreach ([1, 2, 10, 1000, 999999999] as $rank) {
+            self::assertStringStartsWith(HandleSuggester::familyPrefix($base), HandleSuggester::candidate($base, $rank));
+            self::assertStringStartsWith(HandleSuggester::familyPrefix(str_repeat('a', 30)), HandleSuggester::candidate(str_repeat('a', 30), $rank));
+        }
+    }
+
+    public function test_first_free_takes_the_smallest_free_rank(): void
+    {
+        self::assertSame('jean', HandleSuggester::firstFree('jean', []));
+        self::assertSame('jean', HandleSuggester::firstFree('jean', ['jeanne', 'jean-2']));
+        self::assertSame('jean-3', HandleSuggester::firstFree('jean', ['jean', 'jean-2', 'jean-4', 'jeanne']));
+        self::assertSame(
+            str_repeat('a', 27).'-10',
+            HandleSuggester::firstFree(str_repeat('a', 30), array_map(
+                static fn (int $rank): string => HandleSuggester::candidate(str_repeat('a', 30), $rank),
+                range(1, 9),
+            )),
+        );
+    }
+
+    public function test_a_random_candidate_is_a_valid_handle_with_six_random_characters(): void
+    {
+        self::assertMatchesRegularExpression('/^jean-[a-z0-9]{6}$/', HandleSuggester::randomCandidate('jean'));
+        $long = HandleSuggester::randomCandidate(str_repeat('a', 22).'-'.str_repeat('b', 7));
+        self::assertMatchesRegularExpression('/^a{22}-[a-z0-9]{6}$/', $long);
+        Handle::fromString($long);
+        self::assertNotSame(HandleSuggester::randomCandidate('jean'), HandleSuggester::randomCandidate('jean'));
+    }
 }

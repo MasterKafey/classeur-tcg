@@ -44,6 +44,15 @@ final readonly class Handle
         return new self($value);
     }
 
+    /**
+     * A handle read back from storage, where it was valid when written: not checked again, so that a rule added
+     * later (a newly reserved word) cannot make an existing account unloadable. Never for input.
+     */
+    public static function fromStorage(string $value): self
+    {
+        return new self($value);
+    }
+
     public function toString(): string
     {
         return $this->value;

@@ -24,6 +24,7 @@ use App\Identity\Domain\User;
 use App\Identity\Domain\UserId;
 use App\Identity\Domain\UserStatus;
 use App\Tests\Identity\InMemory\FakePasswordHasher;
+use App\Tests\Identity\InMemory\HandleConflictingUserRepository;
 use App\Tests\Identity\InMemory\HandleRacingUserRepository;
 use App\Tests\Identity\InMemory\InMemoryUserRepository;
 use App\Tests\Identity\InMemory\InMemoryVerificationTokenRepository;
@@ -253,6 +254,11 @@ final class RegisterUserHandlerTest extends TestCase
                 return false;
             }
 
+            public function takenHandlesWithPrefix(string $prefix): array
+            {
+                return [];
+            }
+
             public function remove(User $user): void
             {
             }
@@ -322,5 +328,23 @@ final class RegisterUserHandlerTest extends TestCase
         self::assertSame(0, $this->users->search('', 1, 10)['total']);
         self::assertSame([], $this->tokens->all());
         self::assertSame([], $this->mailer->confirmations);
+    }
+
+    public function test_register_takes_a_random_handle_after_losing_every_race(): void
+    {
+        $handler = new RegisterUserHandler(
+            new HandleConflictingUserRepository($this->users, '/^jean(-\d{1,5})?$/D'),
+            $this->tokens,
+            $this->hasher,
+            new SequentialTokenGenerator(),
+            $this->mailer,
+            $this->events,
+            $this->clock,
+        );
+
+        $handler(new RegisterUser('jean@exemple.fr', 'Jean', 'motdepasse-long'));
+
+        self::assertMatchesRegularExpression('/^jean-[a-z0-9]{6}$/', $this->handleOf('jean@exemple.fr'));
+        self::assertCount(1, $this->mailer->confirmations);
     }
 }

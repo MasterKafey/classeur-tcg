@@ -14,6 +14,9 @@ final class HandleSuggester
 {
     public const FALLBACK = 'collectionneur';
 
+    private const MAX_SUFFIX_LENGTH = 10;
+    private const RANDOM_SUFFIX_LENGTH = 6;
+
     /**
      * The display name transliterated to lowercase ASCII, every other character turned into a dash, dashes
      * merged and trimmed, cut to 30 characters. A result too short or reserved gives the fallback.
@@ -49,6 +52,46 @@ final class HandleSuggester
         }
 
         $suffix = '-'.$rank;
+
+        return rtrim(substr($base, 0, Handle::MAX_LENGTH - \strlen($suffix)), '-').$suffix;
+    }
+
+    /**
+     * A prefix shared by the base and all its candidates (suffixes up to 10 characters, so ranks below a billion):
+     * the taken handles that matter are among those starting with it.
+     */
+    public static function familyPrefix(string $base): string
+    {
+        return rtrim(substr($base, 0, Handle::MAX_LENGTH - self::MAX_SUFFIX_LENGTH), '-');
+    }
+
+    /**
+     * The candidate of smallest rank that is not taken.
+     *
+     * @param list<string> $taken handles in use, at least those starting with familyPrefix($base)
+     */
+    public static function firstFree(string $base, array $taken): string
+    {
+        $taken = array_flip($taken);
+        $rank = 1;
+        while (isset($taken[self::candidate($base, $rank)])) {
+            ++$rank;
+        }
+
+        return self::candidate($base, $rank);
+    }
+
+    /**
+     * Last resort when the numbered candidates keep being taken by concurrent registrations: the base (cut to
+     * fit) followed by a dash and six random lowercase letters or digits.
+     */
+    public static function randomCandidate(string $base): string
+    {
+        $alphabet = 'abcdefghijklmnopqrstuvwxyz0123456789';
+        $suffix = '-';
+        for ($i = 0; $i < self::RANDOM_SUFFIX_LENGTH; ++$i) {
+            $suffix .= $alphabet[random_int(0, \strlen($alphabet) - 1)];
+        }
 
         return rtrim(substr($base, 0, Handle::MAX_LENGTH - \strlen($suffix)), '-').$suffix;
     }

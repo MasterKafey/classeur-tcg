@@ -23,7 +23,8 @@ final readonly class FindPublicProfileHandler implements QueryHandler
     public function __invoke(FindPublicProfile $query): ?PublicProfileView
     {
         try {
-            $user = $this->users->findByHandle(Handle::fromString($query->handle));
+            // Addresses are case-insensitive: /u/Manuel finds "manuel".
+            $user = $this->users->findByHandle(Handle::fromString(strtolower($query->handle)));
         } catch (InvalidHandle) {
             return null;
         }

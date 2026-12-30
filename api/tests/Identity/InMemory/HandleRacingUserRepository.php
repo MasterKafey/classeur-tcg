@@ -11,8 +11,8 @@ use App\Identity\Domain\User;
 use App\Identity\Domain\UserId;
 
 /**
- * Simulates a concurrent registration: the first handle lookup finds it free, but a competitor
- * takes that handle right after it, before our own insert.
+ * Simulates a concurrent registration: the first lookup of the taken handles misses the competitor, who
+ * takes the handle right after it, before our own insert.
  */
 final class HandleRacingUserRepository implements UserRepository
 {
@@ -51,14 +51,18 @@ final class HandleRacingUserRepository implements UserRepository
 
     public function handleExists(Handle $handle): bool
     {
+        return $this->inner->handleExists($handle);
+    }
+
+    public function takenHandlesWithPrefix(string $prefix): array
+    {
+        $taken = $this->inner->takenHandlesWithPrefix($prefix);
         if (!$this->raced) {
             $this->raced = true;
             $this->inner->save($this->competitor);
-
-            return false;
         }
 
-        return $this->inner->handleExists($handle);
+        return $taken;
     }
 
     public function remove(User $user): void
