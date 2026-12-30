@@ -22,6 +22,7 @@ final class YugipediaSetsTest extends CatalogApiTestCase
     private const SK2 = 'Set Card Lists:Structure Deck: Kaiba Volume 2 (OCG-JP)';
     private const TP1 = 'Set Card Lists:Token Pack Version 1.0 (TCG-EN)';
     private const TP2 = 'Set Card Lists:Token Pack Version 2.0 (TCG-EN)';
+    private const VJUMP = 'Set Card Lists:V Jump Edition 2 Token Pack (OCG-JP)';
 
     public function test_a_member_looks_up_sk2_adds_it_and_finds_its_cards_with_quick_entry_by_printed_number(): void
     {
@@ -180,23 +181,29 @@ final class YugipediaSetsTest extends CatalogApiTestCase
         $this->assertProblem(401, 'unauthenticated');
     }
 
-    public function test_the_additions_of_all_users_are_capped_per_day(): void
+    public function test_the_sets_added_by_all_users_are_capped_per_day_and_a_failed_addition_costs_nothing(): void
     {
-        // YUGIPEDIA_ADD_DAILY_LIMIT=12 in .env.test (50 by default).
+        // YUGIPEDIA_ADD_DAILY_LIMIT=3 in .env.test (50 by default).
         $this->loginAsMember();
-        for ($i = 0; $i < 10; ++$i) {
+        for ($i = 0; $i < 4; ++$i) {
             $this->postJson(self::URI, ['reference' => 'Set Card Lists:Nowhere '.$i.' (TCG-EN)']);
             $this->assertProblem(404, 'yugipedia_set_not_found');
         }
+        $this->postJson(self::URI, ['reference' => self::SK2]);
+        self::assertResponseStatusCodeSame(201);
+        $this->postJson(self::URI, ['reference' => self::SK2]);
+        $this->assertProblem(409, 'set_exists');
         $this->registerAndConfirm('marie@exemple.fr');
         $this->login('marie@exemple.fr');
-        for ($i = 0; $i < 2; ++$i) {
-            $this->postJson(self::URI, ['reference' => 'Set Card Lists:Elsewhere '.$i.' (TCG-EN)']);
-            $this->assertProblem(404, 'yugipedia_set_not_found');
+        foreach ([self::TP1, self::TP2] as $reference) {
+            $this->postJson(self::URI, ['reference' => $reference]);
+            self::assertResponseStatusCodeSame(201);
         }
 
-        $this->postJson(self::URI, ['reference' => self::SK2]);
+        $this->postJson(self::URI, ['reference' => self::VJUMP]);
         $this->assertProblem(429, 'too_many_requests');
+        $this->postJson(self::URI, ['reference' => 'Set Card Lists:Elsewhere (TCG-EN)']);
+        $this->assertProblem(404, 'yugipedia_set_not_found');
     }
 
     public function test_the_11th_addition_and_the_61st_lookup_of_the_hour_are_429(): void

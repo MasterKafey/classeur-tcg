@@ -153,6 +153,7 @@ services:
             $directory: '%kernel.project_dir%/fixtures/catalog/yugioh'
     # Sets added on demand (Yugipedia), by game; the Yugipedia read goes with CATALOG_SOURCE, see YugipediaSetSourceSelector.
     App\Catalog\Application\Port\OnDemandSetSources: '@App\Catalog\Infrastructure\Game\GameOnDemandSetSources'
+    App\Catalog\Application\Port\OnDemandAdditionQuota: '@App\Catalog\Infrastructure\Quota\RateLimiterOnDemandAdditionQuota'
     App\Catalog\Infrastructure\Game\GameOnDemandSetSources:
         arguments:
             $byGame:

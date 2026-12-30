@@ -9,6 +9,7 @@ use App\Catalog\Application\Command\AddOnDemandSetHandler;
 use App\Catalog\Application\Exception\OnDemandSetExists;
 use App\Catalog\Application\Exception\OnDemandSetNotFound;
 use App\Catalog\Application\Exception\OnDemandSetRefused;
+use App\Catalog\Application\Port\OnDemandAdditionQuota;
 use App\Catalog\Domain\Exception\CatalogSourceUnavailable;
 use App\Catalog\Domain\Exception\GameNotFound;
 use App\Catalog\Domain\GameCode;
@@ -60,6 +61,54 @@ final class AddOnDemandSetHandlerTest extends TestCase
         self::assertSame('2003-12-11', $set->releaseDate()?->format('Y-m-d'));
         self::assertSame(SetStatus::Listed, $set->status());
         self::assertSame(['game' => 'yugioh', 'code' => 'SK2-JP', 'reference' => self::SK2, 'userId' => self::USER], $this->logger->entries[0]['context'] ?? null);
+    }
+
+    public function test_only_a_set_about_to_be_added_by_a_user_takes_a_share_of_the_daily_quota(): void
+    {
+        $quota = new class implements OnDemandAdditionQuota {
+            public int $claims = 0;
+
+            public function claim(): void
+            {
+                ++$this->claims;
+            }
+        };
+        $handler = new AddOnDemandSetHandler($this->sets, $this->source, new FrozenClock('2026-12-30 10:00:00+00:00'), new SpyCatalogLogger(), $quota);
+        $this->source->withSet(FakeOnDemandSetSource::set(self::SK2, 'SK2'));
+        $this->source->withSet(FakeOnDemandSetSource::set(self::BCTK, 'TKN4', 1500, 'EN', 'Too big'));
+
+        foreach (['Set Card Lists:Nowhere (TCG-EN)', self::BCTK] as $failing) {
+            try {
+                $handler(new AddOnDemandSet('yugioh', $failing, self::USER));
+                self::fail('added');
+            } catch (OnDemandSetNotFound|OnDemandSetRefused) {
+            }
+        }
+        self::assertSame(0, $quota->claims);
+
+        $handler(new AddOnDemandSet('yugioh', self::SK2, self::USER));
+        self::assertSame(1, $quota->claims);
+        try {
+            $handler(new AddOnDemandSet('yugioh', self::SK2, self::USER));
+            self::fail('added twice');
+        } catch (OnDemandSetExists) {
+        }
+        self::assertSame(1, $quota->claims, 'a set already there costs nothing');
+    }
+
+    public function test_an_addition_from_the_command_line_takes_no_share_of_the_quota(): void
+    {
+        $quota = new class implements OnDemandAdditionQuota {
+            public function claim(): void
+            {
+                throw new \LogicException('claimed');
+            }
+        };
+        $this->source->withSet(FakeOnDemandSetSource::set(self::SK2, 'SK2'));
+
+        $id = (new AddOnDemandSetHandler($this->sets, $this->source, new FrozenClock('2026-12-30 10:00:00+00:00'), new SpyCatalogLogger(), $quota))(new AddOnDemandSet('yugioh', self::SK2));
+
+        self::assertNotSame('', $id);
     }
 
     public function test_an_english_set_keeps_its_printed_code(): void

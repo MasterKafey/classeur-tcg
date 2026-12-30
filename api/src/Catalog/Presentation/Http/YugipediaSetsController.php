@@ -36,7 +36,6 @@ final readonly class YugipediaSetsController
         private CurrentUser $currentUser,
         private RateLimiterFactoryInterface $yugipediaLookupLimiter,
         private RateLimiterFactoryInterface $yugipediaAddLimiter,
-        private RateLimiterFactoryInterface $yugipediaAddGlobalLimiter,
     ) {
     }
 
@@ -72,10 +71,10 @@ final readonly class YugipediaSetsController
     #[ProblemDoc(503, 'Yugipedia cannot be read (source_unavailable).')]
     public function add(string $game, Request $request): JsonResponse
     {
-        // Counted on every attempt, valid or not: per user, then for everyone.
+        // Counted on every attempt, valid or not; the daily quota of all users only by a set about to be added
+        // (AddOnDemandSetHandler).
         $userId = $this->currentUser->id();
         $this->yugipediaAddLimiter->create($userId)->consume()->ensureAccepted();
-        $this->yugipediaAddGlobalLimiter->create('all')->consume()->ensureAccepted();
 
         $reference = mb_substr(RequestBody::fromRequest($request)->string('reference'), 0, 255);
         /** @var string $setId */

@@ -61,8 +61,8 @@ framework:
             limit: 10
             interval: '1 hour'
             cache_pool: cache.rate_limiter
-        # ...and 50 per day for all users together (YUGIPEDIA_ADD_DAILY_LIMIT, see .env), counted on the attempts
-        # the per-user limit lets through.
+        # ...and 50 sets per day for all users together (YUGIPEDIA_ADD_DAILY_LIMIT, see .env), counted only when a
+        # set is about to be added (RateLimiterOnDemandAdditionQuota): a refused or duplicate one costs nothing.
         yugipedia_add_global:
             policy: fixed_window
             limit: '%env(int:YUGIPEDIA_ADD_DAILY_LIMIT)%'

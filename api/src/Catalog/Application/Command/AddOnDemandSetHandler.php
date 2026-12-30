@@ -10,6 +10,7 @@ use App\Catalog\Application\Exception\OnDemandSetRefused;
 use App\Catalog\Application\Identifiers;
 use App\Catalog\Application\OnDemandSetRules;
 use App\Catalog\Application\Port\CatalogLogger;
+use App\Catalog\Application\Port\OnDemandAdditionQuota;
 use App\Catalog\Application\Port\OnDemandSetSources;
 use App\Catalog\Domain\Exception\CatalogSourceUnavailable;
 use App\Catalog\Domain\Exception\GameNotFound;
@@ -37,6 +38,7 @@ final readonly class AddOnDemandSetHandler implements CommandHandler
         private OnDemandSetSources $sources,
         private Clock $clock,
         private CatalogLogger $logger,
+        private ?OnDemandAdditionQuota $quota = null,
     ) {
     }
 
@@ -63,6 +65,12 @@ final readonly class AddOnDemandSetHandler implements CommandHandler
         $existing = OnDemandSetRules::existing($this->sets, $game, $source->origin(), $found);
         if (null !== $existing) {
             throw new OnDemandSetExists($existing->id()->toString());
+        }
+
+        // A user's addition takes a share of the day's quota now that the set is about to be added; one from the
+        // command line (no user) never does.
+        if (null !== $command->addedBy) {
+            $this->quota?->claim();
         }
 
         $set = $this->insert($game, $source->origin(), $found, $command->addedBy);
