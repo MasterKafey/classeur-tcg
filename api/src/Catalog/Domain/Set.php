@@ -116,6 +116,20 @@ final class Set
         $this->printedCode = $printed === $this->code ? null : $printed;
     }
 
+    /**
+     * The folder of the set's images under its game: its code for a set of the game's source; for a set added on
+     * demand, a name of its own derived from its id ("OD-" and 9 hexadecimal digits), which never changes when the set
+     * moves to another code and never meets the code of a set of the source (whose images would be taken for its own).
+     */
+    public function imageFolder(): string
+    {
+        if ($this->comesFromGameSource()) {
+            return $this->code;
+        }
+
+        return 'OD-'.strtoupper(substr(hash('xxh128', $this->id->toString()), 0, 9));
+    }
+
     public function addedBy(): ?string
     {
         return $this->addedBy;

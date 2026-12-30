@@ -54,7 +54,7 @@ final readonly class DownloadSetImagesHandler implements CommandHandler
     {
         $set = $this->sets->get(Identifiers::setId($command->setId));
         $setId = $set->id()->toString();
-        if (1 !== preg_match(self::SET_CODE, $set->code())) {
+        if (1 !== preg_match(self::SET_CODE, $set->imageFolder())) {
             $this->logger->warning('Catalog set code unfit for an image path', ['set' => $setId, 'code' => $set->code()]);
             foreach ($this->cards->ofSet($set->id()) as $card) {
                 if (null === $card->imageKey()) {
@@ -65,7 +65,7 @@ final readonly class DownloadSetImagesHandler implements CommandHandler
             return;
         }
         $source = $set->comesFromGameSource() ? $this->games->get($set->game())->source() : null;
-        $directory = $set->game()->toString().'/'.$set->code().'/';
+        $directory = $set->game()->toString().'/'.$set->imageFolder().'/';
 
         foreach ($this->cards->ofSet($set->id()) as $card) {
             $key = $directory.ImageFileName::forNumber($card->number()).'.jpg';

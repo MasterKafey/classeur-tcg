@@ -68,11 +68,11 @@ final readonly class DownloadPrintingImagesHandler implements CommandHandler
             return;
         }
 
-        $fitForPath = 1 === preg_match(self::SET_CODE, $set->code());
+        $fitForPath = 1 === preg_match(self::SET_CODE, $set->imageFolder());
         if (!$fitForPath) {
             $this->logger->warning('Catalog set code unfit for an image path', ['set' => $setId, 'code' => $set->code()]);
         }
-        $directory = $set->game()->toString().'/'.$set->code().'/';
+        $directory = $set->game()->toString().'/'.$set->imageFolder().'/';
 
         foreach ($this->cards->ofSet($set->id()) as $card) {
             $pending = array_values(array_filter($card->printings(), static fn (Printing $p): bool => isset($missing[$p->id()->toString()])));

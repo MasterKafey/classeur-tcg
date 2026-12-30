@@ -67,10 +67,10 @@ final class YugipediaSetsTest extends CatalogApiTestCase
         self::assertIsArray($lord);
         self::assertSame('014', $lord['number']);
         self::assertSame(['en' => 'Lord of D.', 'fr' => 'Seigneur des D'], $lord['names']);
-        self::assertSame('/api/catalog/images/yugioh/SK2-JP/014.jpg', $lord['imageUrl'], 'the fixture placeholder stands for the Yugipedia file');
+        self::assertSame('/api/catalog/images/yugioh/'.$stored->imageFolder().'/014.jpg', $lord['imageUrl'], 'the fixture placeholder stands for the Yugipedia file');
         self::assertIsArray($lord['printings']);
         self::assertIsArray($lord['printings'][0]);
-        self::assertSame('/api/catalog/images/yugioh/SK2-JP/014-C.jpg', $lord['printings'][0]['imageUrl']);
+        self::assertSame('/api/catalog/images/yugioh/'.$stored->imageFolder().'/014-C.jpg', $lord['printings'][0]['imageUrl']);
 
         $preview = $this->postJson('/api/catalog/sets/'.$setId.'/quick-entry', ['text' => 'SK2-014 + 020 + SK2-999']);
         self::assertResponseStatusCodeSame(200);

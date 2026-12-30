@@ -84,7 +84,33 @@ final class DownloadSetImagesHandlerTest extends TestCase
         foreach ($this->cards->ofSet($set->id()) as $card) {
             $keys[$card->number()] = $card->imageKey();
         }
-        self::assertSame(['014' => 'yugioh/SK2-JP/014.jpg', '020' => 'yugioh/SK2-JP/020.jpg', '021' => null], $keys, 'stored under the code of the set, a card without image noted as attempted');
+        $folder = 'yugioh/'.$set->imageFolder().'/';
+        self::assertSame(['014' => $folder.'014.jpg', '020' => $folder.'020.jpg', '021' => null], $keys, 'stored in the folder of the set, a card without image noted as attempted');
+    }
+
+    public function test_a_set_of_the_source_taking_the_code_of_a_moved_set_added_on_demand_downloads_its_own_images(): void
+    {
+        $reference = 'Set Card Lists:Token Pack Version 1.0 (TCG-EN)';
+        $added = Set::addOnDemand(SetId::generate(), GameCode::fromString('yugioh'), SetOrigin::Yugipedia, 'TKN3', 'TKN3', 'EN', 'Token Pack Version 1.0', null, 7, $reference, new \DateTimeImmutable('2026-01-01 00:00:00+00:00'));
+        $this->sets->seed($added);
+        $token = Card::create(CardId::generate(), $added->id(), '001', LocalizedNames::fromArray(['en' => 'Token (Grinder Token)']), [], 'Token (card)|Grinder Token');
+        $token->addPrinting(RarityCode::fromString('C'), Finish::Normal);
+        $this->cards->seed($token);
+        $this->onDemand->images[$reference] = ['001' => ['C' => 'https://img.yugipedia.com/x/xx/Token-TKN3-EN-C-UE-Grinder.png']];
+        ($this->handler)(new DownloadSetImages($added->id()->toString()));
+        $moved = $this->sets->get($added->id());
+        $moved->moveToCode('TKN3-2');
+        $this->sets->save($moved);
+        $claimed = $this->set('TKN3');
+        $this->card($claimed, '001', 'c1');
+
+        ($this->handler)(new DownloadSetImages($claimed->id()->toString()));
+
+        self::assertSame(['https://img.yugipedia.com/x/xx/Token-TKN3-EN-C-UE-Grinder.png', FakeCatalogSource::IMAGE_BASE.'c1.jpg'], $this->fetcher->fetched, 'never the image of the moved set');
+        self::assertSame(FakeImageFetcher::bytesFor(FakeCatalogSource::IMAGE_BASE.'c1.jpg'), $this->stored('yugioh/TKN3/001.jpg'));
+        $kept = $this->cards->ofSet($added->id())[0]->imageKey();
+        self::assertNotNull($kept);
+        self::assertSame(FakeImageFetcher::bytesFor('https://img.yugipedia.com/x/xx/Token-TKN3-EN-C-UE-Grinder.png'), $this->stored($kept), 'the moved set keeps its image');
     }
 
     public function test_download_images_stores_missing_images_and_continues_after_a_failure(): void

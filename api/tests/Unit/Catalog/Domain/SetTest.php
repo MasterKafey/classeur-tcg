@@ -9,6 +9,7 @@ use App\Catalog\Domain\GameCode;
 use App\Catalog\Domain\RegionalCodes;
 use App\Catalog\Domain\Set;
 use App\Catalog\Domain\SetId;
+use App\Catalog\Domain\SetOrigin;
 use App\Catalog\Domain\SetStatus;
 use App\Catalog\Domain\SyncError;
 use PHPUnit\Framework\TestCase;
@@ -246,6 +247,24 @@ final class SetTest extends TestCase
 
         $set->enable(false);
         self::assertFalse($set->enabledByAdmin());
+    }
+
+    public function test_the_images_of_a_set_of_the_game_source_are_kept_under_its_code(): void
+    {
+        self::assertSame('MAMO', Set::list(SetId::generate(), GameCode::fromString('yugioh'), 'mamo', 'M', null, 1, 'M', new \DateTimeImmutable('2026-01-01'))->imageFolder());
+    }
+
+    public function test_the_images_of_a_set_added_on_demand_are_kept_apart_from_any_code_even_once_it_moved(): void
+    {
+        $make = static fn (): Set => Set::addOnDemand(SetId::generate(), GameCode::fromString('yugioh'), SetOrigin::Yugipedia, 'TKN3', 'TKN3', 'EN', 'Token Pack Version 1.0', null, 7, 'ref', new \DateTimeImmutable('2026-01-01'));
+        $set = $make();
+        $folder = $set->imageFolder();
+
+        // A path segment of the images route ([A-Z0-9-]{1,12}) no set code of a source looks like.
+        self::assertMatchesRegularExpression('/\AOD-[0-9A-F]{9}\z/', $folder);
+        $set->moveToCode('TKN3-2');
+        self::assertSame($folder, $set->imageFolder());
+        self::assertNotSame($folder, $make()->imageFolder());
     }
 
     public function test_a_set_starts_without_regional_codes(): void

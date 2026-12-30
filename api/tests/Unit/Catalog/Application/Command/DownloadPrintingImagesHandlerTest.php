@@ -77,7 +77,9 @@ final class DownloadPrintingImagesHandlerTest extends TestCase
 
         self::assertSame([], $this->asked);
         self::assertSame(['https://img.yugipedia.com/1/12/Token-TKN3-EN-C-UE-Grinder.png'], $this->fetcher->fetched);
-        self::assertSame([$this->printingId($grinder, 'C') => 'yugioh/TKN3/001-C.jpg'], $this->printingImages->imageKeysOfSet($set->id()));
+        // In the folder of the set, never in that of its code: a set of the source may take the code some day.
+        self::assertSame([$this->printingId($grinder, 'C') => 'yugioh/'.$set->imageFolder().'/001-C.jpg'], $this->printingImages->imageKeysOfSet($set->id()));
+        self::assertFalse($this->storage->exists('yugioh/TKN3/001-C.jpg'));
     }
 
     public function test_a_found_rarity_is_stored_and_attached_a_missing_one_is_noted_as_attempted(): void
