@@ -51,6 +51,10 @@ final class YugipediaSetsTest extends CatalogApiTestCase
         $stored = static::getContainer()->get(SetRepository::class)->get(SetId::fromString($setId));
         self::assertSame(['SK2-JP', $this->currentUserId()], [$stored->code(), $stored->addedBy()], 'stored apart from a future SK2 of the game source');
 
+        // Part of the personal data of its author.
+        $this->client->request('GET', '/api/me/export');
+        self::assertSame([['setId' => $setId, 'game' => 'yugioh', 'code' => 'SK2', 'name' => 'Structure Deck: Kaiba Volume 2', 'region' => 'JP', 'source' => 'yugipedia', 'reference' => self::SK2]], $this->responseJson()['addedSets']);
+
         // Nothing read until someone follows it.
         $this->client->request('GET', '/api/catalog/sets/'.$setId);
         self::assertSame([], $this->responseJson()['cards']);

@@ -141,6 +141,27 @@ final readonly class DoctrineSetRepository implements SetRepository
         return $this->entityManager()->getRepository(Set::class)->findOneBy(['game' => $game, 'origin' => $origin, 'sourceRef' => $sourceRef]);
     }
 
+    #[\Override]
+    public function addedBy(string $userId): array
+    {
+        /** @var list<Set> $sets */
+        $sets = $this->entityManager()->getRepository(Set::class)->findBy(['addedBy' => $userId], ['game' => 'ASC', 'code' => 'ASC']);
+
+        return $sets;
+    }
+
+    /**
+     * Raw SQL, then the unit of work is cleared (its sets would hold the old author): to be called alone, as the
+     * account-deletion handler does.
+     */
+    #[\Override]
+    public function forgetAuthor(string $userId): void
+    {
+        $entityManager = $this->entityManager();
+        $entityManager->getConnection()->executeStatement('UPDATE catalog_set SET added_by = NULL WHERE added_by = :user', ['user' => $userId]);
+        $entityManager->clear();
+    }
+
     /**
      * A set matches when its code or one of its regional codes starts with the query, or when every word of the query
      * is in its name, its code or its regional codes, all compared as SearchText does. Ranking: 1) the code or a regional

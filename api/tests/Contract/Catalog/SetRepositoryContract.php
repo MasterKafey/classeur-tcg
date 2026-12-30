@@ -234,6 +234,28 @@ trait SetRepositoryContract
         self::assertSame(['TKN3-2'], $this->codes($repository->search(GameCode::fromString('yugioh'), 'tkn3', 25)));
     }
 
+    public function test_the_sets_a_user_added_are_listed_then_forgotten_with_the_account(): void
+    {
+        $repository = $this->setRepository();
+        $user = '0197c4e0-5f3a-7b2c-9d1e-8a4b6c2d1e0f';
+        $other = '0197c4e0-5f3a-7b2c-9d1e-8a4b6c2d1e10';
+        $mine = Set::addOnDemand(SetId::generate(), GameCode::fromString('yugioh'), SetOrigin::Yugipedia, 'SK2-JP', 'SK2', 'JP', 'Structure Deck: Kaiba Volume 2', null, 57, 'Set Card Lists:A (OCG-JP)', new \DateTimeImmutable('2026-01-01 00:00:00+00:00'), $user);
+        $theirs = Set::addOnDemand(SetId::generate(), GameCode::fromString('yugioh'), SetOrigin::Yugipedia, 'TKN3', 'TKN3', 'EN', 'Token Pack Version 1.0', null, 7, 'Set Card Lists:B (TCG-EN)', new \DateTimeImmutable('2026-01-01 00:00:00+00:00'), $other);
+        self::assertTrue($repository->add($mine));
+        self::assertTrue($repository->add($theirs));
+        $this->forgetLoadedSets();
+
+        self::assertSame(['SK2-JP'], array_map(static fn (Set $set): string => $set->code(), $repository->addedBy($user)));
+
+        $repository->forgetAuthor($user);
+        $repository->forgetAuthor($user);
+        $this->forgetLoadedSets();
+
+        self::assertSame([], $repository->addedBy($user));
+        self::assertNull($repository->get($mine->id())->addedBy(), 'the set stays in the catalogue, without its author');
+        self::assertSame($other, $repository->get($theirs->id())->addedBy());
+    }
+
     public function test_find_by_origin_ref_is_exact_and_scoped_to_the_origin(): void
     {
         $repository = $this->setRepository();

@@ -49,6 +49,16 @@ interface SetRepository
     public function findByOriginRef(GameCode $game, SetOrigin $origin, string $sourceRef): ?Set;
 
     /**
+     * The sets $userId added on demand, by game then code.
+     *
+     * @return list<Set>
+     */
+    public function addedBy(string $userId): array;
+
+    /** The sets $userId added stay in the catalogue without their author (account deleted). Idempotent. */
+    public function forgetAuthor(string $userId): void;
+
+    /**
      * With fewer than 2 characters, the sets of the game, newest release first. Otherwise those matching $q by code,
      * printed code, regional code or name, ignoring case, accents, punctuation, the leading zeros of codes and the order of the words.
      *

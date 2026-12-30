@@ -93,6 +93,23 @@ final class InMemorySetRepository implements SetRepository
     }
 
     #[\Override]
+    public function addedBy(string $userId): array
+    {
+        $sets = array_values(array_filter($this->sets, static fn (Set $set): bool => $userId === $set->addedBy()));
+        usort($sets, static fn (Set $a, Set $b): int => [$a->game()->toString(), $a->code()] <=> [$b->game()->toString(), $b->code()]);
+
+        return $sets;
+    }
+
+    #[\Override]
+    public function forgetAuthor(string $userId): void
+    {
+        foreach ($this->addedBy($userId) as $set) {
+            $set->forgetAuthor();
+        }
+    }
+
+    #[\Override]
     public function findByOriginRef(GameCode $game, SetOrigin $origin, string $sourceRef): ?Set
     {
         foreach ($this->sets as $set) {

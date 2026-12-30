@@ -115,6 +115,18 @@ final class DetachedSetRepository implements SetRepository
     }
 
     #[\Override]
+    public function addedBy(string $userId): array
+    {
+        return array_map(static fn (Set $set): Set => clone $set, $this->inner->addedBy($userId));
+    }
+
+    #[\Override]
+    public function forgetAuthor(string $userId): void
+    {
+        $this->inner->forgetAuthor($userId);
+    }
+
+    #[\Override]
     public function findByOriginRef(GameCode $game, SetOrigin $origin, string $sourceRef): ?Set
     {
         $set = $this->inner->findByOriginRef($game, $origin, $sourceRef);

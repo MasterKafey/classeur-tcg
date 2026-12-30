@@ -135,6 +135,12 @@ final class Set
         return $this->addedBy;
     }
 
+    /** The account that added the set is gone: the set stays in the catalogue. */
+    public function forgetAuthor(): void
+    {
+        $this->addedBy = null;
+    }
+
     public function updateListing(string $name, ?\DateTimeImmutable $releaseDate, int $declaredCardCount, string $sourceRef): void
     {
         $this->name = $name;
