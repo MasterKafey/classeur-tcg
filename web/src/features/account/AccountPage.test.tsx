@@ -240,4 +240,42 @@ describe('Compte — Profil public', () => {
     expect(await navigator.clipboard.readText()).toBe(`${location.origin}/u/jean`);
     expect(await within(profile).findByText('Adresse copiée.')).toBeInTheDocument();
   });
+  it('le pseudo saisi passe en minuscules', async () => {
+    mockApi({ 'GET /api/me': reply.json(ME) });
+    renderRoute('/compte');
+    const user = userEvent.setup();
+    const profile = await section();
+
+    const handle = within(profile).getByLabelText('Pseudo');
+    await user.clear(handle);
+    await user.type(handle, 'Manuel');
+    expect(handle).toHaveValue('manuel');
+    expect(within(profile).getByText(`${location.origin}/u/manuel`)).toBeInTheDocument();
+  });
+
+  it('l’interrupteur précise qu’il ne s’applique qu’à l’enregistrement', async () => {
+    mockApi({ 'GET /api/me': reply.json(ME) });
+    renderRoute('/compte');
+    const profile = await section();
+
+    expect(within(profile).getByRole('switch', { name: 'Rendre mon profil public' })).toHaveAccessibleDescription(
+      "Pris en compte à l'enregistrement.",
+    );
+  });
+
+  it('copier et voir le profil sont indisponibles tant que le pseudo saisi n’est pas enregistré', async () => {
+    mockApi({ 'GET /api/me': reply.json(ME) });
+    renderRoute('/compte');
+    const user = userEvent.setup();
+    const profile = await section();
+
+    await user.type(within(profile).getByLabelText('Pseudo'), '-2');
+    expect(within(profile).getByRole('button', { name: "Copier l'adresse" })).toBeDisabled();
+    expect(within(profile).queryByRole('link', { name: 'Voir mon profil' })).toBeNull();
+    expect(within(profile).getByText('Voir mon profil')).toHaveAttribute('aria-disabled', 'true');
+
+    await user.type(within(profile).getByLabelText('Pseudo'), '{Backspace}{Backspace}');
+    expect(within(profile).getByRole('button', { name: "Copier l'adresse" })).toBeEnabled();
+    expect(within(profile).getByRole('link', { name: 'Voir mon profil' })).toHaveAttribute('href', '/u/jean');
+  });
 });

@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react';
+import { act, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ME, mockApi, renderRoute, reply } from '../../test-utils';
 import { DEMO1, DEMO2, HANDLE, PROFILE, PROFILE_URL } from './profileTestData';
@@ -84,5 +84,33 @@ describe('En-tête des pages publiques', () => {
     const nav = await screen.findByRole('navigation', { name: 'Navigation' });
     expect(within(nav).getByRole('link', { name: 'Extensions' })).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Se connecter' })).toBeNull();
+  });
+});
+
+describe('Profil public déjà affiché, rechargement', () => {
+  it('une erreur autre que 404 garde la page affichée, sans nouvel essai sur un 429', async () => {
+    let answer = reply.json(PROFILE);
+    const api = mockApi({ [PROFILE_URL]: () => answer });
+    const { queryClient } = renderRoute(`/u/${HANDLE}`);
+    expect(await screen.findByRole('heading', { name: 'Jean Dupont', level: 1 })).toBeInTheDocument();
+
+    answer = reply.problem(429, 'too_many_requests');
+    await act(() => queryClient.refetchQueries({ queryKey: ['public-profile', HANDLE] }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Trop de tentatives');
+    expect(screen.getByRole('heading', { name: 'Jean Dupont', level: 1 })).toBeInTheDocument();
+    expect(api.called(PROFILE_URL)).toHaveLength(2);
+  });
+
+  it('un 404 au rechargement (profil repassé en privé) affiche la page introuvable', async () => {
+    let answer = reply.json(PROFILE);
+    mockApi({ [PROFILE_URL]: () => answer });
+    const { queryClient } = renderRoute(`/u/${HANDLE}`);
+    expect(await screen.findByRole('heading', { name: 'Jean Dupont', level: 1 })).toBeInTheDocument();
+
+    answer = reply.problem(404, 'not_found');
+    await act(() => queryClient.refetchQueries({ queryKey: ['public-profile', HANDLE] }));
+
+    expect(await screen.findByRole('heading', { name: "Ce profil n'existe pas ou n'est pas public." })).toBeInTheDocument();
   });
 });

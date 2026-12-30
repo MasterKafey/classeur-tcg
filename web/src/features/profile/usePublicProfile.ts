@@ -2,9 +2,12 @@ import { useQuery } from '@tanstack/react-query';
 import { ApiError, apiFetch } from '../../api/client';
 import type { PublicProfile, PublicSet } from '../../api/types';
 
-/** A 404 (private, unknown or changed handle, set not shown) is final: it is not retried. */
+/**
+ * A 404 (private, unknown or changed handle, set not shown) is final, and a 429 (rate limit) would only be hit again:
+ * neither is retried.
+ */
 function retryUnlessNotFound(failureCount: number, error: Error): boolean {
-  return !(error instanceof ApiError && error.status === 404) && failureCount < 3;
+  return !(error instanceof ApiError && (error.status === 404 || error.status === 429)) && failureCount < 3;
 }
 
 export function isNotFound(error: unknown): boolean {

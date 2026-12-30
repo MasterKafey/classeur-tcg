@@ -37,14 +37,13 @@ function PublicBinder({ handle, setId }: { handle: string; setId: string }) {
 
   return (
     <div className="binder" data-game={publicSet.data?.set.game}>
-      {error ? (
-        <>
-          {breadcrumbs}
-          <p className="form-err" role="alert">
-            {errorText(t, error)}
-          </p>
-        </>
-      ) : data ? (
+      {/* A failed refetch keeps the binder already shown, with the error above it; only a 404 replaces it. */}
+      {error && (
+        <p className="form-err" role="alert">
+          {errorText(t, error)}
+        </p>
+      )}
+      {data ? (
         <BinderView
           set={data.set}
           holdings={data.holdings}
@@ -53,6 +52,8 @@ function PublicBinder({ handle, setId }: { handle: string; setId: string }) {
           breadcrumbs={breadcrumbs}
           readOnly
         />
+      ) : error ? (
+        breadcrumbs
       ) : (
         <BinderSkeleton
           breadcrumbs={breadcrumbs}

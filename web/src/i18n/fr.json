@@ -115,6 +115,7 @@
     "handle": "Pseudo",
     "address": "Adresse du profil",
     "makePublic": "Rendre mon profil public",
+    "makePublicHint": "Pris en compte à l'enregistrement.",
     "saved": "Profil public enregistré.",
     "handleTaken": "Ce pseudo est déjà pris.",
     "copy": "Copier l'adresse",

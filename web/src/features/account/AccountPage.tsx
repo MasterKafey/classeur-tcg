@@ -119,6 +119,7 @@ function PublicProfileSection({ me }: { me: Me }) {
     }
   }
 
+  const unsaved = handle !== me.handle;
   const taken = error instanceof ApiError && error.code === 'handle_taken';
   const handleError = taken ? t('profile.handleTaken') : fieldError(t, error, 'handle');
   const general = taken ? undefined : generalError(t, error, ['handle', 'profilePublic']);
@@ -136,7 +137,7 @@ function PublicProfileSection({ me }: { me: Me }) {
           autoCapitalize="none"
           maxLength={30}
           value={handle}
-          onChange={(e) => setHandle(e.target.value)}
+          onChange={(e) => setHandle(e.target.value.toLowerCase())}
           error={handleError}
         />
         <p className="profile-address note">
@@ -147,11 +148,15 @@ function PublicProfileSection({ me }: { me: Me }) {
             id={switchId}
             type="checkbox"
             role="switch"
+            aria-describedby={`${switchId}-hint`}
             checked={profilePublic}
             onChange={(e) => setProfilePublic(e.target.checked)}
           />
           <span>{t('profile.makePublic')}</span>
         </label>
+        <p id={`${switchId}-hint`} className="note profile-switch-hint">
+          {t('profile.makePublicHint')}
+        </p>
         {general && (
           <p className="form-err" role="alert">
             {general}
@@ -166,12 +171,19 @@ function PublicProfileSection({ me }: { me: Me }) {
           <BusyButton className="btn primary" type="submit" busy={busy}>
             {t('common.save')}
           </BusyButton>
-          <button className="btn" type="button" onClick={() => void copyAddress()}>
+          {/* Copy and visit always use the saved handle: unavailable while a different one is typed. */}
+          <button className="btn" type="button" disabled={unsaved} onClick={() => void copyAddress()}>
             {t('profile.copy')}
           </button>
-          <Link className="btn ghost" to={`/u/${me.handle}`}>
-            {t('profile.view')}
-          </Link>
+          {unsaved ? (
+            <span className="btn ghost" aria-disabled="true">
+              {t('profile.view')}
+            </span>
+          ) : (
+            <Link className="btn ghost" to={`/u/${me.handle}`}>
+              {t('profile.view')}
+            </Link>
+          )}
         </div>
         {copy === 'done' && <p className="form-ok" role="status">{t('profile.copied')}</p>}
         {copy === 'failed' && <p className="form-err" role="alert">{t('profile.copyFailed')}</p>}

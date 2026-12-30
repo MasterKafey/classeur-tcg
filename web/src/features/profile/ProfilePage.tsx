@@ -21,12 +21,14 @@ export function ProfilePage() {
   if (isNotFound(profile.error)) {
     return <ProfileNotFound />;
   }
-  if (profile.error) {
-    return (
-      <p className="form-err" role="alert">
-        {errorText(t, profile.error)}
-      </p>
-    );
+  // A failed refetch keeps the page already shown, with the error above it; only a 404 replaces it (profile gone private).
+  const errorAlert = profile.error && (
+    <p className="form-err" role="alert">
+      {errorText(t, profile.error)}
+    </p>
+  );
+  if (!profile.data && errorAlert) {
+    return errorAlert;
   }
   if (!profile.data) {
     return (
@@ -47,6 +49,7 @@ export function ProfilePage() {
 
   return (
     <>
+      {errorAlert}
       {ownPrivate && (
         <p className="profile-banner" role="note">
           {t('profile.privateBanner')}

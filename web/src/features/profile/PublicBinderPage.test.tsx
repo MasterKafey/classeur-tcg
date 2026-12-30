@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react';
+import { act, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ME, mockApi, renderRoute, reply } from '../../test-utils';
@@ -92,5 +92,18 @@ describe('Classeur public', () => {
     renderRoute(PATH);
 
     expect(await screen.findByRole('heading', { name: "Ce profil n'existe pas ou n'est pas public." })).toBeInTheDocument();
+  });
+  it('une erreur autre que 404 au rechargement garde le classeur affiché', async () => {
+    let answer = reply.json({ set: DETAIL, holdings: [holding('001', 'C', 2)] });
+    const api = mockApi({ [PROFILE_URL]: reply.json(PROFILE), [PUBLIC_SET_URL]: () => answer });
+    const { queryClient } = renderRoute(PATH);
+    expect(await screen.findByRole('list', { name: 'Cartes' })).toBeInTheDocument();
+
+    answer = reply.problem(429, 'too_many_requests');
+    await act(() => queryClient.refetchQueries({ queryKey: ['public-profile', HANDLE, 'set', DETAIL.id] }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Trop de tentatives');
+    expect(screen.getByRole('list', { name: 'Cartes' })).toBeInTheDocument();
+    expect(api.called(PUBLIC_SET_URL)).toHaveLength(2);
   });
 });
