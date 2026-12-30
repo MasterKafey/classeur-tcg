@@ -262,7 +262,7 @@
       "found": "Extensions trouvées sur Yugipedia",
       "none": "Aucune extension trouvée sur Yugipedia pour « {{query}} ».",
       "add": "Ajouter",
-      "added": "{{code}} ajoutée : ses cartes se chargent.",
+      "added": "{{code}} ajoutée. Suis-la pour charger ses cartes.",
       "view": "Voir l’extension",
       "existing": "Déjà au catalogue : voir {{code}}",
       "refusal": {

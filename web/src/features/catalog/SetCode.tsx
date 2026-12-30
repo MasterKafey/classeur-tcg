@@ -19,6 +19,7 @@ export function SetCode({ code, regionalCodes, region }: SetCodeProps) {
   const { t } = useTranslation();
   const french = regionalCodes?.fr;
   const chip = region && !ENGLISH_REGIONS.includes(region) ? region : null;
+  const regionLabel = chip ? t(`catalog.region.${chip}`, { defaultValue: t('catalog.region.other', { region: chip }) }) : '';
   return (
     <span className="set-row__code">
       {code}
@@ -31,9 +32,10 @@ export function SetCode({ code, regionalCodes, region }: SetCodeProps) {
       {chip && (
         <>
           {' '}
-          <span className="badge set-code__region" title={t(`catalog.region.${chip}`, { defaultValue: t('catalog.region.other', { region: chip }) })}>
+          <span className="badge set-code__region" title={regionLabel} aria-hidden="true">
             {chip}
           </span>
+          <span className="sr-only">{regionLabel}</span>
         </>
       )}
     </span>

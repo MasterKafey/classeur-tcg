@@ -31,6 +31,9 @@ describe('SetCode', () => {
     expect(container).toHaveTextContent('SK2 JP');
     expect(screen.getByText('JP')).toHaveClass('badge', 'set-code__region');
     expect(screen.getByText('JP')).toHaveAttribute('title', 'Cartes japonaises (JP)');
+    // Read out in words, not as two letters (a title alone is not read by every screen reader).
+    expect(screen.getByText('JP')).toHaveAttribute('aria-hidden', 'true');
+    expect(screen.getByText('Cartes japonaises (JP)')).toHaveClass('sr-only');
   });
 
   it('shows no chip for English cards or an unknown region', () => {

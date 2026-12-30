@@ -104,7 +104,7 @@ describe('Ajouter une extension Yugipedia', () => {
     expect(calls.called('POST /api/catalog/games/yugioh/yugipedia-sets')[0].body).toEqual({ reference: TP1.reference });
     const done = (await screen.findByText(/TKN3 ajoutée/)).closest('p') as HTMLElement;
     expect(done).toHaveAttribute('role', 'status');
-    expect(done).toHaveTextContent('TKN3 ajoutée : ses cartes se chargent.');
+    expect(done).toHaveTextContent('TKN3 ajoutée. Suis-la pour charger ses cartes.');
     expect(within(done).getByRole('link', { name: 'Voir l’extension' })).toHaveAttribute('href', `/extensions/${ADDED.id}`);
     // The new set shows in the results with « Suivre ».
     expect(screen.getByLabelText('Rechercher une extension (code ou nom)')).toHaveValue('TKN3');
