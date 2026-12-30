@@ -109,7 +109,8 @@ final class PublicProfilesTest extends CollectionApiTestCase
                 // A visitor is never given a session, whatever the case.
                 self::assertFalse($response->headers->has('Set-Cookie'), $uri.' sets a cookie');
                 $headers = $response->headers->all();
-                unset($headers['date']);
+                // "date" and "expires" (set by Symfony to the current time) may cross a second boundary between two cases.
+                unset($headers['date'], $headers['expires']);
                 ksort($headers);
                 $answers[] = json_encode([$headers, (string) $response->getContent()], \JSON_THROW_ON_ERROR);
             }

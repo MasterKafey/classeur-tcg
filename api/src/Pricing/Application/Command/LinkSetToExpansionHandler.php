@@ -37,10 +37,7 @@ final readonly class LinkSetToExpansionHandler implements CommandHandler
         /** @var list<SetSummary> $summaries */
         $summaries = $this->queries->ask(new GetSetSummaries([$command->setId]));
         $set = $summaries[0] ?? throw new SetNotFound();
-        $edition = null === $command->edition ? null : strtolower($command->edition);
-        if (null !== $edition && !\in_array($edition, array_map(strtolower(...), $this->modules->find($set->game)?->separateEditions() ?? []), true)) {
-            throw new UnknownEdition();
-        }
+        $edition = DeclaredEdition::of($this->modules, $set->game, $command->edition);
 
         $this->links->save(SetMarketLink::manual($set->id, $command->expansionId, $edition));
         $this->asyncCommands->dispatchAsync(new RefreshPrices($set->game, [$set->id]));

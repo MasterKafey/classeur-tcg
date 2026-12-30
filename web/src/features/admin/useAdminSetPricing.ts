@@ -6,7 +6,6 @@ import { adminGameUrl } from './adminUrls';
 
 export type SetPricing = operations['get_api_admin_pricing_set']['responses'][200]['content']['application/json'];
 export type PricingPrinting = SetPricing['printings'][number];
-export type PricingEdition = SetPricing['editions'][number];
 export type ExpansionCandidate = SetPricing['candidates'][number];
 export interface ExpansionProduct {
   productId: number;
