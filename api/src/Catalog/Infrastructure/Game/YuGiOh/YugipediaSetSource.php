@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Catalog\Infrastructure\Game\YuGiOh;
 
 use App\Catalog\Application\Exception\ImageUnavailable;
+use App\Catalog\Application\OnDemandSetRules;
 use App\Catalog\Domain\Exception\CatalogSourceUnavailable;
 use App\Catalog\Domain\Finish;
 use App\Catalog\Domain\Port\OnDemandSet;
@@ -67,7 +68,11 @@ final readonly class YugipediaSetSource implements OnDemandSetSource
             return null === $found ? [] : [$found];
         }
 
-        $asked = [$title, $title.' (disambiguation)'];
+        // A short word is a code (SK2) or a page name ("Kuriboh"): both, in the same request.
+        $asked = [];
+        foreach (array_unique([self::codeOrTitle($title), $title]) as $name) {
+            array_push($asked, $name, $name.' (disambiguation)');
+        }
         $fetched = $this->pages->fetch($asked);
 
         /** @var array<string, YugipediaPage> $setPages by final title */
@@ -120,21 +125,32 @@ final readonly class YugipediaSetSource implements OnDemandSetSource
         }
 
         $entries = self::ownEntries(YugipediaSetWikitext::setListEntries($list->wikitext), $printedCode);
-        $pagesOf = [];
-        foreach ($entries as $entry) {
-            $page = self::pageTitle($entry['name']);
-            $pagesOf[$page] = ($pagesOf[$page] ?? 0) + 1;
+        if (\count($entries) > OnDemandSetRules::MAX_CARDS) {
+            // Checked when the set was added; a list grown past it since is no set (the set fails, its cards stay).
+            throw new CatalogSourceUnavailable(\sprintf('Yugipedia card list of more than %d cards', OnDemandSetRules::MAX_CARDS));
         }
-        $cardPages = $this->pages->fetch(array_keys($pagesOf));
+        $pages = array_values(array_unique(array_map(static fn (array $entry): string => self::pageTitle($entry['name']), $entries)));
+        $cardPages = $this->pages->fetch($pages);
+
+        // The source card id: the card page; with its description when the list gives one (the tokens of a pack:
+        // "Token (card)|Grinder Token"), so that a token inserted before them leaves the others their id; with the
+        // number only when nothing else tells apart the entries of a page.
+        $keys = [];
+        foreach ($entries as $i => $entry) {
+            $page = self::pageTitle($entry['name']);
+            $detail = self::detail($entry['description']);
+            $keys[$i] = '' !== $detail ? $page.'|'.$detail : $page;
+        }
+        $keyCounts = array_count_values($keys);
 
         $cards = [];
-        foreach ($entries as $entry) {
+        foreach ($entries as $i => $entry) {
             $page = self::pageTitle($entry['name']);
             $number = $this->rules->numberFromSourceCode($entry['code']);
             $card = YugipediaWikitext::infobox(isset($cardPages[$page]) ? $cardPages[$page]->wikitext : '', 'CardTable2');
 
             $cards[] = new SourceCard(
-                self::sourceCardId($page, $number, $pagesOf[$page] > 1),
+                self::sourceCardId($keys[$i], $number, $keyCounts[$keys[$i]] > 1),
                 $number,
                 self::names($entry['name'], $entry['description'], $card['fr_name'] ?? null),
                 $this->rules->attributesFrom(self::sourceTypes($card)),
@@ -271,10 +287,8 @@ final readonly class YugipediaSetSource implements OnDemandSetSource
     {
         $english = trim((string) preg_replace('/\s*\(card\)\z/iu', '', $listed));
         $french = null === $french ? '' : self::plain($french);
-        $detail = null === $description ? '' : self::plain(trim($description));
+        $detail = self::detail($description);
         if ('' !== $detail && 'Token' === $english) {
-            $detail = trim((string) preg_replace('/\A\((.*)\)\z/su', '$1', $detail));
-            $detail = trim(str_replace('"', '', $detail));
             $english .= ' ('.$detail.')';
             $french = '' === $french ? '' : $french.' ('.$detail.')';
         }
@@ -313,10 +327,19 @@ final readonly class YugipediaSetSource implements OnDemandSetSource
         };
     }
 
-    /** The source card id: the card page, with the number when the page stands for several numbers; hashed when too long. */
-    private static function sourceCardId(string $page, string $number, bool $shared): string
+    /** The description of a list entry, plainly: no markup, no enclosing parentheses, no quotes ("Grinder Token"). */
+    private static function detail(?string $description): string
     {
-        $id = $shared ? $page.'|'.$number : $page;
+        $detail = null === $description ? '' : self::plain(trim($description));
+        $detail = trim((string) preg_replace('/\A\((.*)\)\z/su', '$1', $detail));
+
+        return trim((string) preg_replace('/\s+/u', ' ', str_replace('"', '', $detail)));
+    }
+
+    /** The source card id: its key (page, description), with the number when the key stands for several numbers; hashed when too long. */
+    private static function sourceCardId(string $key, string $number, bool $shared): string
+    {
+        $id = $shared ? $key.'|'.$number : $key;
 
         return mb_strlen($id) <= self::MAX_PAGE_ID_LENGTH ? $id : 'yugipedia:'.hash('xxh128', $id);
     }
@@ -397,8 +420,8 @@ final readonly class YugipediaSetSource implements OnDemandSetSource
     }
 
     /**
-     * What a user typed, as a page title: a link of the wiki reduced to its page, underscores as spaces; a code
-     * (letters and digits) in upper case. Null when it cannot be a title.
+     * What a user typed, as a page title: a link of the wiki reduced to its page, underscores as spaces. Null when
+     * it cannot be a title.
      */
     private static function title(string $query): ?string
     {
@@ -407,11 +430,14 @@ final readonly class YugipediaSetSource implements OnDemandSetSource
             $title = rawurldecode($m[1]);
         }
         $title = trim((string) preg_replace('/\s+/u', ' ', str_replace('_', ' ', $title)));
-        if (1 === preg_match('/\A[A-Za-z0-9]{2,8}\z/', $title)) {
-            $title = mb_strtoupper($title);
-        }
 
         return '' === $title || 1 === preg_match(self::ILLEGAL_TITLE, $title) ? null : $title;
+    }
+
+    /** A title that may be a set code (2 to 8 letters and digits), in upper case; any other one as is. */
+    private static function codeOrTitle(string $title): string
+    {
+        return 1 === preg_match('/\A[A-Za-z0-9]{2,8}\z/', $title) ? mb_strtoupper($title) : $title;
     }
 
     /** Text without its wiki markup: links read as their label, templates and HTML tags dropped. */

@@ -76,6 +76,18 @@ final class YugipediaSetSourceTest extends TestCase
         }
     }
 
+    public function test_a_short_word_is_tried_as_a_code_and_as_typed_in_one_request(): void
+    {
+        // "Kuriboh" could be a code (KURIBOH) or a page name: both are asked.
+        $this->wiki->redirects['Kaibav2'] = 'Structure Deck: Kaiba Volume 2';
+
+        $found = $this->source()->lookUp('Kaibav2');
+
+        self::assertSame([self::SK2], array_map(static fn (OnDemandSet $set): string => $set->reference, $found));
+        self::assertContains('KAIBAV2', $this->wiki->requests[0]);
+        self::assertContains('Kaibav2', $this->wiki->requests[0]);
+    }
+
     public function test_a_page_that_is_no_set_finds_nothing(): void
     {
         self::assertSame([], $this->source()->lookUp('Lord of D.'));
@@ -123,9 +135,49 @@ final class YugipediaSetSourceTest extends TestCase
 
         self::assertSame(['001', '002', '003', '004', '005', '006', '007'], array_keys($cards));
         self::assertSame(['en' => 'Token (Grinder Token)', 'fr' => 'Jeton (Grinder Token)'], $cards['001']->names);
-        self::assertSame('Token (card)|001', $cards['001']->sourceCardId);
-        self::assertSame('Token (card)|002', $cards['002']->sourceCardId);
+        self::assertSame('Token (card)|Grinder Token', $cards['001']->sourceCardId);
+        self::assertSame('Token (card)|Skyblaster Token', $cards['002']->sourceCardId);
         self::assertSame(['C'], $this->rarities($cards['001']));
+    }
+
+    public function test_a_token_inserted_first_leaves_every_other_token_its_source_id(): void
+    {
+        $before = $this->idsByName($this->source()->fetchSet(self::TP1, 'TKN3'));
+        // The wiki adds a token at 001: every other one moves down a number.
+        $list = $this->wiki->pages[self::TP1];
+        $list = (string) preg_replace_callback('/TKN3-EN(\d{3})/', static fn (array $m): string => \sprintf('TKN3-EN%03d', (int) $m[1] + 1), $list);
+        $this->wiki->pages[self::TP1] = str_replace('|print=New artwork|'."\n", '|print=New artwork|'."\nTKN3-EN001; Token (card) // description::([[Lantern Token]])\n", $list);
+
+        $after = $this->idsByName($this->source()->fetchSet(self::TP1, 'TKN3'));
+
+        self::assertCount(8, $after);
+        self::assertSame('Token (card)|Lantern Token', $after['Token (Lantern Token)']);
+        unset($after['Token (Lantern Token)']);
+        self::assertSame($before, $after);
+    }
+
+    public function test_entries_sharing_page_and_description_keep_apart_by_number(): void
+    {
+        $this->wiki->pages[self::TP1] = "{{Set list|region=EN|rarities=Common|\nTKN3-EN001; Token (card) // description::([[Grinder Token]])\nTKN3-EN002; Token (card) // description::([[Grinder Token]])\nTKN3-EN003; Token (card)\n}}";
+
+        $ids = array_map(static fn (SourceCard $card): string => $card->sourceCardId, $this->source()->fetchSet(self::TP1, 'TKN3'));
+
+        self::assertSame(['Token (card)|Grinder Token|001', 'Token (card)|Grinder Token|002', 'Token (card)'], $ids);
+    }
+
+    /**
+     * @param list<SourceCard> $cards
+     *
+     * @return array<string, string> English name => source card id
+     */
+    private function idsByName(array $cards): array
+    {
+        $ids = [];
+        foreach ($cards as $card) {
+            $ids[$card->names['en']] = $card->sourceCardId;
+        }
+
+        return $ids;
     }
 
     public function test_a_description_with_quotes_and_piped_links_reads_plainly(): void
@@ -145,6 +197,19 @@ final class YugipediaSetSourceTest extends TestCase
         $second = array_map(static fn (SourceCard $card): string => $card->sourceCardId, $this->source()->fetchSet(self::TP1, 'TKN3'));
 
         self::assertSame($first, $second);
+    }
+
+    public function test_a_card_list_grown_past_the_limit_is_not_read_again(): void
+    {
+        $lines = [];
+        for ($i = 1; $i <= 1001; ++$i) {
+            $lines[] = \sprintf('TKN3-EN%04d; Token (card) // description::(T%d)', $i, $i);
+        }
+        $this->wiki->pages[self::TP1] = "{{Set list|region=EN|rarities=Common|\n".implode("\n", $lines)."\n}}";
+
+        $this->expectException(CatalogSourceUnavailable::class);
+
+        $this->source()->fetchSet(self::TP1, 'TKN3');
     }
 
     public function test_a_card_list_gone_from_the_wiki_gives_no_card(): void

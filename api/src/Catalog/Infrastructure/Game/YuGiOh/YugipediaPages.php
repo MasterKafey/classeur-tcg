@@ -24,10 +24,13 @@ final readonly class YugipediaPages implements YugipediaPageReader
     /** Characters a MediaWiki title cannot hold ("|" also separates the titles of a request). */
     private const ILLEGAL_TITLE = '/[|#<>\[\]{}\x00-\x1f]/u';
     private const MAX_REDIRECTS = 5;
+    /** An answer of 50 pages stays far below this; a larger one is refused before it is all read. */
+    public const MAX_RESPONSE_BYTES = 16 * 1024 * 1024;
 
     public function __construct(
         private HttpClientInterface $client,
         private CacheItemPoolInterface $cache,
+        private int $maxResponseBytes = self::MAX_RESPONSE_BYTES,
     ) {
     }
 
@@ -153,6 +156,12 @@ final readonly class YugipediaPages implements YugipediaPageReader
                 'timeout' => self::TIMEOUT_SECONDS,
                 'max_duration' => self::TIMEOUT_SECONDS,
                 'max_redirects' => 0,
+                // Throwing here cancels the transfer (reported as a transport exception).
+                'on_progress' => function (int $downloaded, int $size): void {
+                    if ($downloaded > $this->maxResponseBytes || $size > $this->maxResponseBytes) {
+                        throw new CatalogSourceUnavailable('Yugipedia answer too large');
+                    }
+                },
             ]);
             if ($response->getStatusCode() >= 300) {
                 throw new CatalogSourceUnavailable(\sprintf('Yugipedia answered HTTP %d', $response->getStatusCode()));

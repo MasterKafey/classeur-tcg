@@ -113,6 +113,46 @@ final class SyncSetContentHandlerTest extends TestCase
         self::assertSame(['014', 'Lord of D.', 'Lord of D.'], [$cards[0]->number(), $cards[0]->names()->get('en'), $cards[0]->sourceCardId()]);
     }
 
+    public function test_a_token_inserted_first_in_a_pack_added_on_demand_leaves_every_other_token_its_card_and_printings(): void
+    {
+        $reference = 'Set Card Lists:Token Pack Version 1.0 (TCG-EN)';
+        $set = Set::addOnDemand(SetId::generate(), GameCode::fromString('yugioh'), SetOrigin::Yugipedia, 'TKN3', 'TKN3', 'EN', 'Token Pack Version 1.0', null, 2, $reference, new \DateTimeImmutable('2026-01-01 00:00:00+00:00'));
+        $set->markQueued(new \DateTimeImmutable('2026-01-01 00:00:00+00:00'));
+        $this->sets->seed($set);
+        $token = fn (string $number, string $what): SourceCard => $this->sourceCard($number, ['en' => 'Token ('.$what.')'], ['Common'], id: 'Token (card)|'.$what);
+        $this->onDemand->cards[$reference] = [$token('001', 'Grinder Token'), $token('002', 'Skyblaster Token')];
+        ($this->handler)(new SyncSetContent($set->id()->toString()));
+        $before = $this->byName($this->cards->ofSet($set->id()));
+
+        $this->onDemand->cards[$reference] = [$token('001', 'Lantern Token'), $token('002', 'Grinder Token'), $token('003', 'Skyblaster Token')];
+        $stored = $this->sets->get($set->id());
+        $stored->markQueued(new \DateTimeImmutable('2026-01-02 00:00:00+00:00'));
+        $this->sets->save($stored);
+        ($this->handler)(new SyncSetContent($set->id()->toString()));
+
+        $after = $this->byName($this->cards->ofSet($set->id()));
+        self::assertSame(['002', '003'], [$after['Token (Grinder Token)']['number'], $after['Token (Skyblaster Token)']['number']]);
+        foreach (['Token (Grinder Token)', 'Token (Skyblaster Token)'] as $name) {
+            self::assertSame([$before[$name]['card'], $before[$name]['printing']], [$after[$name]['card'], $after[$name]['printing']], $name.': its copies stay on it');
+        }
+        self::assertSame('001', $after['Token (Lantern Token)']['number']);
+    }
+
+    /**
+     * @param list<Card> $cards
+     *
+     * @return array<string, array{number: string, card: string, printing: string}>
+     */
+    private function byName(array $cards): array
+    {
+        $byName = [];
+        foreach ($cards as $card) {
+            $byName[(string) $card->names()->get('en')] = ['number' => $card->number(), 'card' => $card->id()->toString(), 'printing' => $card->printings()[0]->id()->toString()];
+        }
+
+        return $byName;
+    }
+
     public function test_a_set_added_on_demand_whose_source_is_gone_fails_as_unavailable(): void
     {
         $set = Set::addOnDemand(SetId::generate(), GameCode::fromString('magic'), SetOrigin::Yugipedia, 'SK2', 'SK2', 'JP', 'Structure Deck: Kaiba Volume 2', null, 57, 'ref', new \DateTimeImmutable('2026-01-01 00:00:00+00:00'));

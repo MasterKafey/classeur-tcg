@@ -28,6 +28,21 @@ final class YugipediaPagesTest extends TestCase
         return new YugipediaPages($this->wiki->client(), $this->cache);
     }
 
+    public function test_an_answer_larger_than_the_cap_is_unavailable_and_not_kept(): void
+    {
+        // A well-formed answer, only too large.
+        $this->wiki->failures[] = new MockResponse(json_encode(['query' => ['pages' => [
+            ['title' => 'Starter Deck: Kaiba', 'revisions' => [['slots' => ['main' => ['content' => str_repeat('x', 5000)]]]]],
+        ]]], \JSON_THROW_ON_ERROR));
+
+        try {
+            (new YugipediaPages($this->wiki->client(), $this->cache, 1000))->fetch(['Starter Deck: Kaiba']);
+            self::fail('an oversized answer was read');
+        } catch (CatalogSourceUnavailable) {
+        }
+        self::assertArrayHasKey('Starter Deck: Kaiba', $this->pages()->fetch(['Starter Deck: Kaiba']), 'asked again, not cached as missing');
+    }
+
     public function test_reads_the_wikitext_of_each_title_found_keyed_by_the_title_asked(): void
     {
         $pages = $this->pages()->fetch(['Starter Deck: Kaiba', 'Starter_Deck:_Yugi', 'Nowhere']);
