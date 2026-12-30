@@ -6,7 +6,7 @@
 
 L'utilisateur veut suivre ses cartes Cyberpunk TCG dans le même classeur que ses cartes Yu-Gi-Oh!, Magic et Pokémon. Il veut aussi les saisir vite et voir sa progression. Le jeu est récent : première extension `MS01` « Welcome to Night City », sortie le 2026-11-06, deux decks de démarrage et quelques promos.
 
-La spec d'origine (`2026-12-19-classeur-multi-tcg-design.md`, §1) promet qu'« ajouter un jeu doit demander au plus un peu de code (un adaptateur + ses règles), sans toucher au cœur ». Cyberpunk est le quatrième test de cette promesse, et le premier sans cote.
+La spec d'origine (`2026-12-19-classeur-multi-tcg-design.md`, §1) promet qu'« ajouter un jeu doit demander au plus un peu de code (un adaptateur + ses règles), sans toucher au cœur ». Cyberpunk est le quatrième test de cette promesse. Ses cotes demandent en plus deux généralisations neutres du contexte Pricing (§5.6).
 
 ## 2. Objectifs, non-objectifs, anti-objectifs
 
@@ -24,9 +24,10 @@ La spec d'origine (`2026-12-19-classeur-multi-tcg-design.md`, §1) promet qu'« 
 - Saisie rapide propre au jeu (§5.5).
 - Ordre des raretés pour la vitrine, les filtres et les effets visuels (§5.4).
 - Lien vers Deckodex et mention de l'éditeur en pied de page (§5.8).
+- **Cotes Cardmarket** (jeu Cardmarket 23), comme les trois autres jeux : tuile « Valeur de la collection », panneau « Cote » du zoom, vitrine, historique, administration des correspondances (§5.6). Couverture mesurée sur les fichiers réels : 501 versions rattachées sur 513, dont 489 cotées (§5.6).
+  *Ajouté le 2026-12-30 à la demande de l'utilisateur (« Je veux bien les cotes maintenant. Fait la total »).*
 
 **Non-objectifs (v1)**
-- **Les cotes.** Deckodex ne donne aucun prix ni aucun identifiant Cardmarket, et l'identifiant de jeu Cardmarket du Cyberpunk TCG n'est pas connu. Les cartes restent sans cote (§5.6).
 - Les noms dans d'autres langues que l'anglais : la source n'en a pas.
 - Les images propres aux Beta : 38 Beta ont un fichier image à elles, mais la version Beta s'affiche avec l'image de sa carte (§5.7).
 - La recherche par coût, puissance, RAM ou trait. Ces attributs sont stockés, mais pas filtrables.
@@ -37,7 +38,8 @@ La spec d'origine (`2026-12-19-classeur-multi-tcg-design.md`, §1) promet qu'« 
 - Aucun `if ($game === 'cyberpunk')` ni `game === 'cyberpunk'` hors du module de jeu et des tables par jeu existantes (`cardImage.ts`, `[data-game]` du CSS, `games.<jeu>` de `fr.json`). Les généralisations nécessaires restent neutres vis-à-vis du jeu :
   - la finition `beta` ;
   - le lien Cardmarket facultatif ;
-  - les images WebP.
+  - les images WebP ;
+  - les éditions séparées dans les cotes et l'appariement par nom entre cartes (§5.6).
 - Aucune régression Yu-Gi-Oh!, Magic ou Pokémon, ni sur les données existantes.
 - Aucune image de carte ni donnée de collection dans le dépôt public. Les réponses enregistrées pour les tests sont réduites, sans le champ `effect`.
 - Aucun secret, rien qui identifie l'auteur, aucune adresse e-mail personnelle.
@@ -132,9 +134,24 @@ L'API publique de Deckodex (`https://deckodex.com/developers`) est la seule sour
   - toutes en WebP (513 sur 513), sur `https://img.deckodex.com/<fichier>-a1.webp`, servies en `image/webp` ;
   - 600 × 838 pixels (vérifié sur cinq fichiers), avec canal alpha (`VP8X` + `ALPH`) et profil ICC, de 90 à 120 ko ;
   - une Beta sans illustration propre pointe vers l'image de la normale : `MS01-001_b-b001` → `MS01-001-a1.webp`. 38 Beta ont leur propre fichier.
-- **Aucun prix, aucun identifiant Cardmarket** dans l'API.
-  - Le site Deckodex affiche des prix TCGplayer, CardTrader et Cardmarket pour ce jeu : Cardmarket le vend donc.
-  - La page Cardmarket du jeu n'a pas pu être vérifiée (Cloudflare répond 403 aux requêtes automatiques).
+- **Aucun prix, aucun identifiant Cardmarket** dans l'API Deckodex. Les cotes viennent donc des fichiers publics de Cardmarket, comme pour les autres jeux.
+
+**Faits Cardmarket vérifiés** sur `products_singles_23.json` (créé le 2026-12-29) et `price_guide_23.json` (2026-12-30) :
+- **Jeu 23**, catégorie « Cyberpunk Single » : 629 produits, 665 entrées de prix (36 hors cartes à l'unité).
+- **Noms** au format « Adam Smasher - Ender of Legends », là où Deckodex écrit « Adam Smasher: Ender of Legends ». `ProductName::key` les rend égaux (`adamsmasherenderoflegends`). Aucun numéro dans le produit. Une illustration alternative est un produit de même nom.
+- **Expansions par paires**, une pour la Beta et une pour l'édition normale, avec les mêmes noms et le même nombre de produits :
+
+  | Extension | Beta (ajoutée le 28/08) | Normale (ajoutée le 30/10) | Produits |
+  |---|---|---|---|
+  | `MS01` | 6714 | 6761 | 172 |
+  | `SD01` | 6715 | 6762 | 20 |
+  | `SD02` | 6716 | 6763 | 20 |
+  | `TOP` | 6717 | 6764 | 6 |
+  | `PRR` | 6718 | 6765 | 11 |
+
+  Le sens de la paire est vérifié par les prix Cardmarket qu'affiche le site Deckodex pour chaque impression : la Beta `MS01-001_b-b001` (0,96 €) et son Iconic `b141` (148,86 €) sont les produits 905088 et 905229 de 6714 (`trend-foil` 0,96 et 148,86) ; la Pre-Release normale `MS01-001_pre-001` (3,08 €) est le produit 920517 de 6765.
+- **Autres expansions :** 6719 (4 produits, `PRM01`), 6953 (37 : les 36 de `NCB01` et la carte de `JDG`), 6955 (55, ajoutée le 14/12, contient `EOR01`), et 6720, 6721, 6722, 6952, 6954, 7011, sans extension Deckodex correspondante aujourd'hui.
+- **Champ de prix selon la rareté**, sur les 501 versions rattachées : les C et U n'ont que des prix normaux (246 sur 246) ; les R, E, S, IO, IL, IS et NR n'ont que des prix `-foil` (234), sauf 5 qui ont aussi un prix normal, plus bas, et 12 sans aucun prix.
 
 ## 5. Ce qui a été décidé
 
@@ -251,31 +268,60 @@ Les libellés de la source sont reconnus sans tenir compte de la casse. Les libe
   - mot inconnu : `unknown_finish`.
 - **Aide de l'interface :** syntaxe Cyberpunk (`games.cyberpunk.quickEntrySyntax`), légende « Beta (b) ».
 
-### 5.6 Cotes : aucune en v1
+### 5.6 Cotes Cardmarket
 
-Le comportement actuel d'un jeu sans module de cotes a été vérifié dans le code. Il reste tel quel, sauf deux retouches neutres.
+Le Cyberpunk TCG a un `PricingModule` comme les autres jeux : `CyberpunkPricing`, code `cyberpunk`, jeu Cardmarket **23**. Il se branche sur la mécanique générique (chargement des produits, correspondances, relevé quotidien, `PricingSchedule`, administration). Le cœur du contexte Pricing ne contient aucune condition sur le jeu : deux généralisations neutres suffisent, plus une stratégie de correspondance.
 
-- **Synchronisation des cotes :**
-  - aucun `PricingModule` `cyberpunk`, donc `PricingSchedule` ne planifie rien pour ce jeu ;
-  - `OnSetContentSyncedRefreshPrices` met bien en file un `RefreshPrices('cyberpunk')`, que `RefreshPricesHandler` ignore avec le journal `pricing.game_without_module`.
-- **Tuile « Valeur de la collection » :** les exemplaires Cyberpunk n'ont pas de cote. Ils ne comptent pas dans le total et apparaissent dans « N exemplaires sans cote » (`GetCollectionValueHandler`).
-- **Vitrine de l'Accueil :** une version sans cote passe après les versions cotées, puis selon l'ordre de rareté (`GetShowcaseHandler`). Les Cyberpunk n'y figurent que si l'utilisateur a peu de cartes cotées.
-- **Panneau « Cote » du zoom :**
-  - il affiche « Pas encore de cote pour cette version. », libellé inchangé, accepté pour la v1 ;
-  - il affiche le lien eBay ;
-  - **retouche neutre :** `MarketLinks::$cardmarketUrl` devient facultatif. Les règles d'un jeu donnent `null` quand aucune page Cardmarket n'est connue, et le panneau masque alors le bouton « Voir sur Cardmarket ». Les autres jeux gardent leur lien.
-- **Liens marché Cyberpunk :**
-  - Cardmarket : `null` ;
-  - eBay : ventes conclues, `https://www.ebay.fr/sch/i.html?LH_Sold=1&LH_Complete=1&_nkw=` + « Cyberpunk TCG <nom anglais> ».
-- **Administration, page « Catalogue » :**
-  - « Rafraîchir les cotes du jeu » répond 404 `not_found` pour ce jeu ;
-  - **retouche neutre :** la page affiche alors « Ce jeu n'a pas de cotes. » au lieu de « Élément introuvable. ».
-- **Administration, page « Cotes » d'une extension :**
-  - elle s'ouvre sans candidat, faute de produits Cardmarket chargés pour ce jeu ;
-  - une correspondance manuelle est refusée (`market_product_not_found`), et elle ne donnerait de toute façon aucune cote sans module.
+**Pourquoi pas `NameAndOrderMatcher` tel quel.** Il convient à moitié :
+- sa règle d'ordre (« produits par identifiant = versions par rareté, si les nombres sont égaux ») est juste pour ce jeu : sur les 81 groupes de même nom, l'ordre des raretés ne contredit jamais l'ordre des numéros ;
+- mais il apparie par **carte**, et refuse deux cartes de l'extension qui partagent un nom. Or une illustration alternative du Cyberpunk a son propre numéro, donc sa propre carte (§5.3) : « V: Streetkid » est trois cartes (`005A`, `005B`, `144`) pour trois produits. Mesuré : il rattacherait au plus 349 versions sur 513 ;
+- il ne choisit qu'une expansion par extension, alors que la Beta et la normale sont dans deux expansions ;
+- il lit toujours les champs normaux, alors que les raretés R et plus n'ont que des prix `-foil`.
 
-  La correspondance manuelle n'est donc pas possible en v1. C'est accepté, faute d'identifiant de jeu Cardmarket.
-- **Suite possible** (hors v1) : un `CyberpunkPricing` (identifiant de jeu Cardmarket à trouver, `NameAndOrderMatcher`), à la manière de Yu-Gi-Oh!.
+**Décisions** (*Choix de Claude*) :
+
+1. **Éditions séparées (généralisation neutre).** Un module de cotes déclare les finitions qui forment une édition à part sur Cardmarket : `separateEditions()`, `[Finish::Beta]` pour le Cyberpunk, `[]` pour les trois autres jeux.
+   - `RefreshPricesHandler::mapSet` découpe les versions d'une extension en groupes : un par finition déclarée, dans l'ordre déclaré, puis le reste. Sans finition déclarée, il n'y a qu'un groupe et le comportement actuel est inchangé.
+   - Chaque groupe a son lien d'expansion : `SetMarketLink` reçoit une `edition` facultative (`null` = le groupe principal, comme aujourd'hui). Migration : colonne `edition` (`''` pour le groupe principal), clé primaire `(set_id, edition)`. Les liens existants deviennent ceux du groupe principal.
+   - Un groupe ne peut pas reprendre l'expansion déjà prise par un groupe précédent de la même extension : la stratégie reçoit la liste des expansions prises.
+   - Avec la règle d'égalité existante (le plus de noms, puis le nombre de produits le plus proche, puis le plus petit identifiant), la Beta, traitée en premier, prend l'expansion au plus petit identifiant de la paire (6714…6718, ajoutées en août), et la normale l'autre (6761…6765). C'est vrai pour les cinq paires d'aujourd'hui et vérifié par les prix (§4). Pour une paire future dans l'autre sens, l'administrateur fixe le lien à la main (point 5).
+2. **Appariement par nom entre cartes : nouvelle stratégie neutre `NameGroupMatcher`**, dans `Pricing/Domain/Matching`, sans nom de jeu :
+   - expansion : le lien manuel du groupe, sinon la meilleure expansion non prise, gardée seulement si elle porte au moins la moitié des noms (même seuil que `NameAndOrderMatcher`) ;
+   - les versions de même nom normalisé (`ProductName::key`), **toutes cartes confondues**, sont appariées aux produits de ce nom dans l'expansion, par identifiant croissant ;
+   - les versions sont triées par ordre de rareté, puis par **numéro** dans l'ordre naturel (`005A` < `005B` < `144`, `B002` après les numéros sans préfixe), puis par identifiant. Le numéro départage les versions de même rareté : 21 groupes réels sont dans ce cas (`005A`/`005B` de `MS01`, les doubles Nova Rare `001`/`019` de `NCB01`). `PrintingToMatch` reçoit donc le numéro de la carte ;
+   - seulement si les nombres sont égaux. Sinon tout le groupe reste sans correspondance : pas de cote plutôt qu'une fausse ;
+   - les versions à correspondance manuelle et leurs produits sont écartés, comme ailleurs.
+3. **Champ de prix par rareté.** La stratégie reçoit la liste des raretés lues dans les champs `-foil` : R, E, S, IO, IL, IS et NR pour le Cyberpunk, déclarée dans `CyberpunkPricing`. C et U lisent les champs normaux. Mesuré : aucune version rattachée ne recevrait un prix vide à cause du mauvais champ.
+4. **`NameAndOrderMatcher` reste inchangé** pour Yu-Gi-Oh!, sauf l'argument « expansions prises », qu'il respecte et qui vaut toujours `[]` pour ce jeu.
+5. **Repli manuel**, déjà générique, étendu aux éditions :
+   - la page « Cotes » d'une extension montre un bloc de lien par édition (« Extension Cardmarket des versions Beta »), avec ses candidats et le choix d'un identifiant libre ;
+   - la liste de produits d'une version est celle de l'expansion de son édition ;
+   - `PUT` et `DELETE /api/admin/pricing/sets/{setId}/expansion` acceptent une `edition` facultative, refusée (`unknown_edition`) si le module ne la déclare pas ;
+   - une correspondance manuelle vers n'importe quel produit du jeu reste possible (`MapPrintingManuallyHandler` vérifie seulement que le produit existe pour le jeu).
+
+**Couverture mesurée** sur les fichiers réels (Deckodex au 2026-12-30, Cardmarket du 2026-12-29 et du 2026-12-30), avec un script qui reproduit exactement ces règles :
+
+| Extension | Versions | Expansion normale / Beta | Rattachées | Cotées | Sans correspondance |
+|---|---|---|---|---|---|
+| `MS01` | 344 | 6761 / 6714 | 344 | 344 | — |
+| `SD01` | 40 | 6762 / 6715 | 38 | 38 | `018` « Tetratronic Rippler » : aucun produit de ce nom, dans les deux éditions |
+| `SD02` | 40 | 6763 / 6716 | 40 | 40 | — |
+| `TOP` | 12 | 6764 / 6717 | 12 | 12 | — |
+| `PRR` | 21 | 6765 / 6718 | 21 | 21 | — |
+| `NCB01` | 36 | 6953 | 34 | 34 | `015`/`033` « Maman Brigitte » : 3 produits pour 2 versions (le troisième est celui de `JDG`) |
+| `EOR01` | 15 | 6955 | 11 | 0 | 4 cartes avec 2 produits chacune ; expansion ajoutée le 14/12, presque sans prix |
+| `PRM01` | 4 | 6719 | 1 | 0 | « Rebecca » `005`/`007` : 1 produit pour 2 ; `004A` sans produit |
+| `JDG` | 1 | 6953 | 0 | 0 | 3 produits de ce nom dans 6953 |
+| **Total** | **513** | | **501 (97,7 %)** | **489 (95,3 %)** | 12 |
+
+Les 12 versions sans correspondance se règlent à la main (point 5). Aucune n'est mal rattachée par le script ; le seul contrôle possible sans numéro, l'ordre des prix dans les groupes de même nom, est cohérent dans 78 groupes sur 79 (l'exception est `005A`/`005B`, deux Rare à 0,28 et 0,15 €).
+
+**Conséquences dans l'interface** (aucune retouche propre au jeu) :
+- **Tuile « Valeur de la collection »**, vitrine, historique : les exemplaires Cyberpunk cotés comptent comme les autres.
+- **Panneau « Cote » du zoom :** il affiche la cote. « Pas encore de cote pour cette version. » reste pour les 24 versions sans cote.
+- **Lien Cardmarket :** `MarketLinks::$cardmarketUrl` devient tout de même facultatif (retouche neutre) et vaut `null` pour le Cyberpunk. L'adresse de recherche Cardmarket du jeu n'a pas pu être vérifiée (Cloudflare répond 403), et un lien deviné serait pire que pas de lien. Le panneau masque alors le bouton « Voir sur Cardmarket ».
+- **eBay :** ventes conclues, `https://www.ebay.fr/sch/i.html?LH_Sold=1&LH_Complete=1&_nkw=` + « Cyberpunk TCG <nom anglais> ».
+- **Administration, page « Catalogue » :** « Rafraîchir les cotes du jeu » fonctionne pour ce jeu. Le message « Ce jeu n'a pas de cotes. » de la première version du plan est abandonné : plus aucun jeu n'est sans module.
 
 ### 5.7 Images
 
@@ -329,7 +375,9 @@ Le comportement actuel d'un jeu sans module de cotes a été vérifié dans le c
 - **E2e** `cyberpunk.spec.ts`, sur le modèle de `pokemon.spec.ts` :
   - suivre `CPD`, attendre « Prête » ;
   - ajout rapide `1 b, 7*2` ;
-  - vérifier le classeur, l'image (le placeholder WebP converti) et l'absence du bouton Cardmarket au zoom.
+  - vérifier le classeur, l'image (le placeholder WebP converti) et l'absence du bouton Cardmarket au zoom ;
+  - rafraîchir les cotes et vérifier la valeur de la collection (0,20 + 2 × 3,00 = 6,20 €).
+- **Cotes de démonstration** `api/fixtures/cardmarket/products_23.json` et `price_guide_23.json`, noms inventés de `CPD` : une expansion Beta (9230, la plus petite), une normale (9231) et une promo (9232, « Glitch Daemon » pour `CPP`).
 - **Activation :** `globalSetup` exige `CYBERPUNK_CATALOG_SOURCE=fixture` en CI et lance `app:catalog:sync-sets cyberpunk`.
 
 ## 6. Ce qui reste au builder
@@ -337,6 +385,7 @@ Le comportement actuel d'un jeu sans module de cotes a été vérifié dans le c
 - Le contenu exact des réponses enregistrées. Le plan fixe la sélection de cartes réelles et les résultats attendus.
 - La palette exacte des raretés, parmi les jetons existants.
 - L'ordre des raretés, si l'utilisateur le corrige.
+- L'adresse de recherche Cardmarket du jeu, si l'utilisateur la confirme depuis son navigateur : les règles la donneraient alors au lieu de `null`.
 
 ## 7. Risques
 
@@ -348,4 +397,6 @@ Le comportement actuel d'un jeu sans module de cotes a été vérifié dans le c
 4. **Numéros physiques inconnus.** On ne sait pas ce qui est imprimé sur une réimpression de deck de démarrage (`SD01` `003` ou `MS01-047` ?), ni sur une Beta du Pre-Release (`B002` est notre convention). La saisie rapide pourrait ne pas correspondre à ce que lit l'utilisateur.
 5. **Ordre des raretés** déduit, pas officiel (§5.4).
 6. **Source unique, maintenue par un particulier, jeune.** Elle peut disparaître ou changer de forme. Le module isole cette dépendance.
-7. **Pas de cotes.** C'est le premier jeu sans prix. L'interface le supporte (§5.6), mais la vitrine et la valeur de la collection ignorent ces cartes.
+7. **Correspondances sans numéro.** Cardmarket ne donne pas de numéro : l'appariement repose sur l'ordre des identifiants de produits, constaté et non garanti. Il est sûr quand les raretés diffèrent (vérifié sur les prix), plus fragile pour les 21 groupes de même rareté (`005A`/`005B`, doubles Nova Rare de `NCB01`), où une inversion donnerait la cote de la jumelle, de valeur proche. Repli : correspondance manuelle.
+8. **Sens des paires d'expansions.** La Beta prend la plus petite expansion de la paire par la règle d'égalité existante, vrai aujourd'hui mais non garanti pour les extensions futures. Une paire inversée échangerait les cotes Beta et normales de toute l'extension : à vérifier sur la page « Cotes » à chaque nouvelle extension, lien manuel par édition sinon.
+9. **Expansions Cardmarket récentes et peu cotées.** `EOR01` (6955) n'a presque pas de prix : ses versions rattachées affichent « Pas encore de cote ». Les expansions 6720, 6721, 6722, 6952, 6954 et 7011 n'ont pas d'extension Deckodex en face aujourd'hui.
