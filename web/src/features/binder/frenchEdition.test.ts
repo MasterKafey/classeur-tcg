@@ -48,4 +48,16 @@ describe('Classeur en numérotation française', () => {
     expect(matchesSearch(skull, 'LDD-F002', 'LOB')).toBe(false);
     expect(matchesSearch(FRENCH_DETAIL.cards[0], 'F002', 'LOB', 'LDD')).toBe(false);
   });
+
+  it('un numéro français ne trouve pas la carte anglaise du même numéro', () => {
+    const giant = FRENCH_DETAIL.cards[1]; // LOB-002, absente de l'édition française
+    const magician = FRENCH_DETAIL.cards[2]; // LOB-003, imprimée LDD-F003
+    for (const query of ['F002', 'f2', 'LDD-F002']) {
+      expect(matchesSearch(giant, query, 'LOB', 'LDD'), query).toBe(false);
+    }
+    expect(matchesSearch(magician, 'F002', 'LOB', 'LDD')).toBe(false);
+    expect(matchesSearch(magician, 'F003', 'LOB', 'LDD')).toBe(true);
+    // Sans numérotation française, « F002 » reste un préfixe de langue (FR002 / F002 → 002).
+    expect(matchesSearch(giant, 'F002', 'LOB')).toBe(true);
+  });
 });
