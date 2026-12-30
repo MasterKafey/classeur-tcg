@@ -71,7 +71,7 @@ final class CatalogReadTest extends CatalogApiTestCase
         $found = $this->responseList();
         self::assertIsArray($found[0]);
         self::assertSame('DEMO1', $found[0]['code']);
-        self::assertEqualsCanonicalizing(['id', 'game', 'code', 'name', 'releaseDate', 'declaredCardCount', 'status', 'regionalCodes'], array_keys($found[0]));
+        self::assertEqualsCanonicalizing(['id', 'game', 'code', 'name', 'releaseDate', 'declaredCardCount', 'status', 'regionalCodes', 'region'], array_keys($found[0]));
         self::assertSame('yugioh', $found[0]['game']);
     }
 

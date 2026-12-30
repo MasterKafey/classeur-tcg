@@ -46,7 +46,7 @@ final class PublicProfilesTest extends CollectionApiTestCase
         self::assertCount(1, $profile['followedSets']);
         $set = $profile['followedSets'][0];
         self::assertIsArray($set);
-        self::assertSame(['id', 'game', 'code', 'name', 'releaseDate', 'declaredCardCount', 'status', 'regionalCodes', 'cardCount', 'ownedCardCount', 'cover'], array_keys($set));
+        self::assertSame(['id', 'game', 'code', 'name', 'releaseDate', 'declaredCardCount', 'status', 'regionalCodes', 'region', 'cardCount', 'ownedCardCount', 'cover'], array_keys($set));
         self::assertSame($demo1, $set['id']);
         self::assertSame('DEMO1', $set['code']);
         self::assertSame('ready', $set['status']);

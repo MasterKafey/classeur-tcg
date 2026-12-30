@@ -43,7 +43,7 @@ final class FollowedSetsTest extends CatalogApiTestCase
         $list = $this->responseList();
         self::assertCount(1, $list);
         self::assertIsArray($list[0]);
-        self::assertEqualsCanonicalizing(['id', 'game', 'code', 'name', 'releaseDate', 'declaredCardCount', 'status', 'regionalCodes', 'followedAt', 'cover'], array_keys($list[0]));
+        self::assertEqualsCanonicalizing(['id', 'game', 'code', 'name', 'releaseDate', 'declaredCardCount', 'status', 'regionalCodes', 'region', 'followedAt', 'cover'], array_keys($list[0]));
         self::assertSame($demo1, $list[0]['id']);
         self::assertSame('DEMO1', $list[0]['code']);
         self::assertSame('ready', $list[0]['status']);
