@@ -36,6 +36,7 @@ const CYBERPUNK: SetDetail = {
   declaredCardCount: 1,
   status: 'ready',
   regionalCodes: {},
+  region: null,
   cards: [CARD],
 };
 

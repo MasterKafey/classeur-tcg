@@ -90,7 +90,7 @@ export function BinderSidebar({
         </div>
         <div className="binder-side__title">
           <h1>
-            <SetCode code={set.code} regionalCodes={set.regionalCodes} /> {set.name}
+            <SetCode code={set.code} regionalCodes={set.regionalCodes} region={set.region} /> {set.name}
           </h1>
           <div className="set-head__meta">
             <SetProgress status={set.status} variant={set.status === 'ready' || set.status === 'listed' ? 'compact' : 'full'} />

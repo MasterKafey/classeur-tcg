@@ -11,6 +11,7 @@ import { SetRowsSkeleton } from '../../components/loading/Skeleton';
 import { useGuarded } from '../../hooks/useGuarded';
 import { SetCode } from './SetCode';
 import { SetTile, SetTilesSkeleton } from './SetTile';
+import { YugipediaAdd } from './YugipediaAdd';
 import { formatReleaseDate } from './format';
 import { useFollowedSets, useToggleFollow } from './useFollowedSets';
 import { useGames, useSetSearch } from './useSetSearch';
@@ -33,7 +34,7 @@ function SetRow({ set, followed, busy, working, unfollowBlocked, onToggle }: Set
   return (
     <li className="set-row">
       <Link className="set-row__main" to={`/extensions/${set.id}`}>
-        <SetCode code={set.code} regionalCodes={set.regionalCodes} />
+        <SetCode code={set.code} regionalCodes={set.regionalCodes} region={set.region} />
         <span className="set-row__name">{set.name}</span>
       </Link>
       <span className="set-row__meta">
@@ -174,6 +175,16 @@ export function SetsPage() {
               <input className="input" type="search" value={search} onChange={onSearchChange} />
             </label>
           </div>
+          {game === 'yugioh' && (
+            <YugipediaAdd
+              key={game}
+              game={game}
+              onAdded={(set) => {
+                setError(null);
+                setSearch(set.code);
+              }}
+            />
+          )}
           {(games.isPending || (game !== undefined && results.isPending)) && !games.error && !results.error && (
             <Loading label={t('app.loading')}>
               <SetRowsSkeleton />

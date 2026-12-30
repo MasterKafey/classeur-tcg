@@ -55,5 +55,6 @@ export const DETAIL: SetDetail = {
   declaredCardCount: 12,
   status: 'ready',
   regionalCodes: {},
+  region: null,
   cards: CARDS,
 };

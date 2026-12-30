@@ -101,6 +101,8 @@ table.users th, table.users td { text-align: left; padding: 8px; border-bottom: 
 .set-row__code { font: 600 13px var(--f-mono); color: var(--gold) }
 /* The code printed on French cards, after the code: present, but quieter. */
 .set-code__regional { font-weight: 400; color: var(--muted) }
+/* Region of a set of non-English cards (added from Yugipedia): a small chip after the code. */
+.set-code__region { padding: 1px 6px; font-size: 10px; vertical-align: 1px; color: var(--ink) }
 .set-row__name { font-weight: 600; overflow-wrap: anywhere }
 .set-row__meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px }
 .set-status { text-transform: none; letter-spacing: 0; font-family: var(--f-body) }

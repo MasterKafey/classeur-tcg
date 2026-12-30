@@ -21,6 +21,7 @@ function summary(code: string, status: SetSummary['status'], overrides: Partial<
     declaredCardCount: 12,
     status,
     regionalCodes: {},
+    region: null,
     ...overrides,
   };
 }

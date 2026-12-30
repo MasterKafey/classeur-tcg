@@ -8,7 +8,7 @@ import { Skeleton } from '../../components/loading/Skeleton';
 import { SetCode } from './SetCode';
 
 interface SetTileProps {
-  set: Pick<FollowedSet, 'id' | 'code' | 'name' | 'status' | 'cover'> & Partial<Pick<FollowedSet, 'regionalCodes'>>;
+  set: Pick<FollowedSet, 'id' | 'code' | 'name' | 'status' | 'cover'> & Partial<Pick<FollowedSet, 'regionalCodes' | 'region'>>;
   gameName: string | undefined;
   progress: Pick<SetProgressView, 'ownedCards' | 'cardCount'> | undefined;
   /** Where the tile leads; the owner's binder of the set by default. */
@@ -47,7 +47,7 @@ export function SetTile({
       </div>
       <div className="set-tile__body">
         <Link className="set-tile__link" to={to}>
-          <SetCode code={set.code} regionalCodes={set.regionalCodes} />
+          <SetCode code={set.code} regionalCodes={set.regionalCodes} region={set.region} />
           <span className="set-row__name">{set.name}</span>
         </Link>
         {gameName && <span className="note set-tile__game">{gameName}</span>}

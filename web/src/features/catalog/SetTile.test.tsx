@@ -15,6 +15,7 @@ const SET: FollowedSet = {
   declaredCardCount: 40,
   status: 'ready',
   regionalCodes: {},
+  region: null,
   followedAt: '2026-12-19T10:00:00+00:00',
   cover: [
     { imageUrl: '/api/catalog/images/a.jpg', rarity: 'SR', number: '001' },

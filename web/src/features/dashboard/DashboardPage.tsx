@@ -59,7 +59,7 @@ function SetCard({ set, progress, value, progressLoading }: SetCardProps) {
     <li className="dash-set card">
       <Link className="dash-set__link" to={`/extensions/${set.id}`}>
         <span className="dash-set__title">
-          <SetCode code={set.code} regionalCodes={set.regionalCodes} />
+          <SetCode code={set.code} regionalCodes={set.regionalCodes} region={set.region} />
           <span className="set-row__name">{set.name}</span>
         </span>
         <SetProgressSteps status={set.status} />

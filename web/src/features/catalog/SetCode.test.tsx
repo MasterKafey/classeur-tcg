@@ -24,4 +24,27 @@ describe('SetCode', () => {
 
     expect(container.textContent).toBe('SDK');
   });
+
+  it('shows the region of non-English cards as a chip', () => {
+    const { container } = render(<SetCode code="SK2" region="JP" />);
+
+    expect(container).toHaveTextContent('SK2 JP');
+    expect(screen.getByText('JP')).toHaveClass('badge', 'set-code__region');
+    expect(screen.getByText('JP')).toHaveAttribute('title', 'Cartes japonaises (JP)');
+  });
+
+  it('shows no chip for English cards or an unknown region', () => {
+    const english = render(<SetCode code="TKN3" region="EN" />);
+    expect(english.container.querySelector('.set-code__region')).toBeNull();
+    english.unmount();
+
+    const { container } = render(<SetCode code="TKN3" region={null} />);
+    expect(container.textContent).toBe('TKN3');
+  });
+
+  it('names a region without a label by its code', () => {
+    render(<SetCode code="XX1" region="ZZ" />);
+
+    expect(screen.getByText('ZZ')).toHaveAttribute('title', 'Cartes de la région ZZ');
+  });
 });

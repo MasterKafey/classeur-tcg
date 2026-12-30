@@ -239,7 +239,39 @@
       "ready": "Prête",
       "failed": "Erreur, nouvel essai prévu"
     },
-    "step": { "queued": "En file", "syncing": "Synchronisation", "ready": "Disponible" }
+    "step": { "queued": "En file", "syncing": "Synchronisation", "ready": "Disponible" },
+    "region": {
+      "JP": "Cartes japonaises (JP)",
+      "JA": "Cartes asiatiques en japonais (JA)",
+      "AE": "Cartes asiatiques en anglais (AE)",
+      "KR": "Cartes coréennes (KR)",
+      "TC": "Cartes en chinois traditionnel (TC)",
+      "SC": "Cartes en chinois simplifié (SC)",
+      "FR": "Cartes françaises (FR)",
+      "DE": "Cartes allemandes (DE)",
+      "IT": "Cartes italiennes (IT)",
+      "SP": "Cartes espagnoles (SP)",
+      "PT": "Cartes portugaises (PT)",
+      "other": "Cartes de la région {{region}}"
+    },
+    "yugipedia": {
+      "open": "Ajouter une extension Yugipedia",
+      "query": "Code ou page Yugipedia",
+      "hint": "Pour une extension absente de la liste (japonaise, pack de jetons…) : son code (SK2, TKN3) ou le nom de sa page Yugipedia.",
+      "search": "Chercher",
+      "found": "Extensions trouvées sur Yugipedia",
+      "none": "Aucune extension trouvée sur Yugipedia pour « {{query}} ».",
+      "add": "Ajouter",
+      "added": "{{code}} ajoutée : ses cartes se chargent.",
+      "view": "Voir l’extension",
+      "existing": "Déjà au catalogue : voir {{code}}",
+      "refusal": {
+        "exists": "Déjà au catalogue.",
+        "too_many_cards": "Plus de 1 000 cartes : ce n’est pas une extension.",
+        "no_cards": "Aucune carte numérotée dans cette liste.",
+        "unfit_code": "Code inutilisable pour le catalogue."
+      }
+    }
   },
   "binder": {
     "progress": "Progression",
@@ -438,6 +470,12 @@
     "method_not_allowed": "Action non autorisée.",
     "internal_error": "Erreur du serveur. Réessaie plus tard.",
     "too_many_requests": "Trop de tentatives. Réessaie un peu plus tard.",
+    "set_exists": "Cette extension est déjà au catalogue.",
+    "source_unavailable": "Yugipedia ne répond pas pour le moment. Réessaie plus tard.",
+    "yugipedia_set_not_found": "Cette liste n’existe pas (ou plus) sur Yugipedia.",
+    "too_many_cards": "Plus de 1 000 cartes : ce n’est pas une extension.",
+    "no_cards": "Aucune carte numérotée dans cette liste.",
+    "unfit_code": "Code inutilisable pour le catalogue.",
     "printing_not_found": "Version de carte introuvable.",
     "market_product_not_found": "Produit Cardmarket introuvable pour ce jeu.",
     "invalid_product_id": "L'identifiant de produit Cardmarket doit être un entier positif.",

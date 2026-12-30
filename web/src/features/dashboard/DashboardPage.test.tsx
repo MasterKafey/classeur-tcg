@@ -15,6 +15,7 @@ function followed(code: string, name: string): FollowedSet {
     declaredCardCount: 12,
     status: 'ready',
     regionalCodes: {},
+    region: null,
     followedAt: '2026-12-19T10:00:00+00:00',
     cover: [],
   };
