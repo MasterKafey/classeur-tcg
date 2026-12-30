@@ -27,7 +27,7 @@ final readonly class FixtureCyberpunkSource implements CatalogSource
 
     public function listSets(): array
     {
-        return $this->catalog()->sets($this->read('sets.json'));
+        return $this->catalog()->sets($this->read('sets.json'), $this->logger);
     }
 
     public function fetchSet(SourceSet|string $sourceRef, string $code): array

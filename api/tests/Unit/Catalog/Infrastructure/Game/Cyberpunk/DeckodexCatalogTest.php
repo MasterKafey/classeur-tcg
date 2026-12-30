@@ -13,6 +13,7 @@ use App\Catalog\Infrastructure\Game\Cyberpunk\DeckodexCatalog;
 use App\Tests\Shared\SpyLogger;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use Psr\Log\AbstractLogger;
 
 /** Reduced real responses of Deckodex (tests/Fixtures/deckodex), never the network. */
 final class DeckodexCatalogTest extends TestCase
@@ -182,10 +183,33 @@ final class DeckodexCatalogTest extends TestCase
         DeckodexCatalog::fromCards($payload, new CyberpunkRules());
     }
 
+    public function test_a_catalog_built_with_a_logger_survives_a_cache_round_trip(): void
+    {
+        // DeckodexSource keeps the catalog in a real cache pool: it must hold plain data only, never a service.
+        // Like the application's logger, this one cannot be serialised (it holds a closure).
+        $logger = new class(static fn (): null => null) extends AbstractLogger {
+            public function __construct(private readonly \Closure $sink)
+            {
+            }
+
+            public function log($level, \Stringable|string $message, array $context = []): void
+            {
+                ($this->sink)();
+            }
+        };
+        $catalog = DeckodexCatalog::fromCards(self::payload('cards.json'), new CyberpunkRules(), $logger);
+
+        $restored = unserialize(serialize($catalog));
+
+        self::assertInstanceOf(DeckodexCatalog::class, $restored);
+        self::assertEquals($catalog->cardsOf('MS01'), $restored->cardsOf('MS01'));
+        self::assertEquals($catalog->sets(self::payload('sets.json')), $restored->sets(self::payload('sets.json')));
+    }
+
     public function test_an_odd_set_entry_is_skipped_with_a_warning_and_the_list_goes_on(): void
     {
         $logger = new SpyLogger();
-        $catalog = DeckodexCatalog::fromCards(['game' => 'cyberpunk', 'cards' => []], new CyberpunkRules(), $logger);
+        $catalog = DeckodexCatalog::fromCards(['game' => 'cyberpunk', 'cards' => []], new CyberpunkRules());
 
         $sets = $catalog->sets(['game' => 'cyberpunk', 'sets' => [
             ['code' => 'AAA', 'name' => 'First', 'releaseDate' => '2026-11-06', 'cardCount' => 3],
@@ -194,7 +218,7 @@ final class DeckodexCatalogTest extends TestCase
             ['code' => 'AAA', 'name' => 'Duplicate', 'releaseDate' => '2026-11-06', 'cardCount' => 9],
             'not a set',
             ['code' => 'CCC', 'name' => 'Last', 'releaseDate' => null, 'cardCount' => 1],
-        ]]);
+        ]], $logger);
 
         self::assertSame([['AAA', 'First', 3], ['CCC', 'Last', 1]], array_map(static fn (SourceSet $s): array => [$s->code, $s->name, $s->declaredCardCount], $sets));
         self::assertCount(4, $logger->records);

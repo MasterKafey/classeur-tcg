@@ -23,6 +23,8 @@ use Psr\Log\NullLogger;
  * with the same "preb" label): if Deckodex later adds or removes the normal print holding that number, the Beta moves
  * between the card "002" and the card "B002" at the next sync (spec 2026-12-30-cyberpunk-design §7, risk 10). Odd entries are skipped with a warning, never failing
  * the whole list: a print without set, a card without name, a second print of the same version.
+ *
+ * It holds plain data only (no service, the logger is an argument): DeckodexSource keeps it in a cache pool.
  */
 final readonly class DeckodexCatalog
 {
@@ -39,7 +41,6 @@ final readonly class DeckodexCatalog
         private array $cardsBySet,
         private array $printedSets,
         private array $imageUrls,
-        private LoggerInterface $logger,
     ) {
     }
 
@@ -157,7 +158,7 @@ final readonly class DeckodexCatalog
             }
         }
 
-        return new self($cardsBySet, $printedSets, $imageUrls, $logger);
+        return new self($cardsBySet, $printedSets, $imageUrls);
     }
 
     /**
@@ -173,7 +174,7 @@ final readonly class DeckodexCatalog
      *
      * @throws InvalidSourceData when the payload is not a set list of the game (another game, or no list)
      */
-    public function sets(array $setsPayload): array
+    public function sets(array $setsPayload, LoggerInterface $logger = new NullLogger()): array
     {
         $sets = [];
         $dates = [];
@@ -181,7 +182,7 @@ final readonly class DeckodexCatalog
             $code = \is_array($set) ? $set['code'] ?? null : null;
             $name = \is_array($set) ? $set['name'] ?? null : null;
             if (!\is_array($set) || !\is_string($code) || '' === $code || !\is_string($name) || '' === $name || \array_key_exists($code, $dates)) {
-                $this->logger->warning('Deckodex set skipped: {set} has no code, no name or is listed twice.', ['set' => \is_string($code) ? $code : '?']);
+                $logger->warning('Deckodex set skipped: {set} has no code, no name or is listed twice.', ['set' => \is_string($code) ? $code : '?']);
                 continue;
             }
             $date = \is_string($set['releaseDate'] ?? null) ? \DateTimeImmutable::createFromFormat('!Y-m-d', $set['releaseDate']) : false;

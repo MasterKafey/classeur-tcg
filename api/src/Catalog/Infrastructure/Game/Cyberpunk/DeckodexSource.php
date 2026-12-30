@@ -43,7 +43,7 @@ final readonly class DeckodexSource implements CatalogSource
     {
         $sets = $this->get('cyberpunk/sets');
 
-        return $this->catalog()->sets($sets);
+        return $this->catalog()->sets($sets, $this->logger);
     }
 
     public function fetchSet(SourceSet|string $sourceRef, string $code): array
