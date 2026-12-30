@@ -23,7 +23,7 @@ final readonly class ListPricedSetsHandler implements QueryHandler
             if (null !== $query->game && $set->game()->toString() !== $query->game) {
                 continue;
             }
-            $views[] = new PricedSetView($set->id()->toString(), $set->game()->toString(), $set->code());
+            $views[] = new PricedSetView($set->id()->toString(), $set->game()->toString(), $set->code(), $set->region());
         }
 
         return $views;

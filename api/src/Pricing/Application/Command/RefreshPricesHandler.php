@@ -78,7 +78,8 @@ final readonly class RefreshPricesHandler implements CommandHandler
             return;
         }
 
-        $setIds = $this->targetedSets($module->code(), $command->setIds);
+        $targeted = $this->targetedSets($module->code(), $command->setIds);
+        $setIds = array_keys($targeted);
         if ($command->skipIfPricedToday && $this->pricedToday($setIds)) {
             $this->logger->info('pricing.already_priced', ['game' => $module->code(), 'date' => $this->today()->format('Y-m-d')]);
 
@@ -90,7 +91,7 @@ final readonly class RefreshPricesHandler implements CommandHandler
         }
         $unmatchedCards = 0;
         foreach ($setIds as $setId) {
-            $unmatchedCards += $this->mapSet($module, $setId);
+            $unmatchedCards += $this->mapSet($module, $setId, !$targeted[$setId]->isAsian());
         }
 
         [$date, $priced] = $this->recordPrices($module, $setIds);
@@ -145,19 +146,22 @@ final readonly class RefreshPricesHandler implements CommandHandler
     /**
      * @param list<string>|null $wanted
      *
-     * @return list<string> the followed and ready sets of the game, restricted to $wanted when given
+     * @return array<string, PricedSetView> the followed and ready sets of the game by id, restricted to $wanted when
+     *                                      given
      */
     private function targetedSets(string $game, ?array $wanted): array
     {
         /** @var list<PricedSetView> $sets */
         $sets = $this->queries->ask(new ListPricedSets($game));
-        $setIds = array_map(static fn (PricedSetView $set): string => $set->setId, $sets);
-        if (null === $wanted) {
-            return $setIds;
+        $wanted = null === $wanted ? null : array_flip(array_map(strtolower(...), $wanted));
+        $targeted = [];
+        foreach ($sets as $set) {
+            if (null === $wanted || isset($wanted[strtolower($set->setId)])) {
+                $targeted[$set->setId] = $set;
+            }
         }
-        $wanted = array_flip(array_map(strtolower(...), $wanted));
 
-        return array_values(array_filter($setIds, static fn (string $setId): bool => isset($wanted[strtolower($setId)])));
+        return $targeted;
     }
 
     /**
@@ -171,9 +175,13 @@ final readonly class RefreshPricesHandler implements CommandHandler
      * edition's or the other versions'. Then that edition, and the main group too unless it has a manual link, are left
      * unlinked (a stale heuristic link is dropped) and their cards unmatched: no price is better than a wrong one.
      *
+     * A set of Asian cards (added from Yugipedia: SK2 in Japanese) is never matched by the heuristic ($heuristic
+     * false): its English names would find the English cards, at other prices. Only its manual links are followed;
+     * a stale heuristic link is dropped.
+     *
      * @return int the number of cards left without mapping, added up over the groups
      */
-    private function mapSet(PricingModule $module, string $setId): int
+    private function mapSet(PricingModule $module, string $setId, bool $heuristic = true): int
     {
         /** @var list<PrintingView> $views */
         $views = $this->queries->ask(new GetSetPrintings($setId));
@@ -221,6 +229,13 @@ final readonly class RefreshPricesHandler implements CommandHandler
                 if (null !== $link && !$link->isManual()) {
                     $this->links->remove($setId, $edition);
                 }
+                continue;
+            }
+            if (!$heuristic && !($link?->isManual() ?? false)) {
+                if (null !== $link) {
+                    $this->links->remove($setId, $edition);
+                }
+                $unmatchedCards += \count(array_unique(array_map(static fn (PrintingToMatch $printing): string => $printing->cardId, $printings)));
                 continue;
             }
             if (!($link?->isManual() ?? false)) {

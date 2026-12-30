@@ -26,12 +26,13 @@ final class StubPricingCatalog implements QueryBus
     private array $games = [];
 
     /**
-     * @param bool $priced whether the set is followed and ready (listed by ListPricedSets)
+     * @param bool        $priced whether the set is followed and ready (listed by ListPricedSets)
+     * @param string|null $region region of a set added on demand (JP...)
      */
-    public function addSet(string $setId, string $game = 'yugioh', bool $priced = true): self
+    public function addSet(string $setId, string $game = 'yugioh', bool $priced = true, ?string $region = null): self
     {
         if ($priced) {
-            $this->pricedSets[] = new PricedSetView($setId, $game, 'SET');
+            $this->pricedSets[] = new PricedSetView($setId, $game, 'SET', $region);
         }
         $this->printings[$setId] ??= [];
         $this->games[$setId] = $game;

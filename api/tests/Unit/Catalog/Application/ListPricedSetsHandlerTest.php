@@ -10,6 +10,7 @@ use App\Catalog\Application\Query\PricedSetView;
 use App\Catalog\Domain\GameCode;
 use App\Catalog\Domain\Set;
 use App\Catalog\Domain\SetId;
+use App\Catalog\Domain\SetOrigin;
 use App\Tests\Catalog\InMemory\InMemorySetRepository;
 use PHPUnit\Framework\TestCase;
 
@@ -43,5 +44,19 @@ final class ListPricedSetsHandlerTest extends TestCase
             $handler(new ListPricedSets()),
         );
         self::assertSame([], $handler(new ListPricedSets('nope')));
+    }
+
+    public function test_a_set_added_on_demand_gives_its_region(): void
+    {
+        $sets = new InMemorySetRepository();
+        $now = new \DateTimeImmutable('2026-01-01 00:00:00+00:00');
+        $set = Set::addOnDemand(SetId::generate(), GameCode::fromString('yugioh'), SetOrigin::Yugipedia, 'SK2-JP', 'SK2', 'jp', 'Structure Deck: Kaiba Volume 2', null, 57, 'ref', $now);
+        $set->enable(true);
+        $set->markQueued($now);
+        $set->markSyncing($now);
+        $set->markReady($now);
+        $sets->save($set);
+
+        self::assertEquals([new PricedSetView($set->id()->toString(), 'yugioh', 'SK2-JP', 'JP')], (new ListPricedSetsHandler($sets))(new ListPricedSets('yugioh')));
     }
 }

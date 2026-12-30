@@ -236,6 +236,37 @@ final class RefreshPricesHandlerTest extends TestCase
         self::assertEquals(SetMarketLink::heuristic(self::SET_C, 998), $this->links->get(self::SET_C));
     }
 
+    public function test_a_japanese_set_gets_no_heuristic_link_and_its_stale_one_is_dropped(): void
+    {
+        // Its English names match an English expansion: the prices would be the English cards'.
+        $this->catalog->addSet('set-jp', region: 'JP')->addPrinting('set-jp', 'p-j1', 'c9', 'Gamma Mage', 'SR', 30);
+        $this->links->save(SetMarketLink::heuristic('set-jp', 200));
+
+        $this->refresh(new RefreshPrices(self::GAME));
+
+        self::assertNull($this->links->get('set-jp'));
+        self::assertSame([], $this->pairs('set-jp'));
+        self::assertSame(['p-b1' => 21, 'p-b2' => 22], $this->pairs(self::SET_B), 'the English sets are matched as before');
+    }
+
+    public function test_a_manual_link_of_an_asian_set_is_followed(): void
+    {
+        foreach (['KR', 'AE', 'JA', 'TC', 'SC'] as $i => $region) {
+            $this->catalog->addSet('set-'.$region, region: $region)->addPrinting('set-'.$region, 'p-'.strtolower($region), 'c-'.strtolower($region), 'Gamma Mage', 'SR', 30);
+            if (0 === $i) {
+                $this->links->save(SetMarketLink::manual('set-'.$region, 200));
+            }
+        }
+
+        $this->refresh(new RefreshPrices(self::GAME));
+
+        self::assertEquals(SetMarketLink::manual('set-KR', 200), $this->links->get('set-KR'));
+        self::assertSame(['p-kr' => 21], $this->pairs('set-KR'));
+        foreach (['AE', 'JA', 'TC', 'SC'] as $region) {
+            self::assertNull($this->links->get('set-'.$region), $region);
+        }
+    }
+
     public function test_given_set_ids_touch_only_those_sets(): void
     {
         $this->refresh(new RefreshPrices(self::GAME, [self::SET_A, self::UNFOLLOWED]));
