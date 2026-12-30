@@ -42,4 +42,26 @@ final class HeuristicExpansion
 
         return null;
     }
+
+    /**
+     * Whether the names are held by at least two distinct expansions, each passing the threshold of choose(): the
+     * expansion of a separate edition and the one of the other versions are both listed at Cardmarket. With a single
+     * one, nothing tells which of the two it is.
+     *
+     * @param list<string> $names         the distinct English names of the versions to map
+     * @param int          $printingCount the number of versions to map
+     */
+    public static function pairIsPresent(MarketProductRepository $products, string $game, array $names, int $printingCount): bool
+    {
+        if ([] === $names) {
+            return false;
+        }
+        $threshold = max(1, intdiv(\count($names), 2));
+        $passing = array_filter(
+            $products->expansionCandidates($game, $names, 2, $printingCount),
+            static fn (array $candidate): bool => $candidate['matchedNames'] >= $threshold,
+        );
+
+        return \count($passing) >= 2;
+    }
 }

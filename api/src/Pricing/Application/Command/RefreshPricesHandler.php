@@ -15,6 +15,7 @@ use App\Pricing\Application\Port\PricingModule;
 use App\Pricing\Application\Port\PricingModules;
 use App\Pricing\Domain\DailyPrice;
 use App\Pricing\Domain\MappingOrigin;
+use App\Pricing\Domain\Matching\HeuristicExpansion;
 use App\Pricing\Domain\Matching\PrintingToMatch;
 use App\Pricing\Domain\Matching\ProposedMapping;
 use App\Pricing\Domain\Port\MarketProductRepository;
@@ -165,6 +166,11 @@ final readonly class RefreshPricesHandler implements CommandHandler
      * an expansion used by a group (or by a manual link of the set) is never chosen by the heuristic of another
      * group. Without separate edition there is a single group, matched exactly as a whole set.
      *
+     * A separate edition without manual link is matched only when its pair is listed at Cardmarket
+     * (HeuristicExpansion::pairIsPresent): with a single expansion holding the names, nothing tells whether it is the
+     * edition's or the other versions'. Then that edition, and the main group too unless it has a manual link, are left
+     * unlinked (a stale heuristic link is dropped) and their cards unmatched: no price is better than a wrong one.
+     *
      * @return int the number of cards left without mapping, added up over the groups
      */
     private function mapSet(PricingModule $module, string $setId): int
@@ -206,6 +212,7 @@ final readonly class RefreshPricesHandler implements CommandHandler
         $chosen = [];
         $proposed = [];
         $unmatchedCards = 0;
+        $pairMissing = false;
         foreach ($groups as $key => $printings) {
             $edition = self::MAIN_GROUP === $key ? null : (string) $key;
             $link = $links[$key] ?? null;
@@ -215,6 +222,18 @@ final readonly class RefreshPricesHandler implements CommandHandler
                     $this->links->remove($setId, $edition);
                 }
                 continue;
+            }
+            if (!($link?->isManual() ?? false)) {
+                if (null !== $edition && !$this->pairIsPresent($printings, $game)) {
+                    $pairMissing = true;
+                }
+                if ($pairMissing) {
+                    if (null !== $link) {
+                        $this->links->remove($setId, $edition);
+                    }
+                    $unmatchedCards += \count(array_unique(array_map(static fn (PrintingToMatch $printing): string => $printing->cardId, $printings)));
+                    continue;
+                }
             }
 
             // A group's own manual link is used as is by the strategy: only the other groups' expansions are taken.
@@ -243,6 +262,16 @@ final readonly class RefreshPricesHandler implements CommandHandler
         ));
 
         return $unmatchedCards;
+    }
+
+    /**
+     * @param list<PrintingToMatch> $printings
+     */
+    private function pairIsPresent(array $printings, string $game): bool
+    {
+        $names = array_values(array_unique(array_map(static fn (PrintingToMatch $printing): string => $printing->englishName, $printings)));
+
+        return HeuristicExpansion::pairIsPresent($this->products, $game, $names, \count($printings));
     }
 
     /**

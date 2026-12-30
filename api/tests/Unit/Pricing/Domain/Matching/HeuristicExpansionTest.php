@@ -47,6 +47,28 @@ final class HeuristicExpansionTest extends TestCase
         self::assertNull(HeuristicExpansion::choose($this->products([1, 'Alpha', 100]), self::GAME, [], 0, []));
     }
 
+    public function test_a_pair_is_present_when_two_expansions_hold_half_of_the_names(): void
+    {
+        $products = $this->products([1, 'Alpha', 100], [2, 'Beta', 100], [3, 'Alpha', 200], [4, 'Beta', 200]);
+
+        self::assertTrue(HeuristicExpansion::pairIsPresent($products, self::GAME, ['Alpha', 'Beta'], 2));
+    }
+
+    public function test_a_single_expansion_is_not_a_pair(): void
+    {
+        $products = $this->products([1, 'Alpha', 100], [2, 'Beta', 100]);
+
+        self::assertFalse(HeuristicExpansion::pairIsPresent($products, self::GAME, ['Alpha', 'Beta'], 2));
+        self::assertFalse(HeuristicExpansion::pairIsPresent($products, self::GAME, [], 0));
+    }
+
+    public function test_a_second_expansion_under_the_threshold_is_not_a_pair(): void
+    {
+        $products = $this->products([1, 'Alpha', 100], [2, 'Beta', 100], [3, 'Gamma', 100], [4, 'Delta', 100], [5, 'Alpha', 200]);
+
+        self::assertFalse(HeuristicExpansion::pairIsPresent($products, self::GAME, ['Alpha', 'Beta', 'Gamma', 'Delta'], 4));
+    }
+
     /**
      * @param array{int, string, int} ...$rows product identifier, name, expansion identifier
      */

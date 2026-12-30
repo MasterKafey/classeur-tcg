@@ -537,6 +537,55 @@ final class RefreshPricesHandlerTest extends TestCase
         self::assertSame(['d-n1' => 101, 'd-n2' => 102], $this->pairs(self::DEMO_SET));
     }
 
+    public function test_a_one_sided_pair_links_neither_the_edition_nor_the_main_group(): void
+    {
+        // Only one expansion of the pair exists at Cardmarket: it cannot tell the Beta from the normal versions.
+        $this->demoSet();
+        $this->source->products = [
+            new MarketProduct(self::DEMO, ProductId::fromInt(201), 'Alpha', 200),
+            new MarketProduct(self::DEMO, ProductId::fromInt(202), 'Omega', 200),
+        ];
+        $this->links->save(SetMarketLink::heuristic(self::DEMO_SET, 200, 'beta'));
+        $this->links->save(SetMarketLink::heuristic(self::DEMO_SET, 200));
+
+        $this->refresh(new RefreshPrices(self::DEMO, [self::DEMO_SET]), $this->demoModules(['beta']));
+
+        self::assertSame([], $this->pairs(self::DEMO_SET));
+        self::assertNull($this->links->get(self::DEMO_SET, 'beta'));
+        self::assertNull($this->links->get(self::DEMO_SET));
+        // Counted per group, as the other unmatched cards: k1 and k2 in the Beta group, then in the main group.
+        self::assertSame(4, $this->logger->contextsOf('pricing.refreshed')[0]['unmatchedCards'] ?? null);
+    }
+
+    public function test_a_one_sided_pair_still_follows_a_manual_edition_link(): void
+    {
+        $this->demoSet();
+        $this->source->products = [
+            new MarketProduct(self::DEMO, ProductId::fromInt(201), 'Alpha', 200),
+            new MarketProduct(self::DEMO, ProductId::fromInt(202), 'Omega', 200),
+        ];
+        $this->links->save(SetMarketLink::manual(self::DEMO_SET, 200, 'beta'));
+
+        $this->refresh(new RefreshPrices(self::DEMO, [self::DEMO_SET]), $this->demoModules(['beta']));
+
+        self::assertSame(['d-b1' => 201, 'd-b2' => 202], $this->pairs(self::DEMO_SET));
+        self::assertNull($this->links->get(self::DEMO_SET));
+    }
+
+    public function test_a_one_sided_set_without_separate_edition_is_linked_as_before(): void
+    {
+        $this->demoSet(withBeta: false);
+        $this->source->products = [
+            new MarketProduct(self::DEMO, ProductId::fromInt(201), 'Alpha', 200),
+            new MarketProduct(self::DEMO, ProductId::fromInt(202), 'Omega', 200),
+        ];
+
+        $this->refresh(new RefreshPrices(self::DEMO, [self::DEMO_SET]), $this->demoModules(['beta']));
+
+        self::assertSame(['d-n1' => 201, 'd-n2' => 202], $this->pairs(self::DEMO_SET));
+        self::assertEquals(SetMarketLink::heuristic(self::DEMO_SET, 200), $this->links->get(self::DEMO_SET));
+    }
+
     /**
      * Two cards in two expansions with the same names and as many products: 100 and 200.
      */
