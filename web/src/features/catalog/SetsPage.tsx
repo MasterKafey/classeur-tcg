@@ -178,12 +178,15 @@ export function SetsPage() {
               <SetRowsSkeleton />
             </Loading>
           )}
-          {results.data &&
-            (results.data.length === 0 ? (
+          {!results.searching && results.hasNextPage && results.sets && (
+            <p className="note">{t('catalog.mostRecent', { count: results.sets.length })}</p>
+          )}
+          {results.sets &&
+            (results.sets.length === 0 ? (
               <p className="note">{t('catalog.noResults')}</p>
             ) : (
               <ul className="set-list" aria-label={t('catalog.results')}>
-                {results.data.map((set) => {
+                {results.sets.map((set) => {
                   const tracked = followedById.get(set.id);
                   return (
                     <SetRow
@@ -199,6 +202,17 @@ export function SetsPage() {
                 })}
               </ul>
             ))}
+          {results.hasNextPage && !results.isPlaceholderData && (
+            <BusyButton
+              type="button"
+              className="btn ghost wide"
+              busy={results.isFetchingNextPage}
+              disabled={results.isFetchingNextPage}
+              onClick={() => void results.fetchNextPage()}
+            >
+              {t('catalog.showMore')}
+            </BusyButton>
+          )}
         </div>
       </section>
 

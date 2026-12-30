@@ -7,7 +7,7 @@ namespace App\Catalog\Infrastructure\Persistence\Doctrine\Entity;
 use App\Catalog\Domain\SetId;
 
 /**
- * Table catalog_set_search: the normalised name of each set, kept up to date by DoctrineSetRepository::save()
+ * Table catalog_set_search: the normalised name and code of each set, kept up to date by DoctrineSetRepository::save()
  * (see SearchText). It is a search concern, so the Set aggregate does not carry it; this class only describes
  * the table to the schema tool.
  */
@@ -16,6 +16,7 @@ final readonly class SetSearchRow
     public function __construct(
         public SetId $setId,
         public string $normalizedName,
+        public string $normalizedCode,
     ) {
     }
 }

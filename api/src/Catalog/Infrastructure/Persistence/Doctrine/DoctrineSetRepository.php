@@ -23,14 +23,15 @@ use Doctrine\Persistence\ManagerRegistry;
 
 final readonly class DoctrineSetRepository implements SetRepository
 {
-    private const SHORT_QUERY_LIMIT = 25;
+    /** Words beyond this are ignored: each one adds a condition to the search. */
+    private const MAX_WORDS = 10;
 
     public function __construct(private ManagerRegistry $registry)
     {
     }
 
     /**
-     * The normalised name (catalog_set_search) is derived here, in the same transaction as the set.
+     * The search forms (catalog_set_search) are derived here, in the same transaction as the set.
      */
     #[\Override]
     public function save(Set $set): void
@@ -40,11 +41,7 @@ final readonly class DoctrineSetRepository implements SetRepository
             $entityManager->persist($set);
             $entityManager->flush();
 
-            $entityManager->getConnection()->executeStatement(
-                'INSERT INTO catalog_set_search (set_id, normalized_name) VALUES (:id, :name)
-                 ON CONFLICT (set_id) DO UPDATE SET normalized_name = EXCLUDED.normalized_name',
-                ['id' => $set->id()->toString(), 'name' => SearchText::normalize($set->name())],
-            );
+            self::saveSearchRow($entityManager->getConnection(), $set);
         });
     }
 
@@ -89,11 +86,7 @@ final readonly class DoctrineSetRepository implements SetRepository
                 return false;
             }
 
-            $connection->executeStatement(
-                'INSERT INTO catalog_set_search (set_id, normalized_name) VALUES (:id, :name)
-                 ON CONFLICT (set_id) DO UPDATE SET normalized_name = EXCLUDED.normalized_name',
-                ['id' => $set->id()->toString(), 'name' => SearchText::normalize($set->name())],
-            );
+            self::saveSearchRow($connection, $set);
 
             return true;
         });
@@ -123,46 +116,67 @@ final readonly class DoctrineSetRepository implements SetRepository
     }
 
     /**
-     * Ranking: 1) the code is the query, 2) the normalised name starts with the normalised query,
-     * 3) the name contains it or the code starts with the query; then newest release first (undated last), then code.
-     * One query: the matching uses the trigram indexes (LIKE) and returns the sets themselves.
+     * A set matches when its code starts with the query, or when every word of the query is in its name or its code,
+     * all compared as SearchText does. Ranking: 1) the code is the query, 2) it is the query but for the zeros and
+     * punctuation, 3) the code starts with it, 4) the name starts with it, 5) the rest; then newest release first
+     * (undated last), then code. One query returning the sets themselves; the name matching uses the trigram index.
      */
     #[\Override]
-    public function search(GameCode $game, string $q, int $limit): array
+    public function search(GameCode $game, string $q, int $limit, int $offset = 0): array
     {
         $q = mb_strtolower(trim($q));
+        $parameters = ['game' => $game->toString(), 'limit' => max(0, $limit), 'offset' => max(0, $offset)];
 
         if (mb_strlen($q) < 2) {
             return $this->sets(
-                'SELECT {select} FROM catalog_set s WHERE s.game = :game ORDER BY s.release_date DESC NULLS LAST, s.code ASC LIMIT :limit',
-                ['game' => $game->toString(), 'limit' => max(0, min($limit, self::SHORT_QUERY_LIMIT))],
+                'SELECT {select} FROM catalog_set s WHERE s.game = :game ORDER BY s.release_date DESC NULLS LAST, s.code ASC LIMIT :limit OFFSET :offset',
+                $parameters,
             );
         }
 
-        $normalized = SearchText::normalize($q);
-        $parameters = ['q' => $q, 'normalized' => $normalized, 'game' => $game->toString(), 'limit' => max(0, $limit), 'codePrefix' => self::escapeLike($q).'%'];
-        $nameContains = '';
-        if ('' !== $normalized) {
-            $nameContains = ' OR n.normalized_name LIKE :nameContains';
-            $parameters['nameContains'] = '%'.self::escapeLike($normalized).'%';
+        $words = [];
+        foreach (preg_split('/\s+/u', $q) ?: [] as $word) {
+            if ('' !== SearchText::normalize($word) && \count($words) < self::MAX_WORDS) {
+                $words[] = $word;
+            }
         }
+        if ([] === $words) {
+            return [];
+        }
+
+        $everyWord = [];
+        foreach ($words as $i => $word) {
+            $everyWord[] = "(n.normalized_name LIKE :word{$i} OR n.normalized_code LIKE :codeWord{$i})";
+            $parameters['word'.$i] = '%'.SearchText::normalize($word).'%';
+            $parameters['codeWord'.$i] = '%'.SearchText::codeKey($word).'%';
+        }
+        $everyWord = implode(' AND ', $everyWord);
+        $codeStarts = '(s.code ILIKE :codePrefix OR n.normalized_code LIKE :keyPrefix)';
 
         return $this->sets(
             "SELECT {select}
              FROM catalog_set s
              JOIN catalog_set_search n ON n.set_id = s.id
              WHERE s.game = :game
-               AND (s.code ILIKE :codePrefix{$nameContains})
+               AND ({$codeStarts} OR ({$everyWord}))
              ORDER BY
                  CASE
                      WHEN lower(s.code) = :q THEN 0
-                     WHEN CAST(:normalized AS text) <> '' AND starts_with(n.normalized_name, :normalized) THEN 1
-                     ELSE 2
+                     WHEN n.normalized_code = :key THEN 1
+                     WHEN {$codeStarts} THEN 2
+                     WHEN starts_with(n.normalized_name, :name) THEN 3
+                     ELSE 4
                  END,
                  s.release_date DESC NULLS LAST,
                  s.code ASC
-             LIMIT :limit",
-            $parameters,
+             LIMIT :limit OFFSET :offset",
+            $parameters + [
+                'q' => $q,
+                'key' => SearchText::codeKey($q),
+                'name' => SearchText::normalize($q),
+                'codePrefix' => self::escapeLike($q).'%',
+                'keyPrefix' => SearchText::codeKey($q).'%',
+            ],
         );
     }
 
@@ -418,10 +432,19 @@ final readonly class DoctrineSetRepository implements SetRepository
 
         $query = $entityManager->createNativeQuery(str_replace('{select}', $mapping->generateSelectClause(), $sql), $mapping);
         foreach ($parameters as $name => $value) {
-            $query->setParameter($name, $value, 'limit' === $name ? Types::INTEGER : null);
+            $query->setParameter($name, $value, \in_array($name, ['limit', 'offset'], true) ? Types::INTEGER : null);
         }
 
         return $query;
+    }
+
+    private static function saveSearchRow(Connection $connection, Set $set): void
+    {
+        $connection->executeStatement(
+            'INSERT INTO catalog_set_search (set_id, normalized_name, normalized_code) VALUES (:id, :name, :code)
+             ON CONFLICT (set_id) DO UPDATE SET normalized_name = EXCLUDED.normalized_name, normalized_code = EXCLUDED.normalized_code',
+            ['id' => $set->id()->toString(), 'name' => SearchText::normalize($set->name()), 'code' => SearchText::codeKey($set->code())],
+        );
     }
 
     private static function escapeLike(string $text): string

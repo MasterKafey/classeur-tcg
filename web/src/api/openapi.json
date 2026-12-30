@@ -1108,7 +1108,7 @@
                     "Catalogue"
                 ],
                 "summary": "Search the sets of a game",
-                "description": "At most 25 sets, best matches first. A query of fewer than 2 characters gives the most recent sets.",
+                "description": "At most 25 sets per page, best matches first. A query of fewer than 2 characters lists all the sets, most recent first. Matching ignores case, accents, punctuation, the leading zeros of codes (SD06 is SD6) and the order of the words. X-Has-More tells whether another page follows: ask for it with offset.",
                 "operationId": "get_api_catalog_game_sets",
                 "parameters": [
                     {
@@ -1123,15 +1123,37 @@
                     {
                         "name": "q",
                         "in": "query",
-                        "description": "Set code or fragment of its name.",
+                        "description": "Set code, or words (whole or partial) of its name.",
                         "schema": {
                             "type": "string"
+                        }
+                    },
+                    {
+                        "name": "offset",
+                        "in": "query",
+                        "description": "Number of sets to skip.",
+                        "schema": {
+                            "type": "integer",
+                            "default": 0,
+                            "minimum": 0
                         }
                     }
                 ],
                 "responses": {
                     "200": {
                         "description": "The matching sets.",
+                        "headers": {
+                            "X-Has-More": {
+                                "description": "Whether more sets match after these.",
+                                "schema": {
+                                    "type": "string",
+                                    "enum": [
+                                        "true",
+                                        "false"
+                                    ]
+                                }
+                            }
+                        },
                         "content": {
                             "application/json": {
                                 "schema": {

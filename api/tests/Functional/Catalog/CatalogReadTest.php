@@ -5,7 +5,11 @@ declare(strict_types=1);
 namespace App\Tests\Functional\Catalog;
 
 use App\Catalog\Application\Port\PrintingImageRepository;
+use App\Catalog\Domain\GameCode;
+use App\Catalog\Domain\Port\SetRepository;
 use App\Catalog\Domain\PrintingId;
+use App\Catalog\Domain\Set;
+use App\Catalog\Domain\SetId;
 
 final class CatalogReadTest extends CatalogApiTestCase
 {
@@ -68,6 +72,59 @@ final class CatalogReadTest extends CatalogApiTestCase
         self::assertSame('DEMO1', $found[0]['code']);
         self::assertEqualsCanonicalizing(['id', 'game', 'code', 'name', 'releaseDate', 'declaredCardCount', 'status'], array_keys($found[0]));
         self::assertSame('yugioh', $found[0]['game']);
+    }
+
+    public function test_search_tolerates_the_way_a_code_or_a_name_is_typed(): void
+    {
+        $this->saveSet('SD6', "Structure Deck: Spellcaster's Judgment", '2004-10-01');
+        $this->loginAsMember();
+
+        foreach (['SD06', 'SD 6', 'sd-6', 'judgment spellcaster'] as $q) {
+            $this->client->request('GET', '/api/catalog/games/yugioh/sets?q='.rawurlencode($q));
+            self::assertResponseStatusCodeSame(200);
+            self::assertSame(['SD6'], array_column($this->responseList(), 'code'), $q);
+            self::assertResponseHeaderSame('X-Has-More', 'false');
+        }
+    }
+
+    public function test_the_list_is_paged_with_offset(): void
+    {
+        for ($i = 1; $i <= 27; ++$i) {
+            $this->saveSet(\sprintf('P%02d', $i), 'Page '.$i, \sprintf('2020-01-%02d', $i));
+        }
+        $this->loginAsMember();
+
+        $this->client->request('GET', '/api/catalog/games/yugioh/sets');
+        self::assertCount(25, $this->responseList());
+        self::assertResponseHeaderSame('X-Has-More', 'true');
+
+        $this->client->request('GET', '/api/catalog/games/yugioh/sets?offset=25');
+        self::assertSame(['P02', 'P01'], array_column($this->responseList(), 'code'));
+        self::assertResponseHeaderSame('X-Has-More', 'false');
+
+        $this->client->request('GET', '/api/catalog/games/yugioh/sets?q=page&offset=26');
+        self::assertSame(['P01'], array_column($this->responseList(), 'code'));
+
+        // Anything but a positive integer reads as the start of the list.
+        foreach (['-3', 'abc', '', '1.5'] as $offset) {
+            $this->client->request('GET', '/api/catalog/games/yugioh/sets?offset='.$offset);
+            self::assertResponseStatusCodeSame(200);
+            self::assertCount(25, $this->responseList(), $offset);
+        }
+    }
+
+    private function saveSet(string $code, string $name, string $released): void
+    {
+        static::getContainer()->get(SetRepository::class)->save(Set::list(
+            SetId::generate(),
+            GameCode::fromString('yugioh'),
+            $code,
+            $name,
+            new \DateTimeImmutable($released),
+            1,
+            'ref',
+            new \DateTimeImmutable('2026-01-01 00:00:00+00:00'),
+        ));
     }
 
     public function test_unknown_game_is_404_not_found(): void

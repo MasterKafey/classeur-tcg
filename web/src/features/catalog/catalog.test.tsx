@@ -269,4 +269,68 @@ describe('Mes extensions', () => {
     await user.click(screen.getByRole('tab', { name: 'Pokémon' }));
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
+
+  describe('liste paginée', () => {
+    const NOTE = /les plus récentes|plus récentes\. Cherche/;
+    const page = (from: number, count: number, more: boolean) => ({
+      ...reply.json(Array.from({ length: count }, (_, i) => summary(`S${from + i}`, 'listed'))),
+      headers: { 'X-Has-More': String(more) },
+    });
+
+    function paged(pages: Record<string, ReturnType<typeof page>>) {
+      const api = mockApi({
+        'GET /api/me': reply.json(ME),
+        'GET /api/catalog/games': reply.json(GAMES),
+        'GET /api/collection/followed-sets': reply.json([]),
+      });
+      const fallback = api.fetchMock.getMockImplementation()!;
+      api.fetchMock.mockImplementation(async (input, init) => {
+        const served = pages[String(input).replace('/api/catalog/games/yugioh/sets', '')];
+        return served
+          ? new Response(JSON.stringify(served.body), { headers: served.headers })
+          : fallback(input, init);
+      });
+      return api;
+    }
+
+    it('says only the most recent are listed, and « Voir plus » appends the next page', async () => {
+      paged({ '?q=': page(1, 25, true), '?q=&offset=25': page(26, 2, false) });
+      renderRoute('/extensions');
+      const user = userEvent.setup();
+
+      const results = await screen.findByRole('list', { name: 'Résultats de la recherche' });
+      expect(within(results).getAllByRole('listitem')).toHaveLength(25);
+      expect(screen.getByText('Les 25 plus récentes. Cherche un code ou un nom pour retrouver les autres.')).toBeInTheDocument();
+
+      await user.click(screen.getByRole('button', { name: 'Voir plus' }));
+
+      await waitFor(() => expect(within(results).getAllByRole('listitem')).toHaveLength(27));
+      expect(screen.queryByRole('button', { name: 'Voir plus' })).not.toBeInTheDocument();
+      expect(screen.queryByText(NOTE)).not.toBeInTheDocument();
+    });
+
+    it('pages search results too, without the note', async () => {
+      paged({ '?q=': page(1, 25, true), '?q=deck': page(101, 25, true), '?q=deck&offset=25': page(201, 1, false) });
+      renderRoute('/extensions');
+      const user = userEvent.setup();
+      await screen.findByText(NOTE);
+
+      await user.type(screen.getByLabelText('Rechercher une extension (code ou nom)'), 'deck');
+      expect(await screen.findByText('S101')).toBeInTheDocument();
+      expect(screen.queryByText(NOTE)).not.toBeInTheDocument();
+
+      await user.click(screen.getByRole('button', { name: 'Voir plus' }));
+      expect(await screen.findByText('S201')).toBeInTheDocument();
+      expect(screen.getByText('S101')).toBeInTheDocument();
+    });
+
+    it('shows neither the note nor the button when everything is listed', async () => {
+      paged({ '?q=': page(1, 3, false) });
+      renderRoute('/extensions');
+
+      await screen.findByRole('list', { name: 'Résultats de la recherche' });
+      expect(screen.queryByText(NOTE)).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Voir plus' })).not.toBeInTheDocument();
+    });
+  });
 });

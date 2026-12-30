@@ -287,7 +287,7 @@ export interface paths {
         };
         /**
          * Search the sets of a game
-         * @description At most 25 sets, best matches first. A query of fewer than 2 characters gives the most recent sets.
+         * @description At most 25 sets per page, best matches first. A query of fewer than 2 characters lists all the sets, most recent first. Matching ignores case, accents, punctuation, the leading zeros of codes (SD06 is SD6) and the order of the words. X-Has-More tells whether another page follows: ask for it with offset.
          */
         get: operations["get_api_catalog_game_sets"];
         put?: never;
@@ -2383,8 +2383,10 @@ export interface operations {
     get_api_catalog_game_sets: {
         parameters: {
             query?: {
-                /** @description Set code or fragment of its name. */
+                /** @description Set code, or words (whole or partial) of its name. */
                 q?: string;
+                /** @description Number of sets to skip. */
+                offset?: number;
             };
             header?: never;
             path: {
@@ -2397,6 +2399,8 @@ export interface operations {
             /** @description The matching sets. */
             200: {
                 headers: {
+                    /** @description Whether more sets match after these. */
+                    "X-Has-More"?: "true" | "false";
                     [name: string]: unknown;
                 };
                 content: {

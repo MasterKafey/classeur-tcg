@@ -218,6 +218,8 @@
     "search": "Rechercher une extension (code ou nom)",
     "results": "Résultats de la recherche",
     "noResults": "Aucune extension trouvée.",
+    "mostRecent": "Les {{count}} plus récentes. Cherche un code ou un nom pour retrouver les autres.",
+    "showMore": "Voir plus",
     "follow": "Suivre",
     "unfollow": "Ne plus suivre",
     "ownedOfTotal": "{{owned}} / {{total}}",

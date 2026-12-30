@@ -35,9 +35,12 @@ interface SetRepository
     public function findBySourceRef(GameCode $game, string $sourceRef): ?Set;
 
     /**
-     * @return list<Set> at most $limit sets, best matches first
+     * With fewer than 2 characters, the sets of the game, newest release first. Otherwise those matching $q by code
+     * or name, ignoring case, accents, punctuation, the leading zeros of codes and the order of the words.
+     *
+     * @return list<Set> at most $limit sets, best matches first, after skipping the $offset first ones
      */
-    public function search(GameCode $game, string $q, int $limit): array;
+    public function search(GameCode $game, string $q, int $limit, int $offset = 0): array;
 
     /**
      * The sets of a game for the administration, newest release first (undated last), then by code, with the number

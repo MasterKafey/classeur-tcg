@@ -8,6 +8,7 @@ import { createTestRouter } from './app/router';
 export interface MockReply {
   status?: number;
   body?: unknown;
+  headers?: Record<string, string>;
   problem?: { code: string; violations?: { field: string; code: string }[]; [key: string]: unknown };
 }
 
@@ -61,7 +62,7 @@ export function mockApi(handlers: Record<string, Handler>) {
         headers: { 'Content-Type': 'application/problem+json' },
       });
     }
-    return new Response(r.body === undefined ? null : JSON.stringify(r.body), { status: r.status ?? 200 });
+    return new Response(r.body === undefined ? null : JSON.stringify(r.body), { status: r.status ?? 200, headers: r.headers });
   });
   vi.stubGlobal('fetch', fetchMock);
   return { fetchMock, calls, called: (key: string) => calls.filter((c) => c.key === key) };

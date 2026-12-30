@@ -108,9 +108,9 @@ final class DetachedSetRepository implements SetRepository
     }
 
     #[\Override]
-    public function search(GameCode $game, string $q, int $limit): array
+    public function search(GameCode $game, string $q, int $limit, int $offset = 0): array
     {
-        return array_map(static fn (Set $set): Set => clone $set, $this->inner->search($game, $q, $limit));
+        return array_map(static fn (Set $set): Set => clone $set, $this->inner->search($game, $q, $limit, $offset));
     }
 
     #[\Override]

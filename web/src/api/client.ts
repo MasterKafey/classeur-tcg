@@ -40,10 +40,17 @@ async function readProblem(response: Response): Promise<Problem | null> {
 
 const SAFE_METHODS = ['GET', 'HEAD', 'OPTIONS'];
 
-export async function apiFetch<T>(
-  path: string,
-  init: { method?: string; body?: unknown } = {},
-): Promise<T> {
+interface RequestOptions {
+  method?: string;
+  body?: unknown;
+}
+
+export async function apiFetch<T>(path: string, init: RequestOptions = {}): Promise<T> {
+  return (await apiFetchWithHeaders<T>(path, init)).data;
+}
+
+/** Comme `apiFetch`, pour les réponses dont les en-têtes comptent (pagination). */
+export async function apiFetchWithHeaders<T>(path: string, init: RequestOptions = {}): Promise<{ data: T; headers: Headers }> {
   const method = init.method ?? 'GET';
   const hasBody = init.body !== undefined;
   const headers: Record<string, string> = { Accept: 'application/json' };
@@ -66,7 +73,7 @@ export async function apiFetch<T>(
 
   if (response.ok) {
     const text = await response.text();
-    return (text === '' ? undefined : JSON.parse(text)) as T;
+    return { data: (text === '' ? undefined : JSON.parse(text)) as T, headers: response.headers };
   }
 
   const problem = await readProblem(response);

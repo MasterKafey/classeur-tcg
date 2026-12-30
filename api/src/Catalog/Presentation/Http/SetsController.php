@@ -7,7 +7,7 @@ namespace App\Catalog\Presentation\Http;
 use App\Catalog\Application\Query\GetSet;
 use App\Catalog\Application\Query\SearchSets;
 use App\Catalog\Application\Query\SetDetail;
-use App\Catalog\Application\Query\SetSummary;
+use App\Catalog\Application\Query\SetPage;
 use App\Shared\Application\QueryBus;
 use App\Shared\Presentation\Http\ProblemDoc;
 use Nelmio\ApiDocBundle\Attribute\Model;
@@ -25,17 +25,23 @@ final readonly class SetsController
     }
 
     #[Route('/api/catalog/games/{game}/sets', name: 'api_catalog_game_sets', methods: ['GET'])]
-    #[OA\Get(summary: 'Search the sets of a game', description: 'At most 25 sets, best matches first. A query of fewer than 2 characters gives the most recent sets.')]
+    #[OA\Get(summary: 'Search the sets of a game', description: 'At most 25 sets per page, best matches first. A query of fewer than 2 characters lists all the sets, most recent first. Matching ignores case, accents, punctuation, the leading zeros of codes (SD06 is SD6) and the order of the words. X-Has-More tells whether another page follows: ask for it with offset.')]
     #[OA\Parameter(name: 'game', in: 'path', required: true, schema: new OA\Schema(type: 'string', example: 'yugioh'))]
-    #[OA\Parameter(name: 'q', in: 'query', description: 'Set code or fragment of its name.', schema: new OA\Schema(type: 'string'))]
-    #[OA\Response(response: 200, description: 'The matching sets.', content: new OA\JsonContent(type: 'array', items: new OA\Items(ref: new Model(type: SetSummaryResponse::class))))]
+    #[OA\Parameter(name: 'q', in: 'query', description: 'Set code, or words (whole or partial) of its name.', schema: new OA\Schema(type: 'string'))]
+    #[OA\Parameter(name: 'offset', in: 'query', description: 'Number of sets to skip.', schema: new OA\Schema(type: 'integer', minimum: 0, default: 0))]
+    #[OA\Response(response: 200, description: 'The matching sets.', headers: [new OA\Header(header: 'X-Has-More', description: 'Whether more sets match after these.', schema: new OA\Schema(type: 'string', enum: ['true', 'false']))], content: new OA\JsonContent(type: 'array', items: new OA\Items(ref: new Model(type: SetSummaryResponse::class))))]
     #[ProblemDoc(404, 'Unknown game (not_found).')]
     public function search(string $game, Request $request): JsonResponse
     {
-        /** @var list<SetSummary> $sets */
-        $sets = $this->queries->ask(new SearchSets($game, trim($request->query->getString('q'))));
+        // Anything but a positive integer reads as the start of the list.
+        $offset = $request->query->getString('offset');
+        /** @var SetPage $page */
+        $page = $this->queries->ask(new SearchSets($game, trim($request->query->getString('q')), ctype_digit($offset) ? (int) $offset : 0));
 
-        return new JsonResponse(array_map(SetSummaryResponse::fromSummary(...), $sets));
+        return new JsonResponse(
+            array_map(SetSummaryResponse::fromSummary(...), $page->sets),
+            headers: ['X-Has-More' => $page->hasMore ? 'true' : 'false'],
+        );
     }
 
     #[Route('/api/catalog/sets/{id}', name: 'api_catalog_set', methods: ['GET'])]

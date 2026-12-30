@@ -38,19 +38,26 @@ final class SearchSetsHandlerTest extends TestCase
 
         $result = ($this->handler)(new SearchSets('yugioh', 'mamo'));
 
-        self::assertEquals([new SetSummary($mamo->id()->toString(), 'yugioh', 'MAMO', 'Magnificent Mavens', '2022-11-17', 100, 'queued')], $result);
-        self::assertSame(['MAMO', 'MAZE'], array_map(static fn (SetSummary $s): string => $s->code, ($this->handler)(new SearchSets('yugioh', 'ma'))));
+        self::assertEquals([new SetSummary($mamo->id()->toString(), 'yugioh', 'MAMO', 'Magnificent Mavens', '2022-11-17', 100, 'queued')], $result->sets);
+        self::assertFalse($result->hasMore);
+        self::assertSame(['MAMO', 'MAZE'], array_map(static fn (SetSummary $s): string => $s->code, ($this->handler)(new SearchSets('yugioh', 'ma'))->sets));
     }
 
-    public function test_at_most_25_sets(): void
+    public function test_pages_of_25_sets_saying_whether_more_follow(): void
     {
         $game = GameCode::fromString('yugioh');
         for ($i = 0; $i < 30; ++$i) {
             $this->sets->save(Set::list(SetId::generate(), $game, 'S'.$i, 'Set '.$i, null, 1, 'ref', new \DateTimeImmutable('2026-01-01 00:00:00+00:00')));
         }
 
-        self::assertCount(25, ($this->handler)(new SearchSets('yugioh', '')));
-        self::assertCount(25, ($this->handler)(new SearchSets('yugioh', 'set')));
+        foreach (['', 'set'] as $q) {
+            $first = ($this->handler)(new SearchSets('yugioh', $q));
+            self::assertCount(25, $first->sets);
+            self::assertTrue($first->hasMore);
+            $last = ($this->handler)(new SearchSets('yugioh', $q, 25));
+            self::assertCount(5, $last->sets);
+            self::assertFalse($last->hasMore);
+        }
     }
 
     public function test_unknown_or_invalid_game_is_refused(): void

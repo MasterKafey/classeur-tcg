@@ -15,8 +15,6 @@ use App\Catalog\Infrastructure\Persistence\Doctrine\SearchText;
 
 final class InMemorySetRepository implements SetRepository
 {
-    private const SHORT_QUERY_LIMIT = 25;
-
     /** @var array<string, Set> */
     private array $sets = [];
 
@@ -75,32 +73,37 @@ final class InMemorySetRepository implements SetRepository
     }
 
     #[\Override]
-    public function search(GameCode $game, string $q, int $limit): array
+    public function search(GameCode $game, string $q, int $limit, int $offset = 0): array
     {
         $q = mb_strtolower(trim($q));
-        $normalized = SearchText::normalize($q);
         $inGame = array_values(array_filter($this->sets, static fn (Set $set): bool => $set->game()->equals($game)));
 
         if (mb_strlen($q) < 2) {
             usort($inGame, $this->newestFirst(...));
 
-            return \array_slice($inGame, 0, max(0, min($limit, self::SHORT_QUERY_LIMIT)));
+            return \array_slice($inGame, max(0, $offset), max(0, $limit));
         }
 
-        $rank = static function (Set $set) use ($q, $normalized): ?int {
-            $code = mb_strtolower($set->code());
-            $name = SearchText::normalize($set->name());
-            if ($code === $q) {
-                return 0;
-            }
-            if ('' !== $normalized && str_starts_with($name, $normalized)) {
-                return 1;
-            }
-            if (str_starts_with($code, $q) || ('' !== $normalized && str_contains($name, $normalized))) {
-                return 2;
-            }
+        $words = array_values(array_filter(preg_split('/\s+/u', $q) ?: [], static fn (string $word): bool => '' !== SearchText::normalize($word)));
+        if ([] === $words) {
+            return [];
+        }
 
-            return null;
+        $rank = static function (Set $set) use ($q, $words): ?int {
+            $code = mb_strtolower($set->code());
+            $key = SearchText::codeKey($set->code());
+            $name = SearchText::normalize($set->name());
+            $codeStarts = str_starts_with($code, $q) || str_starts_with($key, SearchText::codeKey($q));
+            $everyWord = array_all($words, static fn (string $word): bool => str_contains($name, SearchText::normalize($word)) || str_contains($key, SearchText::codeKey($word)));
+
+            return match (true) {
+                !$codeStarts && !$everyWord => null,
+                $code === $q => 0,
+                $key === SearchText::codeKey($q) => 1,
+                $codeStarts => 2,
+                str_starts_with($name, SearchText::normalize($q)) => 3,
+                default => 4,
+            };
         };
 
         $ranked = [];
@@ -112,7 +115,7 @@ final class InMemorySetRepository implements SetRepository
         }
         usort($ranked, fn (array $a, array $b): int => $a[0] <=> $b[0] ?: $this->newestFirst($a[1], $b[1]));
 
-        return \array_slice(array_map(static fn (array $entry): Set => $entry[1], $ranked), 0, max(0, $limit));
+        return \array_slice(array_map(static fn (array $entry): Set => $entry[1], $ranked), max(0, $offset), max(0, $limit));
     }
 
     #[\Override]

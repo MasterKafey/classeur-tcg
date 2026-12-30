@@ -12,6 +12,7 @@ use App\Catalog\Domain\Set;
 use App\Catalog\Domain\SetId;
 use App\Catalog\Domain\SetStatus;
 use App\Catalog\Domain\SyncError;
+use PHPUnit\Framework\Attributes\DataProvider;
 
 /**
  * Behaviour every SetRepository implementation must honour (in-memory and Doctrine alike).
@@ -173,7 +174,7 @@ trait SetRepositoryContract
         self::assertNull($repository->findBySourceRef(GameCode::fromString('yugioh'), 'shared ref'), 'two sets share it: none');
     }
 
-    public function test_search_ranks_exact_code_then_name_prefix_then_contains_then_by_date(): void
+    public function test_search_ranks_exact_code_then_code_prefix_then_names_then_by_date(): void
     {
         $repository = $this->setRepository();
         $this->saved('ZZZ1', 'Maze of Memories', '2020-01-01');       // name prefix, older
@@ -187,11 +188,11 @@ trait SetRepositoryContract
 
         $found = $repository->search(GameCode::fromString('yugioh'), 'maze', 25);
 
-        // 1) code equals, 2) normalized name starts with (newest first, undated last), 3) contains or code starts with.
+        // 1) code equals, 2) code starts with, 3) name starts with (newest first, undated last), 4) other matches.
         self::assertSame(['MAZE', 'ZZZ2', 'ZZZ1', 'ZZZ4', 'ZZZ3'], $this->codes($found));
 
         $withCodePrefix = $repository->search(GameCode::fromString('yugioh'), 'MAZ', 25);
-        self::assertSame(['MAZ', 'ZZZ2', 'ZZZ1', 'ZZZ4', 'ZZZ3', 'MAZE'], $this->codes($withCodePrefix));
+        self::assertSame(['MAZ', 'MAZE', 'ZZZ2', 'ZZZ1', 'ZZZ4', 'ZZZ3'], $this->codes($withCodePrefix));
     }
 
     public function test_search_ignores_punctuation_and_case_and_respects_the_limit(): void
@@ -227,20 +228,71 @@ trait SetRepositoryContract
         self::assertSame(['MAMO'], $this->codes($repository->search(GameCode::fromString('yugioh'), 'brand', 25)));
     }
 
-    public function test_search_short_query_returns_25_most_recent(): void
+    /**
+     * @param list<string> $expected
+     */
+    #[DataProvider('tolerantQueries')]
+    public function test_search_ignores_spacing_punctuation_accents_zeros_and_word_order(string $q, array $expected): void
+    {
+        $this->saved('SD6', "Structure Deck: Spellcaster's Judgment", '2004-10-01');
+        $this->saved('SD09', "Structure Deck: Dinosaur's Rage", '2007-03-01');
+        $this->saved('SIT-TG', 'Tempête Argentée Galerie des Dresseurs', '2022-11-11');
+        $this->saved('LOB', 'Legend of Blue-Eyes White Dragon', '2002-03-08');
+        $this->forgetLoadedSets();
+
+        self::assertSame($expected, $this->codes($this->setRepository()->search(GameCode::fromString('yugioh'), $q, 25)));
+    }
+
+    /**
+     * @return iterable<string, array{string, list<string>}>
+     */
+    public static function tolerantQueries(): iterable
+    {
+        yield 'zero added to the code' => ['SD06', ['SD6']];
+        yield 'zero removed from the code' => ['sd9', ['SD09']];
+        yield 'code with a space' => ['SD 6', ['SD6']];
+        yield 'code with a hyphen' => ['sd-6', ['SD6']];
+        yield 'hyphenated code typed in one word' => ['sittg', ['SIT-TG']];
+        yield 'words missing between' => ['Spellcaster Judgment', ['SD6']];
+        yield 'words out of order, partial' => ['judg spellca', ['SD6']];
+        yield 'without the apostrophe' => ['spellcasters', ['SD6']];
+        yield 'with a typographic apostrophe' => ['spellcaster’s', ['SD6']];
+        yield 'hyphen in the name' => ['eyes blue', ['LOB']];
+        yield 'accents left out' => ['tempete argentee', ['SIT-TG']];
+        yield 'accents typed' => ['ARGENTÉE', ['SIT-TG']];
+        yield 'name word and code' => ['judgment sd6', ['SD6']];
+        yield 'one word matching nothing' => ['spellcaster dinosaur', []];
+    }
+
+    public function test_search_puts_the_exact_code_before_its_zero_variant_and_the_longer_codes(): void
+    {
+        $this->saved('SD60', 'Sixty', '2024-01-01');
+        $this->saved('SD06', 'Padded', '2023-01-01');
+        $this->saved('SD6', 'Plain', '2004-01-01');
+        $this->forgetLoadedSets();
+
+        self::assertSame(['SD6', 'SD06', 'SD60'], $this->codes($this->setRepository()->search(GameCode::fromString('yugioh'), 'sd6', 25)));
+        self::assertSame(['SD06', 'SD6', 'SD60'], $this->codes($this->setRepository()->search(GameCode::fromString('yugioh'), 'sd06', 25)));
+    }
+
+    public function test_search_short_query_lists_the_most_recent_page_by_page(): void
     {
         $repository = $this->setRepository();
         for ($i = 1; $i <= 30; ++$i) {
             $this->saved(\sprintf('S%02d', $i), 'Set '.$i, \sprintf('2020-01-%02d', $i));
         }
         $this->saved('NODATE', 'Undated', null);
+        $game = GameCode::fromString('yugioh');
 
-        $found = $repository->search(GameCode::fromString('yugioh'), ' a ', 100);
+        $found = $repository->search($game, ' a ', 25);
 
         self::assertCount(25, $found);
         self::assertSame('S30', $found[0]->code());
         self::assertSame('S06', $found[24]->code());
-        self::assertCount(3, $repository->search(GameCode::fromString('yugioh'), '', 3));
+        self::assertSame(['S05', 'S04', 'S03', 'S02', 'S01', 'NODATE'], $this->codes($repository->search($game, '', 25, 25)));
+        self::assertSame(['S28', 'S27'], $this->codes($repository->search($game, '', 2, 2)));
+        self::assertSame(['S28', 'S27'], $this->codes($repository->search($game, 'set', 2, 2)));
+        self::assertSame([], $repository->search($game, 'set', 25, 30));
     }
 
     public function test_transition_to_queued_succeeds_once_from_listed(): void
