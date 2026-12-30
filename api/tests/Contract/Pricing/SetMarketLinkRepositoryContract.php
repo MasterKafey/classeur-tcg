@@ -42,4 +42,46 @@ trait SetMarketLinkRepositoryContract
 
         self::assertNull($repository->get(self::LINK_SET));
     }
+
+    public function test_a_main_link_and_an_edition_link_of_the_same_set_coexist(): void
+    {
+        $repository = $this->links();
+        $repository->save(SetMarketLink::heuristic(self::LINK_SET, 10));
+        $repository->save(SetMarketLink::manual(self::LINK_SET, 20, 'beta'));
+
+        self::assertEquals(SetMarketLink::heuristic(self::LINK_SET, 10), $repository->get(self::LINK_SET));
+        self::assertEquals(SetMarketLink::manual(self::LINK_SET, 20, 'beta'), $repository->get(self::LINK_SET, 'beta'));
+        self::assertNull($repository->get(self::LINK_SET, 'gamma'));
+    }
+
+    public function test_removing_an_edition_link_keeps_the_main_one_and_the_other_way_round(): void
+    {
+        $repository = $this->links();
+        $repository->save(SetMarketLink::heuristic(self::LINK_SET, 10));
+        $repository->save(SetMarketLink::heuristic(self::LINK_SET, 20, 'beta'));
+
+        $repository->remove(self::LINK_SET, 'beta');
+        self::assertNull($repository->get(self::LINK_SET, 'beta'));
+        self::assertEquals(SetMarketLink::heuristic(self::LINK_SET, 10), $repository->get(self::LINK_SET));
+
+        $repository->save(SetMarketLink::heuristic(self::LINK_SET, 20, 'beta'));
+        $repository->remove(self::LINK_SET);
+        self::assertNull($repository->get(self::LINK_SET));
+        self::assertEquals(SetMarketLink::heuristic(self::LINK_SET, 20, 'beta'), $repository->get(self::LINK_SET, 'beta'));
+    }
+
+    public function test_the_links_of_a_set_are_the_main_one_then_the_editions_alphabetically(): void
+    {
+        $repository = $this->links();
+        $repository->save(SetMarketLink::heuristic(self::LINK_SET, 30, 'gamma'));
+        $repository->save(SetMarketLink::manual(self::LINK_SET, 20, 'beta'));
+        $repository->save(SetMarketLink::heuristic(self::LINK_SET, 10));
+        $repository->save(SetMarketLink::heuristic('0199aaaa-bbbb-7ccc-8ddd-000000000002', 40));
+
+        self::assertEquals(
+            [SetMarketLink::heuristic(self::LINK_SET, 10), SetMarketLink::manual(self::LINK_SET, 20, 'beta'), SetMarketLink::heuristic(self::LINK_SET, 30, 'gamma')],
+            $repository->ofSet(strtoupper(self::LINK_SET)),
+        );
+        self::assertSame([], $repository->ofSet('0199aaaa-bbbb-7ccc-8ddd-000000000003'));
+    }
 }

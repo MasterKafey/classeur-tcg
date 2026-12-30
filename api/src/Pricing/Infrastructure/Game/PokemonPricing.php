@@ -23,6 +23,11 @@ final readonly class PokemonPricing implements PricingModule
         return 6;
     }
 
+    public function separateEditions(): array
+    {
+        return [];
+    }
+
     public function mappingStrategy(): MappingStrategy
     {
         return new ExactMatcher();

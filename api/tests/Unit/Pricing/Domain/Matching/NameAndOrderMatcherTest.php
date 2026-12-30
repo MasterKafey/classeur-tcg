@@ -311,6 +311,18 @@ final class NameAndOrderMatcherTest extends TestCase
         self::assertSame(2067, $result->expansionId);
     }
 
+    public function test_a_taken_expansion_is_never_chosen_again(): void
+    {
+        $products = $this->products([1, 'Alpha', 20], [2, 'Alpha', 30]);
+        $printings = [$this->printing('p1', 'c1', 'Alpha', 'C', 10)];
+
+        $result = (new NameAndOrderMatcher())->match($printings, null, [], $products, self::GAME, [20]);
+
+        self::assertSame(30, $result->expansionId);
+        self::assertSame(['p1' => 2], $this->pairs($result));
+        self::assertSame(MatchResult::NO_EXPANSION, (new NameAndOrderMatcher())->match($printings, null, [], $products, self::GAME, [20, 30])->reason);
+    }
+
     public function test_a_perfect_tie_takes_the_smallest_expansion_id(): void
     {
         $products = $this->products([1, 'Alpha', 30], [2, 'Alpha', 20]);

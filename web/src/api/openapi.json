@@ -3213,7 +3213,7 @@
                     "Administration"
                 ],
                 "summary": "Choose the Cardmarket expansion of a set by hand",
-                "description": "The link becomes manual: no computation replaces it.",
+                "description": "The link becomes manual: no computation replaces it. Without edition it is the link of the main group; with one, the link of that separate edition only.",
                 "operationId": "put_api_admin_pricing_set_expansion",
                 "parameters": [
                     {
@@ -3240,6 +3240,11 @@
                                         "example": 5123,
                                         "maximum": 2147483647,
                                         "minimum": 1
+                                    },
+                                    "edition": {
+                                        "description": "A separate edition declared by the pricing module of the game (a finish code).",
+                                        "type": "string",
+                                        "example": "beta"
                                     }
                                 },
                                 "type": "object"
@@ -3262,7 +3267,7 @@
                         }
                     },
                     "422": {
-                        "description": "expansionId must be a positive 32-bit integer (invalid_expansion_id).",
+                        "description": "expansionId must be a positive 32-bit integer (invalid_expansion_id), or the edition is not declared for the game (unknown_edition).",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -3298,7 +3303,7 @@
                     "Administration"
                 ],
                 "summary": "Give the Cardmarket expansion of a set back to the computation",
-                "description": "A manual link is removed; a computed (heuristic) link stays. In both cases the prices of the set are queued for a new computation.",
+                "description": "A manual link is removed; a computed (heuristic) link stays. In both cases the prices of the set are queued for a new computation. Without edition it is the link of the main group; with one, the link of that separate edition only.",
                 "operationId": "delete_api_admin_pricing_set_expansion_delete",
                 "parameters": [
                     {
@@ -3309,6 +3314,16 @@
                             "type": "string",
                             "format": "uuid"
                         }
+                    },
+                    {
+                        "name": "edition",
+                        "in": "query",
+                        "description": "A separate edition declared by the pricing module of the game (a finish code).",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "example": "beta"
+                        }
                     }
                 ],
                 "responses": {
@@ -3317,6 +3332,16 @@
                     },
                     "404": {
                         "description": "Unknown set (not_found).",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "The edition is not declared for the game (unknown_edition).",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -3354,7 +3379,7 @@
                     "Administration"
                 ],
                 "summary": "The Cardmarket link, the candidate expansions and the mappings of a set",
-                "description": "Candidates are the 5 expansions sharing the most card names with the set, best first. Printings are by card number then rarity order.",
+                "description": "Candidates are the 5 expansions sharing the most card names with the set, best first. Link and candidates are those of the main group (the versions outside the separate editions of the game); each separate edition with versions in the set has its own link and candidates in editions. Printings are by card number then rarity order.",
                 "operationId": "get_api_admin_pricing_set",
                 "parameters": [
                     {
@@ -3376,7 +3401,8 @@
                                     "required": [
                                         "link",
                                         "candidates",
-                                        "printings"
+                                        "printings",
+                                        "editions"
                                     ],
                                     "properties": {
                                         "link": {
@@ -3424,6 +3450,68 @@
                                                             "type": "string"
                                                         },
                                                         "maxItems": 3
+                                                    }
+                                                },
+                                                "type": "object"
+                                            }
+                                        },
+                                        "editions": {
+                                            "description": "One entry per separate edition of the game with versions in the set, in the declared order; empty for a game without separate edition.",
+                                            "type": "array",
+                                            "items": {
+                                                "required": [
+                                                    "edition",
+                                                    "expansionId",
+                                                    "origin",
+                                                    "candidates"
+                                                ],
+                                                "properties": {
+                                                    "edition": {
+                                                        "type": "string",
+                                                        "example": "beta"
+                                                    },
+                                                    "expansionId": {
+                                                        "description": "Null when the edition has no link.",
+                                                        "type": "integer",
+                                                        "nullable": true
+                                                    },
+                                                    "origin": {
+                                                        "type": "string",
+                                                        "nullable": true,
+                                                        "enum": [
+                                                            "heuristic",
+                                                            "manual"
+                                                        ]
+                                                    },
+                                                    "candidates": {
+                                                        "type": "array",
+                                                        "items": {
+                                                            "required": [
+                                                                "expansionId",
+                                                                "matchedNames",
+                                                                "productCount",
+                                                                "sampleNames"
+                                                            ],
+                                                            "properties": {
+                                                                "expansionId": {
+                                                                    "type": "integer"
+                                                                },
+                                                                "matchedNames": {
+                                                                    "type": "integer"
+                                                                },
+                                                                "productCount": {
+                                                                    "type": "integer"
+                                                                },
+                                                                "sampleNames": {
+                                                                    "type": "array",
+                                                                    "items": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "maxItems": 3
+                                                                }
+                                                            },
+                                                            "type": "object"
+                                                        }
                                                     }
                                                 },
                                                 "type": "object"

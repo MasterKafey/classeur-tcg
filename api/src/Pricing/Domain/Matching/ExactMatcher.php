@@ -21,14 +21,14 @@ use App\Pricing\Domain\SetMarketLink;
  * printings: a Magic card sold only in foil. Magic foil and etched printings share the normal product and read
  * the "-foil" fields.
  *
- * No Cardmarket expansion is involved: the result has neither expansion nor reason. Printings with a manual
+ * No Cardmarket expansion is involved (the taken expansions are ignored): the result has neither expansion nor reason. Printings with a manual
  * mapping are left out (their normal product still counts); a card with a printing left without product is unmatched.
  */
 final class ExactMatcher implements MappingStrategy
 {
     private const string NORMAL = 'normal';
 
-    public function match(array $printings, ?SetMarketLink $link, array $manual, MarketProductRepository $products, string $game): MatchResult
+    public function match(array $printings, ?SetMarketLink $link, array $manual, MarketProductRepository $products, string $game, array $takenExpansions = []): MatchResult
     {
         $manualPrintings = [];
         foreach ($manual as $mapping) {

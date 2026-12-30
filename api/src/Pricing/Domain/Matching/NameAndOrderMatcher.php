@@ -16,8 +16,9 @@ use App\Pricing\Domain\SetMarketLink;
  * Names are compared once normalised (ProductName: case, hyphens, punctuation and spaces ignored), the products of
  * the exact name being preferred when the expansion has some.
  *
- * 1. The Cardmarket expansion is the manual link, else the one holding the most distinct English names of the
- *    set (on a tie, the one whose product count is closest to the number of versions, then the smallest identifier), kept only if it holds at least max(1, half of them).
+ * 1. The Cardmarket expansion is the manual link, else HeuristicExpansion::choose: the one holding the most
+ *    distinct English names of the set (on a tie, the one whose product count is closest to the number of versions,
+ *    then the smallest identifier), not taken by another edition, kept only if it holds at least max(1, half of them).
  * 2. For each card, its products in that expansion (ascending identifiers) are paired with its versions
  *    (by rarity sort order, then rarity code) only when both counts are equal. Otherwise the card gets
  *    nothing: no price is better than a wrong one. Two cards of the set sharing a name, even only once
@@ -28,11 +29,13 @@ use App\Pricing\Domain\SetMarketLink;
  */
 final class NameAndOrderMatcher implements MappingStrategy
 {
-    public function match(array $printings, ?SetMarketLink $link, array $manual, MarketProductRepository $products, string $game): MatchResult
+    public function match(array $printings, ?SetMarketLink $link, array $manual, MarketProductRepository $products, string $game, array $takenExpansions = []): MatchResult
     {
         $names = array_values(array_unique(array_map(static fn (PrintingToMatch $printing): string => $printing->englishName, $printings)));
 
-        $expansionId = $this->expansion($names, \count($printings), $link, $products, $game);
+        $expansionId = null !== $link && $link->isManual()
+            ? $link->expansionId()
+            : HeuristicExpansion::choose($products, $game, $names, \count($printings), $takenExpansions);
         if (null === $expansionId) {
             return MatchResult::noExpansion();
         }
@@ -95,24 +98,5 @@ final class NameAndOrderMatcher implements MappingStrategy
         $key = ProductName::key($name);
 
         return '' === $key ? "\0".$name : $key;
-    }
-
-    /**
-     * @param list<string> $names
-     */
-    private function expansion(array $names, int $printingCount, ?SetMarketLink $link, MarketProductRepository $products, string $game): ?int
-    {
-        if (null !== $link && $link->isManual()) {
-            return $link->expansionId();
-        }
-        if ([] === $names) {
-            return null;
-        }
-        $best = $products->bestExpansionFor($game, $names, $printingCount);
-        if (null === $best || $best['matchedNames'] < max(1, intdiv(\count($names), 2))) {
-            return null;
-        }
-
-        return $best['expansionId'];
     }
 }

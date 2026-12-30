@@ -18,5 +18,13 @@ interface PricingModule
     /** Identifier of the game at Cardmarket (Yu-Gi-Oh = 3). */
     public function cardmarketGameId(): int;
 
+    /**
+     * Finish codes whose versions are a separate Cardmarket expansion; each one is mapped as its own group, before
+     * the other versions.
+     *
+     * @return list<string>
+     */
+    public function separateEditions(): array;
+
     public function mappingStrategy(): MappingStrategy;
 }

@@ -31,8 +31,9 @@ use App\Shared\Domain\Clock;
 
 /**
  * 1. Product list (only when a set is targeted): reloaded when newer than the last one loaded (atomic replacement by the repository).
- * 2. Each targeted set is mapped: its heuristic link and mappings are replaced, manual ones never touched
+ * 2. Each targeted set is mapped: its heuristic links and mappings are replaced, manual ones never touched
  *    (a strategy may propose exact mappings, stored as such, without any expansion link; they are recomputed too).
+ *    The versions of a separate edition of the module are matched as a group of their own (mapSet).
  * 3. The price guide is read once, keeping the products mapped in the targeted sets: one DailyPrice per mapped
  *    printing, with the fields of its variant, written by batches (idempotent upsert: no enclosing transaction).
  * 4. pricing.refreshed is logged.
@@ -46,6 +47,9 @@ use App\Shared\Domain\Clock;
 final readonly class RefreshPricesHandler implements CommandHandler
 {
     public const BATCH_SIZE = 1000;
+
+    /** The key of the main group (the versions outside the separate editions). */
+    private const string MAIN_GROUP = '';
 
     public function __construct(
         private PricingModules $modules,
@@ -156,44 +160,89 @@ final readonly class RefreshPricesHandler implements CommandHandler
     }
 
     /**
-     * @return int the number of cards left without mapping
+     * The versions are split into groups: one per separate edition of the module, in the declared order, then the
+     * main group (edition null) with all the other versions. Each group is matched with its own link, in that order;
+     * an expansion used by a group (or by a manual link of the set) is never chosen by the heuristic of another
+     * group. Without separate edition there is a single group, matched exactly as a whole set.
+     *
+     * @return int the number of cards left without mapping, added up over the groups
      */
     private function mapSet(PricingModule $module, string $setId): int
     {
         /** @var list<PrintingView> $views */
         $views = $this->queries->ask(new GetSetPrintings($setId));
-        $printings = [];
+        $editions = array_map(strtolower(...), $module->separateEditions());
+        /** @var array<string, list<PrintingToMatch>> $groups edition ('' for the main group) => versions */
+        $groups = array_fill_keys($editions, []);
+        $groups[self::MAIN_GROUP] = [];
         foreach ($views as $view) {
             $englishName = $view->cardNames['en'] ?? '';
             if ('' === $englishName) {
                 continue;
             }
-            $printings[] = new PrintingToMatch($view->printingId, $view->cardId, $englishName, $view->rarityCode, $view->raritySortOrder, $view->finish, $view->cardmarketId);
+            $finish = strtolower($view->finish);
+            $groups[\in_array($finish, $editions, true) ? $finish : self::MAIN_GROUP][] = new PrintingToMatch($view->printingId, $view->cardId, $englishName, $view->rarityCode, $view->raritySortOrder, $view->finish, $view->cardmarketId, $view->number);
         }
 
-        $link = $this->links->get($setId);
-        // Manual mappings are kept: their printings and products are left out of the computation.
+        // Manual mappings are kept: their printings and products are left out of the computation, in every group.
         $kept = array_values(array_filter(
             $this->mappings->ofSet($setId),
             static fn (PriceMapping $mapping): bool => MappingOrigin::Manual === $mapping->origin(),
         ));
-
-        $result = $module->mappingStrategy()->match($printings, $link, $kept, $this->products, $module->code());
-
-        if (null !== $result->expansionId && !($link?->isManual() ?? false)) {
-            $this->links->save(SetMarketLink::heuristic($setId, $result->expansionId));
-        } elseif (null === $result->expansionId && null !== $link && !$link->isManual()) {
-            // No expansion passes any more: a stale heuristic link is dropped, a manual one is never touched.
-            $this->links->remove($setId);
+        /** @var array<string, SetMarketLink> $links edition ('' for the main group) => link */
+        $links = [];
+        /** @var array<string, int> $manualExpansions edition ('' for the main group) => expansion of its manual link */
+        $manualExpansions = [];
+        foreach ($this->links->ofSet($setId) as $link) {
+            $links[$link->edition() ?? self::MAIN_GROUP] = $link;
+            if ($link->isManual()) {
+                $manualExpansions[$link->edition() ?? self::MAIN_GROUP] = $link->expansionId();
+            }
         }
+
+        $strategy = $module->mappingStrategy();
         $game = $module->code();
+        /** @var array<int, true> $chosen expansions used by the groups already matched */
+        $chosen = [];
+        $proposed = [];
+        $unmatchedCards = 0;
+        foreach ($groups as $key => $printings) {
+            $edition = self::MAIN_GROUP === $key ? null : (string) $key;
+            $link = $links[$key] ?? null;
+            if (null !== $edition && [] === $printings) {
+                // An edition without any version: a stale heuristic link is dropped, a manual one is never touched.
+                if (null !== $link && !$link->isManual()) {
+                    $this->links->remove($setId, $edition);
+                }
+                continue;
+            }
+
+            // A group's own manual link is used as is by the strategy: only the other groups' expansions are taken.
+            $otherManual = $manualExpansions;
+            unset($otherManual[$key]);
+            $taken = array_values(array_unique([...array_keys($chosen), ...array_values($otherManual)]));
+            $result = $strategy->match($printings, $link, $kept, $this->products, $game, $taken);
+
+            if (null !== $result->expansionId && !($link?->isManual() ?? false)) {
+                $this->links->save(SetMarketLink::heuristic($setId, $result->expansionId, $edition));
+            } elseif (null === $result->expansionId && null !== $link && !$link->isManual()) {
+                // No expansion passes any more: a stale heuristic link is dropped, a manual one is never touched.
+                $this->links->remove($setId, $edition);
+            }
+            if (null !== $result->expansionId) {
+                $chosen[$result->expansionId] = true;
+            }
+            array_push($proposed, ...$result->mappings);
+            $unmatchedCards += \count($result->unmatchedCardIds);
+        }
+
         $now = $this->clock->now();
         $this->mappings->replaceComputed($setId, array_map(
-            static fn (ProposedMapping $proposed): PriceMapping => new PriceMapping($proposed->printingId, $setId, $game, $proposed->productId, $proposed->variant, $proposed->origin, $now),
-            $result->mappings,
+            static fn (ProposedMapping $mapping): PriceMapping => new PriceMapping($mapping->printingId, $setId, $game, $mapping->productId, $mapping->variant, $mapping->origin, $now),
+            $proposed,
         ));
 
-        return \count($result->unmatchedCardIds);
+        return $unmatchedCards;
     }
 
     /**

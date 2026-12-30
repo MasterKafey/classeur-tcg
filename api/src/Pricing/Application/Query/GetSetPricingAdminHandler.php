@@ -9,6 +9,7 @@ use App\Catalog\Application\Query\GetSetSummaries;
 use App\Catalog\Application\Query\PrintingView;
 use App\Catalog\Application\Query\SetSummary;
 use App\Catalog\Domain\Exception\SetNotFound;
+use App\Pricing\Application\Port\PricingModules;
 use App\Pricing\Domain\Port\MarketProductRepository;
 use App\Pricing\Domain\Port\PriceMappingRepository;
 use App\Pricing\Domain\Port\SetMarketLinkRepository;
@@ -25,6 +26,7 @@ final readonly class GetSetPricingAdminHandler implements QueryHandler
         private SetMarketLinkRepository $links,
         private PriceMappingRepository $mappings,
         private MarketProductRepository $products,
+        private PricingModules $modules,
     ) {
     }
 
@@ -41,20 +43,23 @@ final readonly class GetSetPricingAdminHandler implements QueryHandler
         $printings = $this->queries->ask(new GetSetPrintings($set->id));
         usort($printings, static fn (PrintingView $a, PrintingView $b): int => [$a->number, $a->raritySortOrder, $a->printingId] <=> [$b->number, $b->raritySortOrder, $b->printingId]);
 
-        // What the matcher is handed: the English name of each printing that has one.
-        $names = [];
-        $printingCount = 0;
+        $editions = array_map(strtolower(...), $this->modules->find($set->game)?->separateEditions() ?? []);
+        /** @var array<string, list<PrintingView>> $groups edition ('' for the main group) => versions */
+        $groups = array_fill_keys($editions, []);
+        $groups[''] = [];
         foreach ($printings as $printing) {
-            $english = $printing->cardNames['en'] ?? '';
-            if ('' !== $english) {
-                $names[$english] = true;
-                ++$printingCount;
-            }
+            $finish = strtolower($printing->finish);
+            $groups[\in_array($finish, $editions, true) ? $finish : ''][] = $printing;
         }
-        $candidates = array_map(
-            static fn (array $candidate): ExpansionCandidate => new ExpansionCandidate($candidate['expansionId'], $candidate['matchedNames'], $candidate['productCount'], $candidate['sampleNames']),
-            $this->products->expansionCandidates($set->game, array_map(strval(...), array_keys($names)), self::CANDIDATES, $printingCount),
-        );
+
+        $editionViews = [];
+        foreach ($editions as $edition) {
+            if ([] === $groups[$edition]) {
+                continue;
+            }
+            $editionLink = $this->links->get($set->id, $edition);
+            $editionViews[] = new EditionLinkView($edition, $editionLink?->expansionId(), $editionLink?->origin()->value, $this->candidates($set->game, $groups[$edition]));
+        }
 
         $mappings = [];
         foreach ($this->mappings->ofSet($set->id) as $mapping) {
@@ -70,7 +75,7 @@ final readonly class GetSetPricingAdminHandler implements QueryHandler
         return new SetPricingAdmin(
             $link?->expansionId(),
             $link?->origin()->value,
-            $candidates,
+            $this->candidates($set->game, $groups['']),
             array_map(static function (PrintingView $printing) use ($mappings, $productNames): PrintingMappingView {
                 $mapping = $mappings[strtolower($printing->printingId)] ?? null;
                 $english = $printing->cardNames['en'] ?? '';
@@ -87,6 +92,32 @@ final readonly class GetSetPricingAdminHandler implements QueryHandler
                     $mapping?->origin()->value,
                 );
             }, $printings),
+            $editionViews,
+        );
+    }
+
+    /**
+     * The candidates of a group, from what the matcher is handed: the English name of each version that has one.
+     *
+     * @param list<PrintingView> $printings
+     *
+     * @return list<ExpansionCandidate>
+     */
+    private function candidates(string $game, array $printings): array
+    {
+        $names = [];
+        $printingCount = 0;
+        foreach ($printings as $printing) {
+            $english = $printing->cardNames['en'] ?? '';
+            if ('' !== $english) {
+                $names[$english] = true;
+                ++$printingCount;
+            }
+        }
+
+        return array_map(
+            static fn (array $candidate): ExpansionCandidate => new ExpansionCandidate($candidate['expansionId'], $candidate['matchedNames'], $candidate['productCount'], $candidate['sampleNames']),
+            $this->products->expansionCandidates($game, array_map(strval(...), array_keys($names)), self::CANDIDATES, $printingCount),
         );
     }
 }

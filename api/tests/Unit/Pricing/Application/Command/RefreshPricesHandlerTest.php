@@ -11,6 +11,11 @@ use App\Pricing\Application\Port\GuideEntry;
 use App\Pricing\Domain\DailyPrice;
 use App\Pricing\Domain\MappingOrigin;
 use App\Pricing\Domain\MarketProduct;
+use App\Pricing\Domain\Matching\MappingStrategy;
+use App\Pricing\Domain\Matching\MatchResult;
+use App\Pricing\Domain\Matching\NameAndOrderMatcher;
+use App\Pricing\Domain\Matching\PrintingToMatch;
+use App\Pricing\Domain\Port\MarketProductRepository;
 use App\Pricing\Domain\Port\PriceRepository;
 use App\Pricing\Domain\Price;
 use App\Pricing\Domain\PriceMapping;
@@ -36,6 +41,8 @@ final class RefreshPricesHandlerTest extends TestCase
     private const SET_B = 'set-b';
     private const SET_C = 'set-c';
     private const UNFOLLOWED = 'set-unfollowed';
+    private const DEMO = 'demo';
+    private const DEMO_SET = 'set-demo';
 
     private StubPricingCatalog $catalog;
     private FakePriceSource $source;
@@ -455,6 +462,110 @@ final class RefreshPricesHandlerTest extends TestCase
 
         self::assertSame(72, $this->mappings->ofPrinting('m-n')?->productId()->toInt());
         self::assertNull($this->mappings->ofPrinting('m-f'));
+    }
+
+    public function test_each_separate_edition_is_mapped_to_its_own_expansion(): void
+    {
+        $this->demoSet();
+
+        $this->refresh(new RefreshPrices(self::DEMO, [self::DEMO_SET]), $this->demoModules(['beta']));
+
+        self::assertSame(['d-b1' => 101, 'd-b2' => 102, 'd-n1' => 201, 'd-n2' => 202], $this->pairs(self::DEMO_SET));
+        self::assertEquals(SetMarketLink::heuristic(self::DEMO_SET, 100, 'beta'), $this->links->get(self::DEMO_SET, 'beta'));
+        self::assertEquals(SetMarketLink::heuristic(self::DEMO_SET, 200), $this->links->get(self::DEMO_SET));
+        self::assertSame(0, $this->logger->contextsOf('pricing.refreshed')[0]['unmatchedCards'] ?? null);
+    }
+
+    public function test_a_manual_edition_link_is_kept_and_its_expansion_not_given_to_the_other_group(): void
+    {
+        $this->demoSet();
+        $this->links->save(SetMarketLink::manual(self::DEMO_SET, 200, 'beta'));
+
+        $this->refresh(new RefreshPrices(self::DEMO, [self::DEMO_SET]), $this->demoModules(['beta']));
+
+        self::assertSame(['d-b1' => 201, 'd-b2' => 202, 'd-n1' => 101, 'd-n2' => 102], $this->pairs(self::DEMO_SET));
+        self::assertEquals(SetMarketLink::manual(self::DEMO_SET, 200, 'beta'), $this->links->get(self::DEMO_SET, 'beta'));
+        self::assertEquals(SetMarketLink::heuristic(self::DEMO_SET, 100), $this->links->get(self::DEMO_SET));
+    }
+
+    public function test_a_manual_main_link_stops_the_edition_heuristic_from_choosing_the_same_expansion(): void
+    {
+        $this->demoSet();
+        $this->links->save(SetMarketLink::manual(self::DEMO_SET, 100));
+
+        $this->refresh(new RefreshPrices(self::DEMO, [self::DEMO_SET]), $this->demoModules(['beta']));
+
+        self::assertSame(['d-b1' => 201, 'd-b2' => 202, 'd-n1' => 101, 'd-n2' => 102], $this->pairs(self::DEMO_SET));
+        self::assertEquals(SetMarketLink::heuristic(self::DEMO_SET, 200, 'beta'), $this->links->get(self::DEMO_SET, 'beta'));
+        self::assertEquals(SetMarketLink::manual(self::DEMO_SET, 100), $this->links->get(self::DEMO_SET));
+    }
+
+    public function test_without_separate_edition_the_strategy_is_called_once_as_before(): void
+    {
+        $this->demoSet();
+        $this->links->save(SetMarketLink::manual(self::DEMO_SET, 100));
+        $manual = PriceMapping::manual('d-n1', self::DEMO_SET, self::DEMO, ProductId::fromInt(101), PriceVariant::Normal, new \DateTimeImmutable('2026-12-01'));
+        $this->mappings->saveManual($manual);
+        $spy = new class implements MappingStrategy {
+            /** @var list<array{list<string>, ?SetMarketLink, list<PriceMapping>, list<int>}> */
+            public array $calls = [];
+
+            public function match(array $printings, ?SetMarketLink $link, array $manual, MarketProductRepository $products, string $game, array $takenExpansions = []): MatchResult
+            {
+                $this->calls[] = [array_map(static fn (PrintingToMatch $printing): string => $printing->printingId, $printings), $link, $manual, $takenExpansions];
+
+                return MatchResult::noExpansion();
+            }
+        };
+
+        $this->refresh(new RefreshPrices(self::DEMO, [self::DEMO_SET]), $this->demoModules([], $spy));
+
+        self::assertEquals([[['d-n1', 'd-b1', 'd-n2', 'd-b2'], SetMarketLink::manual(self::DEMO_SET, 100), [$manual], []]], $spy->calls);
+    }
+
+    public function test_a_stale_heuristic_edition_link_is_removed_when_the_edition_has_no_version(): void
+    {
+        $this->demoSet(withBeta: false);
+        $this->catalog->addSet('set-demo-2', game: self::DEMO)->addPrinting('set-demo-2', 'e-n1', 'k9', 'Alpha', game: self::DEMO);
+        $this->links->save(SetMarketLink::heuristic(self::DEMO_SET, 100, 'beta'));
+        $this->links->save(SetMarketLink::manual('set-demo-2', 100, 'beta'));
+
+        $this->refresh(new RefreshPrices(self::DEMO, [self::DEMO_SET, 'set-demo-2']), $this->demoModules(['beta']));
+
+        self::assertNull($this->links->get(self::DEMO_SET, 'beta'));
+        self::assertEquals(SetMarketLink::manual('set-demo-2', 100, 'beta'), $this->links->get('set-demo-2', 'beta'));
+        self::assertSame(['d-n1' => 101, 'd-n2' => 102], $this->pairs(self::DEMO_SET));
+    }
+
+    /**
+     * Two cards in two expansions with the same names and as many products: 100 and 200.
+     */
+    private function demoSet(bool $withBeta = true): void
+    {
+        $this->catalog->addSet(self::DEMO_SET, game: self::DEMO)
+            ->addPrinting(self::DEMO_SET, 'd-n1', 'k1', 'Alpha', game: self::DEMO);
+        if ($withBeta) {
+            $this->catalog->addPrinting(self::DEMO_SET, 'd-b1', 'k1', 'Alpha', finish: 'beta', game: self::DEMO);
+        }
+        $this->catalog->addPrinting(self::DEMO_SET, 'd-n2', 'k2', 'Omega', game: self::DEMO, number: '002');
+        if ($withBeta) {
+            $this->catalog->addPrinting(self::DEMO_SET, 'd-b2', 'k2', 'Omega', finish: 'beta', game: self::DEMO, number: '002');
+        }
+        $this->source->products = [
+            new MarketProduct(self::DEMO, ProductId::fromInt(101), 'Alpha', 100),
+            new MarketProduct(self::DEMO, ProductId::fromInt(102), 'Omega', 100),
+            new MarketProduct(self::DEMO, ProductId::fromInt(201), 'Alpha', 200),
+            new MarketProduct(self::DEMO, ProductId::fromInt(202), 'Omega', 200),
+        ];
+        $this->source->entries = [];
+    }
+
+    /**
+     * @param list<string> $editions
+     */
+    private function demoModules(array $editions, MappingStrategy $strategy = new NameAndOrderMatcher()): FixedPricingModules
+    {
+        return FixedPricingModules::demo($editions, $strategy);
     }
 
     private function magicSet(): void

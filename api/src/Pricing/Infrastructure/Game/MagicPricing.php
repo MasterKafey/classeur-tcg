@@ -23,6 +23,11 @@ final readonly class MagicPricing implements PricingModule
         return 1;
     }
 
+    public function separateEditions(): array
+    {
+        return [];
+    }
+
     public function mappingStrategy(): MappingStrategy
     {
         return new ExactMatcher();

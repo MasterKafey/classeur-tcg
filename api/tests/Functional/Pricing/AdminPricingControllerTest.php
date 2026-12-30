@@ -4,8 +4,12 @@ declare(strict_types=1);
 
 namespace App\Tests\Functional\Pricing;
 
+use App\Catalog\Application\Command\ForceSetSync;
+use App\Catalog\Application\Command\SyncSetList;
 use App\Catalog\Application\Query\GetSetPrintings;
 use App\Catalog\Application\Query\PrintingView;
+use App\Catalog\Domain\GameCode;
+use App\Catalog\Domain\Port\SetRepository;
 use App\Pricing\Application\Command\RefreshPrices;
 use App\Pricing\Domain\MappingOrigin;
 use App\Pricing\Domain\MarketProduct;
@@ -17,6 +21,7 @@ use App\Pricing\Domain\PriceVariant;
 use App\Pricing\Domain\ProductId;
 use App\Pricing\Domain\SetMarketLink;
 use App\Shared\Application\AsyncCommandBus;
+use App\Shared\Application\CommandBus;
 use App\Shared\Application\QueryBus;
 use App\Shared\Infrastructure\Messenger\MessengerAsyncCommandBus;
 use App\Tests\Functional\Catalog\CatalogApiTestCase;
@@ -255,6 +260,30 @@ final class AdminPricingControllerTest extends CatalogApiTestCase
         $this->send('DELETE', '/api/admin/pricing/sets/'.self::UNKNOWN.'/expansion');
         $this->assertProblem(404, 'not_found');
         self::assertSame([], $this->queuedRefreshes($transport));
+    }
+
+    public function test_an_edition_the_game_does_not_declare_is_refused_and_a_game_without_edition_lists_none(): void
+    {
+        $bus = static::getContainer()->get(CommandBus::class);
+        $bus->dispatch(new SyncSetList('pokemon'));
+        $set = static::getContainer()->get(SetRepository::class)->findByCode(GameCode::fromString('pokemon'), 'PKD');
+        self::assertNotNull($set);
+        $setId = $set->id()->toString();
+        $bus->dispatch(new ForceSetSync($setId));
+        $links = static::getContainer()->get(SetMarketLinkRepository::class);
+        $links->save(SetMarketLink::manual($setId, 9960));
+        $this->loginAsAdmin();
+
+        $this->send('PUT', '/api/admin/pricing/sets/'.$setId.'/expansion', ['expansionId' => 9961, 'edition' => 'beta']);
+        $this->assertProblem(422, 'unknown_edition');
+        $this->send('DELETE', '/api/admin/pricing/sets/'.$setId.'/expansion?edition=beta');
+        $this->assertProblem(422, 'unknown_edition');
+        self::assertEquals(SetMarketLink::manual($setId, 9960), $links->get($setId));
+        self::assertNull($links->get($setId, 'beta'));
+
+        $this->client->request('GET', '/api/admin/pricing/sets/'.$setId);
+        self::assertResponseStatusCodeSame(200);
+        self::assertSame([], $this->responseJson()['editions']);
     }
 
     /**

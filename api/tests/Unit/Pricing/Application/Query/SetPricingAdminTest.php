@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Unit\Pricing\Application\Query;
 
 use App\Catalog\Domain\Exception\SetNotFound;
+use App\Pricing\Application\Query\EditionLinkView;
 use App\Pricing\Application\Query\ExpansionCandidate;
 use App\Pricing\Application\Query\GetSetPricingAdmin;
 use App\Pricing\Application\Query\GetSetPricingAdminHandler;
@@ -16,6 +17,7 @@ use App\Pricing\Domain\PriceMapping;
 use App\Pricing\Domain\PriceVariant;
 use App\Pricing\Domain\ProductId;
 use App\Pricing\Domain\SetMarketLink;
+use App\Tests\Pricing\FixedPricingModules;
 use App\Tests\Pricing\InMemory\InMemoryMarketProductRepository;
 use App\Tests\Pricing\InMemory\InMemoryPriceMappingRepository;
 use App\Tests\Pricing\InMemory\InMemorySetMarketLinkRepository;
@@ -116,8 +118,38 @@ final class SetPricingAdminTest extends TestCase
         self::assertSame([], $handler(new ListExpansionProducts('yugioh', 99)));
     }
 
+    public function test_a_game_without_separate_edition_has_no_edition_entry(): void
+    {
+        $this->catalog->addPrinting(self::SET, self::P1, 'c-1', 'Alpha', number: '001');
+
+        self::assertSame([], $this->handler()(new GetSetPricingAdmin(self::SET))->editions);
+    }
+
+    public function test_each_declared_edition_with_versions_has_its_link_and_candidates_from_its_own_names(): void
+    {
+        $catalog = (new StubPricingCatalog())->addSet(self::SET, game: 'demo')
+            ->addPrinting(self::SET, self::P1, 'c-1', 'Alpha', finish: 'normal', game: 'demo', number: '001')
+            ->addPrinting(self::SET, self::P2, 'c-2', 'Omega', finish: 'normal', game: 'demo', number: '002')
+            ->addPrinting(self::SET, self::P3, 'c-3', 'Zeta', finish: 'beta', game: 'demo', number: '003');
+        $this->products->replaceAll('demo', [
+            new MarketProduct('demo', ProductId::fromInt(1), 'Alpha', 10),
+            new MarketProduct('demo', ProductId::fromInt(2), 'Omega', 10),
+            new MarketProduct('demo', ProductId::fromInt(3), 'Zeta', 20),
+        ]);
+        $this->links->save(SetMarketLink::manual(self::SET, 20, 'beta'));
+
+        $admin = (new GetSetPricingAdminHandler($catalog, $this->links, $this->mappings, $this->products, FixedPricingModules::demo(['beta', 'gamma'])))(new GetSetPricingAdmin(self::SET));
+
+        // The main group is what the matcher hands it: the versions outside the declared editions.
+        self::assertNull($admin->expansionId);
+        self::assertEquals([new ExpansionCandidate(10, 2, 2, ['Alpha', 'Omega'])], $admin->candidates);
+        // "gamma" has no version in the set: no entry.
+        self::assertEquals([new EditionLinkView('beta', 20, 'manual', [new ExpansionCandidate(20, 1, 1, ['Zeta'])])], $admin->editions);
+        self::assertCount(3, $admin->printings);
+    }
+
     private function handler(): GetSetPricingAdminHandler
     {
-        return new GetSetPricingAdminHandler($this->catalog, $this->links, $this->mappings, $this->products);
+        return new GetSetPricingAdminHandler($this->catalog, $this->links, $this->mappings, $this->products, FixedPricingModules::yugioh());
     }
 }

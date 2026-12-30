@@ -36,6 +36,11 @@ final readonly class FixedPricingModules implements PricingModules
                 return 3;
             }
 
+            public function separateEditions(): array
+            {
+                return [];
+            }
+
             public function mappingStrategy(): MappingStrategy
             {
                 return new NameAndOrderMatcher();
@@ -59,9 +64,51 @@ final readonly class FixedPricingModules implements PricingModules
                 return 1;
             }
 
+            public function separateEditions(): array
+            {
+                return [];
+            }
+
             public function mappingStrategy(): MappingStrategy
             {
                 return new ExactMatcher();
+            }
+        });
+    }
+
+    /**
+     * A test game "demo" (Cardmarket game 99) that may declare separate editions, without the infrastructure class.
+     *
+     * @param list<string> $editions
+     */
+    public static function demo(array $editions = [], MappingStrategy $strategy = new NameAndOrderMatcher()): self
+    {
+        return new self(new readonly class($editions, $strategy) implements PricingModule {
+            /**
+             * @param list<string> $editions
+             */
+            public function __construct(private array $editions, private MappingStrategy $strategy)
+            {
+            }
+
+            public function code(): string
+            {
+                return 'demo';
+            }
+
+            public function cardmarketGameId(): int
+            {
+                return 99;
+            }
+
+            public function separateEditions(): array
+            {
+                return $this->editions;
+            }
+
+            public function mappingStrategy(): MappingStrategy
+            {
+                return $this->strategy;
             }
         });
     }

@@ -8,12 +8,14 @@ use App\Catalog\Domain\Exception\SetNotFound;
 use App\Pricing\Application\Command\LinkSetToExpansion;
 use App\Pricing\Application\Command\LinkSetToExpansionHandler;
 use App\Pricing\Application\Command\RefreshPrices;
+use App\Pricing\Application\Command\UnknownEdition;
 use App\Pricing\Application\Command\UnmapPrinting;
 use App\Pricing\Application\Command\UnmapPrintingHandler;
 use App\Pricing\Domain\PriceMapping;
 use App\Pricing\Domain\PriceVariant;
 use App\Pricing\Domain\ProductId;
 use App\Pricing\Domain\SetMarketLink;
+use App\Tests\Pricing\FixedPricingModules;
 use App\Tests\Pricing\InMemory\InMemoryPriceMappingRepository;
 use App\Tests\Pricing\InMemory\InMemorySetMarketLinkRepository;
 use App\Tests\Pricing\StubPricingCatalog;
@@ -46,7 +48,7 @@ final class ManualLinksHandlersTest extends TestCase
 
         $bus = new SpyAsyncCommandBus();
 
-        (new LinkSetToExpansionHandler((new StubPricingCatalog())->addSet(self::SET), $links, $bus))(new LinkSetToExpansion(self::SET, 200));
+        (new LinkSetToExpansionHandler((new StubPricingCatalog())->addSet(self::SET), $links, $bus, FixedPricingModules::yugioh()))(new LinkSetToExpansion(self::SET, 200));
 
         self::assertEquals(SetMarketLink::manual(self::SET, 200), $links->get(self::SET));
         self::assertEquals([new RefreshPrices('yugioh', [self::SET])], $bus->dispatched);
@@ -56,6 +58,33 @@ final class ManualLinksHandlersTest extends TestCase
     {
         $this->expectException(SetNotFound::class);
 
-        (new LinkSetToExpansionHandler(new StubPricingCatalog(), new InMemorySetMarketLinkRepository(), new SpyAsyncCommandBus()))(new LinkSetToExpansion(self::SET, 200));
+        (new LinkSetToExpansionHandler(new StubPricingCatalog(), new InMemorySetMarketLinkRepository(), new SpyAsyncCommandBus(), FixedPricingModules::yugioh()))(new LinkSetToExpansion(self::SET, 200));
+    }
+
+    public function test_linking_a_declared_edition_records_its_own_manual_link_without_touching_the_main_one(): void
+    {
+        $links = new InMemorySetMarketLinkRepository();
+        $links->save(SetMarketLink::heuristic(self::SET, 100));
+        $bus = new SpyAsyncCommandBus();
+
+        (new LinkSetToExpansionHandler((new StubPricingCatalog())->addSet(self::SET, game: 'demo'), $links, $bus, FixedPricingModules::demo(['beta'])))(new LinkSetToExpansion(self::SET, 200, 'beta'));
+
+        self::assertEquals(SetMarketLink::manual(self::SET, 200, 'beta'), $links->get(self::SET, 'beta'));
+        self::assertEquals(SetMarketLink::heuristic(self::SET, 100), $links->get(self::SET));
+        self::assertEquals([new RefreshPrices('demo', [self::SET])], $bus->dispatched);
+    }
+
+    public function test_linking_an_edition_the_module_does_not_declare_is_refused(): void
+    {
+        $links = new InMemorySetMarketLinkRepository();
+        $bus = new SpyAsyncCommandBus();
+
+        try {
+            (new LinkSetToExpansionHandler((new StubPricingCatalog())->addSet(self::SET), $links, $bus, FixedPricingModules::yugioh()))(new LinkSetToExpansion(self::SET, 200, 'beta'));
+            self::fail('UnknownEdition expected.');
+        } catch (UnknownEdition) {
+            self::assertNull($links->get(self::SET, 'beta'));
+            self::assertSame([], $bus->dispatched);
+        }
     }
 }

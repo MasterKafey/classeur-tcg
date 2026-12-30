@@ -10,6 +10,7 @@ use App\Pricing\Application\Command\RefreshPrices;
 use App\Pricing\Application\Command\UnlinkSetExpansion;
 use App\Pricing\Application\Command\UnmapPrinting;
 use App\Pricing\Application\Port\PricingModules;
+use App\Pricing\Application\Query\EditionLinkView;
 use App\Pricing\Application\Query\ExpansionCandidate;
 use App\Pricing\Application\Query\GetSetPricingAdmin;
 use App\Pricing\Application\Query\ListExpansionProducts;
@@ -98,47 +99,53 @@ final readonly class AdminPricingController
     }
 
     #[Route('/api/admin/pricing/sets/{setId}/expansion', name: 'api_admin_pricing_set_expansion', methods: ['PUT'])]
-    #[OA\Put(summary: 'Choose the Cardmarket expansion of a set by hand', description: 'The link becomes manual: no computation replaces it.')]
+    #[OA\Put(summary: 'Choose the Cardmarket expansion of a set by hand', description: 'The link becomes manual: no computation replaces it. Without edition it is the link of the main group; with one, the link of that separate edition only.')]
     #[OA\Parameter(name: 'setId', in: 'path', required: true, schema: new OA\Schema(type: 'string', format: 'uuid'))]
     #[OA\RequestBody(required: true, content: new OA\JsonContent(required: ['expansionId'], properties: [
         new OA\Property(property: 'expansionId', type: 'integer', minimum: 1, maximum: SetMarketLink::MAX_EXPANSION_ID, example: 5123),
+        new OA\Property(property: 'edition', type: 'string', description: 'A separate edition declared by the pricing module of the game (a finish code).', example: 'beta'),
     ]))]
     #[OA\Response(response: 204, description: 'Link recorded.')]
     #[ProblemDoc(404, 'Unknown set (not_found).')]
-    #[ProblemDoc(422, 'expansionId must be a positive 32-bit integer (invalid_expansion_id).')]
+    #[ProblemDoc(422, 'expansionId must be a positive 32-bit integer (invalid_expansion_id), or the edition is not declared for the game (unknown_edition).')]
     public function linkExpansion(string $setId, Request $request): Response
     {
-        $expansionId = RequestBody::fromRequest($request)->int('expansionId');
+        $body = RequestBody::fromRequest($request);
+        $expansionId = $body->int('expansionId');
         if (null === $expansionId || $expansionId <= 0 || $expansionId > SetMarketLink::MAX_EXPANSION_ID) {
             return Problem::violation('expansionId', 'invalid_expansion_id');
         }
 
-        $this->commands->dispatch(new LinkSetToExpansion($setId, $expansionId));
+        $this->commands->dispatch(new LinkSetToExpansion($setId, $expansionId, $body->optionalString('edition')));
 
         return new Response(status: Response::HTTP_NO_CONTENT);
     }
 
     #[Route('/api/admin/pricing/sets/{setId}/expansion', name: 'api_admin_pricing_set_expansion_delete', methods: ['DELETE'])]
-    #[OA\Delete(summary: 'Give the Cardmarket expansion of a set back to the computation', description: 'A manual link is removed; a computed (heuristic) link stays. In both cases the prices of the set are queued for a new computation.')]
+    #[OA\Delete(summary: 'Give the Cardmarket expansion of a set back to the computation', description: 'A manual link is removed; a computed (heuristic) link stays. In both cases the prices of the set are queued for a new computation. Without edition it is the link of the main group; with one, the link of that separate edition only.')]
     #[OA\Parameter(name: 'setId', in: 'path', required: true, schema: new OA\Schema(type: 'string', format: 'uuid'))]
+    #[OA\Parameter(name: 'edition', in: 'query', required: false, description: 'A separate edition declared by the pricing module of the game (a finish code).', schema: new OA\Schema(type: 'string', example: 'beta'))]
     #[OA\Response(response: 204, description: 'Done; the refresh of the set is queued.')]
     #[ProblemDoc(404, 'Unknown set (not_found).')]
-    public function unlinkExpansion(string $setId): Response
+    #[ProblemDoc(422, 'The edition is not declared for the game (unknown_edition).')]
+    public function unlinkExpansion(string $setId, Request $request): Response
     {
         if (!Uuid::isValid($setId)) {
             return Problem::response(404, 'not_found', 'Not found.');
         }
+        // A repeated or array parameter reads as the empty string, which no game declares.
+        $edition = $request->query->all()['edition'] ?? null;
 
-        $this->commands->dispatch(new UnlinkSetExpansion($setId));
+        $this->commands->dispatch(new UnlinkSetExpansion($setId, null === $edition ? null : (\is_string($edition) ? $edition : '')));
 
         return new Response(status: Response::HTTP_NO_CONTENT);
     }
 
     #[Route('/api/admin/pricing/sets/{setId}', name: 'api_admin_pricing_set', methods: ['GET'])]
-    #[OA\Get(summary: 'The Cardmarket link, the candidate expansions and the mappings of a set', description: 'Candidates are the 5 expansions sharing the most card names with the set, best first. Printings are by card number then rarity order.')]
+    #[OA\Get(summary: 'The Cardmarket link, the candidate expansions and the mappings of a set', description: 'Candidates are the 5 expansions sharing the most card names with the set, best first. Link and candidates are those of the main group (the versions outside the separate editions of the game); each separate edition with versions in the set has its own link and candidates in editions. Printings are by card number then rarity order.')]
     #[OA\Parameter(name: 'setId', in: 'path', required: true, schema: new OA\Schema(type: 'string', format: 'uuid'))]
     #[OA\Response(response: 200, description: 'The pricing of the set.', content: new OA\JsonContent(
-        required: ['link', 'candidates', 'printings'],
+        required: ['link', 'candidates', 'printings', 'editions'],
         properties: [
             new OA\Property(property: 'link', nullable: true, required: ['expansionId', 'origin'], properties: [
                 new OA\Property(property: 'expansionId', type: 'integer'),
@@ -149,6 +156,17 @@ final readonly class AdminPricingController
                 new OA\Property(property: 'matchedNames', type: 'integer'),
                 new OA\Property(property: 'productCount', type: 'integer'),
                 new OA\Property(property: 'sampleNames', type: 'array', items: new OA\Items(type: 'string'), maxItems: 3),
+            ], type: 'object')),
+            new OA\Property(property: 'editions', description: 'One entry per separate edition of the game with versions in the set, in the declared order; empty for a game without separate edition.', type: 'array', items: new OA\Items(required: ['edition', 'expansionId', 'origin', 'candidates'], properties: [
+                new OA\Property(property: 'edition', type: 'string', example: 'beta'),
+                new OA\Property(property: 'expansionId', type: 'integer', nullable: true, description: 'Null when the edition has no link.'),
+                new OA\Property(property: 'origin', type: 'string', enum: ['heuristic', 'manual'], nullable: true),
+                new OA\Property(property: 'candidates', type: 'array', items: new OA\Items(required: ['expansionId', 'matchedNames', 'productCount', 'sampleNames'], properties: [
+                    new OA\Property(property: 'expansionId', type: 'integer'),
+                    new OA\Property(property: 'matchedNames', type: 'integer'),
+                    new OA\Property(property: 'productCount', type: 'integer'),
+                    new OA\Property(property: 'sampleNames', type: 'array', items: new OA\Items(type: 'string'), maxItems: 3),
+                ], type: 'object')),
             ], type: 'object')),
             new OA\Property(property: 'printings', type: 'array', items: new OA\Items(required: ['printingId', 'cardNumber', 'englishName', 'rarityCode', 'finish', 'mapping'], properties: [
                 new OA\Property(property: 'printingId', type: 'string', format: 'uuid'),
@@ -178,12 +196,7 @@ final readonly class AdminPricingController
 
         return new JsonResponse([
             'link' => null === $admin->expansionId ? null : ['expansionId' => $admin->expansionId, 'origin' => $admin->origin],
-            'candidates' => array_map(static fn (ExpansionCandidate $candidate): array => [
-                'expansionId' => $candidate->expansionId,
-                'matchedNames' => $candidate->matchedNames,
-                'productCount' => $candidate->productCount,
-                'sampleNames' => $candidate->sampleNames,
-            ], $admin->candidates),
+            'candidates' => self::candidates($admin->candidates),
             'printings' => array_map(static fn (PrintingMappingView $printing): array => [
                 'printingId' => $printing->printingId,
                 'cardNumber' => $printing->cardNumber,
@@ -197,6 +210,12 @@ final readonly class AdminPricingController
                     'origin' => $printing->origin,
                 ],
             ], $admin->printings),
+            'editions' => array_map(static fn (EditionLinkView $edition): array => [
+                'edition' => $edition->edition,
+                'expansionId' => $edition->expansionId,
+                'origin' => $edition->origin,
+                'candidates' => self::candidates($edition->candidates),
+            ], $admin->editions),
         ]);
     }
 
@@ -216,5 +235,20 @@ final readonly class AdminPricingController
         }
 
         return new JsonResponse($this->queries->ask(new ListExpansionProducts($game, $expansionId)));
+    }
+
+    /**
+     * @param list<ExpansionCandidate> $candidates
+     *
+     * @return list<array{expansionId: int, matchedNames: int, productCount: int, sampleNames: list<string>}>
+     */
+    private static function candidates(array $candidates): array
+    {
+        return array_map(static fn (ExpansionCandidate $candidate): array => [
+            'expansionId' => $candidate->expansionId,
+            'matchedNames' => $candidate->matchedNames,
+            'productCount' => $candidate->productCount,
+            'sampleNames' => $candidate->sampleNames,
+        ], $candidates);
     }
 }

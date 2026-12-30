@@ -899,13 +899,13 @@ export interface paths {
         get?: never;
         /**
          * Choose the Cardmarket expansion of a set by hand
-         * @description The link becomes manual: no computation replaces it.
+         * @description The link becomes manual: no computation replaces it. Without edition it is the link of the main group; with one, the link of that separate edition only.
          */
         put: operations["put_api_admin_pricing_set_expansion"];
         post?: never;
         /**
          * Give the Cardmarket expansion of a set back to the computation
-         * @description A manual link is removed; a computed (heuristic) link stays. In both cases the prices of the set are queued for a new computation.
+         * @description A manual link is removed; a computed (heuristic) link stays. In both cases the prices of the set are queued for a new computation. Without edition it is the link of the main group; with one, the link of that separate edition only.
          */
         delete: operations["delete_api_admin_pricing_set_expansion_delete"];
         options?: never;
@@ -922,7 +922,7 @@ export interface paths {
         };
         /**
          * The Cardmarket link, the candidate expansions and the mappings of a set
-         * @description Candidates are the 5 expansions sharing the most card names with the set, best first. Printings are by card number then rarity order.
+         * @description Candidates are the 5 expansions sharing the most card names with the set, best first. Link and candidates are those of the main group (the versions outside the separate editions of the game); each separate edition with versions in the set has its own link and candidates in editions. Printings are by card number then rarity order.
          */
         get: operations["get_api_admin_pricing_set"];
         put?: never;
@@ -4014,6 +4014,11 @@ export interface operations {
                 "application/json": {
                     /** @example 5123 */
                     expansionId: number;
+                    /**
+                     * @description A separate edition declared by the pricing module of the game (a finish code).
+                     * @example beta
+                     */
+                    edition?: string;
                 };
             };
         };
@@ -4052,7 +4057,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemResponse"];
                 };
             };
-            /** @description expansionId must be a positive 32-bit integer (invalid_expansion_id). */
+            /** @description expansionId must be a positive 32-bit integer (invalid_expansion_id), or the edition is not declared for the game (unknown_edition). */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -4065,7 +4070,10 @@ export interface operations {
     };
     delete_api_admin_pricing_set_expansion_delete: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description A separate edition declared by the pricing module of the game (a finish code). */
+                edition?: string;
+            };
             header?: never;
             path: {
                 setId: string;
@@ -4108,6 +4116,15 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemResponse"];
                 };
             };
+            /** @description The edition is not declared for the game (unknown_edition). */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemResponse"];
+                };
+            };
         };
     };
     get_api_admin_pricing_set: {
@@ -4138,6 +4155,21 @@ export interface operations {
                             matchedNames: number;
                             productCount: number;
                             sampleNames: string[];
+                        }[];
+                        /** @description One entry per separate edition of the game with versions in the set, in the declared order; empty for a game without separate edition. */
+                        editions: {
+                            /** @example beta */
+                            edition: string;
+                            /** @description Null when the edition has no link. */
+                            expansionId: number | null;
+                            /** @enum {string|null} */
+                            origin: "heuristic" | "manual" | null;
+                            candidates: {
+                                expansionId: number;
+                                matchedNames: number;
+                                productCount: number;
+                                sampleNames: string[];
+                            }[];
                         }[];
                         printings: {
                             /** Format: uuid */

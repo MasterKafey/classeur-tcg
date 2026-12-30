@@ -22,6 +22,8 @@ final class StubPricingCatalog implements QueryBus
     private array $pricedSets = [];
     /** @var array<string, list<PrintingView>> set id => printings */
     private array $printings = [];
+    /** @var array<string, string> set id => game */
+    private array $games = [];
 
     /**
      * @param bool $priced whether the set is followed and ready (listed by ListPricedSets)
@@ -32,6 +34,7 @@ final class StubPricingCatalog implements QueryBus
             $this->pricedSets[] = new PricedSetView($setId, $game, 'SET');
         }
         $this->printings[$setId] ??= [];
+        $this->games[$setId] = $game;
 
         return $this;
     }
@@ -69,7 +72,7 @@ final class StubPricingCatalog implements QueryBus
             $query instanceof GetSetPrintings => $this->printings[$query->setId] ?? [],
             $query instanceof GetPrintings => $this->printingsById($query->printingIds),
             $query instanceof GetSetSummaries => array_values(array_map(
-                static fn (string $id): SetSummary => new SetSummary($id, 'yugioh', 'SET', 'Set', null, 1, 'ready'),
+                fn (string $id): SetSummary => new SetSummary($id, $this->games[$id] ?? 'yugioh', 'SET', 'Set', null, 1, 'ready'),
                 array_filter($query->setIds, fn (string $id): bool => isset($this->printings[$id])),
             )),
             default => throw new \LogicException('Unexpected query '.$query::class),

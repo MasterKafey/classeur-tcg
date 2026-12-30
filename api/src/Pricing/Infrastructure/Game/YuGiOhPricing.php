@@ -23,6 +23,11 @@ final readonly class YuGiOhPricing implements PricingModule
         return 3;
     }
 
+    public function separateEditions(): array
+    {
+        return [];
+    }
+
     public function mappingStrategy(): MappingStrategy
     {
         return new NameAndOrderMatcher();

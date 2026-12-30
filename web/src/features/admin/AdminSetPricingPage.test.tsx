@@ -23,7 +23,7 @@ const MAPPED = {
   mapping: { productId: 11, productName: 'Dark Magician (V1)', variant: 'normal', origin: 'manual' },
 };
 const CANDIDATE = { expansionId: 7, matchedNames: 40, productCount: 55, sampleNames: ['Alpha', 'Beta', 'Gamma'] };
-const PRICING = { link: { expansionId: 7, origin: 'manual' }, candidates: [CANDIDATE], printings: [PRINTING, MAPPED] };
+const PRICING = { link: { expansionId: 7, origin: 'manual' }, candidates: [CANDIDATE], printings: [PRINTING, MAPPED], editions: [] };
 const GET = 'GET /api/admin/pricing/sets/set-1';
 const DETAIL_KEY = 'GET /api/catalog/sets/set-1';
 const PRODUCTS = 'GET /api/admin/pricing/games/yugioh/expansions/7/products';
@@ -193,14 +193,14 @@ describe("Cotes d'une extension", () => {
   });
 
   it('sans lien : menu masqué et indication', async () => {
-    mockApi(base({ link: null, candidates: [CANDIDATE], printings: [PRINTING] }));
+    mockApi(base({ link: null, candidates: [CANDIDATE], printings: [PRINTING], editions: [] }));
     renderRoute('/admin/catalogue/set-1');
     expect(await screen.findByText("Liez d'abord une extension")).toBeInTheDocument();
     expect(screen.queryByLabelText('Produit Cardmarket')).not.toBeInTheDocument();
   });
 
   it('sans lien ni candidate : état vide', async () => {
-    mockApi(base({ link: null, candidates: [], printings: [] }));
+    mockApi(base({ link: null, candidates: [], printings: [], editions: [] }));
     renderRoute('/admin/catalogue/set-1');
     expect(await screen.findByText('Aucune extension Cardmarket trouvée')).toBeInTheDocument();
   });
@@ -220,5 +220,38 @@ describe("Cotes d'une extension", () => {
     await user.click(screen.getByRole('button', { name: "Revenir à l'automatique" }));
     expect(await screen.findByRole('alert')).toBeInTheDocument();
     expect(screen.queryByText('Les cotes seront mises à jour par la prochaine tâche')).not.toBeInTheDocument();
+  });
+
+  it('shows one expansion panel per separate edition and lists the products of the edition', async () => {
+    const beta = { ...PRINTING, printingId: 'p3', finish: 'beta' };
+    const api = mockApi({
+      ...base({
+        link: { expansionId: 200, origin: 'heuristic' },
+        candidates: [],
+        printings: [PRINTING, beta],
+        editions: [{ edition: 'beta', expansionId: 100, origin: 'manual', candidates: [CANDIDATE] }],
+      }),
+      'GET /api/admin/pricing/games/yugioh/expansions/100/products': reply.json([{ productId: 1001, name: 'Blue-Eyes (Beta)' }]),
+      'GET /api/admin/pricing/games/yugioh/expansions/200/products': reply.json([{ productId: 2001, name: 'Blue-Eyes (Normal)' }]),
+      ['PUT ' + EXPANSION]: reply.empty(),
+      ['DELETE ' + EXPANSION]: reply.empty(),
+    });
+    renderRoute('/admin/catalogue/set-1');
+    const user = userEvent.setup();
+
+    const panel = (await screen.findByRole('heading', { name: 'Extension Cardmarket des versions Beta' })).closest('section') as HTMLElement;
+    const [normalRow, betaRow] = screen.getAllByText('Blue-Eyes White Dragon').map((cell) => cell.closest('tr') as HTMLElement);
+    await waitFor(() => expect(within(betaRow).getByText('Blue-Eyes (Beta)')).toBeInTheDocument());
+    expect(within(betaRow).queryByText('Blue-Eyes (Normal)')).toBeNull();
+    await waitFor(() => expect(within(normalRow).getByText('Blue-Eyes (Normal)')).toBeInTheDocument());
+    expect(within(normalRow).queryByText('Blue-Eyes (Beta)')).toBeNull();
+
+    await user.click(within(panel).getByRole('button', { name: 'Lier' }));
+    await waitFor(() => expect(api.called('PUT ' + EXPANSION)).toHaveLength(1));
+    expect(api.called('PUT ' + EXPANSION)[0].body).toEqual({ expansionId: 7, edition: 'beta' });
+
+    await user.click(within(panel).getByRole('button', { name: "Revenir à l'automatique" }));
+    await waitFor(() => expect(api.called('DELETE ' + EXPANSION)).toHaveLength(1));
+    expect(api.fetchMock.mock.calls.map(([url]) => String(url))).toContain(`${EXPANSION}?edition=beta`);
   });
 });

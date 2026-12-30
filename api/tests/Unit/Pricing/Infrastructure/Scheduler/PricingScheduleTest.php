@@ -71,6 +71,11 @@ final class PricingScheduleTest extends TestCase
                 return $this->cardmarketGameId;
             }
 
+            public function separateEditions(): array
+            {
+                return [];
+            }
+
             public function mappingStrategy(): MappingStrategy
             {
                 return new NameAndOrderMatcher();

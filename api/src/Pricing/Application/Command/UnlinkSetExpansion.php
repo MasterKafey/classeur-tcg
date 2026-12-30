@@ -6,7 +6,10 @@ namespace App\Pricing\Application\Command;
 
 final readonly class UnlinkSetExpansion
 {
-    public function __construct(public string $setId)
+    /**
+     * @param string|null $edition a separate edition declared by the game's pricing module; null for the main group
+     */
+    public function __construct(public string $setId, public ?string $edition = null)
     {
     }
 }

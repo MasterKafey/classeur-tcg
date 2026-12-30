@@ -23,6 +23,20 @@ final class SetMarketLinkTest extends TestCase
         self::assertSame(2147483647, SetMarketLink::manual('s', 2147483647)->expansionId());
     }
 
+    public function test_a_link_belongs_to_the_main_group_or_to_a_lower_case_edition(): void
+    {
+        self::assertNull(SetMarketLink::manual('s', 1)->edition());
+        self::assertSame('beta', SetMarketLink::manual('s', 1, 'Beta')->edition());
+        self::assertSame('beta', SetMarketLink::heuristic('s', 1, 'BETA')->edition());
+    }
+
+    public function test_an_empty_edition_is_refused(): void
+    {
+        $this->expectException(InvalidSetMarketLink::class);
+
+        SetMarketLink::manual('s', 1, '');
+    }
+
     public function test_an_exact_origin_is_refused(): void
     {
         $this->expectException(InvalidSetMarketLink::class);
