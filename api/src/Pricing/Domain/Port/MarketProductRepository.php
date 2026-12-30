@@ -12,6 +12,8 @@ use App\Pricing\Domain\MarketProduct;
 interface MarketProductRepository
 {
     /**
+     * Names are compared once normalised (ProductName::key: case, hyphens, punctuation and spaces ignored).
+     *
      * The Cardmarket expansion holding the most of these English names (distinct names counted); on a tie,
      * the one whose product count is closest to the number of printings of the set, then the smallest
      * expansion identifier.
@@ -24,7 +26,8 @@ interface MarketProductRepository
     public function bestExpansionFor(string $game, array $names, int $printingCount): ?array;
 
     /**
-     * The Cardmarket expansions holding the most of these English names (distinct names counted), best first:
+     * The Cardmarket expansions holding the most of these English names (distinct names counted, compared once
+     * normalised like bestExpansionFor), best first:
      * most names, then the product count closest to the number of printings, then the smallest expansion
      * identifier (the order of bestExpansionFor, which is the first of them).
      *
@@ -53,7 +56,8 @@ interface MarketProductRepository
      * @param list<string> $names
      *
      * @return array<string, list<int>> name => identifiers of the expansion's products with exactly that name,
-     *                                  ascending; names without any product are absent
+     *                                  ascending; when it has none, those whose name is the same once
+     *                                  normalised (ProductName::key); names without any product are absent
      */
     public function productsOf(string $game, int $expansionId, array $names): array;
 

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Pricing\InMemory;
 
 use App\Pricing\Domain\MarketProduct;
+use App\Pricing\Domain\Matching\ProductName;
 use App\Pricing\Domain\Port\MarketProductRepository;
 
 final class InMemoryMarketProductRepository implements MarketProductRepository
@@ -23,15 +24,22 @@ final class InMemoryMarketProductRepository implements MarketProductRepository
     #[\Override]
     public function expansionCandidates(string $game, array $names, int $limit, int $printingCount): array
     {
-        $wanted = array_flip($names);
+        /** @var array<string, array<string, true>> $wanted normalised name => names */
+        $wanted = [];
+        foreach ($names as $name) {
+            $key = ProductName::key($name);
+            if ('' !== $key) {
+                $wanted[$key][$name] = true;
+            }
+        }
         /** @var array<int, array<string, true>> $matched */
         $matched = [];
         /** @var array<int, array<int, string>> $byExpansion expansion => product id => name */
         $byExpansion = [];
         foreach ($this->products[$game] ?? [] as $product) {
             $byExpansion[$product->expansionId][$product->productId->toInt()] = $product->name;
-            if (isset($wanted[$product->name])) {
-                $matched[$product->expansionId][$product->name] = true;
+            foreach (array_keys($wanted[ProductName::key($product->name)] ?? []) as $name) {
+                $matched[$product->expansionId][$name] = true;
             }
         }
 
@@ -82,15 +90,28 @@ final class InMemoryMarketProductRepository implements MarketProductRepository
     #[\Override]
     public function productsOf(string $game, int $expansionId, array $names): array
     {
-        $wanted = array_flip($names);
-        $result = [];
+        $exact = [];
+        $normalised = [];
         foreach ($this->products[$game] ?? [] as $product) {
-            if ($product->expansionId === $expansionId && isset($wanted[$product->name])) {
-                $result[$product->name][] = $product->productId->toInt();
+            if ($product->expansionId !== $expansionId) {
+                continue;
+            }
+            foreach ($names as $name) {
+                if ($product->name === $name) {
+                    $exact[$name][] = $product->productId->toInt();
+                } elseif (ProductName::same($product->name, $name)) {
+                    $normalised[$name][] = $product->productId->toInt();
+                }
             }
         }
-        foreach ($result as &$ids) {
-            sort($ids);
+
+        $result = [];
+        foreach ($names as $name) {
+            $ids = $exact[$name] ?? $normalised[$name] ?? [];
+            if ([] !== $ids) {
+                sort($ids);
+                $result[$name] = $ids;
+            }
         }
 
         return $result;

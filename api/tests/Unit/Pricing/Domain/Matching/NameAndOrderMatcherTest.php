@@ -80,6 +80,50 @@ final class NameAndOrderMatcherTest extends TestCase
         self::assertSame(['c1', 'c9'], $result->unmatchedCardIds);
     }
 
+    public function test_names_are_compared_ignoring_case_hyphens_punctuation_and_spaces(): void
+    {
+        $products = $this->products(
+            [11, 'Hyper-Rank-Up-Magic Ultimate Force', 7],
+            [12, 'Hyper-Rank-Up-Magic Ultimate Force', 7],
+            [13, "dark  magician's rod", 7],
+            [14, 'Hyper Rank Up Magic Ultimate Force', 8],
+        );
+
+        $result = $this->match([
+            $this->printing('p-hr-ur', 'c1', 'Hyper Rank-Up-Magic Ultimate Force', 'UR', 40),
+            $this->printing('p-hr-c', 'c1', 'Hyper Rank-Up-Magic Ultimate Force', 'C', 10),
+            $this->printing('p-rod', 'c2', "Dark Magician's Rod", 'C', 10),
+        ], $products);
+
+        self::assertSame(7, $result->expansionId);
+        self::assertSame(['p-hr-c' => 11, 'p-hr-ur' => 12, 'p-rod' => 13], $this->pairs($result));
+        self::assertSame([], $result->unmatchedCardIds);
+    }
+
+    public function test_two_cards_whose_names_only_differ_by_punctuation_get_no_mapping(): void
+    {
+        $products = $this->products([1, 'A-B', 7], [2, 'AB', 7], [4, 'Dark Magician', 7]);
+
+        $result = $this->match([
+            $this->printing('p-1', 'c1', 'A-B', 'C', 10),
+            $this->printing('p-2', 'c9', 'a b', 'C', 10),
+            $this->printing('p-dm', 'c2', 'Dark Magician', 'C', 10),
+        ], $products);
+
+        self::assertSame(['p-dm' => 4], $this->pairs($result));
+        self::assertSame(['c1', 'c9'], $result->unmatchedCardIds);
+    }
+
+    public function test_products_of_the_exact_name_are_preferred_to_normalised_ones(): void
+    {
+        // Two Cardmarket cards whose names differ only by a hyphen: the exact one is the card of the set.
+        $products = $this->products([1, 'A-B', 7], [2, 'AB', 7]);
+
+        $result = $this->match([$this->printing('p-1', 'c1', 'A-B', 'C', 10)], $products);
+
+        self::assertSame(['p-1' => 1], $this->pairs($result));
+    }
+
     public function test_expansion_needs_half_of_the_distinct_names(): void
     {
         $printings = [

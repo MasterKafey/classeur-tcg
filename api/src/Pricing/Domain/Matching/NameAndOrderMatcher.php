@@ -13,11 +13,15 @@ use App\Pricing\Domain\SetMarketLink;
  * Maps a set by English name, then by product identifier order (the old site's rule, site/cotes.py):
  * Cardmarket lists each rarity of a card as a separate product, created in rarity order.
  *
+ * Names are compared once normalised (ProductName: case, hyphens, punctuation and spaces ignored), the products of
+ * the exact name being preferred when the expansion has some.
+ *
  * 1. The Cardmarket expansion is the manual link, else the one holding the most distinct English names of the
  *    set (on a tie, the one whose product count is closest to the number of versions, then the smallest identifier), kept only if it holds at least max(1, half of them).
  * 2. For each card, its products in that expansion (ascending identifiers) are paired with its versions
  *    (by rarity sort order, then rarity code) only when both counts are equal. Otherwise the card gets
- *    nothing: no price is better than a wrong one. Two cards of the set sharing a name get nothing either.
+ *    nothing: no price is better than a wrong one. Two cards of the set sharing a name, even only once
+ *    normalised, get nothing either: normalising never merges two cards of the set.
  *
  * Printings with a manual mapping are left out, and their products are given to no other printing.
  * Every proposed mapping uses the normal fields: Yu-Gi-Oh rarities are separate products.
@@ -42,10 +46,10 @@ final class NameAndOrderMatcher implements MappingStrategy
 
         /** @var array<string, list<PrintingToMatch>> $cards card identifier => versions left to map, in first-seen order */
         $cards = [];
-        /** @var array<string, array<string, true>> $cardsByName English name => card identifiers */
+        /** @var array<string, array<string, true>> $cardsByName normalised English name => card identifiers */
         $cardsByName = [];
         foreach ($printings as $printing) {
-            $cardsByName[$printing->englishName][$printing->cardId] = true;
+            $cardsByName[self::nameGroup($printing->englishName)][$printing->cardId] = true;
             $cards[$printing->cardId] ??= [];
             if (!isset($manualPrintings[$printing->printingId])) {
                 $cards[$printing->cardId][] = $printing;
@@ -72,7 +76,7 @@ final class NameAndOrderMatcher implements MappingStrategy
                 static fn (int $id): bool => !isset($manualProducts[$id]),
             ));
             sort($ids);
-            if (1 !== \count($cardsByName[$name]) || \count($ids) !== \count($versions)) {
+            if (1 !== \count($cardsByName[self::nameGroup($name)]) || \count($ids) !== \count($versions)) {
                 $unmatched[] = (string) $cardId;
                 continue;
             }
@@ -83,6 +87,14 @@ final class NameAndOrderMatcher implements MappingStrategy
         }
 
         return new MatchResult($expansionId, $mappings, $unmatched);
+    }
+
+    /** The normalised name; a name without letters nor digits stays apart, under its exact spelling. */
+    private static function nameGroup(string $name): string
+    {
+        $key = ProductName::key($name);
+
+        return '' === $key ? "\0".$name : $key;
     }
 
     /**

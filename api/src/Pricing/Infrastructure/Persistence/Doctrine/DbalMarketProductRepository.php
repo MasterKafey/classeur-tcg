@@ -12,6 +12,13 @@ final class DbalMarketProductRepository implements MarketProductRepository
 {
     use DbalConnection;
 
+    /**
+     * ProductName::key in SQL, for a column or expression put in place of "%s": lowered, everything but letters and
+     * digits removed (the database ctype, en_US.utf8, counts accented letters as letters). The index
+     * idx_pricing_product_name_key holds this exact expression of "name": keep both in step.
+     */
+    private const KEY_SQL = "regexp_replace(lower(%s), '[^[:alnum:]]+', '', 'g')";
+
     #[\Override]
     public function bestExpansionFor(string $game, array $names, int $printingCount): ?array
     {
@@ -28,11 +35,16 @@ final class DbalMarketProductRepository implements MarketProductRepository
         }
 
         $rows = $this->connection()->fetchAllAssociative(
-            'WITH candidates AS (
-                 SELECT expansion_id, COUNT(DISTINCT name) AS matched
-                 FROM pricing_product
-                 WHERE game = :game AND name IN (:names)
-                 GROUP BY expansion_id
+            'WITH wanted AS (
+                 SELECT DISTINCT wanted.name, '.self::key('wanted.name').' AS key
+                 FROM unnest(ARRAY[:names]::text[]) AS wanted(name)
+             ),
+             candidates AS (
+                 SELECT p.expansion_id, COUNT(DISTINCT w.name) AS matched
+                 FROM pricing_product p
+                 JOIN wanted w ON w.key = '.self::key('p.name')."
+                 WHERE p.game = :game AND w.key <> ''
+                 GROUP BY p.expansion_id
              )
              SELECT expansion_id, matched, total
              FROM (
@@ -41,7 +53,7 @@ final class DbalMarketProductRepository implements MarketProductRepository
                  FROM candidates c
              ) sized
              ORDER BY matched DESC, ABS(total - :printings) ASC, expansion_id ASC
-             LIMIT :limit',
+             LIMIT :limit",
             ['game' => $game, 'names' => $names, 'printings' => $printingCount, 'limit' => $limit],
             ['names' => ArrayParameterType::STRING],
         );
@@ -140,21 +152,43 @@ final class DbalMarketProductRepository implements MarketProductRepository
             return [];
         }
 
+        // The products of one expansion are few: every product whose name is the same once normalised is read,
+        // the exact name is preferred here.
         $rows = $this->connection()->fetchAllAssociative(
-            'SELECT name, product_id FROM pricing_product
-             WHERE game = :game AND expansion_id = :expansion AND name IN (:names)
-             ORDER BY product_id',
-            ['game' => $game, 'expansion' => $expansionId, 'names' => $names],
+            'SELECT wanted.name AS wanted, p.name, p.product_id
+             FROM unnest(ARRAY[:names]::text[]) AS wanted(name)
+             JOIN pricing_product p ON p.game = :game AND p.expansion_id = :expansion
+                 AND (p.name = wanted.name OR ('.self::key('wanted.name')." <> '' AND ".self::key('p.name').' = '.self::key('wanted.name').'))
+             ORDER BY p.product_id',
+            ['game' => $game, 'expansion' => $expansionId, 'names' => array_values(array_unique($names))],
             ['names' => ArrayParameterType::STRING],
         );
 
-        $products = [];
+        $exact = [];
+        $normalised = [];
         foreach ($rows as $row) {
-            \assert(\is_string($row['name']) && \is_int($row['product_id']));
-            $products[$row['name']][] = $row['product_id'];
+            \assert(\is_string($row['wanted']) && \is_string($row['name']) && \is_int($row['product_id']));
+            if ($row['name'] === $row['wanted']) {
+                $exact[$row['wanted']][] = $row['product_id'];
+            } else {
+                $normalised[$row['wanted']][] = $row['product_id'];
+            }
+        }
+
+        $products = [];
+        foreach ($names as $name) {
+            $ids = $exact[$name] ?? $normalised[$name] ?? [];
+            if ([] !== $ids) {
+                $products[$name] = $ids;
+            }
         }
 
         return $products;
+    }
+
+    private static function key(string $expression): string
+    {
+        return \sprintf(self::KEY_SQL, $expression);
     }
 
     #[\Override]

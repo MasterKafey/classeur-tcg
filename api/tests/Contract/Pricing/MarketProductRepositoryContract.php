@@ -74,6 +74,25 @@ trait MarketProductRepositoryContract
         self::assertSame(['expansionId' => 99, 'matchedNames' => 1], $repository->bestExpansionFor('magic', ['Beta'], 1));
     }
 
+    public function test_best_expansion_for_compares_names_ignoring_case_hyphens_punctuation_and_spaces(): void
+    {
+        $repository = $this->products();
+        $repository->replaceAll('yugioh', [
+            $this->product(1, 'Hyper-Rank-Up-Magic Ultimate Force', 10),
+            $this->product(2, "dark  magician's rod", 10),
+            $this->product(3, 'Alpha', 20),
+            $this->product(4, 'Alpha', 10),
+            $this->product(5, '!!!', 30),
+        ]);
+
+        self::assertSame(
+            ['expansionId' => 10, 'matchedNames' => 3],
+            $repository->bestExpansionFor('yugioh', ['Hyper Rank-Up-Magic Ultimate Force', "Dark Magician's Rod", 'Alpha'], 3),
+        );
+        self::assertSame([10, 20], array_column($repository->expansionCandidates('yugioh', ['HYPER RANK UP MAGIC ULTIMATE FORCE', 'Alpha'], 5, 2), 'expansionId'));
+        self::assertNull($repository->bestExpansionFor('yugioh', ['???'], 1), 'a name without letters nor digits matches no other name');
+    }
+
     public function test_expansion_candidates_are_ordered_like_the_best_expansion_and_limited(): void
     {
         $repository = $this->products();
@@ -162,6 +181,27 @@ trait MarketProductRepositoryContract
         );
         self::assertSame([], $repository->productsOf('yugioh', 10, []));
         self::assertSame([], $repository->productsOf('yugioh', 12, ['Alpha']));
+    }
+
+    public function test_products_of_matches_normalised_names_but_prefers_the_exact_name(): void
+    {
+        $repository = $this->products();
+        $repository->replaceAll('yugioh', [
+            $this->product(1, 'A-B', 10),
+            $this->product(2, 'AB', 10),
+            $this->product(3, 'Hyper-Rank-Up-Magic Ultimate Force', 10),
+            $this->product(4, 'hyper rank up magic ultimate force', 10),
+            $this->product(5, 'Hyper Rank-Up-Magic Ultimate Force', 11),
+            $this->product(6, '!!!', 10),
+            $this->product(7, 'ÉLAN Vital', 10),
+        ]);
+
+        self::assertSame(
+            ['A-B' => [1], 'Hyper Rank-Up-Magic Ultimate Force' => [3, 4]],
+            $repository->productsOf('yugioh', 10, ['A-B', 'Hyper Rank-Up-Magic Ultimate Force', 'Missing', '???']),
+        );
+        self::assertSame(['a b' => [1, 2]], $repository->productsOf('yugioh', 10, ['a b']), 'no exact name: every normalised one');
+        self::assertSame(['élan-vital' => [7]], $repository->productsOf('yugioh', 10, ['élan-vital']), 'accented letters are kept and lowered');
     }
 
     public function test_exists_is_scoped_to_the_game(): void
