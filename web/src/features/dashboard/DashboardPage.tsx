@@ -9,6 +9,7 @@ import { useDelayedFlag } from '../../components/loading/useDelayedFlag';
 import { formatCents } from '../../lib/money';
 import { useSession } from '../auth/useSession';
 import { ProgressRing } from '../binder/ProgressRing';
+import { SetCode } from '../catalog/SetCode';
 import { useFollowedSets } from '../catalog/useFollowedSets';
 import { progressBySet, useProgress } from './useProgress';
 import { useCollectionValue, useValueHistory, valueBySet } from './useCollectionValue';
@@ -58,7 +59,7 @@ function SetCard({ set, progress, value, progressLoading }: SetCardProps) {
     <li className="dash-set card">
       <Link className="dash-set__link" to={`/extensions/${set.id}`}>
         <span className="dash-set__title">
-          <span className="set-row__code">{set.code}</span>
+          <SetCode code={set.code} regionalCodes={set.regionalCodes} />
           <span className="set-row__name">{set.name}</span>
         </span>
         <SetProgressSteps status={set.status} />

@@ -13,7 +13,7 @@ final class SetDetailTest extends TestCase
     public function test_the_payload_turns_image_keys_into_urls_under_the_prefix(): void
     {
         $rarity = ['code' => 'SR', 'label' => 'Super Rare', 'shortLabel' => 'Super', 'prestige' => false, 'quickHint' => 'super'];
-        $detail = new SetDetail(new SetSummary('s1', 'yugioh', 'AAA', 'Alpha', '2026-01-16', 2, 'ready'), [
+        $detail = new SetDetail(new SetSummary('s1', 'yugioh', 'AAA', 'Alpha', '2026-01-16', 2, 'ready', ['fr' => 'AAF']), [
             ['id' => 'c1', 'number' => '001', 'names' => ['fr' => 'Un'], 'attributes' => [], 'imageKey' => 'yugioh/AAA/001.jpg', 'printings' => [
                 ['id' => 'p1', 'rarity' => $rarity, 'finish' => 'normal', 'imageKey' => 'yugioh/AAA/001-SR.jpg'],
                 ['id' => 'p2', 'rarity' => $rarity, 'finish' => 'holo', 'imageKey' => null],
@@ -29,6 +29,7 @@ final class SetDetailTest extends TestCase
             'releaseDate' => '2026-01-16',
             'declaredCardCount' => 2,
             'status' => 'ready',
+            'regionalCodes' => ['fr' => 'AAF'],
             'cards' => [
                 ['id' => 'c1', 'number' => '001', 'names' => ['fr' => 'Un'], 'attributes' => [], 'printings' => [
                     ['id' => 'p1', 'rarity' => $rarity, 'finish' => 'normal', 'imageUrl' => '/img/yugioh/AAA/001-SR.jpg'],

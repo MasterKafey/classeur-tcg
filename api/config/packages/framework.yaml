@@ -52,13 +52,17 @@ framework:
                 retry_failed:
                     max_retries: 2
                     delay: 1000
-            # Images per printing of Yu-Gi-Oh! (MediaWiki API); a redirection is never followed.
+            # Images per printing and regional codes of Yu-Gi-Oh! (MediaWiki API); a redirection is never followed.
+            # A transient error is retried twice, at the pace of the throttled transport (1 s per request).
             yugipedia.client:
                 base_uri: 'https://yugipedia.com/'
                 max_redirects: 0
                 headers:
                     User-Agent: 'Classeur/1.0 (+https://github.com/MasterKafey/classeur-tcg)'
                     Accept: 'application/json'
+                retry_failed:
+                    max_retries: 2
+                    delay: 1000
             # Cyberpunk TCG. Deckodex asks to download the full per-game JSON once and cache it locally rather than
             # polling per user request: DeckodexSource keeps the card list for an hour. Transient errors are retried.
             deckodex.client:
@@ -79,6 +83,10 @@ framework:
         pools:
             # Full YGOPRODeck card database, downloaded when a set name is refused by the source filter.
             cache.catalog_source:
+                adapter: cache.app
+                default_lifetime: 86400
+            # Yugipedia pages read for the regional codes, see YugipediaPages: a second run within a day asks nothing.
+            cache.yugipedia:
                 adapter: cache.app
                 default_lifetime: 86400
             # Content of the sets read by the quick-entry preview, see CachedQuickEntryContents.

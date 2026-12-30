@@ -7,7 +7,7 @@ namespace App\Catalog\Presentation\Http;
 use App\Catalog\Application\Query\SetSummary;
 use OpenApi\Attributes as OA;
 
-#[OA\Schema(schema: 'SetSummaryResponse', required: ['id', 'game', 'code', 'name', 'releaseDate', 'declaredCardCount', 'status'])]
+#[OA\Schema(schema: 'SetSummaryResponse', required: ['id', 'game', 'code', 'name', 'releaseDate', 'declaredCardCount', 'status', 'regionalCodes'])]
 final readonly class SetSummaryResponse
 {
     public function __construct(
@@ -24,6 +24,8 @@ final readonly class SetSummaryResponse
         public int $declaredCardCount,
         #[OA\Property(enum: ['listed', 'queued', 'syncing', 'ready', 'failed'])]
         public string $status,
+        #[OA\Property(type: 'object', description: 'Codes of the set in other regions when they differ from its own (Yu-Gi-Oh!: LOB is LDD in French), by region (fr, de, it, es, pt, eu); empty object when none.', additionalProperties: new OA\AdditionalProperties(type: 'string'), example: ['fr' => 'LDD'])]
+        public object $regionalCodes,
     ) {
     }
 
@@ -37,6 +39,7 @@ final readonly class SetSummaryResponse
             $summary->releaseDate,
             $summary->declaredCardCount,
             $summary->status,
+            (object) $summary->regionalCodes,
         );
     }
 }

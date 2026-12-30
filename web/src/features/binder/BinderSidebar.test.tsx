@@ -73,6 +73,11 @@ describe('BinderSidebar', () => {
     expect(title).toHaveTextContent('Brumes du Marais');
   });
 
+  it('shows the French code next to the code in the title when it differs', () => {
+    setup({ set: { ...DETAIL, code: 'LOB', regionalCodes: { fr: 'LDD' } } });
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('LOB · LDD');
+  });
+
   it('lists the status filters with their counts and switches them', async () => {
     const { onChange } = setup({ prefs: { ...DEFAULT_PREFS, status: 'owned' } });
     const group = screen.getByRole('group', { name: 'Statut' });

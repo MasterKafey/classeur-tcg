@@ -12,6 +12,7 @@ use App\Catalog\Domain\SetId;
 use App\Catalog\Domain\SetStatus;
 use App\Catalog\Domain\SyncError;
 use App\Catalog\Infrastructure\Persistence\Doctrine\Entity\SetDemandRow;
+use App\Catalog\Infrastructure\Persistence\Doctrine\Type\RegionalCodesType;
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\ParameterType;
@@ -56,8 +57,8 @@ final readonly class DoctrineSetRepository implements SetRepository
         return $entityManager->wrapInTransaction(static function () use ($entityManager, $set): bool {
             $connection = $entityManager->getConnection();
             $inserted = $connection->fetchOne(
-                'INSERT INTO catalog_set (id, game, code, name, release_date, declared_card_count, source_ref, status, content_synced_at, sync_error, enabled_by_admin, status_changed_at)
-                 VALUES (:id, :game, :code, :name, :release_date, :declared_card_count, :source_ref, :status, :content_synced_at, :sync_error, :enabled_by_admin, :status_changed_at)
+                'INSERT INTO catalog_set (id, game, code, name, release_date, declared_card_count, source_ref, status, content_synced_at, sync_error, enabled_by_admin, status_changed_at, regional_codes)
+                 VALUES (:id, :game, :code, :name, :release_date, :declared_card_count, :source_ref, :status, :content_synced_at, :sync_error, :enabled_by_admin, :status_changed_at, :regional_codes)
                  ON CONFLICT (game, code) DO NOTHING
                  RETURNING id',
                 [
@@ -73,6 +74,7 @@ final readonly class DoctrineSetRepository implements SetRepository
                     'sync_error' => $set->syncError()?->value,
                     'enabled_by_admin' => $set->enabledByAdmin(),
                     'status_changed_at' => $set->statusChangedAt(),
+                    'regional_codes' => $set->regionalCodes(),
                 ],
                 [
                     'release_date' => 'date_immutable',
@@ -80,6 +82,7 @@ final readonly class DoctrineSetRepository implements SetRepository
                     'content_synced_at' => 'datetimetz_immutable',
                     'enabled_by_admin' => ParameterType::BOOLEAN,
                     'status_changed_at' => 'datetimetz_immutable',
+                    'regional_codes' => RegionalCodesType::NAME,
                 ],
             );
             if (false === $inserted) {
@@ -108,6 +111,15 @@ final readonly class DoctrineSetRepository implements SetRepository
     }
 
     #[\Override]
+    public function ofGame(GameCode $game): array
+    {
+        /** @var list<Set> $sets */
+        $sets = $this->entityManager()->getRepository(Set::class)->findBy(['game' => $game], ['code' => 'ASC']);
+
+        return $sets;
+    }
+
+    #[\Override]
     public function findBySourceRef(GameCode $game, string $sourceRef): ?Set
     {
         $sets = $this->entityManager()->getRepository(Set::class)->findBy(['game' => $game, 'sourceRef' => $sourceRef], null, 2);
@@ -116,9 +128,10 @@ final readonly class DoctrineSetRepository implements SetRepository
     }
 
     /**
-     * A set matches when its code starts with the query, or when every word of the query is in its name or its code,
-     * all compared as SearchText does. Ranking: 1) the code is the query, 2) it is the query but for the zeros and
-     * punctuation, 3) the code starts with it, 4) the name starts with it, 5) the rest; then newest release first
+     * A set matches when its code or one of its regional codes starts with the query, or when every word of the query
+     * is in its name, its code or its regional codes, all compared as SearchText does. Ranking: 1) the code or a regional
+     * code is the query, 2) the code is the query but for the zeros and punctuation, 3) the code or a regional code
+     * starts with it, 4) the name starts with it, 5) the rest; then newest release first
      * (undated last), then code. One query returning the sets themselves; the name matching uses the trigram index.
      */
     #[\Override]
@@ -146,12 +159,12 @@ final readonly class DoctrineSetRepository implements SetRepository
 
         $everyWord = [];
         foreach ($words as $i => $word) {
-            $everyWord[] = "(n.normalized_name LIKE :word{$i} OR n.normalized_code LIKE :codeWord{$i})";
+            $everyWord[] = "(n.normalized_name LIKE :word{$i} OR n.normalized_code LIKE :codeWord{$i} OR n.normalized_aliases LIKE :codeWord{$i})";
             $parameters['word'.$i] = '%'.SearchText::normalize($word).'%';
             $parameters['codeWord'.$i] = '%'.SearchText::codeKey($word).'%';
         }
         $everyWord = implode(' AND ', $everyWord);
-        $codeStarts = '(s.code ILIKE :codePrefix OR n.normalized_code LIKE :keyPrefix)';
+        $codeStarts = '(s.code ILIKE :codePrefix OR n.normalized_code LIKE :keyPrefix OR n.normalized_aliases LIKE :aliasPrefix)';
 
         return $this->sets(
             "SELECT {select}
@@ -161,7 +174,7 @@ final readonly class DoctrineSetRepository implements SetRepository
                AND ({$codeStarts} OR ({$everyWord}))
              ORDER BY
                  CASE
-                     WHEN lower(s.code) = :q THEN 0
+                     WHEN lower(s.code) = :q OR n.normalized_aliases LIKE :alias THEN 0
                      WHEN n.normalized_code = :key THEN 1
                      WHEN {$codeStarts} THEN 2
                      WHEN starts_with(n.normalized_name, :name) THEN 3
@@ -176,6 +189,9 @@ final readonly class DoctrineSetRepository implements SetRepository
                 'name' => SearchText::normalize($q),
                 'codePrefix' => self::escapeLike($q).'%',
                 'keyPrefix' => SearchText::codeKey($q).'%',
+                // The keys are letters and digits only, each between spaces: no wildcard to escape.
+                'alias' => '% '.SearchText::codeKey($q).' %',
+                'aliasPrefix' => '% '.SearchText::codeKey($q).'%',
             ],
         );
     }
@@ -441,9 +457,14 @@ final readonly class DoctrineSetRepository implements SetRepository
     private static function saveSearchRow(Connection $connection, Set $set): void
     {
         $connection->executeStatement(
-            'INSERT INTO catalog_set_search (set_id, normalized_name, normalized_code) VALUES (:id, :name, :code)
-             ON CONFLICT (set_id) DO UPDATE SET normalized_name = EXCLUDED.normalized_name, normalized_code = EXCLUDED.normalized_code',
-            ['id' => $set->id()->toString(), 'name' => SearchText::normalize($set->name()), 'code' => SearchText::codeKey($set->code())],
+            'INSERT INTO catalog_set_search (set_id, normalized_name, normalized_code, normalized_aliases) VALUES (:id, :name, :code, :aliases)
+             ON CONFLICT (set_id) DO UPDATE SET normalized_name = EXCLUDED.normalized_name, normalized_code = EXCLUDED.normalized_code, normalized_aliases = EXCLUDED.normalized_aliases',
+            [
+                'id' => $set->id()->toString(),
+                'name' => SearchText::normalize($set->name()),
+                'code' => SearchText::codeKey($set->code()),
+                'aliases' => SearchText::aliasKeys($set->regionalCodes()->distinctCodes()),
+            ],
         );
     }
 

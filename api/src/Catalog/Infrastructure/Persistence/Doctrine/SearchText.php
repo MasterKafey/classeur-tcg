@@ -27,4 +27,17 @@ final class SearchText
     {
         return preg_replace('/(?<!\d)0+(?=\d)/', '', self::normalize($code)) ?? '';
     }
+
+    /**
+     * The keys of several codes in one text, each between spaces (" ldd ldb "): "% ldd %" finds an exact key, "% ld%"
+     * a key starting with "ld". Empty without any code.
+     *
+     * @param list<string> $codes
+     */
+    public static function aliasKeys(array $codes): string
+    {
+        $keys = array_values(array_unique(array_filter(array_map(self::codeKey(...), $codes), static fn (string $key): bool => '' !== $key)));
+
+        return [] === $keys ? '' : ' '.implode(' ', $keys).' ';
+    }
 }

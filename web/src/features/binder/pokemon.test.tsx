@@ -35,6 +35,7 @@ const POKEMON: SetDetail = {
   releaseDate: '2026-01-16',
   declaredCardCount: 1,
   status: 'ready',
+  regionalCodes: {},
   cards: [CARD],
 };
 

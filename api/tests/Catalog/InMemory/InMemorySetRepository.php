@@ -62,6 +62,15 @@ final class InMemorySetRepository implements SetRepository
     }
 
     #[\Override]
+    public function ofGame(GameCode $game): array
+    {
+        $sets = array_values(array_filter($this->sets, static fn (Set $set): bool => $set->game()->equals($game)));
+        usort($sets, static fn (Set $a, Set $b): int => strcmp($a->code(), $b->code()));
+
+        return $sets;
+    }
+
+    #[\Override]
     public function findBySourceRef(GameCode $game, string $sourceRef): ?Set
     {
         $found = array_values(array_filter(
@@ -93,12 +102,13 @@ final class InMemorySetRepository implements SetRepository
             $code = mb_strtolower($set->code());
             $key = SearchText::codeKey($set->code());
             $name = SearchText::normalize($set->name());
-            $codeStarts = str_starts_with($code, $q) || str_starts_with($key, SearchText::codeKey($q));
-            $everyWord = array_all($words, static fn (string $word): bool => str_contains($name, SearchText::normalize($word)) || str_contains($key, SearchText::codeKey($word)));
+            $aliases = SearchText::aliasKeys($set->regionalCodes()->distinctCodes());
+            $codeStarts = str_starts_with($code, $q) || str_starts_with($key, SearchText::codeKey($q)) || str_contains($aliases, ' '.SearchText::codeKey($q));
+            $everyWord = array_all($words, static fn (string $word): bool => str_contains($name, SearchText::normalize($word)) || str_contains($key, SearchText::codeKey($word)) || str_contains($aliases, SearchText::codeKey($word)));
 
             return match (true) {
                 !$codeStarts && !$everyWord => null,
-                $code === $q => 0,
+                $code === $q || str_contains($aliases, ' '.SearchText::codeKey($q).' ') => 0,
                 $key === SearchText::codeKey($q) => 1,
                 $codeStarts => 2,
                 str_starts_with($name, SearchText::normalize($q)) => 3,

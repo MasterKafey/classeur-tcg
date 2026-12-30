@@ -11,7 +11,7 @@ use OpenApi\Attributes as OA;
  * A set with its cards. Image keys become API URLs under the images prefix (the image is served by the API, never by
  * the source).
  */
-#[OA\Schema(schema: 'SetDetailResponse', required: ['id', 'game', 'code', 'name', 'releaseDate', 'declaredCardCount', 'status', 'cards'])]
+#[OA\Schema(schema: 'SetDetailResponse', required: ['id', 'game', 'code', 'name', 'releaseDate', 'declaredCardCount', 'status', 'regionalCodes', 'cards'])]
 final readonly class SetDetailResponse
 {
     private const IMAGE_URL_PREFIX = '/api/catalog/images/';
@@ -32,6 +32,8 @@ final readonly class SetDetailResponse
         public int $declaredCardCount,
         #[OA\Property(enum: ['listed', 'queued', 'syncing', 'ready', 'failed'])]
         public string $status,
+        #[OA\Property(type: 'object', description: 'Codes of the set in other regions when they differ from its own (Yu-Gi-Oh!: LOB is LDD in French), by region (fr, de, it, es, pt, eu); empty object when none.', additionalProperties: new OA\AdditionalProperties(type: 'string'), example: ['fr' => 'LDD'])]
+        public object $regionalCodes,
         #[OA\Property(type: 'array', items: new OA\Items(
             required: ['id', 'number', 'names', 'attributes', 'imageUrl', 'printings'],
             properties: [
@@ -75,6 +77,7 @@ final readonly class SetDetailResponse
             $payload['releaseDate'],
             $payload['declaredCardCount'],
             $payload['status'],
+            (object) $payload['regionalCodes'],
             $payload['cards'],
         );
     }

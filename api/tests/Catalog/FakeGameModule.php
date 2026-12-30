@@ -9,6 +9,7 @@ use App\Catalog\Domain\Port\CatalogSource;
 use App\Catalog\Domain\Port\GameModule;
 use App\Catalog\Domain\Port\GameRules;
 use App\Catalog\Domain\Port\PrintingImageSource;
+use App\Catalog\Domain\Port\RegionalCodeSource;
 use App\Catalog\Infrastructure\Game\YuGiOh\YuGiOhRules;
 
 /**
@@ -22,16 +23,20 @@ final readonly class FakeGameModule implements GameModule
 
     public ?PrintingImageSource $printingImages;
 
+    public ?RegionalCodeSource $regionalCodes;
+
     public function __construct(
         private string $code = 'yugioh',
         private string $name = 'Yu-Gi-Oh!',
         ?GameRules $rules = null,
         ?CatalogSource $source = null,
         ?PrintingImageSource $printingImages = null,
+        ?RegionalCodeSource $regionalCodes = null,
     ) {
         $this->rules = $rules ?? new YuGiOhRules();
         $this->source = $source ?? new FakeCatalogSource();
         $this->printingImages = $printingImages;
+        $this->regionalCodes = $regionalCodes;
     }
 
     public function code(): GameCode
@@ -57,5 +62,10 @@ final readonly class FakeGameModule implements GameModule
     public function printingImages(): ?PrintingImageSource
     {
         return $this->printingImages;
+    }
+
+    public function regionalCodes(): ?RegionalCodeSource
+    {
+        return $this->regionalCodes;
     }
 }

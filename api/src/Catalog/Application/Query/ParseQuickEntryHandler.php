@@ -12,6 +12,7 @@ use App\Catalog\Domain\Exception\SetNotFound;
 use App\Catalog\Domain\Finish;
 use App\Catalog\Domain\Port\GameModule;
 use App\Catalog\Domain\Port\RarityRepository;
+use App\Catalog\Domain\Port\RegionalNumberingRepository;
 use App\Catalog\Domain\Port\SetRepository;
 use App\Catalog\Domain\QuickEntry\QuickEntrySet;
 use App\Catalog\Domain\QuickEntry\RejectionReason;
@@ -20,7 +21,8 @@ use App\Catalog\Domain\RarityCode;
 use App\Shared\Application\QueryHandler;
 
 /**
- * Reads the text with the rules of the game of the set, then gives each recognised version its printing.
+ * Reads the text with the rules of the game of the set, then gives each recognised version its printing. The set's
+ * code, regional codes and regional numbering let the rules read the numbers as printed on regional cards.
  */
 final readonly class ParseQuickEntryHandler implements QueryHandler
 {
@@ -29,6 +31,7 @@ final readonly class ParseQuickEntryHandler implements QueryHandler
         private QuickEntryContents $contents,
         private RarityRepository $rarities,
         private GameRegistry $games,
+        private RegionalNumberingRepository $numberings,
     ) {
     }
 
@@ -77,7 +80,14 @@ final readonly class ParseQuickEntryHandler implements QueryHandler
             $raritiesByNumber[(string) $number] = $codes;
         }
 
-        $parse = $rules->parseQuickEntry($text, new QuickEntrySet($raritiesByNumber, $rarities, $finishesByNumber));
+        $parse = $rules->parseQuickEntry($text, new QuickEntrySet(
+            $raritiesByNumber,
+            $rarities,
+            $finishesByNumber,
+            $set->code(),
+            $set->regionalCodes()->distinctCodes(),
+            $this->numberings->of($set->id()),
+        ));
 
         $lines = [];
         $rejected = [];

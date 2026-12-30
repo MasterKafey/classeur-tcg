@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace App\Tests\Functional\Catalog;
 
+use App\Catalog\Application\Command\SyncRegionalCodes;
+use App\Shared\Application\CommandBus;
+
 final class QuickEntryTest extends CatalogApiTestCase
 {
     public function test_quick_entry_endpoint_requires_session(): void
@@ -34,6 +37,29 @@ final class QuickEntryTest extends CatalogApiTestCase
             ['token' => '999', 'reason' => 'unknown_number'],
             ['token' => '005 zzz', 'reason' => 'unknown_rarity'],
         ], $body['rejected']);
+    }
+
+    public function test_quick_entry_reads_the_numbers_printed_on_french_cards_once_the_regional_codes_are_known(): void
+    {
+        $id = $this->loadDemoSets();
+        $this->loginAsMember();
+
+        $this->postJson('/api/catalog/sets/'.$id.'/quick-entry', ['text' => 'DMF-F001']);
+        self::assertSame([['token' => 'DMF-F001', 'reason' => 'unknown_number']], $this->responseJson()['rejected'], 'unknown before the synchronisation');
+
+        static::getContainer()->get(CommandBus::class)->dispatch(new SyncRegionalCodes('yugioh'));
+        $body = $this->postJson('/api/catalog/sets/'.$id.'/quick-entry', ['text' => 'DMF-F001*2 + dmf-f002 + DEMO1-EN003 + DMF-F099 + DMF-I001']);
+
+        self::assertResponseStatusCodeSame(200);
+        self::assertIsArray($body['lines']);
+        self::assertSame([['002', 2], ['001', 1], ['003', 1]], array_map(static fn (mixed $line): array => \is_array($line) ? [$line['number'], $line['quantity']] : [], $body['lines']));
+        self::assertSame([
+            ['token' => 'DMF-F099', 'reason' => 'regional_number_unverified'],
+            ['token' => 'DMF-I001', 'reason' => 'regional_number_unverified'],
+        ], $body['rejected']);
+
+        $this->client->request('GET', '/api/catalog/sets/'.$id);
+        self::assertSame(['fr' => 'DMF'], $this->responseJson()['regionalCodes']);
     }
 
     public function test_quick_entry_on_unknown_set_is_404(): void

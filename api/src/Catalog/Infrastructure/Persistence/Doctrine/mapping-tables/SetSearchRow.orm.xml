@@ -10,5 +10,6 @@
         <id name="setId" type="catalog_set_id"/>
         <field name="normalizedName" type="string" length="255"/>
         <field name="normalizedCode" type="string" length="64"/>
+        <field name="normalizedAliases" type="string" length="255"/>
     </entity>
 </doctrine-mapping>

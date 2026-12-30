@@ -9,6 +9,7 @@ use App\Catalog\Domain\Port\CatalogSource;
 use App\Catalog\Domain\Port\GameModule;
 use App\Catalog\Domain\Port\GameRules;
 use App\Catalog\Domain\Port\PrintingImageSource;
+use App\Catalog\Domain\Port\RegionalCodeSource;
 
 final readonly class PokemonModule implements GameModule
 {
@@ -40,6 +41,11 @@ final readonly class PokemonModule implements GameModule
 
     /** The source gives one image per card, and a finish never changes the artwork. */
     public function printingImages(): ?PrintingImageSource
+    {
+        return null;
+    }
+
+    public function regionalCodes(): ?RegionalCodeSource
     {
         return null;
     }

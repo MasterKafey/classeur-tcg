@@ -6,6 +6,7 @@ namespace App\Tests\Unit\Catalog\Domain;
 
 use App\Catalog\Domain\Exception\InvalidSetTransition;
 use App\Catalog\Domain\GameCode;
+use App\Catalog\Domain\RegionalCodes;
 use App\Catalog\Domain\Set;
 use App\Catalog\Domain\SetId;
 use App\Catalog\Domain\SetStatus;
@@ -245,5 +246,21 @@ final class SetTest extends TestCase
 
         $set->enable(false);
         self::assertFalse($set->enabledByAdmin());
+    }
+
+    public function test_a_set_starts_without_regional_codes(): void
+    {
+        self::assertTrue($this->listed()->regionalCodes()->isEmpty());
+    }
+
+    public function test_regional_codes_keep_only_those_differing_from_the_set_code(): void
+    {
+        $set = $this->listed('SDY');
+
+        self::assertTrue($set->changeRegionalCodes(RegionalCodes::fromArray(['fr' => 'DDY', 'de' => 'SDY', 'it' => 'MIY'])));
+        self::assertSame(['fr' => 'DDY', 'it' => 'MIY'], $set->regionalCodes()->toArray());
+        self::assertFalse($set->changeRegionalCodes(RegionalCodes::fromArray(['it' => 'MIY', 'fr' => 'DDY', 'eu' => 'SDY'])), 'the same codes change nothing');
+        self::assertTrue($set->changeRegionalCodes(RegionalCodes::none()));
+        self::assertTrue($set->regionalCodes()->isEmpty());
     }
 }

@@ -11,6 +11,7 @@ export const DEMO1: PublicProfileSet = {
   releaseDate: '2026-01-16',
   declaredCardCount: 12,
   status: 'ready',
+  regionalCodes: {},
   cardCount: 12,
   ownedCardCount: 9,
   cover: [{ imageUrl: '/api/catalog/images/yugioh/DEMO1/001.jpg', rarity: 'SCR', number: '001' }],

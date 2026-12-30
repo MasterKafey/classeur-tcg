@@ -1116,7 +1116,7 @@ export interface components {
                 /** @example 999 c */
                 token: string;
                 /** @enum {string} */
-                reason: "unknown_number" | "unknown_rarity" | "rarity_not_in_card" | "unknown_finish" | "finish_not_in_card" | "invalid_quantity";
+                reason: "unknown_number" | "unknown_rarity" | "rarity_not_in_card" | "unknown_finish" | "finish_not_in_card" | "invalid_quantity" | "regional_number_unverified";
             }[];
         };
         CollectionValueView: {
@@ -1330,6 +1330,15 @@ export interface components {
             declaredCardCount: number;
             /** @enum {string} */
             status: "listed" | "queued" | "syncing" | "ready" | "failed";
+            /**
+             * @description Codes of the set in other regions when they differ from its own (Yu-Gi-Oh!: LOB is LDD in French), by region (fr, de, it, es, pt, eu); empty object when none.
+             * @example {
+             *       "fr": "LDD"
+             *     }
+             */
+            regionalCodes: {
+                [key: string]: string;
+            };
         };
         SetDetailResponse: {
             /**
@@ -1347,6 +1356,15 @@ export interface components {
             declaredCardCount: number;
             /** @enum {string} */
             status: "listed" | "queued" | "syncing" | "ready" | "failed";
+            /**
+             * @description Codes of the set in other regions when they differ from its own (Yu-Gi-Oh!: LOB is LDD in French), by region (fr, de, it, es, pt, eu); empty object when none.
+             * @example {
+             *       "fr": "LDD"
+             *     }
+             */
+            regionalCodes: {
+                [key: string]: string;
+            };
             cards: {
                 /** Format: uuid */
                 id: string;
@@ -1408,6 +1426,15 @@ export interface components {
             /** @enum {string} */
             status: "listed" | "queued" | "syncing" | "ready" | "failed";
             /**
+             * @description Codes of the set in other regions when they differ from its own (Yu-Gi-Oh!: LOB is LDD in French), by region (fr, de, it, es, pt, eu); empty object when none.
+             * @example {
+             *       "fr": "LDD"
+             *     }
+             */
+            regionalCodes: {
+                [key: string]: string;
+            };
+            /**
              * Format: date-time
              * @example 2026-02-03T10:00:00+00:00
              */
@@ -1445,6 +1472,15 @@ export interface components {
             declaredCardCount: number;
             /** @enum {string} */
             status: "listed" | "queued" | "syncing" | "ready" | "failed";
+            /**
+             * @description Codes of the set in other regions when they differ from its own (Yu-Gi-Oh!: LOB is LDD in French), by region (fr, de, it, es, pt, eu); empty object when none.
+             * @example {
+             *       "fr": "LDD"
+             *     }
+             */
+            regionalCodes: {
+                [key: string]: string;
+            };
             /**
              * @description Cards of the set in the catalogue (0 while it is not synchronised).
              * @example 12

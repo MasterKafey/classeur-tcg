@@ -13,4 +13,6 @@ enum RejectionReason: string
     case UnknownFinish = 'unknown_finish';
     case FinishNotInCard = 'finish_not_in_card';
     case InvalidQuantity = 'invalid_quantity';
+    /** A number printed with a regional code whose counterpart in the set is not verified: refused, never guessed. */
+    case RegionalNumberUnverified = 'regional_number_unverified';
 }

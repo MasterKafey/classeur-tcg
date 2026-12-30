@@ -21,6 +21,8 @@ final class Set
 
     private \DateTimeImmutable $statusChangedAt;
 
+    private RegionalCodes $regionalCodes;
+
     private function __construct(
         private readonly SetId $id,
         private readonly GameCode $game,
@@ -32,6 +34,7 @@ final class Set
         \DateTimeImmutable $listedAt,
     ) {
         $this->statusChangedAt = $listedAt;
+        $this->regionalCodes = RegionalCodes::none();
     }
 
     public static function list(
@@ -131,6 +134,22 @@ final class Set
         $this->syncError = $error;
     }
 
+    /**
+     * Replaces the codes of the set in other regions; those equal to its own code are dropped (they tell nothing).
+     * Returns whether they changed.
+     */
+    public function changeRegionalCodes(RegionalCodes $codes): bool
+    {
+        $codes = $codes->without($this->code);
+        if ($codes->equals($this->regionalCodes)) {
+            return false;
+        }
+
+        $this->regionalCodes = $codes;
+
+        return true;
+    }
+
     public function enable(bool $enabled): void
     {
         $this->enabledByAdmin = $enabled;
@@ -192,6 +211,11 @@ final class Set
     public function syncError(): ?SyncError
     {
         return $this->syncError;
+    }
+
+    public function regionalCodes(): RegionalCodes
+    {
+        return $this->regionalCodes;
     }
 
     public function enabledByAdmin(): bool

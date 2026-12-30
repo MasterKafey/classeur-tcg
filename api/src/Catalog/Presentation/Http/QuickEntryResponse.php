@@ -37,7 +37,7 @@ final readonly class QuickEntryResponse
             required: ['token', 'reason'],
             properties: [
                 new OA\Property(property: 'token', type: 'string', example: '999 c'),
-                new OA\Property(property: 'reason', type: 'string', enum: ['unknown_number', 'unknown_rarity', 'rarity_not_in_card', 'unknown_finish', 'finish_not_in_card', 'invalid_quantity']),
+                new OA\Property(property: 'reason', type: 'string', enum: ['unknown_number', 'unknown_rarity', 'rarity_not_in_card', 'unknown_finish', 'finish_not_in_card', 'invalid_quantity', 'regional_number_unverified']),
             ],
             type: 'object',
         ))]

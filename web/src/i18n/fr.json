@@ -225,6 +225,7 @@
     "ownedOfTotal": "{{owned}} / {{total}}",
     "completion": "Complétion",
     "unfollowTitle": "Ne plus suivre {{code}} ?",
+    "frenchCode": "Code imprimé sur les cartes françaises : {{code}}",
     "unfollowKeepsCards": "Tes cartes de cette extension restent dans ta collection.",
     "released": "Sortie le {{date}}",
     "cards": "Cartes",
@@ -309,7 +310,8 @@
       "rarity_not_in_card": "Cette carte n'existe pas dans cette rareté",
       "unknown_finish": "Finition inconnue",
       "finish_not_in_card": "Cette finition n'existe pas pour cette carte",
-      "invalid_quantity": "Quantité invalide (de 1 à 999)"
+      "invalid_quantity": "Quantité invalide (de 1 à 999)",
+      "regional_number_unverified": "Numéro régional sans correspondance vérifiée : saisis le numéro anglais"
     }
   },
   "history": {

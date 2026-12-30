@@ -63,6 +63,12 @@ docker compose -f compose.prod.yaml --env-file .env.prod exec php bin/console ap
 docker compose -f compose.prod.yaml --env-file .env.prod exec php bin/console app:catalog:sync-sets pokemon
 ```
 
+Les codes européens des extensions Yu-Gi-Oh! (LOB s'imprime LDD-F001 en français, SDK DDK, SDY DDY), lus sur Yugipedia, sont relus chaque lundi à 5 h. Ils servent à la recherche, à l'affichage « LOB · LDD » et à l'ajout rapide des numéros imprimés sur les cartes françaises. Une fois la liste des extensions chargée, lance la première lecture sans attendre le lundi (une trentaine de requêtes, une par seconde) :
+
+```bash
+docker compose -f compose.prod.yaml --env-file .env.prod exec php bin/console app:catalog:sync-regional-codes yugioh
+```
+
 ## Créer le premier administrateur
 
 Il n'y a pas de compte administrateur automatique. Inscris-toi sur le site, confirme l'adresse par le lien reçu, puis promeus le compte (déjà confirmé et actif) :
@@ -129,6 +135,8 @@ docker compose -f compose.prod.yaml --env-file .env.prod up -d --build --wait
 ```
 
 Les migrations sont appliquées automatiquement au démarrage de `php` (`RUN_MIGRATIONS=1`) ; `worker` ne les joue jamais. Fais une sauvegarde avant une mise à jour qui contient une migration. La base et les images de cartes sont dans des volumes : elles survivent à la reconstruction.
+
+Après la mise à jour qui ajoute les codes européens (migration `Version20261231210000`), lance une fois `app:catalog:sync-regional-codes yugioh` (voir « Premier démarrage ») : sinon ils n'apparaissent qu'à la lecture planifiée du lundi suivant.
 
 ## Sauvegardes
 

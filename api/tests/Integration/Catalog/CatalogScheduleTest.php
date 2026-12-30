@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Integration\Catalog;
 
 use App\Catalog\Application\Command\RefreshTrackedSets;
+use App\Catalog\Application\Command\SyncRegionalCodes;
 use App\Catalog\Application\Command\SyncSetList;
 use App\Catalog\Application\Port\GameRegistry;
 use App\Catalog\Infrastructure\Scheduler\CatalogSchedule;
@@ -21,15 +22,29 @@ final class CatalogScheduleTest extends KernelTestCase
 
         $games = array_map(static fn ($module) => $module->code()->toString(), self::getContainer()->get(GameRegistry::class)->all());
         self::assertNotSame([], $games);
-        self::assertCount(\count($games) + 1, $recurring);
+        $withRegionalCodes = array_values(array_map(
+            static fn ($module) => $module->code()->toString(),
+            array_filter(self::getContainer()->get(GameRegistry::class)->all(), static fn ($module) => null !== $module->regionalCodes()),
+        ));
+        self::assertSame(['yugioh'], $withRegionalCodes);
+        self::assertCount(\count($games) + 1 + \count($withRegionalCodes), $recurring);
 
         $setLists = [];
+        $regionalCodes = [];
         $refreshes = 0;
         foreach ($recurring as $message) {
             $trigger = $message->getTrigger();
             self::assertInstanceOf(CronExpressionTrigger::class, $trigger);
             $messages = iterator_to_array($message->getProvider()->getMessages(new \Symfony\Component\Scheduler\Generator\MessageContext('catalog', 'id', $trigger, new \DateTimeImmutable())), false);
             self::assertCount(1, $messages);
+            if ($messages[0] instanceof SyncRegionalCodes) {
+                // Weekly, Monday 05:00 in Paris.
+                self::assertSame('0 5 * * 1', (string) $trigger);
+                $regionalCodes[] = $messages[0]->game;
+                $next = $trigger->getNextRunDate(new \DateTimeImmutable('2026-12-19 12:00:00', new \DateTimeZone('UTC')));
+                self::assertSame('2026-12-21 05:00 Europe/Paris', $next?->format('Y-m-d H:i e'));
+                continue;
+            }
             if ($messages[0] instanceof SyncSetList) {
                 self::assertSame('0 4 * * *', (string) $trigger);
                 $setLists[] = $messages[0]->game;
@@ -46,6 +61,7 @@ final class CatalogScheduleTest extends KernelTestCase
         }
 
         self::assertEqualsCanonicalizing($games, $setLists);
+        self::assertSame($withRegionalCodes, $regionalCodes);
         self::assertSame(1, $refreshes);
     }
 
@@ -54,7 +70,7 @@ final class CatalogScheduleTest extends KernelTestCase
         // What the worker does with a message of scheduler_catalog: no bus stamp, so the routable bus picks the default bus.
         $bus = self::getContainer()->get('messenger.routable_message_bus');
 
-        foreach ([new RefreshTrackedSets(), new SyncSetList('yugioh')] as $message) {
+        foreach ([new RefreshTrackedSets(), new SyncSetList('yugioh'), new SyncRegionalCodes('yugioh')] as $message) {
             // NoHandlerForMessageException (command.bus requires a handler) would fail the test.
             $envelope = $bus->dispatch(new Envelope($message));
             self::assertNotEmpty($envelope->all(HandledStamp::class), $message::class.' was not handled');

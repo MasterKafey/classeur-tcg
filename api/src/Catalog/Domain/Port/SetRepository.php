@@ -29,14 +29,21 @@ interface SetRepository
     public function findByCode(GameCode $game, string $code): ?Set;
 
     /**
+     * Every set of the game, by code.
+     *
+     * @return list<Set>
+     */
+    public function ofGame(GameCode $game): array;
+
+    /**
      * The set of the game whose source reference is exactly $sourceRef; null when there is none, or when several
      * sets share it (a reference is not unique for every source).
      */
     public function findBySourceRef(GameCode $game, string $sourceRef): ?Set;
 
     /**
-     * With fewer than 2 characters, the sets of the game, newest release first. Otherwise those matching $q by code
-     * or name, ignoring case, accents, punctuation, the leading zeros of codes and the order of the words.
+     * With fewer than 2 characters, the sets of the game, newest release first. Otherwise those matching $q by code,
+     * regional code or name, ignoring case, accents, punctuation, the leading zeros of codes and the order of the words.
      *
      * @return list<Set> at most $limit sets, best matches first, after skipping the $offset first ones
      */

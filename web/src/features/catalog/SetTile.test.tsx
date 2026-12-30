@@ -14,6 +14,7 @@ const SET: FollowedSet = {
   releaseDate: '2026-01-16',
   declaredCardCount: 40,
   status: 'ready',
+  regionalCodes: {},
   followedAt: '2026-12-19T10:00:00+00:00',
   cover: [
     { imageUrl: '/api/catalog/images/a.jpg', rarity: 'SR', number: '001' },
@@ -68,6 +69,12 @@ describe('SetTile', () => {
     expect(link).toHaveAttribute('href', `/extensions/${SET.id}`);
     expect(container.querySelector('.set-row__code')).toHaveTextContent('DEMO1');
     expect(screen.getByText('Yu-Gi-Oh!')).toBeInTheDocument();
+  });
+
+  it('code français à côté du code quand il diffère', () => {
+    const { container } = setup({ set: { ...SET, code: 'LOB', regionalCodes: { fr: 'LDD' } } });
+    expect(container.querySelector('.set-row__code')).toHaveTextContent('LOB · LDD');
+    expect(screen.getByRole('link', { name: /LOB.*LDD/ })).toBeInTheDocument();
   });
 
   it('progression : texte et largeur de la barre', () => {

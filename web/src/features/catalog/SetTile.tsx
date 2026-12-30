@@ -5,9 +5,10 @@ import { BusyButton } from '../../components/BusyButton';
 import { CardFan, CardFanBacks, CardFanSkeleton } from '../../components/CardFan';
 import { SetProgress } from '../../components/loading/SetProgress';
 import { Skeleton } from '../../components/loading/Skeleton';
+import { SetCode } from './SetCode';
 
 interface SetTileProps {
-  set: Pick<FollowedSet, 'id' | 'code' | 'name' | 'status' | 'cover'>;
+  set: Pick<FollowedSet, 'id' | 'code' | 'name' | 'status' | 'cover'> & Partial<Pick<FollowedSet, 'regionalCodes'>>;
   gameName: string | undefined;
   progress: Pick<SetProgressView, 'ownedCards' | 'cardCount'> | undefined;
   /** Where the tile leads; the owner's binder of the set by default. */
@@ -46,7 +47,7 @@ export function SetTile({
       </div>
       <div className="set-tile__body">
         <Link className="set-tile__link" to={to}>
-          <span className="set-row__code">{set.code}</span>
+          <SetCode code={set.code} regionalCodes={set.regionalCodes} />
           <span className="set-row__name">{set.name}</span>
         </Link>
         {gameName && <span className="note set-tile__game">{gameName}</span>}

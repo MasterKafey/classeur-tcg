@@ -21,4 +21,7 @@ interface GameModule
 
     /** Where the images of each printing come from; null when the game has none (the card image is enough). */
     public function printingImages(): ?PrintingImageSource;
+
+    /** Where the codes of the sets in other regions come from; null when the game has none. */
+    public function regionalCodes(): ?RegionalCodeSource;
 }

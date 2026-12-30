@@ -8,6 +8,7 @@ import { Skeleton } from '../../components/loading/Skeleton';
 import { useFitsViewport } from '../../hooks/useFitsViewport';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
 import { formatCents, formatDay } from '../../lib/money';
+import { SetCode } from '../catalog/SetCode';
 import { formatReleaseDate } from '../catalog/format';
 import { BatchHistory } from './BatchHistory';
 import {
@@ -89,7 +90,7 @@ export function BinderSidebar({
         </div>
         <div className="binder-side__title">
           <h1>
-            <span className="set-row__code">{set.code}</span> {set.name}
+            <SetCode code={set.code} regionalCodes={set.regionalCodes} /> {set.name}
           </h1>
           <div className="set-head__meta">
             <SetProgress status={set.status} variant={set.status === 'ready' || set.status === 'listed' ? 'compact' : 'full'} />

@@ -10,6 +10,7 @@ use App\Catalog\Domain\Port\CatalogSource;
 use App\Catalog\Domain\Port\GameModule;
 use App\Catalog\Domain\Port\GameRules;
 use App\Catalog\Domain\Port\PrintingImageSource;
+use App\Catalog\Domain\Port\RegionalCodeSource;
 use App\Catalog\Infrastructure\Game\TaggedGameRegistry;
 use PHPUnit\Framework\TestCase;
 
@@ -46,6 +47,11 @@ final class TaggedGameRegistryTest extends TestCase
             }
 
             public function printingImages(): ?PrintingImageSource
+            {
+                return null;
+            }
+
+            public function regionalCodes(): ?RegionalCodeSource
             {
                 return null;
             }

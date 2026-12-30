@@ -16,6 +16,8 @@ use App\Catalog\Domain\LocalizedNames;
 use App\Catalog\Domain\QuickEntry\QuickEntryLine;
 use App\Catalog\Domain\QuickEntry\QuickEntryParse;
 use App\Catalog\Domain\RarityCode;
+use App\Catalog\Domain\RegionalCodes;
+use App\Catalog\Domain\RegionalNumbering;
 use App\Catalog\Domain\Set;
 use App\Catalog\Domain\SetId;
 use App\Catalog\Infrastructure\Game\TaggedGameRegistry;
@@ -24,6 +26,7 @@ use App\Catalog\Infrastructure\Persistence\RepositoryQuickEntryContents;
 use App\Tests\Catalog\FakeGameModule;
 use App\Tests\Catalog\InMemory\InMemoryCardRepository;
 use App\Tests\Catalog\InMemory\InMemoryRarityRepository;
+use App\Tests\Catalog\InMemory\InMemoryRegionalNumberingRepository;
 use App\Tests\Catalog\InMemory\InMemorySetRepository;
 use App\Tests\Catalog\ScriptedRules;
 use PHPUnit\Framework\TestCase;
@@ -33,6 +36,7 @@ final class ParseQuickEntryHandlerTest extends TestCase
     private InMemorySetRepository $sets;
     private InMemoryCardRepository $cards;
     private InMemoryRarityRepository $rarities;
+    private InMemoryRegionalNumberingRepository $numberings;
     private ParseQuickEntryHandler $handler;
 
     protected function setUp(): void
@@ -40,13 +44,14 @@ final class ParseQuickEntryHandlerTest extends TestCase
         $this->sets = new InMemorySetRepository();
         $this->cards = new InMemoryCardRepository();
         $this->rarities = new InMemoryRarityRepository();
+        $this->numberings = new InMemoryRegionalNumberingRepository();
         $this->rarities->upsertAll(GameCode::fromString('yugioh'), (new YuGiOhRules())->rarities());
         $this->handler = $this->handlerWith(new FakeGameModule());
     }
 
     private function handlerWith(FakeGameModule $module): ParseQuickEntryHandler
     {
-        return new ParseQuickEntryHandler($this->sets, new RepositoryQuickEntryContents($this->cards), $this->rarities, new TaggedGameRegistry([$module]));
+        return new ParseQuickEntryHandler($this->sets, new RepositoryQuickEntryContents($this->cards), $this->rarities, new TaggedGameRegistry([$module]), $this->numberings);
     }
 
     private function set(): Set
@@ -122,6 +127,24 @@ final class ParseQuickEntryHandlerTest extends TestCase
             ],
         ], $result->lines);
         self::assertSame([['token' => 'zzz', 'reason' => 'unknown_number']], $result->rejected);
+    }
+
+    public function test_a_number_printed_on_a_french_card_resolves_the_english_card_of_the_set(): void
+    {
+        $set = Set::list(SetId::generate(), GameCode::fromString('yugioh'), 'LOB', 'Legend of Blue Eyes White Dragon', null, 126, 'ref', new \DateTimeImmutable('2026-01-01 00:00:00+00:00'));
+        $set->changeRegionalCodes(RegionalCodes::fromArray(['fr' => 'LDD', 'it' => 'LDD']));
+        $this->sets->save($set);
+        $this->numberings->save($set->id(), RegionalNumbering::fromArray(['LDD-F' => ['002' => '004']]));
+        $skull = $this->card($set, '004', [['C', Finish::Normal]]);
+        $this->card($set, '002', [['C', Finish::Normal]]);
+
+        $result = ($this->handler)(new ParseQuickEntry($set->id()->toString(), 'LDD-F002*2 + LDD-I002'));
+
+        self::assertCount(1, $result->lines);
+        self::assertSame('004', $result->lines[0]['number']);
+        self::assertSame($this->printingId($skull, 'C'), $result->lines[0]['printingId']);
+        self::assertSame(2, $result->lines[0]['quantity']);
+        self::assertSame([['token' => 'LDD-I002', 'reason' => 'regional_number_unverified']], $result->rejected);
     }
 
     public function test_line_resolves_the_printing_of_its_finish(): void

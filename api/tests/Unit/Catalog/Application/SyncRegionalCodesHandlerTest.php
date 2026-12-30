@@ -1,0 +1,151 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Tests\Unit\Catalog\Application;
+
+use App\Catalog\Application\Command\SyncRegionalCodes;
+use App\Catalog\Application\Command\SyncRegionalCodesHandler;
+use App\Catalog\Application\Command\SyncRegionalCodesResult;
+use App\Catalog\Domain\Exception\CatalogSourceUnavailable;
+use App\Catalog\Domain\GameCode;
+use App\Catalog\Domain\Port\RegionalSetCodes;
+use App\Catalog\Domain\RegionalCodes;
+use App\Catalog\Domain\RegionalNumbering;
+use App\Catalog\Domain\Set;
+use App\Catalog\Domain\SetId;
+use App\Catalog\Infrastructure\Game\TaggedGameRegistry;
+use App\Tests\Catalog\DetachedSetRepository;
+use App\Tests\Catalog\FakeGameModule;
+use App\Tests\Catalog\InMemory\InMemoryRegionalNumberingRepository;
+use App\Tests\Catalog\ScriptedRegionalCodeSource;
+use App\Tests\Catalog\SpyCatalogLogger;
+use PHPUnit\Framework\TestCase;
+
+final class SyncRegionalCodesHandlerTest extends TestCase
+{
+    private DetachedSetRepository $sets;
+    private InMemoryRegionalNumberingRepository $numberings;
+    private ScriptedRegionalCodeSource $source;
+    private SpyCatalogLogger $logger;
+    private SyncRegionalCodesHandler $handler;
+
+    protected function setUp(): void
+    {
+        $this->sets = new DetachedSetRepository();
+        $this->numberings = new InMemoryRegionalNumberingRepository();
+        $this->source = new ScriptedRegionalCodeSource();
+        $this->logger = new SpyCatalogLogger();
+        $registry = new TaggedGameRegistry([
+            new FakeGameModule(regionalCodes: $this->source),
+            new FakeGameModule('magic', 'Magic'),
+        ]);
+        $this->handler = new SyncRegionalCodesHandler($registry, $this->sets, $this->numberings, $this->logger);
+    }
+
+    private function seed(string $code, string $name, string $game = 'yugioh'): Set
+    {
+        $set = Set::list(SetId::generate(), GameCode::fromString($game), $code, $name, null, 10, $name, new \DateTimeImmutable('2026-01-01 00:00:00+00:00'));
+        $this->sets->seed($set);
+
+        return $set;
+    }
+
+    /**
+     * @param array<string, string>                $codes
+     * @param array<string, array<string, string>> $numbering
+     */
+    private static function found(array $codes, array $numbering = []): RegionalSetCodes
+    {
+        return new RegionalSetCodes(RegionalCodes::fromArray($codes), RegionalNumbering::fromArray($numbering));
+    }
+
+    public function test_stores_the_codes_differing_from_the_set_code_and_the_numbering(): void
+    {
+        $lob = $this->seed('LOB', 'Legend of Blue Eyes White Dragon');
+        $mamo = $this->seed('MAMO', 'Magnificent Mavens');
+        $this->seed('M10', 'Magic 2010', 'magic');
+        $this->source->found = [
+            'LOB' => self::found(['fr' => 'LDD', 'de' => 'LOB'], ['LDD-F' => ['002' => '004']]),
+            'MAMO' => self::found(['fr' => 'MAMO']),
+        ];
+
+        $result = ($this->handler)(new SyncRegionalCodes('yugioh'));
+
+        self::assertEquals(new SyncRegionalCodesResult(found: 2, withCodes: 1, changed: 1, notFound: 0), $result);
+        self::assertSame([['LOB' => 'Legend of Blue Eyes White Dragon', 'MAMO' => 'Magnificent Mavens']], $this->source->asked, 'only the sets of the game, in one call');
+        self::assertSame(['fr' => 'LDD'], $this->sets->get($lob->id())->regionalCodes()->toArray());
+        self::assertTrue($this->sets->get($mamo->id())->regionalCodes()->isEmpty());
+        self::assertSame('004', $this->numberings->of($lob->id())->numberFor('LDD-F', '002'));
+    }
+
+    public function test_a_second_run_with_the_same_answer_writes_nothing(): void
+    {
+        $this->seed('LOB', 'Legend of Blue Eyes White Dragon');
+        $this->source->found = ['LOB' => self::found(['fr' => 'LDD'], ['LDD-F' => ['002' => '004']])];
+        ($this->handler)(new SyncRegionalCodes('yugioh'));
+        $saved = \count($this->sets->saved);
+        $numberingSaves = $this->numberings->saves;
+
+        $result = ($this->handler)(new SyncRegionalCodes('yugioh'));
+
+        self::assertSame(0, $result->changed);
+        self::assertSame(1, $result->withCodes);
+        self::assertCount($saved, $this->sets->saved);
+        self::assertSame($numberingSaves, $this->numberings->saves);
+    }
+
+    public function test_a_set_the_source_does_not_find_is_logged_and_keeps_its_codes(): void
+    {
+        $sdk = $this->seed('SDK', 'Starter Deck: Kaiba');
+        $this->source->found = ['SDK' => self::found(['fr' => 'DDK'])];
+        ($this->handler)(new SyncRegionalCodes('yugioh'));
+        $this->source->found = [];
+        $this->seed('TKN3', 'Token Pack 3');
+
+        $result = ($this->handler)(new SyncRegionalCodes('yugioh'));
+
+        self::assertSame(2, $result->notFound);
+        self::assertSame(['fr' => 'DDK'], $this->sets->get($sdk->id())->regionalCodes()->toArray(), 'a miss of the source erases nothing');
+        self::assertContains(
+            ['level' => 'info', 'message' => 'Catalog set {code} "{name}" not found by the regional code source, skipped', 'context' => ['game' => 'yugioh', 'code' => 'TKN3', 'name' => 'Token Pack 3']],
+            $this->logger->entries,
+        );
+    }
+
+    public function test_codes_and_numbering_removed_at_the_source_are_removed(): void
+    {
+        $sdy = $this->seed('SDY', 'Starter Deck: Yugi');
+        $this->source->found = ['SDY' => self::found(['fr' => 'DDY'], ['DDY-F' => ['001' => '001']])];
+        ($this->handler)(new SyncRegionalCodes('yugioh'));
+        $this->source->found = ['SDY' => self::found([])];
+
+        $result = ($this->handler)(new SyncRegionalCodes('yugioh'));
+
+        self::assertSame(1, $result->changed);
+        self::assertTrue($this->sets->get($sdy->id())->regionalCodes()->isEmpty());
+        self::assertTrue($this->numberings->of($sdy->id())->isEmpty());
+    }
+
+    public function test_a_game_without_regional_codes_does_nothing(): void
+    {
+        $this->seed('M10', 'Magic 2010', 'magic');
+
+        self::assertEquals(new SyncRegionalCodesResult(0, 0, 0, 0), ($this->handler)(new SyncRegionalCodes('magic')));
+        self::assertSame([], $this->source->asked);
+    }
+
+    public function test_an_unavailable_source_fails_without_writing(): void
+    {
+        $this->seed('LOB', 'Legend of Blue Eyes White Dragon');
+        $this->source->failure = new CatalogSourceUnavailable('down');
+
+        try {
+            ($this->handler)(new SyncRegionalCodes('yugioh'));
+            self::fail('expected the source failure');
+        } catch (CatalogSourceUnavailable) {
+        }
+
+        self::assertSame([], $this->sets->saved);
+    }
+}

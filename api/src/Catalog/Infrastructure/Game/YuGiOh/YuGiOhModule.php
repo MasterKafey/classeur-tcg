@@ -9,6 +9,7 @@ use App\Catalog\Domain\Port\CatalogSource;
 use App\Catalog\Domain\Port\GameModule;
 use App\Catalog\Domain\Port\GameRules;
 use App\Catalog\Domain\Port\PrintingImageSource;
+use App\Catalog\Domain\Port\RegionalCodeSource;
 
 final readonly class YuGiOhModule implements GameModule
 {
@@ -16,6 +17,7 @@ final readonly class YuGiOhModule implements GameModule
         private YuGiOhRules $rules,
         private CatalogSource $source,
         private PrintingImageSource $printingImages,
+        private RegionalCodeSource $regionalCodes,
     ) {
     }
 
@@ -42,5 +44,10 @@ final readonly class YuGiOhModule implements GameModule
     public function printingImages(): PrintingImageSource
     {
         return $this->printingImages;
+    }
+
+    public function regionalCodes(): RegionalCodeSource
+    {
+        return $this->regionalCodes;
     }
 }

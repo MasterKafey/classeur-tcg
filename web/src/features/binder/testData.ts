@@ -54,5 +54,6 @@ export const DETAIL: SetDetail = {
   releaseDate: '2026-01-16',
   declaredCardCount: 12,
   status: 'ready',
+  regionalCodes: {},
   cards: CARDS,
 };

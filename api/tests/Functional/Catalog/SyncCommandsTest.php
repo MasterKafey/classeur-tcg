@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Functional\Catalog;
 
 use App\Catalog\Domain\GameCode;
+use App\Catalog\Domain\Port\RegionalNumberingRepository;
 use App\Catalog\Domain\Port\SetRepository;
 use App\Catalog\Domain\SetStatus;
 use Doctrine\DBAL\Connection;
@@ -64,6 +65,23 @@ final class SyncCommandsTest extends KernelTestCase
 
         self::assertSame(1, $tester->execute(['game' => 'yugioh', 'code' => 'MAMO']));
         self::assertStringContainsString('MAMO', $tester->getDisplay());
+    }
+
+    public function test_sync_regional_codes_command_gives_the_demo_set_its_french_code_and_numbering(): void
+    {
+        $this->tester('app:catalog:sync-sets')->execute(['game' => 'yugioh']);
+        $tester = $this->tester('app:catalog:sync-regional-codes');
+
+        self::assertSame(0, $tester->execute([]));
+        self::assertStringContainsString('1 trouvées, 1 avec un code régional, 1 modifiées, 1 introuvables', $tester->getDisplay(), 'the fixture knows DEMO1 only');
+
+        $set = self::getContainer()->get(SetRepository::class)->findByCode(GameCode::fromString('yugioh'), 'DEMO1');
+        self::assertNotNull($set);
+        self::assertSame(['fr' => 'DMF'], $set->regionalCodes()->toArray());
+        self::assertSame('002', self::getContainer()->get(RegionalNumberingRepository::class)->of($set->id())->numberFor('DMF-F', '001'));
+
+        self::assertSame(0, $tester->execute(['game' => 'yugioh']));
+        self::assertStringContainsString('0 modifiées', $tester->getDisplay(), 'a second run changes nothing');
     }
 
     private function tester(string $name): CommandTester

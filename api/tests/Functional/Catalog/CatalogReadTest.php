@@ -8,6 +8,7 @@ use App\Catalog\Application\Port\PrintingImageRepository;
 use App\Catalog\Domain\GameCode;
 use App\Catalog\Domain\Port\SetRepository;
 use App\Catalog\Domain\PrintingId;
+use App\Catalog\Domain\RegionalCodes;
 use App\Catalog\Domain\Set;
 use App\Catalog\Domain\SetId;
 
@@ -70,7 +71,7 @@ final class CatalogReadTest extends CatalogApiTestCase
         $found = $this->responseList();
         self::assertIsArray($found[0]);
         self::assertSame('DEMO1', $found[0]['code']);
-        self::assertEqualsCanonicalizing(['id', 'game', 'code', 'name', 'releaseDate', 'declaredCardCount', 'status'], array_keys($found[0]));
+        self::assertEqualsCanonicalizing(['id', 'game', 'code', 'name', 'releaseDate', 'declaredCardCount', 'status', 'regionalCodes'], array_keys($found[0]));
         self::assertSame('yugioh', $found[0]['game']);
     }
 
@@ -85,6 +86,30 @@ final class CatalogReadTest extends CatalogApiTestCase
             self::assertSame(['SD6'], array_column($this->responseList(), 'code'), $q);
             self::assertResponseHeaderSame('X-Has-More', 'false');
         }
+    }
+
+    public function test_a_set_is_found_by_its_french_code_which_the_api_gives(): void
+    {
+        $this->saveSet('LOB', 'Legend of Blue Eyes White Dragon', '2002-03-08', ['fr' => 'LDD', 'it' => 'LDD', 'pt' => 'LDB']);
+        $this->saveSet('SDK', 'Starter Deck: Kaiba', '2002-03-29', ['fr' => 'DDK']);
+        $this->saveSet('LDK2', 'Legendary Decks II', '2016-10-06');
+        $this->loginAsMember();
+
+        foreach (['LDD' => 'LOB', 'ldd' => 'LOB', 'DDK' => 'SDK'] as $q => $code) {
+            $this->client->request('GET', '/api/catalog/games/yugioh/sets?q='.$q);
+            self::assertResponseStatusCodeSame(200);
+            $found = $this->responseList();
+            self::assertIsArray($found[0]);
+            self::assertSame($code, $found[0]['code'], $q);
+        }
+
+        $this->client->request('GET', '/api/catalog/games/yugioh/sets?q=LDD');
+        $lob = $this->responseList()[0];
+        self::assertIsArray($lob);
+        self::assertSame(['fr' => 'LDD', 'it' => 'LDD', 'pt' => 'LDB'], $lob['regionalCodes']);
+        // Without regional codes, an empty JSON object (never a list).
+        $this->client->request('GET', '/api/catalog/games/yugioh/sets?q=LDK2');
+        self::assertStringContainsString('"regionalCodes":{}', (string) $this->client->getResponse()->getContent());
     }
 
     public function test_the_list_is_paged_with_offset(): void
@@ -113,9 +138,12 @@ final class CatalogReadTest extends CatalogApiTestCase
         }
     }
 
-    private function saveSet(string $code, string $name, string $released): void
+    /**
+     * @param array<string, string> $regionalCodes
+     */
+    private function saveSet(string $code, string $name, string $released, array $regionalCodes = []): Set
     {
-        static::getContainer()->get(SetRepository::class)->save(Set::list(
+        $set = Set::list(
             SetId::generate(),
             GameCode::fromString('yugioh'),
             $code,
@@ -124,7 +152,11 @@ final class CatalogReadTest extends CatalogApiTestCase
             1,
             'ref',
             new \DateTimeImmutable('2026-01-01 00:00:00+00:00'),
-        ));
+        );
+        $set->changeRegionalCodes(RegionalCodes::fromArray($regionalCodes));
+        static::getContainer()->get(SetRepository::class)->save($set);
+
+        return $set;
     }
 
     public function test_unknown_game_is_404_not_found(): void
@@ -147,6 +179,7 @@ final class CatalogReadTest extends CatalogApiTestCase
         self::assertResponseStatusCodeSame(200);
         $set = $this->responseJson();
         self::assertSame('DEMO1', $set['code']);
+        self::assertSame([], $set['regionalCodes']);
         self::assertIsArray($set['cards']);
         $numbers = array_map(static fn (mixed $number): string => \is_string($number) ? $number : '', array_column($set['cards'], 'number'));
         self::assertNotSame([], $numbers);

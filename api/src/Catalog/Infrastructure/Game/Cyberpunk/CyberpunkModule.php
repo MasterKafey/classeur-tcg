@@ -9,6 +9,7 @@ use App\Catalog\Domain\Port\CatalogSource;
 use App\Catalog\Domain\Port\GameModule;
 use App\Catalog\Domain\Port\GameRules;
 use App\Catalog\Domain\Port\PrintingImageSource;
+use App\Catalog\Domain\Port\RegionalCodeSource;
 
 final readonly class CyberpunkModule implements GameModule
 {
@@ -40,6 +41,11 @@ final readonly class CyberpunkModule implements GameModule
 
     /** Each version of a card is a card of its own when its artwork differs: one image per card is enough. */
     public function printingImages(): ?PrintingImageSource
+    {
+        return null;
+    }
+
+    public function regionalCodes(): ?RegionalCodeSource
     {
         return null;
     }

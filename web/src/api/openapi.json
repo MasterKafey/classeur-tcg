@@ -4236,7 +4236,8 @@
                                         "rarity_not_in_card",
                                         "unknown_finish",
                                         "finish_not_in_card",
-                                        "invalid_quantity"
+                                        "invalid_quantity",
+                                        "regional_number_unverified"
                                     ]
                                 }
                             },
@@ -4629,7 +4630,8 @@
                     "name",
                     "releaseDate",
                     "declaredCardCount",
-                    "status"
+                    "status",
+                    "regionalCodes"
                 ],
                 "properties": {
                     "id": {
@@ -4667,6 +4669,16 @@
                             "ready",
                             "failed"
                         ]
+                    },
+                    "regionalCodes": {
+                        "description": "Codes of the set in other regions when they differ from its own (Yu-Gi-Oh!: LOB is LDD in French), by region (fr, de, it, es, pt, eu); empty object when none.",
+                        "type": "object",
+                        "example": {
+                            "fr": "LDD"
+                        },
+                        "additionalProperties": {
+                            "type": "string"
+                        }
                     }
                 },
                 "type": "object"
@@ -4680,6 +4692,7 @@
                     "releaseDate",
                     "declaredCardCount",
                     "status",
+                    "regionalCodes",
                     "cards"
                 ],
                 "properties": {
@@ -4716,6 +4729,16 @@
                             "ready",
                             "failed"
                         ]
+                    },
+                    "regionalCodes": {
+                        "description": "Codes of the set in other regions when they differ from its own (Yu-Gi-Oh!: LOB is LDD in French), by region (fr, de, it, es, pt, eu); empty object when none.",
+                        "type": "object",
+                        "example": {
+                            "fr": "LDD"
+                        },
+                        "additionalProperties": {
+                            "type": "string"
+                        }
                     },
                     "cards": {
                         "type": "array",
@@ -4829,6 +4852,7 @@
                     "releaseDate",
                     "declaredCardCount",
                     "status",
+                    "regionalCodes",
                     "followedAt",
                     "cover"
                 ],
@@ -4868,6 +4892,16 @@
                             "ready",
                             "failed"
                         ]
+                    },
+                    "regionalCodes": {
+                        "description": "Codes of the set in other regions when they differ from its own (Yu-Gi-Oh!: LOB is LDD in French), by region (fr, de, it, es, pt, eu); empty object when none.",
+                        "type": "object",
+                        "example": {
+                            "fr": "LDD"
+                        },
+                        "additionalProperties": {
+                            "type": "string"
+                        }
                     },
                     "followedAt": {
                         "type": "string",
@@ -4914,6 +4948,7 @@
                     "releaseDate",
                     "declaredCardCount",
                     "status",
+                    "regionalCodes",
                     "cardCount",
                     "ownedCardCount",
                     "cover"
@@ -4954,6 +4989,16 @@
                             "ready",
                             "failed"
                         ]
+                    },
+                    "regionalCodes": {
+                        "description": "Codes of the set in other regions when they differ from its own (Yu-Gi-Oh!: LOB is LDD in French), by region (fr, de, it, es, pt, eu); empty object when none.",
+                        "type": "object",
+                        "example": {
+                            "fr": "LDD"
+                        },
+                        "additionalProperties": {
+                            "type": "string"
+                        }
                     },
                     "cardCount": {
                         "description": "Cards of the set in the catalogue (0 while it is not synchronised).",

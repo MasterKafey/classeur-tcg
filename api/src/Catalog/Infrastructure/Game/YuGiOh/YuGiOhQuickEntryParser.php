@@ -13,7 +13,9 @@ use App\Catalog\Domain\Rarity;
 use App\Catalog\Domain\RarityCode;
 
 /**
- * Reads quick-entry text such as "034*2+1sr+003 extend art", the syntax of the former site.
+ * Reads quick-entry text such as "034*2+1sr+003 extend art", the syntax of the former site. A number may also be
+ * typed as printed on the card, with its code: "LOB-EN034", or "LDD-F002" on a French card of LOB, read through the
+ * verified French numbering of the set (see QuickEntrySet::numberOfPrintedCode()).
  */
 final class YuGiOhQuickEntryParser
 {
@@ -22,6 +24,8 @@ final class YuGiOhQuickEntryParser
     /** Deck numbers with a letter (A01, Y12): only when the set has that number. */
     private const LETTER_NUMBER = '/^([a-zA-Z]\d{2,3})\s*(.*)$/su';
     private const NUMBER = '/^(\d{3})\s*(.*)$/su';
+    /** A number printed with its code: "LDD-F001", "LOB-EN001", "SDK-001". */
+    private const PRINTED_CODE = '/^([a-zA-Z0-9]{2,8})-([a-zA-Z]{0,2})(\d{3})(?!\d)\s*(.*)$/su';
     /** "1sr" after another piece: a quantity and a rarity of the previous number. */
     private const SAME_CARD = '/^(\d{1,2})\s*([a-zA-Z].*)$/su';
     private const QUANTITY = '/[*x×]\s*(\d+)/iu';
@@ -43,7 +47,14 @@ final class YuGiOhQuickEntryParser
             }
 
             $quantity = null;
-            if (1 === preg_match(self::LETTER_NUMBER, $token, $m) && $set->hasNumber(strtoupper($m[1]))) {
+            if (1 === preg_match(self::PRINTED_CODE, $token, $m)) {
+                $printed = $set->numberOfPrintedCode($m[1], $m[2], $m[3]);
+                if (!\is_string($printed)) {
+                    $rejected[] = new QuickEntryRejection($token, $printed ?? RejectionReason::UnknownNumber);
+                    continue;
+                }
+                [$number, $rest] = [$printed, $m[4]];
+            } elseif (1 === preg_match(self::LETTER_NUMBER, $token, $m) && $set->hasNumber(strtoupper($m[1]))) {
                 [$number, $rest] = [strtoupper($m[1]), $m[2]];
             } elseif (1 === preg_match(self::NUMBER, $token, $m)) {
                 [$number, $rest] = [$m[1], $m[2]];

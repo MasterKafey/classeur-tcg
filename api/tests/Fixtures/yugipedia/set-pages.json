@@ -1,0 +1,55 @@
+{
+ "batchcomplete": true,
+ "query": {
+  "pages": [
+   {
+    "pageid": 392,
+    "ns": 0,
+    "title": "Starter Deck: Yugi",
+    "revisions": [
+     {
+      "slots": {
+       "main": {
+        "contentmodel": "wikitext",
+        "contentformat": "text/x-wiki",
+        "content": "{{About|the 2002 ''TCG'', Korean and Asian-English preconstructed Deck|the 2001 Japanese preconstructed Deck|''Structure Deck: Yugi''|the 2016 preconstructed Deck|''Structure Deck: Yugi Muto''}}\n{{Infobox set\n| image           = SDY-DeckNA.png\n\n| en_name         = Starter Deck: Yugi\n| fr_name         = Deck de Démarrage: Yugi\n| de_name         = Starter Deck: Yugi\n| it_name         = Mazzo Introduttivo: Yugi\n| pt_name         = Deck Inicial do Yugi\n| es_name         = Baraja de Inicio: Yugi\n| ko_name         = {{Ruby|ＳＴＡＲＴＥＲ ＤＥＣＫ|스타터 덱|lang=ko}} —유희 편—\n| ko_rr_name      = Seutateo Deg: Yuhui Pyeon\n| ko_trans_name   = Starter Deck: Yugi Edition\n\n| type            = [[Starter Deck]]\n| size            = \n* 50\n* 46 (E, F, G, I)\n| en_database_id  = 13301000\n| fr_database_id  = 33301001\n| de_database_id  = 23301000\n| it_database_id  = 43301001\n| pt_database_id  = 13301000\n| es_database_id  = 53301001\n| ko_database_id  = 72201001\n| ae_database_id  = 5000000001000\n\n| cover_card      = [[Dark Magician]]\n\n| na_prefix       = SDY\n| eu_prefix       = SDY-E\n| oc_prefix       = SDY-A\n| fr_prefix       = DDY-F\n| fc_prefix       = DDY-C\n| de_prefix       = SDY-G\n| it_prefix       = MIY-I\n| pt_prefix       = DIY-P\n| sp_prefix       = BIY-S\n| ae_prefix       = SDY\n| kr_prefix       = SDY-K\n\n| ae_release_date = August 8, 2002\n| kr_release_date = December 9, 2003\n| na_release_date = March 29, 2002\n| eu_release_date = December 2002<!-- \nPress release about the TCG release:\nhttps://spong.com/press_release/3992/Konami-of-Europe-announces-European-distribution-of-Yu-Gi-Oh-Trading-Card-game \nConfirmation of the set from store:\nhttps://groups.google.com/g/uk.games.roleplay/c/CEzzc_tvBCo/m/UPoowlU2R8sJ -->\n| oc_release_date = September 2003<!-- \nPress release about the TCG release:\nhttps://archive.li/KKqIh#selection-957.0-952.2\nConfirmation of the set from store (technically not confirmed on September, but all other languages have the same release date for LOB and Starter Decks):\nhttps://web.archive.org/web/20031008120237/http://www.cardmania.com.au/ccg/Yu-Gi-Oh!/YuGiOh.htm \n-->\n| fr_release_date = March 26, 2003<!-- Distributor: http://web.archive.org/web/20030410143330/http:/www.abyssecorp.com/html/produits.htm -->\n| fc_release_date = July 26, 2003<!-- Press release: https://web.archive.org/web/20030810141003/http://www.upperdeckentertainment.com/yugioh/fc/news.asp -->\n| de_release_date = April 25, 2003<!-- Press release: https://web.archive.org/web/20030827203021/http://www.konami-europe.com/site/html_d/news_consumer.php?id=275 -->\n| it_release_date = September 2003<!-- \nPress release about the TCG release:\nhttps://web.archive.org/web/20200201165926/http://www.e-duesse.it/index.php/News/Giocattoli/Upper-Deck-da-settembre-oltre-5-milioni-di-euro-sell-in-di-carte-Yu-gi-oh!\nConfirmation of the set from store:\nhttps://web.archive.org/web/20030910164746/http://www.lppcollecting.it/gcc/yugioh/mazziebustine.html -->\n| pt_release_date = June 2004\n| sp_release_date = October 2003<!-- Store: https://tienda.dreamers.es/productos/20929.html -->\n\n| curr            = ''Yugi''\n| next            = ''[[Starter Deck: Kaiba|Kaiba]]''\n}}\n"
+       }
+      }
+     }
+    ]
+   },
+   {
+    "pageid": 564,
+    "ns": 0,
+    "title": "Starter Deck: Kaiba",
+    "revisions": [
+     {
+      "slots": {
+       "main": {
+        "contentmodel": "wikitext",
+        "contentformat": "text/x-wiki",
+        "content": "{{Redirect|MIK|the organization in ''Yu-Gi-Oh! GO RUSH!!'' known as MIK in the Japanese version|The Secrecy}}\n{{About|the 2002 ''TCG'', Korean and Asian-English preconstructed Deck|the 2002 Japanese preconstructed Deck|''Structure Deck: Kaiba''|the 2016 preconstructed Deck|''Structure Deck: Seto Kaiba''}}\n{{Infobox set\n| image           = SDK-DeckNA.png\n\n| en_name         = Starter Deck: Kaiba\n| fr_name         = Deck de Démarrage: Kaiba\n| de_name         = Starter Deck: Kaiba\n| it_name         = Mazzo Introduttivo: Kaiba\n| pt_name         = Deck Inicial do Kaiba\n| es_name         = Baraja de Inicio: Kaiba\n| ko_name         = {{Ruby|ＳＴＡＲＴＥＲ ＤＥＣＫ|스타터 덱|lang=ko}} —카이바 편—\n| ko_rr_name      = Seutateo Deg: Kaiba Pyeon—\n| ko_trans_name   = Starter Deck: Kaiba Edition\n\n| type            = [[Starter Deck]]\n| size            = \n* 50\n* 46 (E, F, G, I)\n| en_database_id  = 13301001\n| fr_database_id  = 33301000\n| de_database_id  = 23301001\n| it_database_id  = 43301000\n| pt_database_id  = 13301001\n| es_database_id  = 53301000\n| ko_database_id  = 72201000\n| ae_database_id  = 5000000002000\n\n| cover_card      = [[Blue-Eyes White Dragon]]\n\n| na_prefix       = SDK\n| eu_prefix       = SDK-E\n| oc_prefix       = SDK-A\n| fr_prefix       = DDK-F\n| fc_prefix       = DDK-C\n| de_prefix       = SDK-G\n| it_prefix       = MIK-I\n| pt_prefix       = DIK-P\n| sp_prefix       = BIK-S\n| ae_prefix       = SDK\n| kr_prefix       = SDK-K\n\n| ae_release_date = August 8, 2002\n| kr_release_date = December 9, 2003\n| na_release_date = March 29, 2002\n| eu_release_date = December 2002<!-- \nPress release about the TCG release:\nhttps://spong.com/press_release/3992/Konami-of-Europe-announces-European-distribution-of-Yu-Gi-Oh-Trading-Card-game \nConfirmation of the set from store:\nhttps://groups.google.com/g/uk.games.roleplay/c/CEzzc_tvBCo/m/UPoowlU2R8sJ -->\n| oc_release_date = September 2003<!-- \nPress release about the TCG release:\nhttps://archive.li/KKqIh#selection-957.0-952.2\nConfirmation of the set from store (technically not confirmed on September, but all other languages have the same release date for LOB and Starter Decks):\nhttps://web.archive.org/web/20031008120237/http://www.cardmania.com.au/ccg/Yu-Gi-Oh!/YuGiOh.htm \n-->\n| fr_release_date = March 26, 2003<!-- Distributor: http://web.archive.org/web/20030410143330/http:/www.abyssecorp.com/html/produits.htm -->\n| fc_release_date = July 26, 2003<!-- Press release: https://web.archive.org/web/20030810141003/http://www.upperdeckentertainment.com/yugioh/fc/news.asp -->\n| de_release_date = April 25, 2003<!-- Press release: https://web.archive.org/web/20030827203021/http://www.konami-europe.com/site/html_d/news_consumer.php?id=275 -->\n| it_release_date = September 2003<!-- \nPress release about the TCG release:\nhttps://web.archive.org/web/20200201165926/http://www.e-duesse.it/index.php/News/Giocattoli/Upper-Deck-da-settembre-oltre-5-milioni-di-euro-sell-in-di-carte-Yu-gi-oh!\nConfirmation of the set from store:\nhttps://web.archive.org/web/20030910164746/http://www.lppcollecting.it/gcc/yugioh/mazziebustine.html -->\n| pt_release_date = June 2004\n| sp_release_date = October 2003<!-- Store: https://tienda.dreamers.es/productos/20928.html -->\n\n| isbn            = 1-932241-45-0\n| ean             = 4-042323-316679\n\n| prev            = ''[[Starter Deck: Yugi|Yugi]]''\n| curr            = ''Kaiba''\n| next            = ''[[Starter Deck: Joey|Joey]]''\n}}\n"
+       }
+      }
+     }
+    ]
+   },
+   {
+    "pageid": 2484,
+    "ns": 0,
+    "title": "Legend of Blue Eyes White Dragon",
+    "revisions": [
+     {
+      "slots": {
+       "main": {
+        "contentmodel": "wikitext",
+        "contentformat": "text/x-wiki",
+        "content": "{{About|the international set|the 25th anniversary version of the set|''Legend of Blue Eyes White Dragon'' (25th Anniversary Edition)|other uses|''Legend of Blue Eyes White Dragon'' (disambiguation)}}\n{{Infobox set\n| image           = LOB-BoosterEN.png\n\n| en_name         = Legend of Blue Eyes White Dragon\n| fr_name         = La Légende du Dragon Blanc aux Yeux Bleus\n| de_name         = Legend of Blue Eyes White Dragon\n| it_name         = La Leggenda del Drago Bianco Occhi Blu\n| ko_name         = 푸른 눈의 백룡의 전설\n| ko_rr_name      = Pureun Nun-ui Baengnyong-ui Jeonseol\n| pt_name         = A Lenda do Dragão Branco de Olhos Azuis\n| es_name         = Leyenda del Dragón Blanco de Ojos Azules\n\n| type            = [[Booster pack]]\n| series          = Core Booster\n| size            =\n* 126\n* 103 (E, F, G, I)\n| cover_card      = Blue-Eyes White Dragon\n| en_database_id  = 11101000\n| fr_database_id  = 31101000\n| de_database_id  = 21101000\n| it_database_id  = 41101000\n| pt_database_id  = 11101000\n| es_database_id  = 51101000\n| ko_database_id  = 71101000\n| ae_database_id  = 5000000003000\n\n| en_prefix       = LOB-EN\n| na_prefix       = LOB\n| eu_prefix       = LOB-E\n| oc_prefix       = LOB-A\n\n| fr_prefix       = LDD-F\n| fc_prefix       = LDD-C\n| de_prefix       = LOB-G\n| it_prefix       = LDD-I\n| pt_prefix       = LDB-P\n| sp_prefix       = LDD-S\n\n| ae_prefix       = LOB\n| kr_prefix       = LOB-K\n\n| other_sets      = ''Legend of Blue Eyes White Dragon'' promotional cards\n\n| ae_release_date = August 8, 2002\n| kr_release_date = December 9, 2003\n\n| en_release_date = December 1, 2004\n| na_release_date = March 8, 2002\n| eu_release_date = December 2002\n| oc_release_date = September 2003\n| fr_release_date = March 2003\n| fc_release_date = July 26, 2003\n| de_release_date = April 25, 2003\n| it_release_date = September 12, 2003\n| pt_release_date = June 2004\n| sp_release_date = October 2003\n\n| next            = Metal Raiders\n}}\n"
+       }
+      }
+     }
+    ]
+   }
+  ]
+ }
+}

@@ -8,7 +8,7 @@ use App\Catalog\Application\Query\SetCoverView;
 use App\Collection\Application\Query\FollowedSetView;
 use OpenApi\Attributes as OA;
 
-#[OA\Schema(schema: 'FollowedSetResponse', required: ['id', 'game', 'code', 'name', 'releaseDate', 'declaredCardCount', 'status', 'followedAt', 'cover'])]
+#[OA\Schema(schema: 'FollowedSetResponse', required: ['id', 'game', 'code', 'name', 'releaseDate', 'declaredCardCount', 'status', 'regionalCodes', 'followedAt', 'cover'])]
 final readonly class FollowedSetResponse
 {
     private const IMAGE_URL_PREFIX = '/api/catalog/images/';
@@ -27,6 +27,8 @@ final readonly class FollowedSetResponse
         public int $declaredCardCount,
         #[OA\Property(enum: ['listed', 'queued', 'syncing', 'ready', 'failed'])]
         public string $status,
+        #[OA\Property(type: 'object', description: 'Codes of the set in other regions when they differ from its own (Yu-Gi-Oh!: LOB is LDD in French), by region (fr, de, it, es, pt, eu); empty object when none.', additionalProperties: new OA\AdditionalProperties(type: 'string'), example: ['fr' => 'LDD'])]
+        public object $regionalCodes,
         #[OA\Property(format: 'date-time', example: '2026-02-03T10:00:00+00:00')]
         public string $followedAt,
         /**
@@ -55,6 +57,7 @@ final readonly class FollowedSetResponse
             $view->set->releaseDate,
             $view->set->declaredCardCount,
             $view->set->status,
+            (object) $view->set->regionalCodes,
             $view->followedAt,
             self::coverPayload($view->cover),
         );

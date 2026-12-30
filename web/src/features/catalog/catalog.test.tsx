@@ -20,6 +20,7 @@ function summary(code: string, status: SetSummary['status'], overrides: Partial<
     releaseDate: '2026-01-16',
     declaredCardCount: 12,
     status,
+    regionalCodes: {},
     ...overrides,
   };
 }
@@ -94,6 +95,26 @@ describe('Mes extensions', () => {
     await user.click(within(row).getByRole('button', { name: 'Ne plus suivre' }));
     expect(await within(row).findByRole('button', { name: 'Suivre' })).toBeInTheDocument();
     expect(api.called(`DELETE /api/collection/followed-sets/${DEMO1.id}`)).toHaveLength(1);
+  });
+
+  it('finds a set by the code of its French cards and shows it next to the code', async () => {
+    const lob = summary('LOB', 'listed', { name: 'Legend of Blue Eyes White Dragon', regionalCodes: { fr: 'LDD', pt: 'LDB' } });
+    const api = mockApi({
+      'GET /api/me': reply.json(ME),
+      'GET /api/catalog/games': reply.json(GAMES),
+      'GET /api/catalog/games/yugioh/sets': reply.json([lob]),
+      'GET /api/collection/followed-sets': reply.json([]),
+    });
+    renderRoute('/extensions');
+    const user = userEvent.setup();
+
+    await screen.findByRole('tab', { name: 'Yu-Gi-Oh!' });
+    await user.type(screen.getByLabelText('Rechercher une extension (code ou nom)'), 'LDD');
+
+    await waitFor(() => expect(api.fetchMock.mock.calls.map((c) => String(c[0]))).toContain('/api/catalog/games/yugioh/sets?q=LDD'));
+    const results = await screen.findByRole('list', { name: 'Résultats de la recherche' });
+    const row = within(results).getByText('Legend of Blue Eyes White Dragon').closest('li') as HTMLElement;
+    expect(row.querySelector('.set-row__code')).toHaveTextContent('LOB · LDD');
   });
 
   it('marks the Suivre button busy while the follow mutation runs', async () => {

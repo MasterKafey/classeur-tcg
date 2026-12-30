@@ -11,6 +11,7 @@ use App\Catalog\Domain\QuickEntry\QuickEntryRejection;
 use App\Catalog\Domain\QuickEntry\QuickEntrySet;
 use App\Catalog\Domain\Rarity;
 use App\Catalog\Domain\RarityCode;
+use App\Catalog\Domain\RegionalNumbering;
 use App\Catalog\Infrastructure\Game\YuGiOh\YuGiOhQuickEntryParser;
 use App\Catalog\Infrastructure\Game\YuGiOh\YuGiOhRules;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -166,5 +167,76 @@ final class YuGiOhQuickEntryParserTest extends TestCase
 
         self::assertSame([['012', 'C']], array_map(static fn (QuickEntryLine $line): array => [$line->number, $line->rarity->toString()], $parse->lines));
         self::assertSame('unknown_rarity', $parse->rejected[0]->reason->value);
+    }
+
+    /** LOB as the catalogue knows it, with the French numbering of Yugipedia for three cards. */
+    private function lob(): QuickEntrySet
+    {
+        return new QuickEntrySet([
+            '001' => $this->codes(['UR']),
+            '004' => $this->codes(['C']),
+            '005' => $this->codes(['UR']),
+        ], (new YuGiOhRules())->rarities(), code: 'LOB', regionalCodes: ['LDD', 'LDB'], regionalNumbering: RegionalNumbering::fromArray([
+            'LDD-F' => ['001' => '001', '002' => '004', '003' => '005'],
+        ]));
+    }
+
+    public function test_numbers_printed_on_french_cards_become_the_english_numbers(): void
+    {
+        $parse = new YuGiOhQuickEntryParser()->parse('LDD-F001 + ldd-f002*3 + LDD-F003 ur, 2', $this->lob());
+
+        self::assertSame([
+            'lines' => [
+                ['number' => '001', 'rarityCode' => 'UR', 'quantity' => 1],
+                ['number' => '004', 'rarityCode' => 'C', 'quantity' => 3],
+                ['number' => '005', 'rarityCode' => 'UR', 'quantity' => 1],
+            ],
+            'rejected' => [['token' => '2', 'reason' => 'unknown_number']],
+        ], $this->plain($parse));
+        self::assertSame('ldd-f002*3', $parse->lines[1]->token);
+    }
+
+    public function test_a_quantity_and_rarity_after_a_french_number_refer_to_its_english_card(): void
+    {
+        $parse = new YuGiOhQuickEntryParser()->parse('LDD-F002 + 2c', $this->lob());
+
+        self::assertSame([['number' => '004', 'rarityCode' => 'C', 'quantity' => 1], ['number' => '004', 'rarityCode' => 'C', 'quantity' => 2]], $this->plain($parse)['lines']);
+    }
+
+    public function test_the_set_code_typed_with_the_number_is_read_as_the_number(): void
+    {
+        self::assertSame(
+            [['number' => '004', 'rarityCode' => 'C', 'quantity' => 1], ['number' => '005', 'rarityCode' => 'UR', 'quantity' => 2], ['number' => '005', 'rarityCode' => 'UR', 'quantity' => 1]],
+            $this->plain(new YuGiOhQuickEntryParser()->parse('LOB-004 + lob-en005 x2 + LDD-F003ur', $this->lob()))['lines'],
+        );
+    }
+
+    public function test_a_regional_number_without_a_verified_counterpart_is_refused_not_guessed(): void
+    {
+        $parse = new YuGiOhQuickEntryParser()->parse('LDD-F099 + LDD-I001 + LDB-P001 + LOB-E001 + MRD-001', $this->lob());
+
+        self::assertSame([
+            'lines' => [],
+            'rejected' => [
+                ['token' => 'LDD-F099', 'reason' => 'regional_number_unverified'],
+                ['token' => 'LDD-I001', 'reason' => 'regional_number_unverified'],
+                ['token' => 'LDB-P001', 'reason' => 'regional_number_unverified'],
+                ['token' => 'LOB-E001', 'reason' => 'regional_number_unverified'],
+                ['token' => 'MRD-001', 'reason' => 'unknown_number'],
+            ],
+        ], $this->plain($parse));
+    }
+
+    public function test_a_french_wc4_card_is_the_european_card_not_the_north_american_one(): void
+    {
+        $set = new QuickEntrySet([
+            '002' => $this->codes(['PSCR']),
+            'E002' => $this->codes(['PSCR']),
+        ], (new YuGiOhRules())->rarities(), code: 'WC4');
+
+        self::assertSame(
+            [['number' => 'E002', 'rarityCode' => 'PSCR', 'quantity' => 1], ['number' => 'E002', 'rarityCode' => 'PSCR', 'quantity' => 1], ['number' => '002', 'rarityCode' => 'PSCR', 'quantity' => 1], ['number' => 'E002', 'rarityCode' => 'PSCR', 'quantity' => 1]],
+            $this->plain(new YuGiOhQuickEntryParser()->parse('WC4-F002 + wc4-e002 + 002 + E002', $set))['lines'],
+        );
     }
 }

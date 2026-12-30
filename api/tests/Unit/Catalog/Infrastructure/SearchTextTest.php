@@ -48,4 +48,12 @@ final class SearchTextTest extends TestCase
         yield ['SD0', 'sd0'];
         yield ['SIT-TG', 'sittg'];
     }
+
+    public function test_alias_keys_hold_each_code_key_once_between_spaces(): void
+    {
+        self::assertSame(' ldd ldb ', SearchText::aliasKeys(['LDD', 'ldb', 'L-DD']));
+        self::assertSame(' sd6 ', SearchText::aliasKeys(['SD06']));
+        self::assertSame('', SearchText::aliasKeys([]));
+        self::assertSame('', SearchText::aliasKeys(['--']));
+    }
 }

@@ -21,6 +21,8 @@ final readonly class SetSummary
         public int $declaredCardCount,
         /** listed | queued | syncing | ready | failed */
         public string $status,
+        /** @var array<string, string> codes in other regions differing from the set's own, by region (fr, de...) */
+        public array $regionalCodes = [],
     ) {
     }
 
@@ -34,6 +36,7 @@ final readonly class SetSummary
             $set->releaseDate()?->format('Y-m-d'),
             $set->declaredCardCount(),
             $set->status()->value,
+            $set->regionalCodes()->toArray(),
         );
     }
 }

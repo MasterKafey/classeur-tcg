@@ -8,6 +8,7 @@ use App\Catalog\Domain\Exception\SetNotFound;
 use App\Catalog\Domain\GameCode;
 use App\Catalog\Domain\Port\SetDemandRepository;
 use App\Catalog\Domain\Port\SetRepository;
+use App\Catalog\Domain\RegionalCodes;
 use App\Catalog\Domain\Set;
 use App\Catalog\Domain\SetId;
 use App\Catalog\Domain\SetStatus;
@@ -262,6 +263,78 @@ trait SetRepositoryContract
         yield 'accents typed' => ['ARGENTÉE', ['SIT-TG']];
         yield 'name word and code' => ['judgment sd6', ['SD6']];
         yield 'one word matching nothing' => ['spellcaster dinosaur', []];
+    }
+
+    public function test_regional_codes_are_persisted_and_replaced(): void
+    {
+        $repository = $this->setRepository();
+        $set = $this->newSet('LOB', 'Legend of Blue Eyes White Dragon', '2002-03-08');
+        $set->changeRegionalCodes(RegionalCodes::fromArray(['fr' => 'LDD', 'pt' => 'LDB']));
+        $repository->save($set);
+        $this->forgetLoadedSets();
+
+        $loaded = $repository->get($set->id());
+        self::assertSame(['fr' => 'LDD', 'pt' => 'LDB'], $loaded->regionalCodes()->toArray());
+
+        $loaded->changeRegionalCodes(RegionalCodes::fromArray(['it' => 'LDD']));
+        $repository->save($loaded);
+        $this->forgetLoadedSets();
+        self::assertSame(['it' => 'LDD'], $repository->get($set->id())->regionalCodes()->toArray());
+    }
+
+    public function test_add_keeps_the_regional_codes(): void
+    {
+        $set = $this->newSet('SDK', 'Starter Deck: Kaiba');
+        $set->changeRegionalCodes(RegionalCodes::fromArray(['fr' => 'DDK']));
+        $this->setRepository()->add($set);
+        $this->forgetLoadedSets();
+
+        self::assertSame(['fr' => 'DDK'], $this->setRepository()->get($set->id())->regionalCodes()->toArray());
+    }
+
+    public function test_search_finds_a_set_by_its_regional_code_ranked_like_its_own_code(): void
+    {
+        $repository = $this->setRepository();
+        $lob = $this->newSet('LOB', 'Legend of Blue Eyes White Dragon', '2002-03-08');
+        $lob->changeRegionalCodes(RegionalCodes::fromArray(['fr' => 'LDD', 'pt' => 'LDB']));
+        $repository->save($lob);
+        $sdk = $this->newSet('SDK', 'Starter Deck: Kaiba', '2002-03-29');
+        $sdk->changeRegionalCodes(RegionalCodes::fromArray(['fr' => 'DDK']));
+        $repository->save($sdk);
+        $this->saved('LDDX', 'Newer code starting the same', '2024-01-01');
+        $this->saved('QQQ', 'Ladder Deck', '2025-01-01');
+        $this->forgetLoadedSets();
+        $game = GameCode::fromString('yugioh');
+
+        self::assertSame(['LOB', 'LDDX'], $this->codes($repository->search($game, 'LDD', 25)), 'the alias first, as an exact code would be');
+        self::assertSame(['LOB', 'LDDX'], $this->codes($repository->search($game, 'ldd', 25)));
+        self::assertSame(['SDK'], $this->codes($repository->search($game, 'DDK', 25)));
+        self::assertSame(['LOB'], $this->codes($repository->search($game, 'ldb', 25)));
+        self::assertSame(['LDDX', 'LOB'], $this->codes($repository->search($game, 'LD', 25)), 'a regional code starting with the query, like a code: newest first');
+        self::assertSame(['LOB'], $this->codes($repository->search($game, 'blue ldd', 25)), 'a name word and the regional code');
+    }
+
+    public function test_search_forgets_a_regional_code_removed(): void
+    {
+        $repository = $this->setRepository();
+        $set = $this->newSet('SDY', 'Starter Deck: Yugi');
+        $set->changeRegionalCodes(RegionalCodes::fromArray(['fr' => 'DDY']));
+        $repository->save($set);
+        $set->changeRegionalCodes(RegionalCodes::none());
+        $repository->save($set);
+        $this->forgetLoadedSets();
+
+        self::assertSame([], $repository->search(GameCode::fromString('yugioh'), 'DDY', 25));
+    }
+
+    public function test_of_game_lists_every_set_of_the_game_by_code(): void
+    {
+        $this->saved('SDY', 'Starter Deck: Yugi');
+        $this->saved('LOB', 'Legend');
+        $this->setRepository()->save($this->newSet('M10', 'Magic 2010', null, 'magic'));
+        $this->forgetLoadedSets();
+
+        self::assertSame(['LOB', 'SDY'], $this->codes($this->setRepository()->ofGame(GameCode::fromString('yugioh'))));
     }
 
     public function test_search_puts_the_exact_code_before_its_zero_variant_and_the_longer_codes(): void

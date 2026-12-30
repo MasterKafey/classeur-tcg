@@ -9,6 +9,7 @@ import { Loading } from '../../components/loading/Loading';
 import { SetProgress } from '../../components/loading/SetProgress';
 import { SetRowsSkeleton } from '../../components/loading/Skeleton';
 import { useGuarded } from '../../hooks/useGuarded';
+import { SetCode } from './SetCode';
 import { SetTile, SetTilesSkeleton } from './SetTile';
 import { formatReleaseDate } from './format';
 import { useFollowedSets, useToggleFollow } from './useFollowedSets';
@@ -32,7 +33,7 @@ function SetRow({ set, followed, busy, working, unfollowBlocked, onToggle }: Set
   return (
     <li className="set-row">
       <Link className="set-row__main" to={`/extensions/${set.id}`}>
-        <span className="set-row__code">{set.code}</span>
+        <SetCode code={set.code} regionalCodes={set.regionalCodes} />
         <span className="set-row__name">{set.name}</span>
       </Link>
       <span className="set-row__meta">
